@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "pmgsy",
+  "name": "PMGSY National GIS (Ministry of Rural Development, India)",
+  "kind": "government_national",
+  "homepage": "https://geosadak-pmgsy.nic.in/opendata/",
+  "description": "Pradhan Mantri Gram Sadak Yojana open-data portal publishing rural connectivity datasets (PRCD22) under India's Government Open Data License.",
+  "countries": ["IN"],
+  "languages": ["en", "hi"],
+  "evidence": [
+    {"url": "https://geosadak-pmgsy.nic.in/opendata/", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "Portal states datasets published under India's Government Open Data License with required attribution."},
+    {"url": "https://data.gov.in/government-open-data-license-india", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "GODL-India: worldwide royalty-free licence for all lawful commercial and non-commercial purposes; attribution with DOI/URL required."}
+  ]
+}

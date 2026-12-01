@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "us-census-bureau",
+  "name": "U.S. Census Bureau",
+  "kind": "government_national",
+  "homepage": "https://www.census.gov/",
+  "description": "US federal statistical agency; publishes TIGER/Line geographic boundary files and gazetteer data.",
+  "countries": ["US"],
+  "languages": ["en"],
+  "evidence": [
+    {"url": "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "TIGER/Line documented as CC0-equivalent public-domain data; TIGER/Line name is a registered trademark."},
+    {"url": "https://www.census.gov/", "supports": "publisher", "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

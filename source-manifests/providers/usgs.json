@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "usgs",
+  "name": "U.S. Geological Survey",
+  "kind": "government_national",
+  "homepage": "https://www.usgs.gov/",
+  "description": "US federal scientific agency; publishes GNIS gazetteer, elevation, hydrography and other geospatial data.",
+  "countries": ["US"],
+  "languages": ["en"],
+  "evidence": [
+    {"url": "https://www.usgs.gov/faqs", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "USGS works are US public domain (17 U.S.C. §105); credit requested."},
+    {"url": "https://www.usgs.gov/", "supports": "publisher", "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

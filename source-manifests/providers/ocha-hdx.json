@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "ocha-hdx",
+  "name": "UN OCHA — Humanitarian Data Exchange",
+  "kind": "intergovernmental",
+  "homepage": "https://data.humdata.org/",
+  "description": "Humanitarian Data Exchange platform publishing Common Operational Datasets including COD-AB administrative boundaries aggregated from multiple national sources.",
+  "countries": [],
+  "languages": ["en", "mul"],
+  "evidence": [
+    {"url": "https://data.humdata.org/en/faqs/licenses", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "HDX offers CC BY-IGO among accepted licences; per-dataset licence field must be checked individually."},
+    {"url": "https://data.humdata.org/", "supports": "access", "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

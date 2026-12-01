@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "ordnance-survey",
+  "name": "Ordnance Survey",
+  "kind": "government_national",
+  "homepage": "https://www.ordnancesurvey.co.uk/",
+  "description": "Great Britain's national mapping agency; publishes free OpenData products under the Open Government Licence.",
+  "countries": ["GB"],
+  "languages": ["en"],
+  "evidence": [
+    {"url": "https://www.ordnancesurvey.co.uk/products/open-data", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "OS OpenData products licensed under OGL v3."},
+    {"url": "https://osdatahub.os.uk/", "supports": "access", "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

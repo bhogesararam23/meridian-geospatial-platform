@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "isro-nrsc",
+  "name": "NRSC, ISRO (Bhuvan)",
+  "kind": "government_national",
+  "homepage": "https://bhuvan.nrsc.gov.in/",
+  "description": "National Remote Sensing Centre of the Indian Space Research Organisation; operates the Bhuvan geoportal distributing Earth observation data under restrictive end-user terms.",
+  "countries": ["IN"],
+  "languages": ["en", "hi"],
+  "evidence": [
+    {"url": "https://bhuvan.nrsc.gov.in/terms.php", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "Bhuvan ToS prohibits redistribution, sublicensing, bulk download and derivative publication without prior written authorization."},
+    {"url": "https://www.nrsc.gov.in/nrscnew/termsConditions.php?lang_code=en", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "NRSC EULA: non-commercial use with attribution; commercial exploitation requires consulting NRSC."}
+  ]
+}

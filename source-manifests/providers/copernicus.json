@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "copernicus",
+  "name": "Copernicus Programme (ESA)",
+  "kind": "intergovernmental",
+  "homepage": "https://www.copernicus.eu/",
+  "description": "EU/ESA Earth observation programme; Sentinel satellite data free and open with attribution under the Copernicus legal notices. Cloud access via Element84 Earth Search (AWS Open Data) and Microsoft Planetary Computer.",
+  "countries": [],
+  "languages": ["en"],
+  "evidence": [
+    {"url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "Copernicus Sentinel data free of charge with attribution; commercial use permitted."},
+    {"url": "https://registry.opendata.aws/sentinel-2/", "supports": "access", "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

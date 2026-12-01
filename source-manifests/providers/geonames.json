@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "geonames",
+  "name": "GeoNames",
+  "kind": "community",
+  "homepage": "https://www.geonames.org/",
+  "description": "Community-built geographical database of place names and coordinates; CC BY 4.0 licensed.",
+  "countries": [],
+  "languages": ["en", "mul"],
+  "evidence": [
+    {"url": "https://www.geonames.org/", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "GeoNames data is licensed under CC BY 4.0 with attribution requirement."},
+    {"url": "https://www.geonames.org/export/", "supports": "access", "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

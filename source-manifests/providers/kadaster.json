@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "kadaster",
+  "name": "Kadaster (PDOK)",
+  "kind": "government_national",
+  "homepage": "https://www.kadaster.nl/",
+  "description": "Dutch cadastre and public spatial data portal (PDOK). Publishes the Basisregistratie Kadaster (BGT) under CC0 1.0.",
+  "countries": ["NL"],
+  "languages": ["nl", "en"],
+  "evidence": [
+    {"url": "https://www.pdok.nl/", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "BGT released under CC0 1.0; other PDOK sets vary (mostly CC BY-SA 3.0) — per-dataset check required."},
+    {"url": "https://api.pdok.nl/", "supports": "access", "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

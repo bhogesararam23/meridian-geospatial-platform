@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "natural-earth",
+  "name": "Natural Earth",
+  "kind": "community",
+  "homepage": "https://www.naturalearthdata.com/",
+  "description": "Community-maintained public-domain map dataset project (NACIS). Hand-drawn small-scale cultural and physical vectors at 1:10m, 1:50m, 1:110m scales.",
+  "countries": [],
+  "languages": ["en"],
+  "evidence": [
+    {"url": "https://www.naturalearthdata.com/about/terms-of-use/", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "Terms state all versions are in the public domain."},
+    {"url": "https://www.naturalearthdata.com/", "supports": "publisher", "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

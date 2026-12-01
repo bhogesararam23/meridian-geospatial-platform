@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "geoscape",
+  "name": "Geoscape Australia",
+  "kind": "government_national",
+  "homepage": "https://data.gov.au/",
+  "description": "Australian government location-data agency; publishes G-NAF (Geocoded National Address File) via data.gov.au.",
+  "countries": ["AU"],
+  "languages": ["en"],
+  "evidence": [
+    {"url": "https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "G-NAF EULA: CC BY 4.0 baseline with mail-generation carve-out restriction."},
+    {"url": "https://data.gov.au/", "supports": "access", "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}
