@@ -40,6 +40,13 @@ Three distinct geometry layers. They must never be conflated.
 
 Rationale: lon/lat-first matches GeoJSON, PostGIS, and virtually all tooling; geographic coordinates are the only lossless global representation; everything else is derived.
 
+**Source coordinates are evidence, not truth.** Every `SourceRecord`/`GeometryVersion` preserves the *original* coordinate payload and the publisher's *declared* CRS metadata verbatim, alongside Meridian's normalized interpretation. A label of "WGS84" on a source does **not** imply identical datum realization, epoch, or accuracy — EPSG:4326 is an ensemble whose realization (e.g., G1150) drifts over time, and many datasets carry metre-level errors despite the label. Therefore:
+
+- Declared CRS metadata is stored as received and never silently "corrected".
+- Every normalization records the transformation applied (declared CRS → canonical CRS84), including axis-order resolution decisions and the PROJ version/operation when a reprojection occurred.
+- Declared-vs-observed discrepancies (coordinates outside plausible range, axis-order ambiguity, datum-shift residuals) are recorded on the record as quality observations — they are evidence for the identity/quality pipeline, not auto-fixes.
+- Where realization/epoch matters (survey-grade or GNSS-derived data), the source's stated realization/epoch is preserved; if unstated, it is recorded as unknown — Meridian must not guess it.
+
 ### 3.2 Analytical processing geometry
 
 - Distance, area, buffer, azimuth, containment on the ellipsoid → **geodesic path** (Karney/GeographicLib via PostGIS `geography` or equivalent library). Spherical approximations only for coarse global summaries with explicit tolerance.
