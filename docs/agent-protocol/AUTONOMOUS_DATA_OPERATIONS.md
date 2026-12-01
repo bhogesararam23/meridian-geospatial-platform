@@ -18,8 +18,8 @@ Production agents are self-hosted, versioned, and accountable. Roles (responsibi
 | Enrichment agent | External lookups, derived attributes | Observation/assertion proposals |
 | Verification agent | Independent evidence check of proposals | Verdicts only — never edits proposals |
 | Adversarial agent | Attack proposals: find counter-evidence | Verdicts only |
-| Quality agent | Deterministic + model-assisted quality scoring | QualityAssessment records |
-| Publication agent | Assemble manifests, cut releases | Manifest + release artifacts |
+| Quality agent | Deterministic + model-assisted quality scoring | QualityAssessment proposals (canonical write only via pipeline) |
+| Publication agent | Assemble manifests, cut releases | Manifest/release proposals; release activation only via policy gate |
 | Monitor agent | Detect staleness, upstream changes, drift | Alert/change proposals |
 
 **Hard rule:** no agent role has direct write access to canonical production tables. All canonical mutation flows through the proposal pipeline (§4). Archive writes are append-only and content-addressed — agents cannot overwrite or delete snapshots.
