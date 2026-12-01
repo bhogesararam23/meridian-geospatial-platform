@@ -253,6 +253,14 @@ The six initial classes were chosen to exercise every lifecycle case. Rules belo
 - POIs have the weakest geometry (often a point) and highest churn — expect the highest `possibly_same_as` volume; matching thresholds must be class-specific.
 - `serves`/`located_in` relations carry most of the POI's geographic meaning.
 
+### 9.7 Cross-cutting lifecycle rules
+
+- **Class/category change:** an entity changing feature class or category (e.g., `locality`→`city`, `river`→`canal`, POI re-categorisation) keeps its identity; class is versioned metadata on the entity/representation, never a new entity. Only a change of *kind* that breaks all downstream relations warrants review — and even then identity persists with `disputed` status pending evidence.
+- **Road split:** a road splitting into two routes = one `split` event producing two successor entities; shared segments keep lineage via `split_from`; each successor claims the source records/IDs matching its extent (generic split mechanics above).
+- **Duplicate records:** two source records describing the same real-world feature remain two immutable SourceRecords forever; convergence happens only through `candidate_match` → accepted merge into one entity. Duplicates are never deleted — they are evidence.
+- **Retroactively-wrong source:** when a publisher corrects a previously-ingested dataset, the new dataset version is a new SourceRecord set; corrected assertions supersede the wrong ones via transaction time. The wrong assertions are preserved (they were true beliefs at the time) and remain queryable in "as Meridian believed at T" views. If the error was Meridian's transform (not the source's), a new adapter version + re-extraction produces correcting assertions with the defect recorded as a ChangeEvent.
+- **Conflicting sources:** disagreement is a first-class state (`disputed`), resolved by policy (source priority/recency/quality) or left visible — never silently overwritten.
+
 ## 10. Invariants (testable)
 
 1. Every canonical attribute/geometry traces to ≥1 assertion or observation.
