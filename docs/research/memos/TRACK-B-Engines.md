@@ -4,7 +4,7 @@
 
 ## 1. Rendering & clients
 
-- **MapLibre GL JS** (BSD-2): forked from Mapbox GL JS 1.13 when Mapbox v2 went proprietary; v6 requires WebGL2, ESM-only. Style Specification is the central contract shared (spec-only) with MapLibre Native; worker-based tile parse/layout, GPU bucket rendering. Limitations: WebGL2-only, ~300KB gzipped. Sources: https://github.com/maplibre/maplibre-gl-js/blob/main/ARCHITECTURE.md · https://maplibre.org/projects/gl-js/
+- **MapLibre GL JS** (BSD-3-Clause; corrected 2026-12-02 audit — was mislabelled BSD-2): forked from Mapbox GL JS 1.13 when Mapbox v2 went proprietary; v6 requires WebGL2, ESM-only. Style Specification is the central contract shared (spec-only) with MapLibre Native; worker-based tile parse/layout, GPU bucket rendering. Limitations: WebGL2-only, ~300KB gzipped. Sources: https://github.com/maplibre/maplibre-gl-js/blob/main/ARCHITECTURE.md · https://maplibre.org/projects/gl-js/
 - **MapLibre Native** (BSD-2): C++ core + platform SDKs; pluggable backends (OpenGL ES 3.0, Metal, Vulkan, WebGPU). GL JS and Native share only the spec — spec drift is a documented risk. Sources: https://github.com/maplibre/maplibre-native/blob/main/ARCHITECTURE.md · https://maplibre.org/maplibre-native/docs/book/platforms/index.html
 - **Leaflet** (BSD-2, ~40KB): DOM/SVG raster-first, no WebGL; poor past a few thousand vector features. Right for lightweight embeds, wrong as primary vector renderer. Source: https://makewithmaplibre.com/from-leaflet/
 

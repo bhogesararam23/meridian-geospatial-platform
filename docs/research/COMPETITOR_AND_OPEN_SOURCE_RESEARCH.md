@@ -61,7 +61,7 @@ Sources: openstreetmap.org/copyright + osmfoundation.org legal FAQ + opendatacom
 
 ### 3b. Client rendering
 
-- **MapLibre GL JS** (BSD-2, WebGL2, v6): declarative Style Spec is the central contract shared (spec-only, not code) with **MapLibre Native** (C++ core, Metal/Vulkan/WebGPU backends). Worker-based tile parse/layout; GPU-interpolated styling. **ADOPT** as web renderer; treat Style Spec as versioned contract with conformance tests (GL JS and Native drift is a documented risk).
+- **MapLibre GL JS** (BSD-3-Clause, WebGL2, v6): declarative Style Spec is the central contract shared (spec-only, not code) with **MapLibre Native** (C++ core, Metal/Vulkan/WebGPU backends). Worker-based tile parse/layout; GPU-interpolated styling. **ADOPT** as web renderer; treat Style Spec as versioned contract with conformance tests (GL JS and Native drift is a documented risk).
 - **Leaflet** (BSD-2, ~40KB): DOM/SVG raster-first, no WebGL. **ADAPT** only as lightweight raster embed — wrong as primary vector renderer.
 
 ### 3c. Routing
