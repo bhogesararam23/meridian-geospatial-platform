@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "gadm",
+  "name": "GADM — Global Administrative Areas",
+  "kind": "academic",
+  "homepage": "https://gadm.org/",
+  "description": "Academic research database delimiting administrative boundaries (country to sub-national levels) for ~400k areas worldwide. Licence permits academic and other non-commercial use only; redistribution and commercial use require prior permission.",
+  "countries": [],
+  "languages": ["en"],
+  "evidence": [
+    {"url": "https://gadm.org/", "supports": "publisher", "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://gadm.org/license.html", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "Non-commercial/academic use only; redistribution or commercial use requires permission. A small number of countries (e.g. Austria) carry a different licence."}
+  ]
+}

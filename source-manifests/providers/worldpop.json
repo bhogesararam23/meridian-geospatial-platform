@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "worldpop",
+  "name": "WorldPop, University of Southampton",
+  "kind": "academic",
+  "homepage": "https://www.worldpop.org/",
+  "description": "WorldPop research group at University of Southampton producing open high-resolution population and demographic datasets (Global2 R2025A, ~100 m annual grids 2015-2030) for Africa, Asia, Latin America and the Caribbean.",
+  "countries": [],
+  "languages": ["en"],
+  "evidence": [
+    {"url": "https://www.worldpop.org/", "supports": "publisher", "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://hub.worldpop.org/data/licence.txt", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "WorldPop datasets licensed CC BY 4.0; commercial and non-commercial use permitted with attribution."},
+    {"url": "https://api.worldpop.org/v3/about", "supports": "access", "checked_at": "2026-12-02", "result": "ok", "notes": "API and data releases documented; Global2 R2025A."}
+  ]
+}

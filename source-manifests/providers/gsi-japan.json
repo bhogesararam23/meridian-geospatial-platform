@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "gsi-japan",
+  "name": "Geospatial Information Authority of Japan (GSI / )",
+  "kind": "government_national",
+  "homepage": "https://www.gsi.go.jp/",
+  "description": "Japanese national mapping authority; provides web map tiles, aerial photographs and elevation (DEM) as  (Fundamental Geospatial Data) under the Public Domain Dedication and Licence 1.0 (PDL 1.0).",
+  "countries": ["JP"],
+  "languages": ["ja", "en"],
+  "evidence": [
+    {"url": "https://www.gsi.go.jp/", "supports": "publisher", "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": " provided under PDL 1.0; must mark as '' source and must not be altered in ways implying endorsement."}
+  ]
+}

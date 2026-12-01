@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "ibge-malhas-territoriais",
+  "provider_id": "ibge",
+  "title": "IBGE territorial meshes (malhas territoriais) — Brazil",
+  "description": "IBGE official territorial meshes for Brazil: municipal, state and statistical grid geometries (malhas) distributed via the IBGE geosciences portal. Explicit reuse licence terms not yet confirmed — kept as candidate pending licence verification.",
+  "category": "boundaries",
+  "feature_classes": ["municipal_boundary", "state_boundary", "statistical_grid", "census_geography"],
+  "coverage": {
+    "type": "countries",
+    "countries": ["BR"],
+    "regions": ["Brazil"],
+    "crs": "SIRGAS 2000 / EPSG:4674 (source)",
+    "crs_axis_order": "lat_lon"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://www.ibge.gov.br/geociencias/cartas-e-mapas/malhas-territoriais.html",
+    "formats": ["Shapefile", "GeoPackage", "KML"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "Per census cycle / irregular",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Unconfirmed — IBGE terms not yet located",
+    "spdx_id": null,
+    "licence_url": null,
+    "scope": "dataset",
+    "attribution": "IBGE attribution expected; terms unconfirmed.",
+    "permissions": {"redistribution": "unknown", "modification": "unknown", "commercial_use": "unknown", "share_alike": "unknown"},
+    "database_rights": "unknown",
+    "restrictions": ["Licence terms unverified — do not redistribute or derive products until terms confirmed"],
+    "verification": {"status": "unverified", "method": "Portal located; explicit licence statement not found", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "unclassified",
+  "evaluation_status": "under_evaluation",
+  "admission_status": "candidate",
+  "provenance": {
+    "original_publisher": "Instituto Brasileiro de Geografia e Estatística (IBGE)",
+    "upstream_datasets": ["IBGE cartographic and census programmes"],
+    "lineage_notes": "Authoritative Brazilian government source; Brazilian geodetic datum SIRGAS2000.",
+    "confidence": "medium"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Official Brazilian territorial division", "completeness": "Brazil (municipal/state/statistical)", "freshness": "Per census cycle", "notes": "Canonical source for Brazilian administrative geography."},
+    "known_limitations": ["Licence unconfirmed", "Portuguese-language documentation"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://www.ibge.gov.br/geociencias/cartas-e-mapas/malhas-territoriais.html", "supports": ["access", "coverage"], "checked_at": "2026-12-02", "result": "unclear", "notes": "Download page confirmed; licence statement not located."},
+    {"url": "https://www.ibge.gov.br/", "supports": ["identity"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

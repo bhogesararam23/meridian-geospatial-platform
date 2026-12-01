@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "bkg",
+  "name": "Bundesamt für Kartographie und Geodäsie (BKG)",
+  "kind": "government_national",
+  "homepage": "https://www.bkg.bund.de/",
+  "description": "German federal authority for cartography and geodesy; operates basemap.de and publishes topographic base data under the dl-de/by-2.0 (CC BY 2.0 DE) licence.",
+  "countries": ["DE"],
+  "languages": ["de", "en"],
+  "evidence": [
+    {"url": "https://www.bkg.bund.de/", "supports": "publisher", "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://www.bkg.bund.de/SharedDocs/FAQEN/geo-information-and-cartography/base-maps.html", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "basemap.de data offered under dl-de/by-2.0 (CC BY 2.0 Germany)."}
+  ]
+}

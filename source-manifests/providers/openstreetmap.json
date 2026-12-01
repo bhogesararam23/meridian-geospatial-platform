@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "openstreetmap",
+  "name": "OpenStreetMap Foundation",
+  "kind": "community",
+  "homepage": "https://www.openstreetmap.org/",
+  "description": "Volunteer-contributed global geographic database under ODbL 1.0. OSM-derived material must remain in Meridian's designated 'osm' licence domain and is quarantined for evaluation-only use pending legal review (ADR-0008).",
+  "countries": [],
+  "languages": ["en", "mul"],
+  "evidence": [
+    {"url": "https://www.openstreetmap.org/copyright", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "ODbL 1.0; attribution © OpenStreetMap contributors required."},
+    {"url": "https://planet.openstreetmap.org/", "supports": "access", "checked_at": "2026-12-02", "result": "ok", "notes": "Planet dumps available via planet.osm / extracts."}
+  ]
+}

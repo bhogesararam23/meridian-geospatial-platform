@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "whosonfirst-places",
+  "provider_id": "whosonfirst",
+  "title": "Who's On First gazetteer — places and boundaries",
+  "description": "Community gazetteer with stable Who's On First IDs for places (neighbourhoods, localities, regions) and boundary polygons worldwide; GeoJSON/SQLite distributions, CC0 public domain.",
+  "category": "places",
+  "feature_classes": ["place", "locality", "neighbourhood", "boundary_polygon", "gazetteer_entry"],
+  "coverage": {
+    "type": "global",
+    "crs": "EPSG:4326",
+    "crs_axis_order": "lon_lat"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://whosonfirst.org/",
+    "formats": ["GeoJSON", "SQLite", "GeoPackage", "API"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "continuous (per-kind releases)",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "CC0 1.0 Universal (Public Domain Dedication)",
+    "spdx_id": "CC0-1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "scope": "dataset",
+    "attribution": "Suggested (not required): 'Who's On First contributors'.",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "none_identified",
+    "restrictions": [],
+    "verification": {"status": "verified", "method": "whosonfirst-data repository licence read", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted",
+  "provenance": {
+    "original_publisher": "Who's On First community (originally Mapzen, spun out before Mapzen shutdown)",
+    "upstream_datasets": ["OpenStreetMap-derived gazetteer (WOF uses OSM data in some layers — verify per-kind lineage before mixing)"],
+    "lineage_notes": "CC0 applies to the WOF dataset as published; OSM-derived components need per-kind lineage check before entering the open domain.",
+    "confidence": "medium"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Community-verified gazetteer", "completeness": "Global places hierarchy", "freshness": "Continuous", "notes": "Stable integer IDs designed for geocoding."},
+    "known_limitations": ["Coverage density varies by region", "Community-maintained — QA per kind varies"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://whosonfirst.org/", "supports": ["identity", "access"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://github.com/whosonfirst-data/whosonfirst-data", "supports": ["licence", "formats"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

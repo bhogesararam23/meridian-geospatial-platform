@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "gadm-boundaries",
+  "provider_id": "gadm",
+  "title": "GADM 4.1 — global administrative boundaries",
+  "description": "GADM academic database: administrative area polygons for all countries at all sub-national levels (~400,276 areas, version 4.1). Licence is academic/non-commercial only — redistribution and commercial use prohibited without prior permission.",
+  "category": "boundaries",
+  "feature_classes": ["admin_boundary_adm0_5", "country", "subnational_division"],
+  "coverage": {
+    "type": "global",
+    "crs": "varies (mixed EPSG per country)",
+    "crs_axis_order": "unknown"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://gadm.org/data.html",
+    "formats": ["Shapefile", "GeoPackage", "R", "KMZ"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "multi-year (v4.1 current; v5 Jan 2027)",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "GADM License — academic and non-commercial use only",
+    "spdx_id": null,
+    "licence_url": "https://gadm.org/license.html",
+    "scope": "dataset",
+    "attribution": "GADM (gadm.org) required for permitted uses.",
+    "permissions": {"redistribution": "no", "modification": "conditional", "commercial_use": "no", "share_alike": "unknown"},
+    "database_rights": "unknown",
+    "restrictions": [
+      "Free for academic use and other non-commercial use only",
+      "Redistribution or commercial use not allowed without prior permission",
+      "Exception: a small number of countries (e.g. Austria) carry a different licence (CC BY-SA 2.0 AT)"
+    ],
+    "verification": {"status": "verified", "method": "gadm.org/license.html read", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "restricted",
+  "evaluation_status": "verified",
+  "admission_status": "rejected",
+  "provenance": {
+    "original_publisher": "GADM — University of California, Davis / earlier academic maintainers",
+    "upstream_datasets": ["National statistical offices and official boundary sources per country"],
+    "lineage_notes": "Compiled from official sources; per-country provenance not fully documented.",
+    "confidence": "medium"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Widely used academic standard", "completeness": "Global ADM0+", "freshness": "Multi-year", "notes": "Version 4.1; v5 planned January 2027."},
+    "known_limitations": ["Non-commercial licence", "Per-country licence exceptions (e.g. Austria CC BY-SA)", "CRS varies by country"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://gadm.org/license.html", "supports": ["licence"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://gadm.org/data.html", "supports": ["access", "coverage"], "checked_at": "2026-12-02", "result": "ok"}
+  ],
+  "x_rejection_reason": "Licence permits academic/non-commercial use only; redistribution and commercial use require prior permission — incompatible with Meridian's open-core publication model. Re-evaluate only if GADM grants an open or commercial licence."
+}

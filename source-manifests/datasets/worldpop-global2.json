@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "worldpop-global2",
+  "provider_id": "worldpop",
+  "title": "WorldPop Global2 R2025A — population and age-sex grids",
+  "description": "WorldPop Global Demographic Data Project: constrained and unconstrained estimates of total population and age-sex structures per ~100 m grid cell for 2015–2030, covering Africa, Asia, Latin America and the Caribbean. Released under CC BY 4.0.",
+  "category": "other",
+  "feature_classes": ["population_grid", "age_sex_structure", "demographic_estimate"],
+  "coverage": {
+    "type": "global",
+    "regions": ["Africa", "Asia", "Latin America and the Caribbean"],
+    "crs": "EPSG:4326",
+    "crs_axis_order": "lat_lon"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://hub.worldpop.org/",
+    "formats": ["GeoTIFF", "API (api.worldpop.org)", "NetCDF"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "annual",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Creative Commons Attribution 4.0 International",
+    "spdx_id": "CC-BY-4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "scope": "dataset",
+    "attribution": "WorldPop, University of Southampton (doi per release, e.g. 10.5258/SOTON/WP00839).",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "none_identified",
+    "restrictions": [
+      "Attribution required (WorldPop / University of Southampton)",
+      "WorldPop asks that data not be used for purposes that discriminate against or harm individuals or vulnerable populations"
+    ],
+    "verification": {"status": "verified", "method": "WorldPop licence.txt + API about page read", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted",
+  "provenance": {
+    "original_publisher": "WorldPop, School of Geography and Environmental Science, University of Southampton",
+    "upstream_datasets": ["Censuses", "UN World Population Prospects", "satellite and mobile phone data per method papers"],
+    "lineage_notes": "Modelled demographic estimates — statistical products, not observations; per-release DOI and R-version must be pinned.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Peer-reviewed geostatistical methods", "completeness": "Africa, Asia, Latin America, Caribbean", "freshness": "Annual releases (R2025A)", "notes": "UN-adjusted and unadjusted variants published."},
+    "known_limitations": ["Modelled estimates with uncertainty", "Coverage excludes Europe/North America in Global2"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://hub.worldpop.org/data/licence.txt", "supports": ["licence"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://www.worldpop.org/faq/", "supports": ["licence", "access"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://api.worldpop.org/v3/about", "supports": ["identity", "access"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

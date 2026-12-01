@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "bkg-basemap-de",
+  "provider_id": "bkg",
+  "title": "basemap.de — BKG topographic base map (Germany)",
+  "description": "German federal topographic base map series (TK/DKM derivatives) published via basemap.de and BKG open data portal, covering Germany at scales 1:1,000–1:1,000,000. Offered under dl-de/by-2.0 (CC BY 2.0 Germany).",
+  "category": "cultural",
+  "feature_classes": ["topographic_map", "base_map", "transportation", "hydrography", "admin_boundary"],
+  "coverage": {
+    "type": "countries",
+    "countries": ["DE"],
+    "regions": ["Germany"],
+    "crs": "EPSG:3857/4326 (per product)",
+    "crs_axis_order": "unknown"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://basemap.de/",
+    "formats": ["WMTS tiles", "WMS", "GeoTIFF", "PDF"],
+    "access_mechanism": "api",
+    "auth_required": "none",
+    "update_cadence": "variable per scale",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Datenlizenz Deutschland – Namensnennung – Version 2.0 (dl-de/by-2.0)",
+    "spdx_id": null,
+    "licence_url": "https://www.govdata.de/dl-de/by-2-0",
+    "scope": "dataset",
+    "attribution": "© Bundesamt für Kartographie und Geodäsie (BKG)",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "sui_generis_considered",
+    "restrictions": [
+      "Attribution to BKG required",
+      "dl-de/by-2.0 terms apply (attribution only; no share-alike)"
+    ],
+    "verification": {"status": "verified", "method": "BKG open-data/licence pages read", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted",
+  "provenance": {
+    "original_publisher": "Bundesamt für Kartographie und Geodäsie (BKG)",
+    "upstream_datasets": ["German federal survey programmes (BKG base data)"],
+    "lineage_notes": "Official German government cartography; authoritative for DE territory.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Official federal cartography", "completeness": "Germany", "freshness": "Variable", "notes": "Multi-scale series 1:1k–1:1M."},
+    "known_limitations": ["Germany coverage only", "Sui generis database right considered"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://basemap.de/", "supports": ["access", "identity"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://www.govdata.de/dl-de/by-2-0", "supports": ["licence"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

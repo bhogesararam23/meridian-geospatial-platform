@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "gebco",
+  "name": "GEBCO (General Bathymetric Chart of the Oceans)",
+  "kind": "intergovernmental",
+  "homepage": "https://www.gebco.net/",
+  "description": "Joint project of the International Hydrographic Organization (IHO) and the Intergovernmental Oceanographic Commission (IOC/UNESCO); produces the global GEBCO bathymetric grid compiled from ship-track and satellite altimetry data.",
+  "countries": [],
+  "languages": ["en"],
+  "evidence": [
+    {"url": "https://www.gebco.net/", "supports": "publisher", "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "GEBCO Grid placed in the public domain; attribution required; must not be used for navigation/safety at sea."},
+    {"url": "https://www.gebco.net/data-products/gridded-bathymetry-data", "supports": "access", "checked_at": "2026-12-02", "result": "ok", "notes": "GEBCO_2026 grid downloadable as NetCDF/GeoTIFF/ASCII via NERC CEDA."}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "whosonfirst",
+  "name": "Who's On First (Mapzen/Meta lineage)",
+  "kind": "community",
+  "homepage": "https://whosonfirst.org/",
+  "description": "Community-built gazetteer of places, addresses and neighbourhoods with stable IDs and boundary polygons; open data originally by Mapzen, now maintained by the Who's On First community.",
+  "countries": [],
+  "languages": ["en"],
+  "evidence": [
+    {"url": "https://whosonfirst.org/", "supports": "publisher", "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://github.com/whosonfirst-data/whosonfirst-data", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "Who’s On First data released under CC0 1.0 (public domain dedication)."}
+  ]
+}

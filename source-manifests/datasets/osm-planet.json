@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "osm-planet",
+  "provider_id": "openstreetmap",
+  "title": "OpenStreetMap planet database",
+  "description": "Full OpenStreetMap planet database (nodes, ways, relations) distributed via planet.osm dumps and Geofabrik extracts. Licensed ODbL 1.0 — belongs exclusively in Meridian's 'osm' licence domain; quarantined pending legal review (ADR-0008).",
+  "category": "other",
+  "feature_classes": ["osm_node", "osm_way", "osm_relation", "osm_tag_schema"],
+  "coverage": {
+    "type": "global",
+    "crs": "EPSG:4326 (WGS84)",
+    "crs_axis_order": "lat_lon"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://planet.openstreetmap.org/",
+    "formats": ["PBF", "OSM XML", "o5m"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "daily (planet) / variable (extracts)",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Open Database License 1.0 (ODbL-1.0)",
+    "spdx_id": "ODbL-1.0",
+    "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "scope": "dataset",
+    "attribution": "© OpenStreetMap contributors",
+    "permissions": {"redistribution": "conditional", "modification": "conditional", "commercial_use": "yes", "share_alike": "yes"},
+    "database_rights": "sui_generis_considered",
+    "restrictions": [
+      "ODbL share-alike applies to the database and derivative databases",
+      "Attribution '© OpenStreetMap contributors' required",
+      "Derivative-database obligations (offer of alterations) apply to public distribution",
+      "Must remain in Meridian 'osm' licence domain per DATA_AND_LICENSING_POLICY / ADR-0008; evaluation-only ingest"
+    ],
+    "verification": {"status": "verified", "method": "openstreetmap.org/copyright read", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "osm",
+  "evaluation_only": true,
+  "evaluation_status": "verified",
+  "admission_status": "quarantined",
+  "provenance": {
+    "original_publisher": "OpenStreetMap Foundation",
+    "upstream_datasets": ["Volunteer GPS traces, aerial imagery tracing, imports (per-feature provenance lost in planet dump)"],
+    "lineage_notes": "Individual feature provenance is not preserved in planet extracts; per-change attribution requires OSM history API.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Community-vetted, variable", "completeness": "Global coverage, dense in Europe/North America", "freshness": "Continuous", "notes": "Largest open volunteered geographic database."},
+    "known_limitations": ["ODbL obligations", "Tag schema inconsistent", "Coverage gaps in some regions"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://www.openstreetmap.org/copyright", "supports": ["licence"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://planet.openstreetmap.org/", "supports": ["access", "coverage"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

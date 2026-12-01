@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "ibge",
+  "name": "Instituto Brasileiro de Geografia e Estatística (IBGE)",
+  "kind": "government_national",
+  "homepage": "https://www.ibge.gov.br/",
+  "description": "Brazilian national statistics and geography institute; publishes territorial meshes (malhas territoriais), geostatistical grids and census geography. Explicit reuse licence terms require confirmation before admission.",
+  "countries": ["BR"],
+  "languages": ["pt", "en"],
+  "evidence": [
+    {"url": "https://www.ibge.gov.br/", "supports": "publisher", "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://www.ibge.gov.br/geociencias/cartas-e-mapas/malhas-territoriais.html", "supports": "access", "checked_at": "2026-12-02", "result": "unclear", "notes": "Territorial meshes downloadable; explicit open-licence statement not yet confirmed — licence evaluation pending."}
+  ]
+}

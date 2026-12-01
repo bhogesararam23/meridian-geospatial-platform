@@ -1,6 +1,16 @@
 # Source Registry — Operator Guide
 
-**Status:** M1 baseline (GEO-0002). Machine-readable records live in `source-manifests/`; concepts in `docs/data/SOURCE_INTELLIGENCE_MODEL.md`; rights rules in `docs/data/DATA_AND_LICENSING_POLICY.md`.
+**Status:** M1 baseline (GEO-0002) + GEO-0003 expansion. Machine-readable records live in `source-manifests/`; concepts in `docs/data/SOURCE_INTELLIGENCE_MODEL.md`; rights rules in `docs/data/DATA_AND_LICENSING_POLICY.md`.
+
+## Current inventory (as of GEO-0003)
+
+Run `python scripts/registry_check.py` for authoritative counts. Snapshot:
+
+- 22 providers, 23 datasets.
+- Admission: 12 `accepted`, 5 `accepted_with_restrictions`, 2 `candidate` (incl. `hdx-cod-ab-global`, `ibge-malhas-territoriais`), 2 `quarantined` (`overture-buildings`, `osm-planet` — both `osm` domain), 2 `rejected` (`bhuvan-portal-data`, `gadm-boundaries`).
+- Licence domains: 17 `open`, 2 `osm`, 2 `restricted`, 2 `unclassified`.
+- 17 datasets acquisition-eligible.
+- New in GEO-0003: `worldpop-global2` (CC BY 4.0), `gebco-2026-grid` (public domain + no-navigation restriction), `whosonfirst-places` (CC0), `nasadem` (US Gov public domain), `bkg-basemap-de` (dl-de/by-2.0), `gsi-japan-demtile` (PDL 1.0, attribution), `gadm-boundaries` (rejected — non-commercial), `osm-planet` (quarantined — ODbL), `ibge-malhas-territoriais` (candidate — licence unconfirmed).
 
 ## Layout
 

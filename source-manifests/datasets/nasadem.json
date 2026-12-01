@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "nasadem",
+  "provider_id": "nasa",
+  "title": "NASADEM — merged SRTM/ASTER GDEM elevation",
+  "description": "NASADEM HGT v001: near-global digital elevation model (±60° latitude) merging Shuttle Radar Topography Mission C-band data with ASTER GDEM v2 void-fill, distributed via NASA LP DAAC / USGS. NASA data not subject to domestic copyright — treated as public domain.",
+  "category": "elevation",
+  "feature_classes": ["digital_elevation_model", "terrain"],
+  "coverage": {
+    "type": "global",
+    "regions": ["All land between 60°N and 60°S"],
+    "crs": "EPSG:4326",
+    "crs_axis_order": "lat_lon"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://lpdaac.usgs.gov/products/nasadem_hgtv001/",
+    "formats": ["GeoTIFF", "HDF-EOS"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "static release",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "US Government work — public domain (NASA data policy)",
+    "spdx_id": null,
+    "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "scope": "dataset",
+    "attribution": "Suggested: 'NASA Shuttle Radar Topography Mission / NASADEM'.",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "none_identified",
+    "restrictions": [],
+    "verification": {"status": "verified", "method": "LP DAAC product page + NASA data-use policy", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted",
+  "provenance": {
+    "original_publisher": "NASA Jet Propulsion Laboratory / LP DAAC",
+    "upstream_datasets": ["SRTM C-band (2000)", "ASTER GDEM v2 (void-fill)"],
+    "lineage_notes": "Static product (2000-era); no updates planned — record as fixed vintage.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "~30 m posting; void-filled", "completeness": "±60° latitude", "freshness": "Static", "notes": "Horizontal/vertical accuracy documented in Crippen et al. 2017."},
+    "known_limitations": ["Static vintage (no temporal updates)", "Polar regions absent", "ASTER void-fill lower accuracy in cloudy tropics"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://lpdaac.usgs.gov/products/nasadem_hgtv001/", "supports": ["licence", "access", "coverage"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "gebco-2026-grid",
+  "provider_id": "gebco",
+  "title": "GEBCO_2026 Grid — global bathymetry/terrain model",
+  "description": "GEBCO global terrain model for ocean and land at 15 arc-second resolution (43200 x 86400 cells) with accompanying Type Identifier (TID) grid. Public domain with attribution; must not be used for navigation or safety at sea.",
+  "category": "elevation",
+  "feature_classes": ["bathymetry", "terrain_model", "elevation_grid"],
+  "coverage": {
+    "type": "global",
+    "crs": "EPSG:4326",
+    "crs_axis_order": "lat_lon"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://www.gebco.net/data-products/gridded-bathymetry-data",
+    "formats": ["NetCDF", "GeoTIFF", "Esri ASCII", "OPeNDAP"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "annual",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "GEBCO Grid public-domain terms (IHO/IOC)",
+    "spdx_id": null,
+    "licence_url": "https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use",
+    "scope": "dataset",
+    "attribution": "GEBCO Compilation Group (year) GEBCO YYYY Grid, doi per release.",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "none_identified",
+    "restrictions": [
+      "Must acknowledge source (GEBCO/IHO/IOC attribution string)",
+      "Must NOT be used for navigation or any other purpose involving safety at sea",
+      "Must not imply official status or endorsement by GEBCO, IHO or IOC"
+    ],
+    "verification": {"status": "verified", "method": "GEBCO terms-of-use page read", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted_with_restrictions",
+  "provenance": {
+    "original_publisher": "GEBCO Compilation Group (IHO/IOC under UNESCO auspices)",
+    "upstream_datasets": ["Ship-track bathymetry (multibeam/single-beam)", "Satellite altimetry gravity inversion", "IHO DCDB bathymetric contours"],
+    "lineage_notes": "Interpolated grid — underlying source bathymetric data not redistributed; TID grid indicates source types per cell.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Interpolated 15 arc-second model; variable source density", "completeness": "Global ocean + land", "freshness": "Annual releases", "notes": "Companion TID grid documents data provenance types."},
+    "known_limitations": ["Not for navigation/safety at sea", "Interpolated — not survey-grade everywhere", "7.5 GB global NetCDF"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use", "supports": ["licence"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://www.gebco.net/data-products/gridded-bathymetry-data", "supports": ["access", "coverage"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}
