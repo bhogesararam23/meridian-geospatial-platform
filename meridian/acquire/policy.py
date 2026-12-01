@@ -9,6 +9,8 @@ A dataset card is acquisition-eligible only when ALL hold:
 - access.availability == "available"
 - access.auth_required == "none"         (M1 supports anonymous fetch only)
 - access.landing_page or download_urls declared (engine picks concrete URLs)
+- ≥1 evidence entry with result "ok" supporting "licence" (mirrors registry_check)
+- accepted_with_restrictions ⇒ non-empty licence.restrictions[]
 """
 from __future__ import annotations
 
@@ -46,6 +48,15 @@ def check_eligibility(card: dict) -> list[str]:
         reasons.append(f"auth_required={access.get('auth_required')!r} (M1 supports anonymous only)")
     if not access.get("landing_page") and not access.get("download_urls"):
         reasons.append("no landing_page or download_urls declared")
+    # mirror registry_check fail-closed licence-evidence rules
+    ev_ok = any(isinstance(e, dict) and e.get("result") == "ok"
+                and "licence" in (e.get("supports") or [])
+                for e in (card.get("evidence") or []))
+    if not ev_ok:
+        reasons.append("no evidence entry with result 'ok' supporting 'licence'")
+    if card.get("admission_status") == "accepted_with_restrictions":
+        if not (lic.get("restrictions") or []):
+            reasons.append("accepted_with_restrictions requires licence.restrictions[]")
     return reasons
 
 

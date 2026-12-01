@@ -17,12 +17,20 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import BinaryIO, Iterator
 
 GENESIS = "0" * 64
 CHUNK = 1024 * 1024
+SAFE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+
+
+def _check_safe_id(value: str, what: str) -> str:
+    if not isinstance(value, str) or not SAFE_ID_RE.match(value) or ".." in value:
+        raise ArchiveError(f"unsafe {what}: {value!r}")
+    return value
 
 
 class ArchiveError(Exception):
@@ -66,25 +74,67 @@ class ArchiveStore:
 
     def _ledger_tail(self) -> dict | None:
         last = None
-        with open(self.ledger_path, "rb") as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    last = json.loads(line)
-        return last
+        try:
+            lines = self.ledger_path.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError):
+            return None
+        for line in lines:
+            if not line.strip():
+                continue
+            try:
+                last = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # tolerate corrupt lines; verify() reports them
+        return last if isinstance(last, dict) else None
 
     def _append_ledger(self, entry: dict) -> dict:
-        prev = self._ledger_tail()
-        entry = dict(entry)
-        entry["prev_hash"] = prev["entry_hash"] if prev else GENESIS
-        entry["ts"] = time.time()
-        canonical = json.dumps(entry, sort_keys=True, separators=(",", ":")).encode()
-        entry["entry_hash"] = hashlib.sha256(canonical).hexdigest()
-        with open(self.ledger_path, "a", encoding="utf-8", newline="\n") as f:
-            f.write(json.dumps(entry, sort_keys=True) + "\n")
+        # Serialize appends across threads/processes on this host: without a
+        # lock two writers can read the same tail and fork the hash chain.
+        lock_path = self.root / ".ledger.lock"
+        with open(lock_path, "a+b") as lock:
+            self._lock_file(lock)
+            try:
+                prev = self._ledger_tail()
+                entry = dict(entry)
+                entry["prev_hash"] = prev["entry_hash"] if prev else GENESIS
+                entry["ts"] = time.time()
+                canonical = json.dumps(entry, sort_keys=True,
+                                       separators=(",", ":")).encode()
+                entry["entry_hash"] = hashlib.sha256(canonical).hexdigest()
+                with open(self.ledger_path, "a", encoding="utf-8",
+                          newline="\n") as f:
+                    f.write(json.dumps(entry, sort_keys=True) + "\n")
+                    f.flush()
+                    os.fsync(f.fileno())
+                return entry
+            finally:
+                self._unlock_file(lock)
+
+    @staticmethod
+    def _lock_file(f) -> None:
+        f.seek(0, os.SEEK_END)
+        if f.tell() == 0:
+            f.write(b"\0")
             f.flush()
-            os.fsync(f.fileno())
-        return entry
+        f.seek(0)
+        try:
+            import msvcrt
+            msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+        except ImportError:
+            import fcntl
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+
+    @staticmethod
+    def _unlock_file(f) -> None:
+        try:
+            import msvcrt
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+        except ImportError:
+            import fcntl
+            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+        except OSError:
+            pass
 
     def ledger_entries(self) -> Iterator[dict]:
         with open(self.ledger_path, "r", encoding="utf-8") as f:
@@ -102,24 +152,32 @@ class ArchiveStore:
         tmp_hash = self.root / f".incoming-{os.getpid()}-{time.time_ns()}"
         h = hashlib.sha256()
         n = 0
-        with open(src, "rb") as fin, open(tmp_hash, "wb") as fout:
-            while True:
-                chunk = fin.read(CHUNK)
-                if not chunk:
-                    break
-                h.update(chunk)
-                fout.write(chunk)
-                n += len(chunk)
-            fout.flush()
-            os.fsync(fout.fileno())
+        try:
+            with open(src, "rb") as fin, open(tmp_hash, "wb") as fout:
+                while True:
+                    chunk = fin.read(CHUNK)
+                    if not chunk:
+                        break
+                    h.update(chunk)
+                    fout.write(chunk)
+                    n += len(chunk)
+                fout.flush()
+                os.fsync(fout.fileno())
+        except BaseException:
+            tmp_hash.unlink(missing_ok=True)
+            raise
         sha = h.hexdigest()
         dest = self.blob_path(sha)
         dedup = dest.exists()
-        if not dedup:
+        if dedup:
+            # prove existing bytes match before reporting a dedup hit
+            if self._hash_file(dest) != sha:
+                tmp_hash.unlink(missing_ok=True)
+                raise IntegrityError(f"existing blob {sha} fails hash check")
+            tmp_hash.unlink(missing_ok=True)
+        else:
             dest.parent.mkdir(parents=True, exist_ok=True)
             os.replace(tmp_hash, dest)
-        else:
-            tmp_hash.unlink(missing_ok=True)
         entry = self._append_ledger({
             "op": "put",
             "sha256": sha,
@@ -137,24 +195,31 @@ class ArchiveStore:
         tmp = self.root / f".incoming-{os.getpid()}-{time.time_ns()}"
         h = hashlib.sha256()
         n = 0
-        with open(tmp, "wb") as fout:
-            while True:
-                chunk = stream.read(CHUNK)
-                if not chunk:
-                    break
-                h.update(chunk)
-                fout.write(chunk)
-                n += len(chunk)
-            fout.flush()
-            os.fsync(fout.fileno())
+        try:
+            with open(tmp, "wb") as fout:
+                while True:
+                    chunk = stream.read(CHUNK)
+                    if not chunk:
+                        break
+                    h.update(chunk)
+                    fout.write(chunk)
+                    n += len(chunk)
+                fout.flush()
+                os.fsync(fout.fileno())
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
         sha = h.hexdigest()
         dest = self.blob_path(sha)
         dedup = dest.exists()
-        if not dedup:
+        if dedup:
+            if self._hash_file(dest) != sha:
+                tmp.unlink(missing_ok=True)
+                raise IntegrityError(f"existing blob {sha} fails hash check")
+            tmp.unlink(missing_ok=True)
+        else:
             dest.parent.mkdir(parents=True, exist_ok=True)
             os.replace(tmp, dest)
-        else:
-            tmp.unlink(missing_ok=True)
         self._append_ledger({
             "op": "put", "sha256": sha, "size_bytes": n,
             "source": meta.get("source", "<stream>"),
@@ -195,8 +260,7 @@ class ArchiveStore:
     # ---------- manifests ----------
 
     def write_manifest(self, acquisition_id: str, manifest: dict) -> Path:
-        if not acquisition_id or "/" in acquisition_id or "\\" in acquisition_id or ".." in acquisition_id:
-            raise ArchiveError(f"unsafe acquisition_id: {acquisition_id!r}")
+        _check_safe_id(acquisition_id, "acquisition_id")
         p = self.manifests_dir / f"{acquisition_id}.json"
         tmp = p.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -206,6 +270,7 @@ class ArchiveStore:
         return p
 
     def read_manifest(self, acquisition_id: str) -> dict:
+        _check_safe_id(acquisition_id, "acquisition_id")
         p = self.manifests_dir / f"{acquisition_id}.json"
         if not p.exists():
             raise ArchiveError(f"manifest not found: {acquisition_id}")
@@ -219,14 +284,29 @@ class ArchiveStore:
         prev = GENESIS
         n_entries = 0
         seen_blobs = {}
-        for e in self.ledger_entries():
+        try:
+            raw_lines = self.ledger_path.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError) as e:
+            return {"entries": 0, "blobs_checked": 0,
+                    "errors": [f"ledger unreadable: {e}"], "ok": False}
+        for lineno, line in enumerate(raw_lines, 1):
+            if not line.strip():
+                continue
             n_entries += 1
+            try:
+                e = json.loads(line)
+            except json.JSONDecodeError as ex:
+                errors.append(f"ledger line {lineno} is not valid JSON: {ex}")
+                continue
+            if not isinstance(e, dict):
+                errors.append(f"ledger line {lineno} is not an object")
+                continue
             if e.get("prev_hash") != prev:
-                errors.append(f"ledger chain break at entry {n_entries}")
+                errors.append(f"ledger chain break at entry {lineno}")
             body = {k: v for k, v in e.items() if k != "entry_hash"}
             canonical = json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
             if hashlib.sha256(canonical).hexdigest() != e.get("entry_hash"):
-                errors.append(f"ledger entry {n_entries} hash mismatch")
+                errors.append(f"ledger entry {lineno} hash mismatch")
             prev = e.get("entry_hash", prev)
             if e.get("op") in ("put", "acquire") and e.get("sha256"):
                 seen_blobs.setdefault(e["sha256"], e.get("size_bytes"))

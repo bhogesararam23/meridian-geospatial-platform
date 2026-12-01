@@ -5,6 +5,7 @@ Offline-testable: `opener` and `resolver` are injectable; no network in tests.
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from pathlib import Path
@@ -15,6 +16,11 @@ from . import downloader
 from .policy import PolicyDenied, require_eligible
 
 DATASETS_DIR = Path(__file__).resolve().parents[2] / "source-manifests" / "datasets"
+DATASET_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,127}$")
+# per-URL access values that denote a directly fetchable artifact
+DIRECT_ACCESS = {"direct", "unknown"}
+# access_mechanism values whose download_urls may point at real artifacts
+FETCHABLE_MECHANISMS = {"direct_download", "portal", "unknown"}
 
 
 class AcquisitionError(Exception):
@@ -22,6 +28,8 @@ class AcquisitionError(Exception):
 
 
 def load_card(datasets_dir: str | Path, dataset_id: str) -> dict:
+    if not DATASET_ID_RE.match(dataset_id or ""):
+        raise AcquisitionError(f"invalid dataset_id: {dataset_id!r}")
     p = Path(datasets_dir) / f"{dataset_id}.json"
     if not p.exists():
         raise AcquisitionError(f"no dataset card: {dataset_id}")
@@ -31,11 +39,28 @@ def load_card(datasets_dir: str | Path, dataset_id: str) -> dict:
     return card
 
 
-def pick_download_url(card: dict) -> str | None:
-    """First http(s) download_urls entry; landing_page is NOT fetched (it's HTML)."""
-    for u in (card.get("access") or {}).get("download_urls") or []:
+def pick_download_url(card: dict, *, allow_file: bool = False) -> str | None:
+    """First directly-fetchable artifact URL.
+
+    - skips non-http(s) schemes (s3://, ftp://, ...) and file:// unless allow_file
+    - skips entries whose per-URL access is not a direct-artifact value
+      (e.g. access:"api" endpoints are not dataset files)
+    - returns None when the card's access_mechanism is API/portal-only
+    """
+    access = card.get("access") or {}
+    mechanism = access.get("access_mechanism")
+    if mechanism not in FETCHABLE_MECHANISMS:
+        return None
+    for u in access.get("download_urls") or []:
         url = u.get("url") if isinstance(u, dict) else u
-        if url and url.startswith(("https://", "http://")):
+        uaccess = u.get("access") if isinstance(u, dict) else None
+        if not url:
+            continue
+        if uaccess is not None and uaccess not in DIRECT_ACCESS:
+            continue
+        if url.startswith(("https://", "http://")):
+            return url
+        if allow_file and url.startswith("file://"):
             return url
     return None
 
@@ -43,24 +68,25 @@ def pick_download_url(card: dict) -> str | None:
 def acquire(dataset_id: str, archive: ArchiveStore, *,
             datasets_dir: str | Path = DATASETS_DIR,
             opener=None, resolver=None,
-            allow_http: bool = False,
+            allow_http: bool = False, allow_file: bool = False,
+            url_override: str | None = None,
             max_bytes: int = downloader.DEFAULT_MAX_BYTES,
             timeout: float = downloader.DEFAULT_TIMEOUT) -> dict:
     """Run the full acquisition pipeline for one registry dataset."""
     card = load_card(datasets_dir, dataset_id)
     require_eligible(card)  # raises PolicyDenied — fail closed
 
-    url = pick_download_url(card)
+    url = url_override or pick_download_url(card, allow_file=allow_file)
     if url is None:
         raise AcquisitionError(
-            f"{dataset_id}: no http(s) download_urls entry "
+            f"{dataset_id}: no directly-fetchable download_urls entry "
             f"(access_mechanism={card['access'].get('access_mechanism')!r} may need manual/API path)")
 
     started = time.time()
     result = downloader.download(
-        url, archive, allow_http=allow_http, max_bytes=max_bytes,
-        timeout=timeout, opener=opener, resolver=resolver,
-        meta={"dataset_id": dataset_id})
+        url, archive, allow_http=allow_http, allow_file=allow_file,
+        max_bytes=max_bytes, timeout=timeout, opener=opener,
+        resolver=resolver, meta={"dataset_id": dataset_id})
 
     profile = profile_file(result["path"])
     acquisition_id = f"{dataset_id}-{uuid.uuid4().hex[:12]}"

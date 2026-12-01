@@ -59,7 +59,7 @@ def schema_errors(rec: dict, schema_name: str) -> list[str]:
 SCHEMA_VERSION = "1.0"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,127}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-URI_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://\S+$")
+URI_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://[^/\s]+(?:/\S*)?$")
 
 EVALUATION_STATUSES = {"discovered", "under_evaluation", "verified", "rejected"}
 ADMISSION_STATUSES = {"candidate", "accepted", "accepted_with_restrictions",
@@ -138,7 +138,7 @@ def check_evidence_list(ctx: str, ev) -> None:
         sup = e.get("supports")
         if "supports" in e and not (is_str(sup) or (isinstance(sup, list) and sup and all(is_str(x) for x in sup))):
             err(c, "supports must be a string or non-empty string array")
-        if "result" in e and e["result"] not in EVIDENCE_RESULTS:
+        if "result" in e and (not is_str(e["result"]) or e["result"] not in EVIDENCE_RESULTS):
             err(c, f"result must be one of {sorted(EVIDENCE_RESULTS)}")
 
 
@@ -164,7 +164,7 @@ def check_licence_block(ctx: str, lic, top: bool = True) -> None:
         err(ctx, "licence.name must be a string")
     scope = lic.get("scope")
     allowed = {"provider", "dataset", "release", "theme", "layer", "asset", "mixed"} if top else {"dataset", "release", "theme", "layer", "asset"}
-    if scope is not None and scope not in allowed:
+    if scope is not None and (not is_str(scope) or scope not in allowed):
         err(ctx, f"licence.scope {scope!r} not in {sorted(allowed)}")
     for f in ("licence_url", "terms_url"):
         if f in lic:
@@ -177,14 +177,15 @@ def check_licence_block(ctx: str, lic, top: bool = True) -> None:
             for pk, pv in perms.items():
                 if pk not in {"redistribution", "modification", "commercial_use", "share_alike"}:
                     err(ctx, f"licence.permissions has unknown key {pk!r}")
-                elif pv not in PERMISSION_VALUES:
+                elif not is_str(pv) or pv not in PERMISSION_VALUES:
                     err(ctx, f"licence.permissions.{pk} must be one of {sorted(PERMISSION_VALUES)}")
-    if "database_rights" in lic and lic["database_rights"] not in DB_RIGHTS:
+    if "database_rights" in lic and (not is_str(lic["database_rights"])
+                                     or lic["database_rights"] not in DB_RIGHTS):
         err(ctx, f"licence.database_rights must be one of {sorted(DB_RIGHTS)}")
     ver = lic.get("verification")
     if is_obj(ver):
         vs = ver.get("status")
-        if vs is not None and vs not in LICENCE_VERIFY:
+        if vs is not None and (not is_str(vs) or vs not in LICENCE_VERIFY):
             err(ctx, f"licence.verification.status must be one of {sorted(LICENCE_VERIFY)}")
         check_date(ctx, "licence.verification.evaluated_at", ver.get("evaluated_at"))
     elif "verification" in lic:
@@ -230,13 +231,13 @@ def validate_dataset(path: Path, provider_ids: set[str]) -> dict | None:
             err(ctx, f"provider_id '{pid}' has no providers/{pid}.json record")
 
     cat = rec.get("category")
-    if cat is not None and cat not in CATEGORIES:
+    if cat is not None and (not is_str(cat) or cat not in CATEGORIES):
         err(ctx, f"category {cat!r} not in controlled vocabulary")
 
     es, ads = rec.get("evaluation_status"), rec.get("admission_status")
-    if es is not None and es not in EVALUATION_STATUSES:
+    if es is not None and (not is_str(es) or es not in EVALUATION_STATUSES):
         err(ctx, f"evaluation_status {es!r} not in {sorted(EVALUATION_STATUSES)}")
-    if ads is not None and ads not in ADMISSION_STATUSES:
+    if ads is not None and (not is_str(ads) or ads not in ADMISSION_STATUSES):
         err(ctx, f"admission_status {ads!r} not in {sorted(ADMISSION_STATUSES)}")
 
     # --- fail-closed lifecycle/licensing rules ---
@@ -253,26 +254,32 @@ def validate_dataset(path: Path, provider_ids: set[str]) -> dict | None:
                 err(oc, "override requires 'applies_to' and 'licence'")
                 continue
             check_licence_block(oc, ov["licence"], top=False)
-            ov_status = ov["licence"].get("verification", {}).get("status") if is_obj(ov["licence"].get("verification")) else None
-            if ov_status == "conflicting":
+            ovlic = ov.get("licence")
+            ovver = ovlic.get("verification") if is_obj(ovlic) else None
+            ov_status = ovver.get("status") if is_obj(ovver) else None
+            if (ov_status == "conflicting"
+                    and ads not in {"quarantined", "rejected", "deprecated"}):
                 err(oc, "conflicting licence override requires admission_status 'quarantined'")
     else:
         err(ctx, "licence block missing or not an object")
 
     domain = rec.get("licence_domain")
-    if domain is not None and domain not in LICENCE_DOMAINS:
+    if domain is not None and (not is_str(domain) or domain not in LICENCE_DOMAINS):
         err(ctx, f"licence_domain {domain!r} not in {sorted(LICENCE_DOMAINS)}")
 
+    ads_eligible = isinstance(ads, str) and ads in ACQUISITION_ELIGIBLE
+    domain_eligible = isinstance(domain, str) and domain in ACQUISITION_DOMAINS
+
     eval_only = rec.get("evaluation_only", False)
-    if eval_only and ads in ACQUISITION_ELIGIBLE:
+    if eval_only and ads_eligible:
         err(ctx, "evaluation_only dataset cannot be acquisition-eligible (OSM isolation, ADR-0008)")
     if domain == "osm" and not eval_only:
         warn(ctx, "licence_domain 'osm' without evaluation_only=true — verify isolation intent")
-    if domain not in ACQUISITION_DOMAINS and ads in ACQUISITION_ELIGIBLE:
+    if not domain_eligible and ads_eligible:
         err(ctx, f"licence_domain '{domain}' cannot be acquisition-eligible "
                  f"(only {sorted(ACQUISITION_DOMAINS)} may be)")
 
-    if ads in ACQUISITION_ELIGIBLE:
+    if ads_eligible:
         if lic_verify_status != "verified":
             err(ctx, f"admission '{ads}' requires licence.verification.status='verified' (got {lic_verify_status!r})")
         if not evidence_supports(rec.get("evidence"), "licence"):
@@ -290,9 +297,10 @@ def validate_dataset(path: Path, provider_ids: set[str]) -> dict | None:
     cov = rec.get("coverage")
     if is_obj(cov):
         ct = cov.get("type")
-        if ct is not None and ct not in {"global", "countries", "region", "local", "unknown"}:
+        if ct is not None and (not is_str(ct)
+                               or ct not in {"global", "countries", "region", "local", "unknown"}):
             err(ctx, f"coverage.type {ct!r} invalid")
-        if ct == "unknown" and ads in ACQUISITION_ELIGIBLE:
+        if ct == "unknown" and ads_eligible:
             warn(ctx, "acquisition-eligible record has coverage.type 'unknown'")
         ext = cov.get("extent")
         if ext is not None:
@@ -317,7 +325,9 @@ def validate_dataset(path: Path, provider_ids: set[str]) -> dict | None:
     acc = rec.get("access")
     if is_obj(acc):
         check_uri(ctx, "access.landing_page", acc.get("landing_page"), required=True)
-        if "availability" in acc and acc["availability"] not in {"available", "restricted", "discontinued", "unknown"}:
+        check_uri(ctx, "access.api_endpoint", acc.get("api_endpoint"))
+        if ("availability" in acc and (not is_str(acc["availability"])
+                or acc["availability"] not in {"available", "restricted", "discontinued", "unknown"})):
             err(ctx, f"access.availability {acc['availability']!r} invalid")
         for i, d in enumerate(acc.get("download_urls") or []):
             dc = f"{ctx}.access.download_urls[{i}]"
@@ -364,7 +374,8 @@ def validate_provider(path: Path) -> str | None:
             err(ctx, f"provider_id {pid!r} invalid")
         elif pid != path.stem:
             err(ctx, f"provider_id '{pid}' does not match filename '{path.stem}'")
-    if "kind" in rec and rec["kind"] not in PROVIDER_KINDS:
+    check_uri(ctx, "homepage", rec.get("homepage"))
+    if "kind" in rec and (not is_str(rec["kind"]) or rec["kind"] not in PROVIDER_KINDS):
         err(ctx, f"kind {rec['kind']!r} not in {sorted(PROVIDER_KINDS)}")
     check_evidence_list(ctx, rec.get("evidence"))
     return pid if is_str(pid) else None

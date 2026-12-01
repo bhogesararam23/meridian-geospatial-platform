@@ -86,7 +86,8 @@ def detect(path: str | Path) -> dict:
     if h[:8] == b"\x89HDF\r\n\x1a\n":
         rep.update(format="hdf5", family="container", confidence="high")
         return rep
-    if h[:4] == b"CDF\x01" or (len(h) > 512 and h[512:516] == b"CDF\x01"):
+    if h[:4] == b"CDF\x01" or h[:4] == b"CDF\x02" or \
+            (len(h) > 512 and h[512:516] in (b"CDF\x01", b"CDF\x02")):
         rep.update(format="netcdf", family="raster", confidence="high")
         return rep
     if h[:16] == b"SQLite format 3\x00":
@@ -95,8 +96,19 @@ def detect(path: str | Path) -> dict:
         rep["warnings"].append("SQLite container (mbtiles/geopackage-sidecar possible)")
         return rep
     if len(h) >= 100 and struct.unpack(">i", h[:4])[0] == 9994:
-        rep.update(format="shapefile", family="vector", confidence="high",
-                   details={"magic": "shapefile 9994"})
+        # validate the rest of the 100-byte header before claiming shapefile
+        file_len = struct.unpack(">i", h[24:28])[0]
+        version = struct.unpack(">i", h[28:32])[0]
+        shape_type = struct.unpack("<i", h[32:36])[0]
+        known_types = set(range(0, 32)) | {100}  # common ESRI shape types
+        plausible = (version == 1000 and shape_type in known_types
+                     and 100 <= file_len <= info["size"] + 100)
+        rep.update(format="shapefile", family="vector",
+                   confidence="high" if plausible else "medium",
+                   details={"magic": "shapefile 9994",
+                            "version": version, "shape_type": shape_type})
+        if not plausible:
+            rep["warnings"].append("shapefile magic but header fields implausible")
         rep["warnings"].append(".shx/.dbf sidecars not inspected")
         return rep
     if h[:4] == b"OSM " or b"OSMHeader" in h[:64] or b"OSMData" in h[:64]:
@@ -106,26 +118,40 @@ def detect(path: str | Path) -> dict:
         return rep
 
     # --- text formats ---
-    if _looks_text(h):
-        head_text = h[:HEAD].decode("utf-8", errors="replace")
+    # tolerate UTF-8 BOM and UTF-16 BOMs before text heuristics
+    text_head = h
+    if h.startswith(b"\xef\xbb\xbf"):
+        text_head = h[3:]
+    elif h.startswith(b"\xff\xfe") or h.startswith(b"\xfe\xff"):
+        try:
+            text_head = h.decode("utf-16", errors="replace").encode("utf-8")
+        except Exception:
+            text_head = h
+    if _looks_text(text_head):
+        head_text = text_head[:HEAD].decode("utf-8", errors="replace")
         stripped = head_text.lstrip()
         if stripped.startswith("{") or stripped.startswith("["):
-            try:
-                obj = json.loads(head_text) if len(h) < 1_000_000 else None
-            except Exception:
-                obj = None
+            obj = None
+            # only full-parse when the whole file fit in the sniff window
+            if info["size"] <= HEAD:
+                try:
+                    obj = json.loads(head_text)
+                except Exception:
+                    obj = None
             if obj is None:
-                # truncated JSON — still classify by first-token heuristic
+                # truncated/large JSON — classify by first-token heuristic
                 if '"FeatureCollection"' in head_text[:2000] or '"Feature"' in head_text[:2000]:
                     rep.update(format="geojson", family="vector", confidence="medium",
                                details={"heuristic": "FeatureCollection token"})
-                    rep["warnings"].append("JSON parsed only partially (file >1MB or truncated)")
+                    if info["size"] > HEAD:
+                        rep["warnings"].append("JSON >4KiB sniff window; classified by token heuristic")
                     return rep
                 rep.update(format="json", family="structured", confidence="medium")
                 return rep
             if isinstance(obj, dict) and obj.get("type") == "FeatureCollection":
+                feats = obj.get("features")
                 rep.update(format="geojson", family="vector", confidence="high",
-                           details={"features": len(obj.get("features", []))})
+                           details={"features": len(feats) if isinstance(feats, list) else "non-list"})
                 return rep
             rep.update(format="json", family="structured", confidence="high")
             return rep
@@ -156,9 +182,12 @@ def _zip_family(path: Path, rep: dict) -> dict:
     try:
         with zipfile.ZipFile(path) as z:
             names = set(z.namelist())
-            if "gpkg_contents" in names or any(n.startswith("gpkg_") for n in names):
+            # a real GeoPackage has gpkg_contents plus at least one gpkg_* table
+            gpkg_tables = {n for n in names
+                           if n.startswith("gpkg_") and "." not in n}
+            if "gpkg_contents" in names and len(gpkg_tables) >= 2:
                 rep.update(format="geopackage", family="vector+rasters", confidence="high",
-                           details={"magic": "ZIP+gpkg_* tables"})
+                           details={"magic": "ZIP+gpkg_contents+gpkg_* tables"})
                 return rep
             doc_props = any(n.startswith("docProps/") for n in names)
             xl = "xl/workbook.xml" in names

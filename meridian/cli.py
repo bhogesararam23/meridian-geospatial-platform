@@ -19,8 +19,10 @@ import json
 import sys
 from pathlib import Path
 
+from .acquire.downloader import DownloadError, DownloadTooLarge
 from .acquire.engine import DATASETS_DIR, AcquisitionError, acquire, load_card
 from .acquire.policy import PolicyDenied, check_eligibility
+from .acquire.urlsafety import UrlSafetyError
 from .archive.store import ArchiveStore, ArchiveError
 from .profiler.profiler import profile_file
 
@@ -56,38 +58,48 @@ def cmd_archive_put(args) -> int:
 
 
 def _file_opener(path_map: dict):
-    """Opener that serves local files for file:// URLs (dev/test only)."""
+    """Opener that serves local files for file:// URLs (dev/test only).
+
+    Uses urlsafety.validate_url(allow_file=True) so path normalization
+    (incl. Windows drive letters) is identical to the safety layer's.
+    """
+    from .acquire.urlsafety import validate_url
+
+    class _S:
+        def __init__(self, fh):
+            self._fh = fh
+            self.status = 200
+
+        def read(self, n=-1):
+            return self._fh.read(n)
+
+        def close(self):
+            self._fh.close()
+
     def opener(url: str, timeout: float):
-        from urllib.parse import urlparse, unquote
-        from urllib.request import pathname2url
-        p = Path(unquote(urlparse(url).path))
-        # strip leading slash on Windows drive paths handled by urlparse
-        if not p.exists():
-            # try resolving relative to cwd for plain paths
-            p = Path(url.replace("file://", ""))
-        if not p.exists():
+        info = validate_url(url, allow_file=True)
+        p = Path(info["file_path"])
+        if not p.is_file():
             raise FileNotFoundError(url)
-        class _S:
-            def __init__(self, fh): self._fh = fh
-            def read(self, n=-1): return self._fh.read(n)
-            def close(self): self._fh.close()
-            status = 200
         return _S(open(p, "rb")), {"Content-Type": "application/octet-stream"}
     return opener
 
 
 def cmd_acquire(args) -> int:
     store = _store(args.root)
-    opener = _file_opener({}) if args.opener == "file" else None
+    allow_file = args.opener == "file"
+    opener = _file_opener({}) if allow_file else None
     try:
         result = acquire(args.dataset_id, store, allow_http=args.allow_http,
+                         allow_file=allow_file, url_override=args.url,
                          max_bytes=args.max_bytes, timeout=args.timeout,
                          opener=opener)
     except PolicyDenied as e:
         print(json.dumps({"denied": True, "dataset_id": e.dataset_id,
                           "reasons": e.reasons}, indent=2))
         return 2
-    except (AcquisitionError, ArchiveError) as e:
+    except (AcquisitionError, ArchiveError, UrlSafetyError, DownloadError,
+            DownloadTooLarge, OSError) as e:
         print(json.dumps({"error": str(e)}, indent=2))
         return 1
     print(json.dumps(result["manifest"], indent=2, sort_keys=True))
@@ -133,7 +145,10 @@ def main(argv=None) -> int:
     p.add_argument("--allow-http", action="store_true")
     p.add_argument("--max-bytes", type=int, default=2 * 1024 ** 3)
     p.add_argument("--timeout", type=float, default=60.0)
-    p.add_argument("--opener", choices=["urllib", "file"], default="urllib")
+    p.add_argument("--opener", choices=["urllib", "file"], default="urllib",
+                   help="'file' enables file:// URLs via --url or card entries (offline dev)")
+    p.add_argument("--url", default=None,
+                   help="override download URL (required for file:// unless card lists one)")
     p.set_defaults(fn=cmd_acquire)
 
     p = sub.add_parser("eligibility", help="show acquisition eligibility")

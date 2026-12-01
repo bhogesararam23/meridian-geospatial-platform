@@ -1,22 +1,36 @@
 """Streaming downloader with size caps, timeouts and re-validated redirects.
 
-The transport is injectable (`opener`) so tests never touch the network.
-Default opener uses urllib.request; every redirect hop is re-validated by
-urlsafety.validate_redirect before following.
+Two transports:
+- `opener` (injected, used by tests): callable(url, timeout) -> (stream, headers).
+  HTTPError with .headers["Location"] is treated as a redirect and re-validated.
+- default: pinned-IP http.client transport. DNS is resolved ONCE by
+  urlsafety.validate_url; the TCP/TLS connection goes to a validated IP while
+  Host header and TLS SNI keep the original hostname — closing the
+  DNS-rebinding TOCTOU window. Proxies are never used. Redirects are handled
+  manually here so EVERY hop passes validate_redirect (urllib's built-in
+  redirect handler is bypassed entirely).
 """
 from __future__ import annotations
 
+import hashlib
+import http.client
+import os
+import socket
+import ssl
+import time
 import urllib.error
 import urllib.parse
-import urllib.request
+from pathlib import Path
 from typing import BinaryIO
 
+from ..archive.store import IntegrityError
 from .urlsafety import UrlSafetyError, validate_redirect, validate_url
 
 DEFAULT_MAX_BYTES = 2 * 1024 ** 3  # 2 GiB hard cap
 DEFAULT_TIMEOUT = 60.0
 MAX_REDIRECTS = 5
 USER_AGENT = "meridian-acquire/0.1 (+https://github.com/bhogesararam23/meridian-geospatial-platform)"
+REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 
 
 class DownloadError(Exception):
@@ -27,57 +41,86 @@ class DownloadTooLarge(DownloadError):
     pass
 
 
-def urllib_opener(url: str, timeout: float) -> tuple[BinaryIO, dict]:
-    """Open url, returning (body_stream, headers_dict). Caller must close."""
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    resp = urllib.request.urlopen(req, timeout=timeout)
-    return resp, dict(resp.headers)
+# ---------------- pinned-IP real transport ----------------
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPS to a pre-validated IP; TLS SNI/hostname verification uses the
+    original hostname, not the IP literal."""
+
+    def __init__(self, ip: str, *, server_hostname: str, port: int,
+                 timeout: float):
+        super().__init__(ip, port=port, timeout=timeout,
+                         context=ssl.create_default_context())
+        self._pinned_sni = server_hostname
+
+    def connect(self):
+        http.client.HTTPConnection.connect(self)  # raw TCP to self.host (the IP)
+        self.sock = self._context.wrap_socket(
+            self.sock, server_hostname=self._pinned_sni)
 
 
-def download(url: str, archive, *, allow_http: bool = False,
-             max_bytes: int = DEFAULT_MAX_BYTES, timeout: float = DEFAULT_TIMEOUT,
-             opener=None, meta: dict | None = None,
-             resolver=None) -> dict:
-    """Download `url` into `archive` (ArchiveStore). Returns manifest-ready dict.
+def _open_pinned(info: dict, timeout: float):
+    """Open a connection to a validated URL. Returns (conn, response).
 
-    Raises UrlSafetyError / DownloadError / DownloadTooLarge on failure.
-    Never follows a redirect without re-validating the target.
+    Caller must read response then conn.close(). Response supports .read(n),
+    .status, .getheader(), .getheaders().
     """
-    opener = opener or urllib_opener
-    current = url
-    redirects = 0
-    while True:
-        try:
-            validate_url(current, allow_http=allow_http, resolver=resolver) \
-                if resolver else validate_url(current, allow_http=allow_http)
-        except UrlSafetyError:
-            raise
-        try:
-            stream, headers = opener(current, timeout)
-        except urllib.error.HTTPError as e:
-            if e.code in (301, 302, 303, 307, 308) and e.headers.get("Location"):
-                redirects += 1
-                if redirects > MAX_REDIRECTS:
-                    raise DownloadError(f"too many redirects (> {MAX_REDIRECTS})")
-                target = urllib.parse.urljoin(current, e.headers["Location"])
-                validate_redirect(target, allow_http=allow_http,
-                                  resolver=resolver) if resolver else \
-                    validate_redirect(target, allow_http=allow_http)
-                current = target
-                continue
-            raise DownloadError(f"HTTP {e.code} for {current}") from e
-        except urllib.error.URLError as e:
-            raise DownloadError(f"fetch failed for {current}: {e.reason}") from e
-        break
+    ip = info["ips"][0]
+    host, port = info["host"], info["port"]
+    if info["scheme"] == "https":
+        conn = _PinnedHTTPSConnection(ip, server_hostname=host, port=port,
+                                      timeout=timeout)
+    else:
+        conn = http.client.HTTPConnection(ip, port=port, timeout=timeout)
+    host_header = host if port in (80, 443) else f"{host}:{port}"
+    conn.request("GET", info["path"], headers={
+        "Host": host_header,
+        "User-Agent": USER_AGENT,
+        "Accept": "*/*",
+        "Accept-Encoding": "identity",  # we want bytes, not compressed surprises
+        "Connection": "close",
+    })
+    resp = conn.getresponse()
+    return conn, resp
 
-    # enforce declared size before streaming
-    cl = headers.get("Content-Length") or headers.get("content-length")
+
+# ---------------- injected opener transport (tests/dev) ----------------
+
+def urllib_opener(url: str, timeout: float) -> tuple[BinaryIO, dict]:
+    """Legacy opener kept for API compat; NOT used by default transport.
+
+    Uses an opener with redirects DISABLED so download() stays in control of
+    every hop; proxies disabled to avoid independent resolution.
+    """
+    import urllib.request
+
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
+    class _NoProxy(urllib.request.ProxyHandler):
+        def __init__(self):
+            super().__init__({})
+
+    _opener = urllib.request.build_opener(_NoRedirect(), _NoProxy())
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    resp = _opener.open(req, timeout=timeout)
+    headers = {k.lower(): v for k, v in resp.headers.items()}
+    return resp, headers
+
+
+# ---------------- shared ingest ----------------
+
+def _ingest_stream(stream, headers: dict, archive, *, meta: dict,
+                   source_url: str, final_url: str, redirects: int,
+                   content_type, max_bytes: int) -> dict:
+    cl = headers.get("content-length")
     if cl and cl.isdigit() and int(cl) > max_bytes:
-        stream.close()
-        raise DownloadTooLarge(f"declared size {cl} exceeds cap {max_bytes}")
+        try:
+            stream.close()
+        finally:
+            raise DownloadTooLarge(f"declared size {cl} exceeds cap {max_bytes}")
 
-    # stream into archive with a running cap (don't trust Content-Length)
-    import hashlib, os, time
     tmp = archive.root / f".incoming-{os.getpid()}-{time.time_ns()}"
     h = hashlib.sha256()
     n = 0
@@ -94,25 +137,158 @@ def download(url: str, archive, *, allow_http: bool = False,
                 fout.write(chunk)
             fout.flush()
             os.fsync(fout.fileno())
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
     finally:
-        stream.close()
+        try:
+            stream.close()
+        except Exception:
+            pass
+
     sha = h.hexdigest()
     dest = archive.blob_path(sha)
-    dedup = dest.exists()
-    if not dedup:
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(tmp, dest)
-    else:
+    try:
+        if dest.exists():
+            # dedup hit — prove existing bytes match before accepting
+            if archive._hash_file(dest) != sha:
+                tmp.unlink(missing_ok=True)
+                raise IntegrityError(f"existing blob {sha} fails hash check")
+            dedup = True
+            tmp.unlink(missing_ok=True)
+        else:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(tmp, dest)
+            dedup = False
+    except BaseException:
         tmp.unlink(missing_ok=True)
+        raise
+
     ledger_meta = dict(meta or {})
-    ledger_meta.update({"source_url": current, "redirects": redirects,
-                        "content_length_header": cl})
+    ledger_meta.update({"source_url": source_url, "final_url": final_url,
+                        "redirects": redirects})
     archive._append_ledger({
         "op": "acquire", "sha256": sha, "size_bytes": n,
-        "source": current, "deduplicated": dedup,
-        "http_status": getattr(stream, "status", None),
+        "source": final_url, "deduplicated": dedup,
         "meta": ledger_meta,
     })
     return {"sha256": sha, "size_bytes": n, "deduplicated": dedup,
-            "path": str(dest), "final_url": current, "redirects": redirects,
-            "content_type": headers.get("Content-Type") or headers.get("content-type")}
+            "path": str(dest), "final_url": final_url, "redirects": redirects,
+            "content_type": content_type}
+
+
+# ---------------- public API ----------------
+
+def download(url: str, archive, *, allow_http: bool = False, allow_file: bool = False,
+             max_bytes: int = DEFAULT_MAX_BYTES, timeout: float = DEFAULT_TIMEOUT,
+             opener=None, meta: dict | None = None,
+             resolver=None) -> dict:
+    """Download `url` into `archive` (ArchiveStore).
+
+    Raises UrlSafetyError / DownloadError / DownloadTooLarge on failure.
+    Every redirect hop is re-validated; the default transport pins the
+    connection to a pre-validated IP.
+    """
+    if allow_file:
+        return _download_file(url, archive, meta=meta, max_bytes=max_bytes)
+
+    if opener is not None:
+        return _download_via_opener(url, archive, opener=opener,
+                                    allow_http=allow_http, max_bytes=max_bytes,
+                                    timeout=timeout, meta=meta, resolver=resolver)
+    return _download_pinned(url, archive, allow_http=allow_http,
+                            max_bytes=max_bytes, timeout=timeout,
+                            meta=meta, resolver=resolver)
+
+
+def _download_file(url: str, archive, *, meta, max_bytes: int) -> dict:
+    """Offline file:// ingest — explicit opt-in only (allow_file)."""
+    info = validate_url(url, allow_file=True)
+    fpath = Path(info["file_path"])
+    if not fpath.is_file():
+        raise DownloadError(f"file not found: {fpath}")
+    size = fpath.stat().st_size
+    if size > max_bytes:
+        raise DownloadTooLarge(f"file size {size} exceeds cap {max_bytes}")
+    result = archive.put_file(fpath, meta={**(meta or {}), "source": url})
+    result.update({"final_url": url, "redirects": 0,
+                   "content_type": "application/octet-stream"})
+    return result
+
+
+def _download_pinned(url: str, archive, *, allow_http, max_bytes, timeout,
+                     meta, resolver) -> dict:
+    current = url
+    redirects = 0
+    first_url = url
+    while True:
+        info = validate_url(current, allow_http=allow_http, resolver=resolver)
+        if info["scheme"] == "file":
+            raise UrlSafetyError("file scheme requires allow_file=True")
+        try:
+            conn, resp = _open_pinned(info, timeout)
+        except (OSError, ssl.SSLError, http.client.HTTPException) as e:
+            raise DownloadError(f"connect failed for {current}: {e}") from e
+        status = resp.status
+        headers = {k.lower(): v for k, v in resp.getheaders()}
+        if status in REDIRECT_STATUSES:
+            loc = resp.getheader("Location")
+            conn.close()
+            if not loc:
+                raise DownloadError(f"redirect without Location from {current}")
+            redirects += 1
+            if redirects > MAX_REDIRECTS:
+                raise DownloadError(f"too many redirects (> {MAX_REDIRECTS})")
+            target = urllib.parse.urljoin(current, loc)
+            validate_redirect(target, allow_http=allow_http,
+                              resolver=resolver)
+            current = target
+            continue
+        if status >= 400:
+            conn.close()
+            raise DownloadError(f"HTTP {status} for {current}")
+        try:
+            return _ingest_stream(resp, headers, archive, meta=meta,
+                                  source_url=first_url, final_url=current,
+                                  redirects=redirects,
+                                  content_type=headers.get("content-type"),
+                                  max_bytes=max_bytes)
+        finally:
+            conn.close()
+
+
+def _download_via_opener(url: str, archive, *, opener, allow_http, max_bytes,
+                         timeout, meta, resolver) -> dict:
+    """Injected-opener path (tests/dev). HTTPError 3xx = redirect, re-validated."""
+    current = url
+    redirects = 0
+    first_url = url
+    while True:
+        validate_url(current, allow_http=allow_http, resolver=resolver)
+        try:
+            stream, headers = opener(current, timeout)
+        except urllib.error.HTTPError as e:
+            try:
+                if e.code in REDIRECT_STATUSES and e.headers.get("Location"):
+                    redirects += 1
+                    if redirects > MAX_REDIRECTS:
+                        raise DownloadError(
+                            f"too many redirects (> {MAX_REDIRECTS})") from e
+                    target = urllib.parse.urljoin(current, e.headers["Location"])
+                    validate_redirect(target, allow_http=allow_http,
+                                      resolver=resolver)
+                    current = target
+                    continue
+                raise DownloadError(f"HTTP {e.code} for {current}") from e
+            finally:
+                e.close()
+        except urllib.error.URLError as e:
+            raise DownloadError(f"fetch failed for {current}: {e.reason}") from e
+
+        headers = {k.lower(): v for k, v in dict(headers).items()}
+        # opener streams don't carry HTTP status; assume 200 on success
+        return _ingest_stream(stream, headers, archive, meta=meta,
+                              source_url=first_url, final_url=current,
+                              redirects=redirects,
+                              content_type=headers.get("content-type"),
+                              max_bytes=max_bytes)
