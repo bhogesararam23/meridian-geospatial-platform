@@ -92,3 +92,25 @@ Owner directive: branch-strategy override (one-time PR → merge → permanent d
 - **Audit E (research):** spot-verified Overture licences against official docs (per-theme ODbL vs CDLA/Apache split confirmed); PMTiles v3, GeoPackage 1.4.0, GERS claims remain cited to primary sources in memos.
 - **Audit F (storage):** reviewed ADR-0005/0006 — choices appropriately staged (proposed/deferred with prototype criteria); no defects found, no changes.
 - **Doc validation:** `scripts/check_docs.py` (stdlib-only) checks required files, relative links, ADR cross-refs, task statuses, handoff fields, TBD markers. GitHub Actions workflow runs it on PRs and pushes to main/task branches.
+
+## Independent adversarial review — round 2 (fresh subagent, 2026-12-02)
+
+Reviewer: independent read-only subagent (fresh context, instructed to falsify). Result: **13 findings — 0 Critical, 1 High, 6 Medium, 4 Low, 2 Observation groups. Verdict: acceptance criteria substantially met; internal consistency required the corrections below.**
+
+| Finding | Severity | Correction | Commit |
+|---|---|---|---|
+| F1 stale trust boundary vs direct-main policy | High | SYSTEM_ARCHITECTURE §5 row rewritten | `43ea177` |
+| F2 bitemporal axes contradicted observation immutability | Medium | per-record-type time-axis table in §6; ADR-0003 aligned; §3.2 `superseded_at` added | `2361ec6` |
+| F3 HANDOFF stale, missing ledger, wrong SHA description | Medium | HANDOFF rewritten for Phase 2 | `ae63a2d` |
+| F4 L1–L11 refs stale after L12 added | Medium | PROJECT_STATUS, TASK.md, HANDOFF → L1–L12 | `0fba7cc` |
+| F5 Quality agent write scope ambiguous vs no-direct-write rule | Medium | role table → proposals only; publication agent clarified | `3d37c95` |
+| F6 `candidate_match` "stored on source record" collided with immutability | Medium | specified as separate append-only bitemporal link record | `419ba9c` |
+| F7 G11 fixture missed most of the 14 difficult cases; §9 rules thin | Medium | §9.7 cross-cutting rules added; G11 enumerates cases a–n | `22c2842` |
+| F8 dangling "track F" reference; A–F scope wording | Low | ADR-0006 → TRACK-D; TASK.md scope reconciled to A–E | `7e17a05` |
+| F9 ADR-0001 "nine concepts" vs ten in model | Low | ADR-0001 states ten concepts incl. GeometryVersion | `47423f7` |
+| F10 MapLibre GL JS licence mislabelled BSD-2 | Low | corrected to BSD-3-Clause (TRACK-B + synthesis) | `68b8439` |
+| F11 ADR template missing `deferred`/`rejected` statuses | Low | template now lists full six-value vocabulary | `e2e2e95` |
+| F12 canonical public ID form inconsistent | Observation | unified to `mer:entity/<uuid>` | `e2e2e95` |
+| F13 loose section refs, bathymetry example, G3 latitude | Observation | refs fixed; example corrected; G3 pins latitude+tolerance | `e2e2e95` |
+
+Post-fix validation: `python scripts/check_docs.py` → 0 errors (warnings are intentional open-question/TBD markers).
