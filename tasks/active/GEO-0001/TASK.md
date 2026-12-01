@@ -52,7 +52,7 @@ Repository contains documentation scaffolding only (single initial commit). Five
 - [x] Each subsystem has a clear responsibility and boundary. — SYSTEM_ARCHITECTURE.md §3
 - [x] Major unresolved decisions compare at least two viable options. — ADR-0002…0010 each compare ≥2 options; ADR-0005 defers with fixed criteria
 - [x] Binding decisions have ADRs with rationale and consequences. — ADR-0001…0010; only ADR-0001 `accepted`, ADR-0005 `deferred`, rest `proposed`
-- [x] Data rights and OSM lineage controls are explicit and legal-review questions are identified. — DATA_AND_LICENSING_POLICY.md §5, §7.1, §11 (L1–L11)
+- [x] Data rights and OSM lineage controls are explicit and legal-review questions are identified. — DATA_AND_LICENSING_POLICY.md §5, §7.1, §11 (L1–L12)
 - [x] Six feature classes have identity and lifecycle considerations. — CANONICAL_GEOGRAPHIC_DATA_MODEL.md §9
 - [x] Agent continuity does not depend on chat memory. — research memos persisted under docs/research/memos/; handoff protocol verified
 - [x] Risks, evidence requirements, and revisit conditions are documented. — ADR "Revisit conditions" + validation plans; open questions sections

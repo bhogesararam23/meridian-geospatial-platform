@@ -28,7 +28,7 @@ Complete GEO-0001 per `TASK.md`: evidence-backed architecture baseline — canon
 - `docs/architecture/SYSTEM_ARCHITECTURE.md` — expanded: subsystem catalogue (owns/must-not-own/interfaces), data flows, trust boundaries, failure handling, scaling, tech candidates.
 - `docs/architecture/CANONICAL_GEOGRAPHIC_DATA_MODEL.md` — new: 10 core concepts, geometry model, attributes, bitemporal semantics, identity resolution, proposal flow, six feature-class lifecycles, 10 invariants, open questions.
 - `docs/architecture/GLOBAL_GEOMETRY_AND_CRS.md` — new: verified facts, canonical/analytical/render geometry layers, indexing/partitioning, 10 mandatory edge-case tests.
-- `docs/data/DATA_AND_LICENSING_POLICY.md` — expanded: licence landscape table, source metadata, OSM/ODbL analysis, §7.1 domain propagation rules, registry seeds (≥5 continents), admission lifecycle, legal review register L1–L11.
+- `docs/data/DATA_AND_LICENSING_POLICY.md` — expanded: licence landscape table, source metadata, OSM/ODbL analysis, §7.1 domain propagation rules, registry seeds (≥5 continents), admission lifecycle, legal review register L1–L12.
 - `docs/agent-protocol/AUTONOMOUS_DATA_OPERATIONS.md` — new: agent roles, proposal pipeline, verification/correlated-error controls, failure table, dev-vs-production agent distinction.
 - `docs/quality/QUALITY_AND_TESTING.md` — expanded: fixtures G1–G20, per-region/feature-class quality metrics, agent gates.
 - `docs/research/COMPETITOR_AND_OPEN_SOURCE_RESEARCH.md` — new synthesis + `docs/research/memos/TRACK-A…E` raw memos with primary-source URLs.
@@ -55,7 +55,7 @@ Complete GEO-0001 per `TASK.md`: evidence-backed architecture baseline — canon
 ## Known issues and risks
 
 - **Residual verification risk:** memo claims cite primary sources but only load-bearing items were independently re-verified (RFC 9562, PostGIS docs). Memos preserve URLs for audit; treat unverified specifics as research-grade, not proven.
-- **Legal review pending:** L1–L11 in DATA_AND_LICENSING_POLICY.md §11 gate M2 publication; OSM domain is ingest-evaluation only until counsel rules.
+- **Legal review pending:** L1–L12 in DATA_AND_LICENSING_POLICY.md §11 gate M2 publication; OSM domain is ingest-evaluation only until counsel rules.
 - **Deferred decisions:** H3-vs-S2 (ADR-0005), storage architecture (ADR-0006 proposed), orchestration runtime, model selection — all have prototype criteria.
 - **Single-agent work:** no second human/agent has reviewed except the adversarial subagent; integrator should spot-check ADR statuses and doc consistency before merge.
 

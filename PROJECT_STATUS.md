@@ -35,7 +35,7 @@
 1. Specify canonical entities, representations, assertions, observations, and relationships — drafted (GEO-0001, proposed).
 2. Specify global geometry and CRS requirements — drafted (GEO-0001, proposed).
 3. Define source registry, lineage, and licensing model — drafted (GEO-0001); schemas are M1 deliverables.
-4. Define OSM isolation and cross-domain controls — drafted (ADR-0008); **legal review L1–L11 required before M2 publication**.
+4. Define OSM isolation and cross-domain controls — drafted (ADR-0008); **legal review L1–L12 required before M2 publication**.
 5. Define agent task contracts, handoffs, and quality gates — extended (AUTONOMOUS_DATA_OPERATIONS.md, GEO-0001).
 6. Research sources and rights for the first feature classes — seeds documented; dataset cards pending M1.
 7. Record binding choices as ADRs — ADR-0001…0010 created (1 accepted, 1 deferred, 8 proposed).
