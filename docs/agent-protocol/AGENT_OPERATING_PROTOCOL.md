@@ -28,13 +28,17 @@ Read root `AGENTS.md`, `PROJECT_STATUS.md`, the task packet, relevant architectu
 Before stopping:
 - Stop starting new work.
 - Update task status and decisions.
-- Commit a coherent checkpoint on the task branch; mark incomplete work WIP.
+- Commit a coherent checkpoint; mark incomplete work WIP.
 - Record exact branch, HEAD SHA, and clean/dirty worktree status.
 - Update the task-specific `HANDOFF.md` with files inspected/changed, decisions, exact commands and actual results, failures, risks, remaining work, and next action.
-- Push the branch to GitHub where possible. If unavailable, preserve a patch plus checksum.
+- Push the branch (or `main`, per current branch policy) to GitHub where possible and **verify the remote SHA**. If unavailable, preserve a patch plus checksum and report the limitation.
 - Next agent independently checks the handoff against actual repository state.
 
 Never rely on a chat transcript as the handoff.
+
+## Commit and push discipline
+
+Follow AGENTS.md §9: small coherent commits (`type(TASK-ID): description`), immediate push after each, remote SHA verification, work-log ledger entries, no force-push or history rewriting, no mass-staging without inspecting the staged diff. Default development is direct on `main` with small commits; task branches are for owner-requested isolation, milestone PRs, or concurrent agents.
 
 ## Parallel work
 
