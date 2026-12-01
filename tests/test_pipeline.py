@@ -1,0 +1,578 @@
+#!/usr/bin/env python3
+"""GEO-0003 pipeline tests — policy, URL safety, downloader, archive, profiler, E2E.
+
+Fully offline: all network access is injected via fake openers/resolvers.
+Run: python -m unittest discover -s tests -v
+"""
+import io
+import json
+import os
+import struct
+import sys
+import tempfile
+import unittest
+import urllib.error
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from meridian.acquire import downloader  # noqa: E402
+from meridian.acquire.engine import (AcquisitionError, acquire, load_card,  # noqa: E402
+                                     pick_download_url)
+from meridian.acquire.policy import (PolicyDenied, check_eligibility,  # noqa: E402
+                                     is_eligible)
+from meridian.acquire.urlsafety import (UrlSafetyError, validate_redirect,  # noqa: E402
+                                        validate_url)
+from meridian.archive.store import ArchiveError, ArchiveStore, IntegrityError  # noqa: E402
+from meridian.profiler.profiler import detect, profile_file  # noqa: E402
+
+PUBLIC_RESOLVER = lambda host, port: ["93.184.216.34"]  # example.com-ish public IP
+PRIVATE_RESOLVER = lambda host, port: ["10.0.0.5"]
+LOOPBACK_RESOLVER = lambda host, port: ["127.0.0.1"]
+
+
+def make_card(**over):
+    card = {
+        "schema_version": "1.0",
+        "dataset_id": "test-ds",
+        "provider_id": "test-prov",
+        "title": "T",
+        "category": "other",
+        "coverage": {"type": "global"},
+        "access": {
+            "landing_page": "https://example.com/ds",
+            "download_urls": [{"url": "https://example.com/file.bin",
+                               "format": "bin", "access": "direct"}],
+            "formats": ["bin"],
+            "access_mechanism": "direct_download",
+            "auth_required": "none",
+            "availability": "available",
+        },
+        "licence": {
+            "name": "CC0", "spdx_id": "CC0-1.0",
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "scope": "dataset",
+            "permissions": {"redistribution": "yes", "modification": "yes",
+                            "commercial_use": "yes", "share_alike": "no"},
+            "database_rights": "none_identified",
+            "restrictions": [],
+            "verification": {"status": "verified", "method": "t",
+                             "evaluated_at": "2026-12-02"},
+        },
+        "licence_domain": "open",
+        "evaluation_status": "verified",
+        "admission_status": "accepted",
+        "evidence": [{"url": "https://example.com/lic", "supports": ["licence"],
+                      "checked_at": "2026-12-02", "result": "ok"}],
+    }
+    card.update(over)
+    return card
+
+
+class FakeStream:
+    def __init__(self, data: bytes, status: int = 200):
+        self._buf = io.BytesIO(data)
+        self.status = status
+        self.closed = False
+
+    def read(self, n=-1):
+        return self._buf.read(n)
+
+    def close(self):
+        self.closed = True
+
+
+def fake_opener(data: bytes, headers=None, status=200):
+    hdrs = {"Content-Type": "application/octet-stream"}
+    hdrs.update(headers or {})
+    calls = []
+
+    def opener(url, timeout):
+        calls.append(url)
+        return FakeStream(data, status), dict(hdrs)
+    opener.calls = calls
+    return opener
+
+
+# ---------------- policy ----------------
+
+class PolicyTest(unittest.TestCase):
+    def test_accepted_open_is_eligible(self):
+        self.assertTrue(is_eligible(make_card()))
+
+    def test_rejected_denied(self):
+        c = make_card(admission_status="rejected")
+        self.assertIn("admission_status", " ".join(check_eligibility(c)))
+
+    def test_quarantined_denied(self):
+        self.assertFalse(is_eligible(make_card(admission_status="quarantined")))
+
+    def test_candidate_denied(self):
+        self.assertFalse(is_eligible(make_card(admission_status="candidate")))
+
+    def test_evaluation_only_denied(self):
+        c = make_card(evaluation_only=True, licence_domain="osm",
+                      admission_status="quarantined")
+        reasons = check_eligibility(c)
+        self.assertTrue(any("evaluation_only" in r for r in reasons))
+
+    def test_unclassified_domain_denied(self):
+        c = make_card(licence_domain="unclassified")
+        self.assertFalse(is_eligible(c))
+
+    def test_osm_domain_denied(self):
+        c = make_card(licence_domain="osm")
+        self.assertFalse(is_eligible(c))
+
+    def test_unverified_licence_denied(self):
+        c = make_card()
+        c["licence"]["verification"]["status"] = "unverified"
+        self.assertFalse(is_eligible(c))
+
+    def test_auth_required_denied(self):
+        c = make_card()
+        c["access"]["auth_required"] = "api_key"
+        self.assertFalse(is_eligible(c))
+
+    def test_restricted_availability_denied(self):
+        c = make_card()
+        c["access"]["availability"] = "restricted"
+        self.assertFalse(is_eligible(c))
+
+    def test_require_eligible_raises_with_reasons(self):
+        with self.assertRaises(PolicyDenied) as cm:
+            from meridian.acquire.policy import require_eligible
+            require_eligible(make_card(admission_status="rejected"))
+        self.assertTrue(cm.exception.reasons)
+
+
+# ---------------- url safety ----------------
+
+class UrlSafetyTest(unittest.TestCase):
+    def test_https_public_ok(self):
+        r = validate_url("https://example.com/f.zip", resolver=PUBLIC_RESOLVER)
+        self.assertEqual(r["host"], "example.com")
+
+    def test_http_denied_by_default(self):
+        with self.assertRaises(UrlSafetyError):
+            validate_url("http://example.com/f.zip", resolver=PUBLIC_RESOLVER)
+
+    def test_http_allowed_when_opted_in(self):
+        r = validate_url("http://example.com/f.zip", allow_http=True,
+                         resolver=PUBLIC_RESOLVER)
+        self.assertEqual(r["scheme"], "http")
+
+    def test_file_scheme_denied(self):
+        with self.assertRaises(UrlSafetyError):
+            validate_url("file:///etc/passwd", resolver=PUBLIC_RESOLVER)
+
+    def test_credentials_denied(self):
+        with self.assertRaises(UrlSafetyError):
+            validate_url("https://user:pw@example.com/f", resolver=PUBLIC_RESOLVER)
+
+    def test_private_ip_literal_denied(self):
+        with self.assertRaises(UrlSafetyError):
+            validate_url("https://192.168.1.1/f", resolver=PUBLIC_RESOLVER)
+
+    def test_loopback_literal_denied(self):
+        with self.assertRaises(UrlSafetyError):
+            validate_url("https://127.0.0.1/f", resolver=PUBLIC_RESOLVER)
+
+    def test_ipv6_loopback_denied(self):
+        with self.assertRaises(UrlSafetyError):
+            validate_url("https://[::1]/f", resolver=PUBLIC_RESOLVER)
+
+    def test_hostname_resolving_private_denied(self):
+        with self.assertRaises(UrlSafetyError):
+            validate_url("https://internal.corp/f", resolver=PRIVATE_RESOLVER)
+
+    def test_hostname_resolving_loopback_denied(self):
+        with self.assertRaises(UrlSafetyError):
+            validate_url("https://localhost/f", resolver=LOOPBACK_RESOLVER)
+
+    def test_dns_failure_denied(self):
+        def bad(host, port):
+            raise UrlSafetyError("no addresses")
+        with self.assertRaises(UrlSafetyError):
+            validate_url("https://nonexistent.invalid/f", resolver=bad)
+
+    def test_redirect_target_revalidated(self):
+        # public -> private redirect must fail
+        with self.assertRaises(UrlSafetyError):
+            validate_redirect("https://169.254.169.254/latest/meta-data",
+                              resolver=PUBLIC_RESOLVER)
+
+
+# ---------------- downloader ----------------
+
+class DownloaderTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = ArchiveStore(Path(self.tmp.name) / "arc")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_streaming_download_hashes_and_stores(self):
+        data = b"hello meridian " * 1000
+        opener = fake_opener(data)
+        r = downloader.download("https://example.com/f.bin", self.store,
+                                opener=opener, resolver=PUBLIC_RESOLVER)
+        import hashlib
+        self.assertEqual(r["sha256"], hashlib.sha256(data).hexdigest())
+        self.assertEqual(r["size_bytes"], len(data))
+        self.assertTrue(self.store.has(r["sha256"]))
+
+    def test_dedup_second_download(self):
+        data = b"same bytes"
+        opener = fake_opener(data)
+        r1 = downloader.download("https://example.com/a", self.store,
+                                 opener=opener, resolver=PUBLIC_RESOLVER)
+        r2 = downloader.download("https://example.com/b", self.store,
+                                 opener=opener, resolver=PUBLIC_RESOLVER)
+        self.assertFalse(r1["deduplicated"])
+        self.assertTrue(r2["deduplicated"])
+
+    def test_content_length_over_cap_rejected_before_body(self):
+        opener = fake_opener(b"x" * 100, headers={"Content-Length": "999999"})
+        with self.assertRaises(downloader.DownloadTooLarge):
+            downloader.download("https://example.com/big", self.store,
+                                opener=opener, resolver=PUBLIC_RESOLVER,
+                                max_bytes=1000)
+
+    def test_streaming_over_cap_rejected(self):
+        opener = fake_opener(b"x" * 5000)
+        with self.assertRaises(downloader.DownloadTooLarge):
+            downloader.download("https://example.com/big", self.store,
+                                opener=opener, resolver=PUBLIC_RESOLVER,
+                                max_bytes=1000)
+
+    def test_redirect_followed_after_revalidation(self):
+        data = b"redirected content"
+        urls = []
+
+        class Resp:
+            def __init__(self, code, headers):
+                self.code = code
+                self.headers = headers
+
+        def opener(url, timeout):
+            urls.append(url)
+            if url.endswith("/start"):
+                raise urllib.error.HTTPError(url, 302, "Found",
+                                             {"Location": "/final"}, None)
+            return FakeStream(data), {"Content-Type": "application/octet-stream"}
+
+        r = downloader.download("https://example.com/start", self.store,
+                                opener=opener, resolver=PUBLIC_RESOLVER)
+        self.assertEqual(urls, ["https://example.com/start",
+                                "https://example.com/final"])
+        self.assertEqual(r["redirects"], 1)
+
+    def test_redirect_to_private_denied(self):
+        def opener(url, timeout):
+            raise urllib.error.HTTPError(url, 302, "Found",
+                                         {"Location": "https://192.168.0.1/x"}, None)
+        with self.assertRaises(UrlSafetyError):
+            downloader.download("https://example.com/start", self.store,
+                                opener=opener, resolver=PUBLIC_RESOLVER)
+
+    def test_too_many_redirects(self):
+        def opener(url, timeout):
+            raise urllib.error.HTTPError(url, 302, "Found",
+                                         {"Location": url + "/"}, None)
+        with self.assertRaises(downloader.DownloadError):
+            downloader.download("https://example.com/loop", self.store,
+                                opener=opener, resolver=PUBLIC_RESOLVER)
+
+    def test_http_error_raises_download_error(self):
+        def opener(url, timeout):
+            raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+        with self.assertRaises(downloader.DownloadError):
+            downloader.download("https://example.com/missing", self.store,
+                                opener=opener, resolver=PUBLIC_RESOLVER)
+
+    def test_unsafe_url_never_calls_opener(self):
+        opener = fake_opener(b"data")
+        with self.assertRaises(UrlSafetyError):
+            downloader.download("file:///etc/passwd", self.store,
+                                opener=opener, resolver=PUBLIC_RESOLVER)
+        self.assertEqual(opener.calls, [])
+
+
+# ---------------- archive ----------------
+
+class ArchiveTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = ArchiveStore(Path(self.tmp.name) / "arc")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _src(self, data: bytes) -> Path:
+        p = Path(self.tmp.name) / f"src-{os.getpid()}-{len(data)}-{data[:4]!r}.bin"
+        p.write_bytes(data)
+        return p
+
+    def test_put_file_content_addressed(self):
+        import hashlib
+        data = b"archive me"
+        p = self._src(data)
+        r = self.store.put_file(p)
+        self.assertEqual(r["sha256"], hashlib.sha256(data).hexdigest())
+        self.assertEqual(self.store.get(r["sha256"]).read_bytes(), data)
+
+    def test_dedup_same_content(self):
+        data = b"dup"
+        p1 = self._src(data)
+        p2 = Path(self.tmp.name) / "other.bin"
+        p2.write_bytes(data)
+        r1 = self.store.put_file(p1)
+        r2 = self.store.put_file(p2)
+        self.assertFalse(r1["deduplicated"])
+        self.assertTrue(r2["deduplicated"])
+
+    def test_get_missing_raises(self):
+        with self.assertRaises(ArchiveError):
+            self.store.get("0" * 64)
+
+    def test_tamper_detected_on_get(self):
+        data = b"immutable bytes"
+        r = self.store.put_file(self._src(data))
+        blob = self.store.blob_path(r["sha256"])
+        blob.write_bytes(b"tampered!")
+        with self.assertRaises(IntegrityError):
+            self.store.get(r["sha256"])
+
+    def test_verify_clean_store(self):
+        self.store.put_file(self._src(b"aaa"))
+        self.store.put_file(self._src(b"bbb"))
+        rep = self.store.verify()
+        self.assertTrue(rep["ok"], rep["errors"])
+
+    def test_verify_detects_tampered_blob(self):
+        r = self.store.put_file(self._src(b"precious"))
+        self.store.blob_path(r["sha256"]).write_bytes(b"evil")
+        rep = self.store.verify()
+        self.assertFalse(rep["ok"])
+        self.assertTrue(any("mismatch" in e for e in rep["errors"]))
+
+    def test_manifest_roundtrip(self):
+        r = self.store.put_file(self._src(b"m"))
+        m = {"acquisition_id": "test-1", "blob_sha256": r["sha256"],
+             "dataset_id": "x"}
+        self.store.write_manifest("test-1", m)
+        self.assertEqual(self.store.read_manifest("test-1")["blob_sha256"],
+                         r["sha256"])
+
+    def test_manifest_id_traversal_denied(self):
+        with self.assertRaises(ArchiveError):
+            self.store.write_manifest("../escape", {"x": 1})
+        with self.assertRaises(ArchiveError):
+            self.store.write_manifest("a/b", {"x": 1})
+
+    def test_ledger_is_hash_chained(self):
+        self.store.put_file(self._src(b"1"))
+        self.store.put_file(self._src(b"2"))
+        entries = list(self.store.ledger_entries())
+        self.assertEqual(len(entries), 2)
+        self.assertEqual(entries[0]["prev_hash"], "0" * 64)
+        self.assertEqual(entries[1]["prev_hash"], entries[0]["entry_hash"])
+
+    def test_put_stream(self):
+        r = self.store.put_stream(io.BytesIO(b"streamed"))
+        self.assertTrue(self.store.has(r["sha256"]))
+
+
+# ---------------- profiler ----------------
+
+def _write(tmp: Path, name: str, data: bytes) -> Path:
+    p = tmp / name
+    p.write_bytes(data)
+    return p
+
+
+GEOTIFF = b"II*\x00" + b"\x08\x00\x00\x00" + b"\x00" * 200
+SHP = struct.pack(">i", 9994) + b"\x00" * 96
+PARQUET = b"PAR1" + b"\x00" * 100 + b"PAR1"
+GEOJSON = json.dumps({"type": "FeatureCollection", "features": [
+    {"type": "Feature", "geometry": {"type": "Point", "coordinates": [1, 2]},
+     "properties": {}}]}).encode()
+OSM_XML = b'<?xml version="1.0"?><osm version="0.6"><node id="1"/></osm>'
+PBF = b"\x0a\x0bOSMHeader" + b"\x00" * 50
+CSV = b"name,value\nfoo,1\nbar,2\n"
+GZIP = b"\x1f\x8b\x08\x00" + b"\x00" * 40
+GPKG_ZIP = None  # built in test
+
+
+class ProfilerTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def prof(self, name, data):
+        return profile_file(_write(self.dir, name, data))
+
+    def test_geotiff_detected(self):
+        r = self.prof("x.bin", GEOTIFF)
+        self.assertEqual(r["format"], "tiff")
+        self.assertEqual(r["confidence"], "high")
+
+    def test_shapefile_detected(self):
+        r = self.prof("x.bin", SHP)
+        self.assertEqual(r["format"], "shapefile")
+
+    def test_parquet_detected(self):
+        r = self.prof("x.bin", PARQUET)
+        self.assertEqual(r["format"], "parquet")
+
+    def test_geojson_detected(self):
+        r = self.prof("x.bin", GEOJSON)
+        self.assertEqual(r["format"], "geojson")
+        self.assertEqual(r["confidence"], "high")
+
+    def test_plain_json_detected(self):
+        r = self.prof("x.bin", b'{"a": 1, "b": [2,3]}')
+        self.assertEqual(r["format"], "json")
+
+    def test_osm_xml_detected(self):
+        r = self.prof("x.bin", OSM_XML)
+        self.assertEqual(r["format"], "osm_xml")
+
+    def test_osm_pbf_detected(self):
+        r = self.prof("x.bin", PBF)
+        self.assertEqual(r["format"], "osm_pbf")
+
+    def test_csv_detected(self):
+        r = self.prof("x.bin", CSV)
+        self.assertEqual(r["format"], "csv")
+
+    def test_gzip_detected(self):
+        r = self.prof("x.bin", GZIP)
+        self.assertEqual(r["format"], "gzip")
+
+    def test_extension_not_trusted(self):
+        # .tif extension on JSON content must report json
+        r = self.prof("fake.tif", GEOJSON)
+        self.assertEqual(r["format"], "geojson")
+
+    def test_random_bytes_unknown(self):
+        r = self.prof("x.bin", os.urandom(2048))
+        self.assertEqual(r["format"], "unknown")
+
+    def test_empty_file_safe(self):
+        r = self.prof("x.bin", b"")
+        self.assertEqual(r["format"], "unknown")
+        self.assertTrue(r["warnings"])
+
+    def test_truncated_zip_safe(self):
+        r = self.prof("x.bin", b"PK\x03\x04" + b"\x00" * 20)
+        self.assertIn(r["format"], ("zip_truncated", "zip"))
+
+    def test_missing_file_safe(self):
+        r = profile_file(self.dir / "nonexistent.bin")
+        self.assertEqual(r["format"], "unknown")
+        self.assertTrue(r["warnings"])
+
+    def test_geopackage_detected(self):
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("gpkg_contents", "x")
+            z.writestr("gpkg_tile_matrix", "x")
+        p = _write(self.dir, "x.gpkg", buf.getvalue())
+        r = profile_file(p)
+        self.assertEqual(r["format"], "geopackage")
+
+
+# ---------------- engine / E2E ----------------
+
+class EngineTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.datasets = self.root / "datasets"
+        self.datasets.mkdir()
+        self.store = ArchiveStore(self.root / "arc")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _write_card(self, card):
+        (self.datasets / f"{card['dataset_id']}.json").write_text(
+            json.dumps(card), encoding="utf-8")
+
+    def test_pick_download_url_skips_non_http(self):
+        card = make_card()
+        card["access"]["download_urls"] = [
+            {"url": "s3://bucket/x", "format": "parquet", "access": "direct"},
+            {"url": "https://example.com/real.bin", "format": "bin", "access": "direct"},
+        ]
+        self.assertEqual(pick_download_url(card), "https://example.com/real.bin")
+
+    def test_pick_download_url_none_when_empty(self):
+        card = make_card()
+        card["access"]["download_urls"] = [{"url": "s3://bucket/x"}]
+        self.assertIsNone(pick_download_url(card))
+
+    def test_load_card_missing_raises(self):
+        with self.assertRaises(AcquisitionError):
+            load_card(self.datasets, "nope")
+
+    def test_e2e_happy_path(self):
+        payload = GEOJSON
+        card = make_card(dataset_id="e2e-ds")
+        self._write_card(card)
+        opener = fake_opener(payload, headers={"Content-Type": "application/geo+json"})
+        result = acquire("e2e-ds", self.store, datasets_dir=self.datasets,
+                         opener=opener, resolver=PUBLIC_RESOLVER)
+        m = result["manifest"]
+        self.assertEqual(m["dataset_id"], "e2e-ds")
+        self.assertEqual(m["profile"]["format"], "geojson")
+        self.assertTrue(m["acquisition_id"].startswith("e2e-ds-"))
+        # manifest persisted
+        self.assertTrue((self.root / "arc" / "manifests"
+                         / f"{m['acquisition_id']}.json").exists())
+        # blob retrievable and verified
+        self.assertTrue(self.store.has(m["blob_sha256"]))
+        rep = self.store.verify()
+        self.assertTrue(rep["ok"], rep["errors"])
+
+    def test_e2e_policy_denies_before_network(self):
+        card = make_card(dataset_id="bad-ds", admission_status="quarantined",
+                         licence_domain="osm", evaluation_only=True)
+        self._write_card(card)
+        opener = fake_opener(b"x")
+        with self.assertRaises(PolicyDenied):
+            acquire("bad-ds", self.store, datasets_dir=self.datasets,
+                    opener=opener, resolver=PUBLIC_RESOLVER)
+        self.assertEqual(opener.calls, [])  # no network attempted
+
+    def test_e2e_no_download_url_raises(self):
+        card = make_card(dataset_id="nodl")
+        card["access"]["download_urls"] = []
+        self._write_card(card)
+        with self.assertRaises(AcquisitionError):
+            acquire("nodl", self.store, datasets_dir=self.datasets,
+                    opener=fake_opener(b"x"), resolver=PUBLIC_RESOLVER)
+
+    def test_e2e_ssrf_target_denied(self):
+        card = make_card(dataset_id="ssrf-ds")
+        card["access"]["download_urls"] = [
+            {"url": "https://169.254.169.254/latest/meta-data", "format": "x",
+             "access": "direct"}]
+        self._write_card(card)
+        opener = fake_opener(b"x")
+        with self.assertRaises(UrlSafetyError):
+            acquire("ssrf-ds", self.store, datasets_dir=self.datasets,
+                    opener=opener, resolver=PUBLIC_RESOLVER)
+        self.assertEqual(opener.calls, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
