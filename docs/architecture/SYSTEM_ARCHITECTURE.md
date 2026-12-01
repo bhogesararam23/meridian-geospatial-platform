@@ -131,7 +131,7 @@ Public products read **only** published releases and derived indexes — never c
 | Agents → canonical | Proposals only; no direct writes; every mutation via ChangeEvent |
 | Domains → publication | Licence-domain matrix enforced at manifest assembly; quarantined never publishes |
 | Canonical → engines | Engines consume pinned releases; cannot mutate canonical |
-| Development agents → repo | Task branches + PR gates; cannot touch main directly |
+| Development agents → repo | Direct commits to `main` by default (permanent policy); task branches only for owner-requested isolation, milestone PRs, or concurrent agents; PR gates for milestone merges | |
 
 ## 6. Failure handling
 
