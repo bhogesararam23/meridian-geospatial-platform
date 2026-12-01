@@ -29,7 +29,7 @@ Repository contains documentation scaffolding only (single initial commit). Five
 - Agent-independent task and handoff protocol (verify existing; extend where gaps found).
 - Storage, formats, and publication interfaces.
 - Identity/lifecycle rules for the six initial feature classes.
-- Research tracks A–F per the execution directive.
+- Research tracks A–E per the execution directive (five tracks executed; storage/formats covered by track D).
 - ADRs for decisions ready to freeze or propose.
 
 ### Explicitly out of scope

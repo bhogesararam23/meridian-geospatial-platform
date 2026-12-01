@@ -3,7 +3,7 @@
 - **Status:** proposed
 - **Date:** 2026-12-02
 - **Decision owner:** Meridian architecture (GEO-0001)
-- **Related tasks:** GEO-0001; research basis: storage/formats memo (track F)
+- **Related tasks:** GEO-0001; research basis: `docs/research/memos/TRACK-D-Storage-Formats.md`
 
 ## Context
 
