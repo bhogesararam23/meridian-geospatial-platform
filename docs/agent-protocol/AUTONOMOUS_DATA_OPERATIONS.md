@@ -58,8 +58,10 @@ agent output ──▶ Proposal {type, subject_refs, payload, evidence[],
                     accept | reject | retry | quarantine
                                 │
                     accepted ──▶ ChangeEvent + immutable version
-                    quarantined ─▶ quarantine queue (human or
-                                    policy review; never auto-publish)
+                    quarantined ─▶ quarantine store (resolved by
+                                    policy re-evaluation or agent
+                                    re-verification; never auto-publish;
+                                    routine human review is NOT a step)
 ```
 
 - Proposals are immutable once submitted; verification agents produce separate verdict records, never mutate proposals.
@@ -113,4 +115,5 @@ Publication requires: rights check pass, deterministic validation pass, independ
 - Model selection for each role — benchmark at M3 on golden fixtures; record model cards.
 - Whether verification agents should run on a separate hardware trust domain.
 - Rate/volume budgets: max proposals/hour per role, cost ceilings.
-- Human escalation UX for quarantine queue — volume may exceed review capacity; policy must define auto-escalation expiry.
+- Quarantine resolution policy: items re-enter via policy re-evaluation (new licence evidence, new source version, or agent re-verification) or expire to `rejected` with recorded reason. **There is no routine human approval step anywhere in the pipeline.** The only human involvement contemplated is exceptional legal interpretation (licence register L1–L12) and product-level owner decisions — never per-record verification.
+- Runtime autonomy constraint: production agents must not depend on hosted commercial mapping/geocoding/routing/AI APIs. All models and engines are self-hosted; externally hosted services are permitted only for permitted bulk *dataset acquisition*, never as a runtime query dependency.
