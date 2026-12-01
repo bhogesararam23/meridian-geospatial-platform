@@ -109,7 +109,7 @@ Initial relationship vocabulary (extensible, versioned):
 
 Every relationship carries: type, subject, object, valid time, recorded time, provenance (assertion/observation IDs), confidence, status (`candidate | accepted | rejected | disputed`).
 
-**Pre-merge candidate links:** entity↔entity relationships model canonical-world relations. Source-record↔entity *candidate* matches are a distinct link type (`candidate_match`), stored on the source record side with match score, per-signal evidence, and status (`candidate | confirmed_same_as | rejected`). A `candidate_match` may be promoted to a canonical `same_as`/merge only through the proposal pipeline; until then it never affects canonical views. This keeps "what a source might refer to" separate from "what Meridian asserts is the same thing".
+**Pre-merge candidate links:** entity↔entity relationships model canonical-world relations. Source-record↔entity *candidate* matches are a distinct link type (`candidate_match`) implemented as a **separate append-only link record** keyed by `source_record_id` — never an attribute mutation of the (immutable) SourceRecord. The link carries match score, per-signal evidence, and status (`candidate | confirmed_same_as | rejected`), and is itself bitemporal like other claim-bearing records. A `candidate_match` may be promoted to a canonical `same_as`/merge only through the proposal pipeline; until then it never affects canonical views. This keeps "what a source might refer to" separate from "what Meridian asserts is the same thing".
 
 ### 3.8 ChangeEvent
 
