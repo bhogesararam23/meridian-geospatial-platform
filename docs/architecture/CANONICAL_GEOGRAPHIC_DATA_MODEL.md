@@ -35,7 +35,7 @@ Four distinct identity kinds must never be conflated:
 | **Source-record identity** | A row/feature in one publisher's dataset (e.g., `geonames:3022156`, `osm:way/123`) | Owned by the source; preserved verbatim even if wrong |
 | **Version identity** | One immutable representation/assertion state | Never mutated; superseded only |
 
-- Has an opaque internal ID (UUIDv7 candidate — ADR-0002) and a public canonical ID (stable, citable, e.g. `mer:<type>/<uuid>`).
+- Has an opaque internal ID (UUIDv7 candidate — ADR-0002) and a public canonical ID (stable, citable, form `mer:entity/<uuid>` — see §7.1 and ADR-0002).
 - Has an `entity_class` from a controlled vocabulary and a `lifecycle_status`: `active | retired | merged | split | disputed`.
 - `quarantined` is **not** an entity lifecycle state — quarantine is an admission/proposal outcome applied to source records and proposals (DATA_AND_LICENSING_POLICY.md §7.1 rule 8). An entity whose evidence is entirely quarantined simply has no publishable representations.
 - Entities are **not** geometry. An entity may have zero, one, or many representations over time (e.g., a settlement mapped as a point early, later as a boundary polygon).
@@ -103,7 +103,7 @@ Initial relationship vocabulary (extensible, versioned):
 | `split_from` / `merged_into` | Identity lineage events | two settlements merged into one |
 | `located_in` | Point-in-polygon administrative location | building in municipality |
 | `address_of` | Address association | street number → entrance |
-| `derived_from` | Artifact/entity produced from another | coastline derived from bathymetry+admin source |
+| `derived_from` | Artifact/entity produced from another | coastline derived from land/water boundary + survey source |
 
 **Direction and inverse convention:** relationships are stored once, directed, with an explicit `inverse_of` derivation rule per type (e.g., inverse of `part_of` is `contains`; inverse of `split_from` is recorded on the successor as `split_from(predecessor)` — queries traverse both directions via the rule table). Asymmetric lifecycle relations (`split_from`, `merged_into`, `replaces`) are stored on the *successor/later* entity pointing to its predecessor; predecessor history is reachable by inverse lookup, never by mutating the predecessor's identity.
 

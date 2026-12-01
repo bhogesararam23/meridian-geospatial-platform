@@ -43,7 +43,7 @@ Derived from GLOBAL_GEOMETRY_AND_CRS.md §5 and the data model invariants. Each 
 |---|---|---|
 | G1 | Axis-order pair `POINT(11.575 48.137)` vs `POINT(48.137 11.575)` | Correct placement or explicit rejection through every codec path (WKT/WKB/GeoJSON/GPKG/EWKT/PROJJSON); ambiguous EPSG:4326-vs-CRS84 payload handled per declared metadata |
 | G2 | Antimeridian polygon (Chukotka–Alaska / Fiji style) | Cut/unwrap convention round-trips all export formats; geodesic area within tolerance |
-| G3 | Date-line-spanning road (179.9°E→−179.9°W) | Length ~20 km via geodesic and cut-space planar; renders correctly |
+| G3 | Date-line-spanning road (179.9°E→−179.9°W) at pinned latitude (equator: ~22.2 km for 0.2°; fixture must state latitude and geodesic tolerance) | Length correct via geodesic and cut-space planar; renders correctly |
 | G4 | Polar features (87°S, 80°N) | Correct placement in polar scheme; never clamped to ±85.05112878° |
 | G5 | Invalid polygon (bow-tie, self-intersection) | Detected; repaired with provenance or quarantined; never silently stored |
 | G6 | Antipodal geodesic | Karney path converges |

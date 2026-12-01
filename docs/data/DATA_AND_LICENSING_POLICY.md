@@ -35,7 +35,7 @@ Publicly accessible ≠ reusable. Unrecognised or ambiguous licence → `quarant
 
 - Software licence ≠ data licence ≠ model licence ≠ service terms. Evaluate separately.
 - No blanket data licence is ever asserted for "all Meridian data"; every publication manifest enumerates per-source obligations.
-- Unknown rights mean quarantine — quarantined records cannot enter any publication manifest (invariant §10 of the data model).
+- Unknown rights mean quarantine — quarantined records cannot enter any publication manifest (invariant 8 of the data model).
 - Preserve source-specific attribution text verbatim; generate manifest attribution from registry data, not hand-written strings.
 - Do not publish a derivative dataset without per-source obligation analysis recorded in the manifest.
 - Content-vs-compilation caution (EDI guidance): even "raw facts" data can carry rights via the upstream organisation/arrangement — licence evidence must cover the dataset as distributed, not just its atomic facts.

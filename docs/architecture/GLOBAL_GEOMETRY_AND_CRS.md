@@ -70,7 +70,7 @@ Rationale: lon/lat-first matches GeoJSON, PostGIS, and virtually all tooling; ge
 
 ## 5. Edge cases and mandatory test cases
 
-These become permanent regression tests (see QUALITY_AND_TESTING.md §geographic):
+These become permanent regression tests (see QUALITY_AND_TESTING.md §5):
 
 1. **Axis-order regression:** ingest `POINT(11.575 48.137)` (lon/lat Munich) vs `POINT(48.137 11.575)` through every codec path (WKT, WKB, GeoJSON, GeoPackage, EWKT, PROJJSON); assert correct country placement or explicit rejection of mislabeled CRS. Include a deliberately ambiguous `EPSG:4326`-vs-`CRS84` payload.
 2. **Antimeridian polygon:** Russia/Chukotka–Alaska or Fiji-style polygon spanning ±180°; assert cut/unwrap convention round-trips through every export; geodesic area matches reference within tolerance.

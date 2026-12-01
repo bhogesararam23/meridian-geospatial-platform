@@ -1,6 +1,6 @@
 # ADR-NNNN — Decision title
 
-- **Status:** proposed | accepted | superseded | deprecated
+- **Status:** proposed | accepted | deferred | rejected | superseded | deprecated (see `decisions/adr/README.md` for definitions)
 - **Date:**
 - **Decision owner:**
 - **Related tasks:**
