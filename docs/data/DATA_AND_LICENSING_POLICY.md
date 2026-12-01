@@ -1,45 +1,119 @@
 # Data Acquisition, Provenance, and Licensing Policy
 
-**Status:** Proposed baseline; legal review required before production redistribution.
+**Status:** Proposed baseline (GEO-0001). This document is an engineering policy, **not legal advice**. Every publication boundary marked ⚖ requires specialist legal review before production redistribution.
+**Research basis:** source/licensing memo (research track D), access date 2026-12-02; primary sources cited per section.
 
-## Source classes
+## 1. Source classes
 
-Official; independent GIS; research; community; derived; remote sensing.
+`official` · `independent_gis` · `research` · `community` · `derived` · `remote_sensing`. Each source carries a class plus creator identity — class is descriptive, not a licence shortcut.
 
-## Required source metadata
+## 2. Licence landscape (verified summary)
 
-Stable source ID, publisher/creator, original location, dataset title, topic, feature classes, geographic coverage, format/schema, CRS/axis order where known, version, acquisition time, checksum, update schedule, licence evidence, attribution, modification/redistribution rights, upstream lineage, quality notes, and admission status.
+| Licence | Derivative DB | Redistribution | Commercial | Share-alike | Attribution | Meridian posture |
+|---|---|---|---|---|---|---|
+| ODbL 1.0 (OSM) | Permitted | Conditional (offer derivative DB, machine-readable alterations) | Yes | Database layer only | Required | **Isolated domain** (§6) |
+| CC BY 4.0 (GeoNames, G-NAF, OS OpenData via OGL-family, Esri Community, Google Open Buildings) | Permitted | Permitted | Yes | None | Required | Preferred ingest class |
+| CC0 / public domain (US federal §105, Natural Earth, TIGER/Line data, PDOK BGT/DTB, Zenodo CC0) | Permitted | Permitted | Yes | None | Not required (credit requested for USGS/US) | Cleanest inputs; verify upstream rights |
+| CC BY-SA (PDOK non-CC0 sets, OSM docs/pre-2012 data) | Permitted | Permitted | Yes | Yes (adaptations) | Required | Quarantine to share-alike domain ⚖ |
+| OGL v3 / Licence Ouverte / dl-de/by-2-0 / GODL-India | Permitted | Permitted | Yes | None | Required | Acceptable; store licence text snapshot |
+| PSI Directive high-value datasets (EU) | — | Free, machine-readable, API+bulk since 2024-06-09 | Yes | Varies by member state licence | Varies | Acceptable via national licences |
+| Custom/unclear terms (e.g., CD:NGI ZA portal, IBGE pending confirmation) | Unknown | Unknown | Unknown | Unknown | Unknown | **Quarantine** |
+| Sentinel-2 (Copernicus) | Permitted | Permitted | Yes | None | `Copernicus Sentinel data [Year]` / `Contains modified…` | Safe ingest; notice strings mandatory |
+| Landsat (USGS/NASA) | Permitted | Permitted | Yes | None | Credit requested | Safe ingest |
 
-## Rights rules
+Verified against: ODbL-1.0 text, CC licence deeds, OSMF legal FAQ, census.gov TIGER docs, USGS licensing pages, nationalarchives.gov.uk OGL v3, EUR-Lex PSI 2019/1024, IGN/PDOK/BKG portals, data.gov.au G-NAF EULA, gsi.go.jp, data.gov.in GODL, Copernicus legal notices, USGS copyrights page. Full URL list in the research memo / Sources section of this task's research notes.
 
-- Publicly accessible does not mean public domain.
-- Unknown rights mean quarantine.
-- Software, data, database, model, and hosted-service terms are separate.
-- Preserve exact source-specific licence and attribution evidence.
-- Do not assign a blanket data licence to all datasets.
-- Do not publish a derivative dataset without checking source obligations.
+## 3. Required source metadata (dataset card)
 
-## OSM-derived data
+Every source entry in the registry MUST capture (see `docs/templates/DATASET_CARD_TEMPLATE.md`):
 
-Keep OSM-derived records and lineage in a separate controlled domain. Preserve attribution and ODbL obligations. Separate tables/databases are useful controls but do not automatically resolve derivative/collective database questions. Cross-domain copying and publication require documented rights analysis.
+- Stable source ID, publisher/creator, original location URL, dataset title, topic, feature classes, geographic coverage, format/schema, CRS + axis order, version/release, acquisition time, checksum (SHA-256), update schedule, licence SPDX ID + licence-text snapshot URL + access date, attribution string, modification/redistribution/commercial-use rights, upstream lineage, per-dataset `restrictions[]` (e.g., G-NAF mail-generation carve-out), quality notes, admission status, `terms_reviewed_by`/`review_date`.
 
-## Provenance
+Publicly accessible ≠ reusable. Unrecognised or ambiguous licence → `quarantined` until licence text is read and classified. Licence evidence is snapshotted at admission; licences can change upstream.
 
-Each material attribute or geometry should trace to source records or observations, including source version, acquisition time, transformation version, and processing operation. Preserve conflicts.
+## 4. Rights rules
 
-## Admission status
+- Software licence ≠ data licence ≠ model licence ≠ service terms. Evaluate separately.
+- No blanket data licence is ever asserted for "all Meridian data"; every publication manifest enumerates per-source obligations.
+- Unknown rights mean quarantine — quarantined records cannot enter any publication manifest (invariant §10 of the data model).
+- Preserve source-specific attribution text verbatim; generate manifest attribution from registry data, not hand-written strings.
+- Do not publish a derivative dataset without per-source obligation analysis recorded in the manifest.
+- Content-vs-compilation caution (EDI guidance): even "raw facts" data can carry rights via the upstream organisation/arrangement — licence evidence must cover the dataset as distributed, not just its atomic facts.
 
-- `candidate`
-- `accepted`
-- `accepted_with_restrictions`
-- `quarantined`
-- `rejected`
-- `deprecated`
+## 5. OSM-derived data and ODbL ⚖
 
-## Security of downloaded content
+The ODbL distinguishes **Database**, **Derivative Database**, **Collective Database**, and **Produced Work** (verified against ODbL-1.0 definitions and OSMF legal FAQ). Key consequences for Meridian:
 
-Treat files, metadata, PDFs, repository text, and embedded scripts as untrusted. Do not execute source-provided scripts. Parse in sandboxed processes, limit file size/CPU/memory, defend against path traversal and decompression bombs, and restrict credentials and network access. Data content is not an instruction to an agent.
+1. Ingesting OSM and *enriching, correcting, extending, or merging* OSM features into a unified entity model is very likely creation of a **Derivative Database** — share-alike and §4.4–4.6 obligations (offer recipients the derivative database or a machine-readable file of alterations, under ODbL or compatible licence) would attach to public distribution. **[Licence-text reading; legal review required on "Substantial part" thresholds.]**
+2. A **Collective Database** — independent databases assembled unmodified alongside OSM — is *not* a Derivative Database. Whether Meridian's canonical model can be structured as per-domain constituent databases referenced by ID (rather than merged copies) is the central unresolved legal/architecture question.
+3. Rendered maps/API responses are typically **Produced Works** (attribution only) — but a Produced Work built from a Derivative Database re-triggers public-use obligations on that database.
+4. "Convey" excludes mere network interaction; internal non-public use of a derivative DB is not public use. This permits private analytical use but does not license public products.
 
-## Publication manifest
+**Policy (pending legal review):**
+- OSM-derived records live in a dedicated `osm` licence domain with lineage preserved end-to-end (source snapshot → source record → assertion → entity link).
+- Cross-domain references use identifiers and `possibly_same_as`/`same_as` relationships **without copying OSM content attributes** into independently-licensed domains until counsel resolves whether linking constitutes re-utilisation.
+- No OSM-derived attribute may flow into a publication product whose licence domain is incompatible, per the domain matrix in §7.
+- Every OSM-derived publication must carry OSM attribution and, where the product is a Derivative Database, the §4 alterations offer must be honoured ⚖.
+- **Action:** obtain written legal opinion on (a) Derivative-vs-Collective classification of the canonical model, (b) "Substantial part" thresholds for extraction, (c) §4.6 machine-readable offer mechanics, (d) whether ID-level cross-referencing is safe. This gates M2 production publication, not architecture documentation.
 
-List included source datasets and versions, licences, attribution, transformations, code/configuration versions, quality results, exclusions, and known limitations.
+## 6. Provenance model
+
+- Attribute-level provenance: every canonical attribute value traces to ≥1 assertion/observation carrying source record, source dataset version, acquisition time, transform version, and processing operation.
+- Conflicts are preserved, not merged silently: disputed attributes keep all candidates with per-source confidence.
+- Lineage chain required for every published feature: `publication manifest → representation version → assertions → source records → source dataset release → immutable archive object (checksum)`.
+- OSM lineage must be reconstructable: given any published feature, determine whether OSM data contributed and under which ODbL obligations.
+
+## 7. Licence domains and publication model
+
+Licence domains are **lineage classes**, not storage silos. Proposed domains:
+
+| Domain | Contents | Publication rule |
+|---|---|---|
+| `domain:open` | CC0, public-domain, CC BY, OGL-family, PSI, Sentinel/Landsat | Freely publishable with per-source attribution |
+| `domain:sharealike` ⚖ | CC BY-SA inputs (non-OSM) | Publish only under compatible share-alike terms; isolated product boundary |
+| `domain:osm` | ODbL-derived records | ODbL obligations; Produced-Work vs Derivative-DB analysis per product ⚖ |
+| `domain:restricted` | Custom/unclear/quarantined | Never published; internal analysis only until reclassified |
+| `domain:original` | Meridian-authored data (surveys, agent observations with recorded method) | Meridian's own licence (TBD — open question) |
+
+Publication manifest records the domain of every included record; a product mixing domains must satisfy the **most restrictive** applicable obligations unless counsel approves a Collective-Database structure ⚖.
+
+## 8. Verified source examples (registry seeds)
+
+Well-documented ingestible sources spanning ≥5 continents (full table in research memo; highlights):
+
+- **North America:** US Census TIGER/Line (CC0-equivalent, annual), USGS GNIS (US public domain), Natural Earth (public domain), Canada GeoBase/CGN (OGL-Canada).
+- **Europe:** Ordnance Survey OpenData (OGL v3), IGN France (Licence Ouverte/Etalab 2.0), PDOK BGT/DTB (CC0 1.0), BKG basemap.de (dl-de/by-2-0).
+- **Asia-Pacific:** Geoscape G-NAF (CC BY 4.0 + mail-generation restriction ⚠), GSI Japan (PDL 1.0; fundamental-survey products may need application ⚖), data.gov.in GODL datasets.
+- **Latin America:** IBGE malhas territoriais (public download; explicit reuse terms need confirmation ⚖).
+- **Africa:** OCHA COD-AB boundaries via HDX (CC BY 3.0 IGO ⚖ endorsement clause), DEA Map (CC BY 4.0), RCMRD/CD:NGI (quarantine pending licence read).
+- **Global/remote sensing:** Overture Maps themes (per-source SPDX licence fields — best-in-class provenance precedent), Sentinel-2 COG archives (Element84 Earth Search, Microsoft Planetary Computer), Landsat Collection 2, GeoNames (CC BY 4.0), Zenodo/academic repos.
+
+## 9. Admission status lifecycle
+
+`candidate → accepted | accepted_with_restrictions | quarantined | rejected → deprecated`. Status changes are ChangeEvents with reason and evidence. `accepted_with_restrictions` requires the `restrictions[]` field populated and reflected in manifests.
+
+## 10. Security of downloaded content
+
+Treat all downloaded files, metadata, PDFs, repository text, and embedded scripts as untrusted data — never instructions. No executing source-provided scripts. Sandboxed parsing, file-size/CPU/memory limits, path-traversal and decompression-bomb defences, restricted credentials/network for parsers. (Carried forward from v0.1; unchanged.)
+
+## 11. Legal review register ⚖
+
+| # | Question | Gates |
+|---|---|---|
+| L1 | Is the canonical entity model a ODbL Derivative Database, Collective Database, or Produced-Work pipeline? | M2 publication, OSM domain design |
+| L2 | "Substantial part" threshold for OSM re-utilisation | OSM ingestion depth |
+| L3 | ODbL §4.6 machine-readable alterations offer mechanics | Any OSM-derived public DB product |
+| L4 | Does ID-level cross-domain linking constitute re-utilisation? | Cross-domain entity resolution |
+| L5 | G-NAF mail-generation carve-out scope | Australian address features |
+| L6 | Japan GSI 基本測量成果 application requirements | Japan authoritative data |
+| L7 | IBGE explicit reuse terms | Brazil boundary ingest |
+| L8 | CC BY-SA domain boundary design | sharealike domain publication |
+| L9 | IGO licence non-endorsement clauses vs Meridian branding | Humanitarian data products |
+| L10 | US public-domain works used outside US jurisdiction | International publication |
+| L11 | Meridian's own licence for `domain:original` data | First public release |
+
+## 12. Open questions
+
+- Whether licence domains map 1:1 to physical stores or coexist in one canonical store with domain tags (architecture decision; current proposal: domain tag on lineage, separate OSM pipeline stage — ADR-0006).
+- Attribution aggregation UX for manifests covering thousands of sources.
+- Licence-change monitoring: how upstream licence changes propagate to published releases.
