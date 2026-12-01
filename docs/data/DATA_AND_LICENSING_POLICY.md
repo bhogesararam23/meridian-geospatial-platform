@@ -101,7 +101,7 @@ Well-documented ingestible sources spanning ≥5 continents (full detail: `docs/
 - **Asia-Pacific:** Geoscape G-NAF (G-NAF EULA — CC BY 4.0-like baseline + mail-generation carve-out ⚠), GSI Japan (PDL 1.0; fundamental-survey products may need application ⚖), data.gov.in GODL datasets.
 - **Latin America:** IBGE malhas territoriais (public download; explicit reuse terms need confirmation ⚖).
 - **Africa:** OCHA COD-AB boundaries via HDX (CC BY 3.0 IGO ⚖ endorsement clause), DEA Map (CC BY 4.0), RCMRD/CD:NGI (quarantine pending licence read).
-- **Global/remote sensing:** Overture Maps themes (per-source SPDX licence fields — best-in-class provenance precedent), Sentinel-2 COG archives (Element84 Earth Search, Microsoft Planetary Computer), Landsat Collection 2, GeoNames (CC BY 4.0), Zenodo/academic repos.
+- **Global/remote sensing:** Overture Maps **themes** (per-theme licence split: `places` permissive, `buildings`/`divisions`/`transportation`/`base` ODbL — per-source SPDX licence fields; best-in-class provenance precedent), Sentinel-2 COG archives (Element84 Earth Search, Microsoft Planetary Computer), Landsat Collection 2, GeoNames (CC BY 4.0), Zenodo/academic repos.
 
 ## 9. Admission status lifecycle
 

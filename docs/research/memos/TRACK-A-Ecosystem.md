@@ -67,7 +67,7 @@ OpenTopography, PANGAEA, national portals (data.gov, data.gov.uk, EU INSPIRE), U
 
 ## Cross-cutting observations
 
-1. Two viable data foundations: permissive bootstrap (Overture + government open data + gazetteers) with OSM as secondary/validation layer — avoids share-alike contamination of the core (subject to per-theme licence audit).
+1. Two viable data foundations: permissive bootstrap (Overture *non-ODbL themes only* + government open data + gazetteers) with OSM as secondary/validation layer — avoids share-alike contamination of the core (subject to per-theme licence audit; Overture themes are mixed ODbL/CDLA — see TRACK-E correction 2026-12-02).
 2. No commercial provider offers self-hostable map data except Esri (full stack) and TomTom (Orbis).
 3. Vector tiles + open tile schema (MVT/PMTiles) is the industry standard.
 4. Bing Maps retirement (2028) signals consolidation risk.
