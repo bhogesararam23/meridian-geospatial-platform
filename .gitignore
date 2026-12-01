@@ -1,2 +1,43 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Local/bulk geospatial data (keep manifests and lawful small fixtures in Git)
+data/raw/
+data/cache/
+data/local/
+data/staging/
+data/derived/
+*.pbf
+*.osm.pbf
+*.mbtiles
+*.pmtiles
+*.gpkg
+*.gdb/
+*.tif
+*.tiff
+*.parquet
+*.shp
+*.shx
+*.dbf
+
+# Local agent/editor state
+.agent-local/
+.local/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build outputs (extend when implementation stack is selected)
+build/
+dist/
+out/
+coverage/
+.cache/
 __pycache__/
 *.pyc
