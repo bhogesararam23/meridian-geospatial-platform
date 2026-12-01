@@ -22,7 +22,7 @@
 
 - `python scripts/registry_check.py` → 0 errors, 0 warnings (22/23 records).
 - `python -m unittest discover -s tests` → 122 tests OK.
-- `python scripts/check_docs.py` → 0 errors, 12 pre-existing TBD-marker warnings.
+- `python scripts/check_docs.py` → 0 errors (pre-existing marker warnings only).
 - `python -m meridian eligibility` → 17/23 eligible.
 - `python benchmarks/bench_pipeline.py --mb 64 --prof-kib 256` → RESULTS.md written.
 
