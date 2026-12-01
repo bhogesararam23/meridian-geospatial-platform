@@ -290,3 +290,78 @@ class DuplicateDetection(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SchemaEnforcement(unittest.TestCase):
+    """JSON Schema 2020-12 is genuinely enforced, not just hand-rolled checks."""
+
+    def setUp(self):
+        rc.errors.clear()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        (self.dir / "test-prov.json").write_text(json.dumps(base_provider()), encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def check(self, rec, filename="test-ds.json"):
+        p = self.dir / filename
+        p.write_text(json.dumps(rec), encoding="utf-8")
+        return rc.validate_dataset(p, {"test-prov"})
+
+    def test_schemas_validate_against_meta_schema(self):
+        from jsonschema import Draft202012Validator
+        meta = Draft202012Validator.META_SCHEMA
+        for name in ("dataset-card.schema.json", "source-provider.schema.json"):
+            schema = json.loads((ROOT / "source-manifests/schema" / name).read_text(encoding="utf-8"))
+            errs = list(Draft202012Validator(meta).iter_errors(schema))
+            self.assertEqual(errs, [], f"{name} fails meta-schema: {[e.message for e in errs]}")
+
+    def test_schema_rejects_unknown_property(self):
+        rec = base_dataset()
+        rec["bogus_field"] = True
+        self.check(rec)
+        self.assertTrue(any("Additional properties" in e or "bogus_field" in e for e in rc.errors))
+
+    def test_schema_allows_x_extension(self):
+        rec = base_dataset()
+        rec["x_custom_note"] = "experiment"
+        self.check(rec)
+        self.assertFalse(any("x_custom_note" in e for e in rc.errors))
+
+    def test_schema_rejects_wrong_nested_type(self):
+        rec = base_dataset()
+        rec["coverage"]["extent"] = {"west": "far", "south": 0, "east": 1, "north": 1}
+        self.check(rec)
+        self.assertTrue(any("extent" in e for e in rc.errors))
+
+    def test_schema_rejects_bad_uri_format(self):
+        rec = base_dataset()
+        rec["access"]["landing_page"] = "not-a-url"
+        self.check(rec)
+        self.assertTrue(any("landing_page" in e or "uri" in e.lower() for e in rc.errors))
+
+    def test_all_real_records_pass_schema_and_semantics(self):
+        prov_dir = ROOT / "source-manifests/providers"
+        ds_dir = ROOT / "source-manifests/datasets"
+        pids = set()
+        for p in sorted(prov_dir.glob("*.json")):
+            rec = json.loads(p.read_text(encoding="utf-8"))
+            rc.errors.clear()
+            rc.validate_provider(p)
+            self.assertEqual(rc.errors, [], f"{p.name}: {rc.errors}")
+            pids.add(rec["provider_id"])
+        for p in sorted(ds_dir.glob("*.json")):
+            rc.errors.clear()
+            rc.validate_dataset(p, pids)
+            self.assertEqual(rc.errors, [], f"{p.name}: {rc.errors}")
+
+    def test_provider_schema_enforced(self):
+        rc.errors.clear()
+        rec = base_provider()
+        rec["evidence"] = []
+        p = self.dir / "bad-prov.json"
+        rec["provider_id"] = "bad-prov"
+        p.write_text(json.dumps(rec), encoding="utf-8")
+        rc.validate_provider(p)
+        self.assertTrue(rc.errors)

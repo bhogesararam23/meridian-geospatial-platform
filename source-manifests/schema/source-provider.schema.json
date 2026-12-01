@@ -39,7 +39,8 @@
         "url": { "type": "string", "format": "uri" },
         "supports": { "type": "string", "description": "Which claim this evidence backs (e.g. 'licence', 'publisher identity', 'coverage')." },
         "checked_at": { "type": "string", "format": "date" },
-        "result": { "enum": ["ok", "failed", "unclear"] }
+        "result": { "enum": ["ok", "failed", "unclear"] },
+        "notes": { "type": "string" }
       }
     },
     "evidence_list": {

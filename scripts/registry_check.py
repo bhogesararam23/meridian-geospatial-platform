@@ -25,11 +25,36 @@ import sys
 from datetime import date
 from pathlib import Path
 
+import jsonschema
+from jsonschema import Draft202012Validator, FormatChecker
+
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = Path(__file__).resolve().parent.parent
 PROVIDERS_DIR = ROOT / "source-manifests" / "providers"
 DATASETS_DIR = ROOT / "source-manifests" / "datasets"
+SCHEMA_DIR = ROOT / "source-manifests" / "schema"
+
+_FORMAT_CHECKER = FormatChecker()
+
+
+def _load_schema(name: str) -> dict:
+    return json.loads((SCHEMA_DIR / name).read_text(encoding="utf-8"))
+
+
+def schema_errors(rec: dict, schema_name: str) -> list[str]:
+    """Validate a record against its JSON Schema (Draft 2020-12) with format checks.
+
+    Only local $refs exist in our schemas; jsonschema resolves internal refs
+    without any network access.
+    """
+    schema = _load_schema(schema_name)
+    validator = Draft202012Validator(schema, format_checker=_FORMAT_CHECKER)
+    out = []
+    for e in sorted(validator.iter_errors(rec), key=lambda x: list(x.absolute_path)):
+        ptr = "/" + "/".join(str(p) for p in e.absolute_path) if e.absolute_path else "/"
+        out.append(f"schema: {ptr}: {e.message}")
+    return out
 
 SCHEMA_VERSION = "1.0"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,127}$")
@@ -177,6 +202,9 @@ def validate_dataset(path: Path, provider_ids: set[str]) -> dict | None:
         err(ctx, "record must be a JSON object")
         return None
 
+    for se in schema_errors(rec, "dataset-card.schema.json"):
+        err(ctx, se)
+
     for k in ("schema_version", "dataset_id", "provider_id", "title", "category",
               "evaluation_status", "admission_status", "licence_domain",
               "coverage", "access", "licence", "evidence"):
@@ -320,6 +348,8 @@ def validate_provider(path: Path) -> str | None:
     if not is_obj(rec):
         err(ctx, "record must be a JSON object")
         return None
+    for se in schema_errors(rec, "source-provider.schema.json"):
+        err(ctx, se)
     for k in ("schema_version", "provider_id", "name", "kind", "evidence"):
         if k not in rec:
             err(ctx, f"missing required field '{k}'")
