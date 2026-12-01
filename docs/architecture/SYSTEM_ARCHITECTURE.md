@@ -54,7 +54,7 @@ Each subsystem lists: responsibility, owns, must-not-own, primary interfaces.
 - **Owns:** versioned entities, representations, geometry versions, assertions, observations, relationships, change events, quality assessments, publication manifests.
 - **Must not own:** raw archives (immutable object storage); derived indexes (rebuildable).
 - **Interfaces:** proposal intake only — no direct agent writes; read APIs for engines; bitemporal query contract.
-- **Candidate implementation:** PostgreSQL + PostGIS (ADR-0006 area; see research doc for alternatives).
+- **Candidate implementation:** PostgreSQL + PostGIS (ADR-0006, proposed).
 
 ### 3.7 Quality
 
@@ -154,7 +154,7 @@ Public products read **only** published releases and derived indexes — never c
 
 | Layer | Candidate | Status |
 |---|---|---|
-| Operational store | PostgreSQL + PostGIS | Leading candidate; ADR pending |
+| Operational store | PostgreSQL + PostGIS | Leading candidate — ADR-0006 (proposed) |
 | Immutable archive | S3-compatible object storage, content-addressed | Effectively decided by policy; formal ADR |
 | Analytics | GeoParquet (+ optional Iceberg catalog) | Proposed |
 | Tiles | MVT spec; PMTiles distribution; dynamic via ST_AsMVT/Martin-class servers | Proposed |
@@ -168,6 +168,8 @@ Public products read **only** published releases and derived indexes — never c
 Full alternatives analysis: `../research/COMPETITOR_AND_OPEN_SOURCE_RESEARCH.md`.
 
 ## 9. Open decisions (tracked as ADRs or research questions)
+
+Machine-readable schema artefacts for registry manifests, staging records, proposals, and publication manifests are **M1 deliverables** — GEO-0001 fixes the conceptual contracts only; `schemas/` currently holds placeholders.
 
 - Canonical store: Postgres-canonical vs lakehouse-first hybrid (ADR-0006).
 - Spatial partitioning scheme: H3 vs S2 (ADR-0005).

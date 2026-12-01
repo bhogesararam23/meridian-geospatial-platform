@@ -1,6 +1,6 @@
 # Autonomous Data Operations
 
-**Status:** Proposed baseline (GEO-0001). Binding choices recorded in ADR-0007 (workflow/orchestration) and ADR-0008 (self-hosted inference); both `proposed` pending M3 prototyping.
+**Status:** Proposed baseline (GEO-0001). Binding choices recorded in ADR-0007 (workflow/orchestration) and ADR-0009 (self-hosted inference); both `proposed` pending M3 prototyping.
 **Scope:** how *production* agents operate Meridian's geographic data pipelines. Development agents (external coding tools) are governed by `AGENT_OPERATING_PROTOCOL.md` — a different environment with different constraints. The two must not be conflated.
 
 ## 1. Roles
@@ -10,7 +10,7 @@ Production agents are self-hosted, versioned, and accountable. Roles (responsibi
 | Role | Responsibility | Write scope |
 |---|---|---|
 | Discovery agent | Find candidate sources, profile datasets | Source registry proposals only |
-| Rights agent | Classify licences, flag ambiguities | Rights metadata proposals; quarantine authority |
+| Rights agent | Classify licences, flag ambiguities | Rights metadata proposals only — quarantine is a *proposal* decided by policy, never a direct write |
 | Acquisition agent | Retrieve snapshots, checksum, store | Immutable archive (write-once) |
 | Extraction agent | Parse formats → staging records | Staging schema only |
 | Normalization agent | Map source schema → canonical candidates | Assertion candidates |
@@ -78,7 +78,7 @@ agent output ──▶ Proposal {type, subject_refs, payload, evidence[],
 | Failure | Handling |
 |---|---|
 | Model timeout/error | Retry w/ backoff → alternate allowed model → quarantine stage output |
-;| Job crash mid-activity | Temporal-style resume; activities idempotent |
+| Job crash mid-activity | Temporal-style resume; activities idempotent |
 | Contradictory agent outputs | Both preserved as competing proposals; policy threshold or quarantine; never last-write-wins |
 | Schema drift upstream | Adapter version bump + regression fixtures; old extraction runs preserved |
 | Licence ambiguity discovered post-ingest | Records re-tagged to quarantine domain; publication manifests regenerated; affected releases flagged |
@@ -90,6 +90,8 @@ agent output ──▶ Proposal {type, subject_refs, payload, evidence[],
 - No shared mutable state between agents. Communication via versioned artifacts: proposals, verdicts, quality records, manifests — all stored in the pipeline store with schema versions.
 - Inter-agent handoffs carry: task ID, input artifact IDs+checksums, expected output schema, policy version, deadline. An agent that cannot satisfy the contract fails the stage — it does not improvise.
 - Cross-agent disputes escalate to quarantine, not debate.
+
+All admission-status transitions (`candidate → accepted/quarantined/rejected/deprecated`) flow through the same proposal → validation → policy path and are recorded as ChangeEvents in the governance store. No agent — including the Rights agent — mutates admission status directly; "quarantine authority" means the authority to *propose* quarantine with evidence.
 
 ## 8. Quality gates (summary — full spec in QUALITY_AND_TESTING.md)
 

@@ -11,3 +11,45 @@ Append dated entries with exact commands and actual outcomes.
 - Read in full: `AGENTS.md`, `CLAUDE.md` (adapter), `PROJECT_STATUS.md`, `README.md`, `CONTRIBUTING.md` (listed), `docs/MERIDIAN_MASTER_PROJECT_REPORT_v0.1.md`, `docs/architecture/SYSTEM_ARCHITECTURE.md`, `docs/agent-protocol/AGENT_OPERATING_PROTOCOL.md`, `docs/agent-protocol/AGENT_BOOTSTRAP_PROMPT.md`, `docs/quality/QUALITY_AND_TESTING.md`, `docs/data/DATA_AND_LICENSING_POLICY.md`, `docs/roadmap/ROADMAP.md`, all four `docs/templates/*`, `decisions/adr/README.md`, `tasks/README.md`, `source-manifests/README.md`, `tasks/backlog/GEO-0001-architecture-foundation.md`.
 - Finding: existing docs are a coherent proposed baseline. Gaps vs. execution directive: no canonical data model doc, no CRS/geometry doc, no autonomous-operations doc, no research doc, no ADRs, thin source-registry/licensing detail, no per-feature-class lifecycle rules.
 - Plan: research tracks A–F (parallel research agents for external/primary-source-heavy tracks; direct design work for data model, autonomous ops, licensing); then write deliverables, ADRs, review, handoff.
+
+## 2026-12-02 — Research + drafting
+
+- TinyFish MCP verified: `search` + `fetch_content` on postgis.net docs returned content successfully.
+- Launched 5 parallel research subagents (read-only): mapping ecosystem, open-source engines, CRS/geometry, storage/formats, data licensing/sources. All returned structured memos with primary-source URLs; incorporated into `docs/research/COMPETITOR_AND_OPEN_SOURCE_RESEARCH.md` and policy/architecture docs.
+- Wrote: `CANONICAL_GEOGRAPHIC_DATA_MODEL.md`, `GLOBAL_GEOMETRY_AND_CRS.md`, `AUTONOMOUS_DATA_OPERATIONS.md`, expanded `SYSTEM_ARCHITECTURE.md`, `DATA_AND_LICENSING_POLICY.md`, `QUALITY_AND_TESTING.md`, `docs/research/COMPETITOR_AND_OPEN_SOURCE_RESEARCH.md`.
+- Wrote ADRs 0001–0010 (ADR-0001 accepted; rest proposed; ADR-0005 explicitly deferred-with-criteria).
+- Commit `1dc4e66` task scaffolding; commit `2e173e3` all deliverables (17 files, +1410/−82).
+- Fixed stray `;` typo in AUTONOMOUS_DATA_OPERATIONS.md table (uncommitted at this entry).
+- Launched independent adversarial review subagent against TASK.md acceptance criteria.
+
+## Commands run (actual)
+
+| Command | Result |
+|---|---|
+| `git checkout -b task/GEO-0001-architecture-foundation` | PASS |
+| `git rm tasks/backlog/GEO-0001-architecture-foundation.md && git add -A && git commit` | PASS → `1dc4e66` |
+| `git add -A && git commit` (deliverables) | PASS → `2e173e3` |
+| `git status --short`, `git diff HEAD --stat` | clean after commit |
+| `fd -t f` / `git ls-files` | file inventory verified |
+| Markdown validation / link check | NOT RUN — no tooling configured in repo; manual consistency pass + adversarial review instead |
+
+## 2026-12-02 — Adversarial review + corrections
+
+- Independent review subagent returned 16 findings (5 major, 11 minor). All addressed:
+  1. HANDOFF staleness → rewritten at session end (this commit cycle).
+  2. PROJECT_STATUS.md contradiction → updated priorities/current work.
+  3. Ephemeral citations → all 5 research memos persisted under `docs/research/memos/` (TRACK-A…E); doc references updated to real paths.
+  4. Broken ADR refs → fixed (ADR-0009 for inference, ADR-0008 for domains, TASK.md range, SYSTEM_ARCHITECTURE §8).
+  5. Licence-domain propagation unspecified → added DATA_AND_LICENSING_POLICY.md §7.1 normative rules (record→assertion→entity→representation→relationship→product), fixture G17.
+  6. ADR status vocabulary → defined in decisions/adr/README.md (proposed/accepted/deferred/rejected/superseded/deprecated); ADR-0005 → `deferred`; ADR-0001 acceptance authority clarified.
+  7. Unverified claims → Zenodo/CC BY/G-NAF/OSM-theme/PMTiles-stat/Google-2005 claims corrected or caveated.
+  8. Representation/assertion granularity → clarified: attributes are resolved materializations of accepted assertions.
+  9. Relationship vocabulary → added `derived_from`, direction/inverse convention, split external-ID apportionment rules.
+  10. Bitemporal edge cases → fuzzy-bound semantics, current-view conflict = disputed, invariant 9 reworded.
+  11. Test gaps → added fixtures G17 (mixed-domain publication), G18 (release rebuild hash), G19 (temporal overlap), G20 (polar tileset placeholder).
+  12. Terminology conflation → admission status / licence domain / entity lifecycle separated (§7.1 rule 8, §9, data model §3.1).
+  13. Dangling refs → name-tagging deferred to M5 task; schema artefacts flagged as M1 deliverables.
+  14. Rights adjudication ownership → all admission transitions flow through proposals/policy; no direct agent writes.
+  15. ADR-0001 rationale softened; Option C given fair treatment.
+- Verified RFC 9562 (UUIDv7) via TinyFish search — ADR-0002 claim accurate.
+- Spot-check note: memo claims were produced by research subagents citing primary sources; spot verification performed on load-bearing items (RFC 9562, PostGIS geography docs). Full per-claim re-verification NOT RUN — flagged as residual risk; memos preserve URLs for future audit.

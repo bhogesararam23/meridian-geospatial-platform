@@ -57,6 +57,10 @@ Derived from GLOBAL_GEOMETRY_AND_CRS.md §5 and the data model invariants. Each 
 | G14 | Manifest completeness | Every published record resolves domain + attribution + licence evidence |
 | G15 | Idempotent re-extraction | Same snapshot + adapter → identical assertions, no duplicates |
 | G16 | OSM lineage reconstruction | Any OSM-derived published feature resolves to ODbL obligations |
+| G17 | Mixed-domain entity publication | Entity spanning `domain:open`+`domain:osm` cannot appear in a `domain:open`-only product; derived observation inheriting OSM inputs carries `domain:osm` in its domain set (DATA_AND_LICENSING_POLICY.md §7.1) |
+| G18 | Release rebuild reproducibility | Rebuilding a release from manifest + pinned inputs produces identical artifact hashes |
+| G19 | Fuzzy/retroactive valid-time overlap | Overlapping current assertions resolve per policy or surface `disputed`; fuzzy bounds never guessed; "as-of" vs "current belief" queries return spec-correct distinct results |
+| G20 | Polar TileMatrixSet (placeholder) | Deferred to M4 — polar tile scheme fixture added when the polar product is designed |
 
 ## 6. Geographic data quality metrics
 

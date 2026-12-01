@@ -1,8 +1,8 @@
 # ADR-0001 — Separate source records, assertions, observations, and canonical representations
 
-- **Status:** accepted
+- **Status:** accepted (the *decision* to separate the nine concepts is accepted per agreed project direction in PROJECT_STATUS.md / master report §7; the field-level schema details in the companion document remain proposed)
 - **Date:** 2026-12-02
-- **Decision owner:** Meridian architecture (GEO-0001)
+- **Decision owner:** Meridian architecture (GEO-0001); acceptance derives from the agreed strategy recorded in PROJECT_STATUS.md, not from this task's own assertion
 - **Related tasks:** GEO-0001; implements agreed strategy in PROJECT_STATUS.md and master report §7
 
 ## Context
@@ -25,7 +25,7 @@ Advantages: simple queries; low storage. Disadvantages: loses per-source claims,
 Advantages: complete provenance, dispute preservation, replay/rebuild, licence lineage per record, auditability. Disadvantages: more tables, more complex queries, larger storage.
 
 ### Option C — Entity-attribute-value with per-attribute source tags only
-Middle ground; still loses observation-level evidence and assertion semantics; cannot cleanly represent inferred claims.
+Middle ground; retains per-attribute provenance but collapses assertions and observations into tags, losing evidence-event semantics (method, observer, artifacts) and making dispute/replay semantics ad hoc. Rejected as primary model; its simplicity is achievable via views over Option B.
 
 ## Decision
 
@@ -33,7 +33,7 @@ Adopt Option B as defined in `docs/architecture/CANONICAL_GEOGRAPHIC_DATA_MODEL.
 
 ## Rationale
 
-It is the only option satisfying all constraints simultaneously, and it matches how OSM (nodes/ways/tags + history), GeoNames (feature codes + alternate names), and bitemporal research systems separate evidence from belief. Cost is complexity, which is managed through views and published projections rather than schema compromise.
+It is consistent with how mature systems separate evidence from belief — OSM's node/way/tag + history model, GeoNames' feature codes + alternate names, and bitemporal database literature (Snodgrass) — and it is the only option satisfying all constraints simultaneously. Cost is complexity, managed through views and published projections rather than schema compromise.
 
 ## Consequences
 - Positive: full auditability, dispute preservation, reproducible releases, licence-domain enforcement per record.

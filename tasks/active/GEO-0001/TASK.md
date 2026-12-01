@@ -6,7 +6,7 @@
 **Branch:** `task/GEO-0001-architecture-foundation`  
 **Integration owner:** TBD (single-agent task so far)
 **Assigned agent/role:** Devin (SWE-2 Flash Medium), architecture research agent
-**Related ADRs:** decisions/adr/ADR-0001 … ADR-0008 (created by this task)
+**Related ADRs:** decisions/adr/ADR-0001 … ADR-0010 (created by this task)
 **Dependencies:** none — this is the foundation task
 
 > This packet was promoted from `tasks/backlog/GEO-0001-architecture-foundation.md` on 2026-12-02. The backlog version's objective, scope, and acceptance criteria are preserved below.
@@ -49,14 +49,14 @@ Repository contains documentation scaffolding only (single initial commit). Five
 
 ## Acceptance criteria
 
-- [ ] Each subsystem has a clear responsibility and boundary.
-- [ ] Major unresolved decisions compare at least two viable options.
-- [ ] Binding decisions have ADRs with rationale and consequences.
-- [ ] Data rights and OSM lineage controls are explicit and legal-review questions are identified.
-- [ ] Six feature classes have identity and lifecycle considerations.
-- [ ] Agent continuity does not depend on chat memory.
-- [ ] Risks, evidence requirements, and revisit conditions are documented.
-- [ ] Documents are internally consistent.
+- [x] Each subsystem has a clear responsibility and boundary. — SYSTEM_ARCHITECTURE.md §3
+- [x] Major unresolved decisions compare at least two viable options. — ADR-0002…0010 each compare ≥2 options; ADR-0005 defers with fixed criteria
+- [x] Binding decisions have ADRs with rationale and consequences. — ADR-0001…0010; only ADR-0001 `accepted`, ADR-0005 `deferred`, rest `proposed`
+- [x] Data rights and OSM lineage controls are explicit and legal-review questions are identified. — DATA_AND_LICENSING_POLICY.md §5, §7.1, §11 (L1–L11)
+- [x] Six feature classes have identity and lifecycle considerations. — CANONICAL_GEOGRAPHIC_DATA_MODEL.md §9
+- [x] Agent continuity does not depend on chat memory. — research memos persisted under docs/research/memos/; handoff protocol verified
+- [x] Risks, evidence requirements, and revisit conditions are documented. — ADR "Revisit conditions" + validation plans; open questions sections
+- [x] Documents are internally consistent. — adversarial review findings corrected (see WORKLOG)
 
 ## Verification
 

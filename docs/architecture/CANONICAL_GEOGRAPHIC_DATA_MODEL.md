@@ -27,7 +27,8 @@ The following are distinct concepts. Conflating them is the most common design f
 A persistent internal identity for a real-world geographic feature: a country, administrative area, settlement, road, road segment, bridge, building, river, water body, point of interest, or any future feature class.
 
 - Has an opaque internal ID (UUIDv7 candidate — ADR-0002) and a public canonical ID (stable, citable, e.g. `mer:<type>/<uuid>`).
-- Has an `entity_class` from a controlled vocabulary and a `lifecycle_status`: `active | retired | merged | split | disputed | quarantined`.
+- Has an `entity_class` from a controlled vocabulary and a `lifecycle_status`: `active | retired | merged | split | disputed`.
+- `quarantined` is **not** an entity lifecycle state — quarantine is an admission/proposal outcome applied to source records and proposals (DATA_AND_LICENSING_POLICY.md §7.1 rule 8). An entity whose evidence is entirely quarantined simply has no publishable representations.
 - Entities are **not** geometry. An entity may have zero, one, or many representations over time (e.g., a settlement mapped as a point early, later as a boundary polygon).
 - An entity may legitimately have no current geometry (a closed POI retains identity and history).
 
@@ -37,6 +38,7 @@ A versioned, dated bundle of an entity's geometry and structured attributes.
 
 - Immutable once published. Change = new representation version with `valid_from`, `valid_to` (valid time) and `recorded_at` (transaction time).
 - Carries: geometry reference (see §4), typed attributes (§5), provenance links to the assertions/observations that support it.
+- **Attributes are resolved materializations, not independent truth.** A representation's attribute values are the policy-resolved view of accepted assertions at release time; the assertions remain the evidence of record. A new assertion that changes a resolved value produces a new representation version — a single-attribute correction therefore creates a new version, but only for entities whose resolved values actually changed (versions are per-entity, not global). On unresolved conflict the attribute is `disputed` with all candidates preserved; policy may still publish a canonical pick while the dispute remains visible.
 - `representation` answers "what did Meridian believe about X during period P?".
 
 ### 3.3 GeometryVersion
@@ -91,6 +93,9 @@ Initial relationship vocabulary (extensible, versioned):
 | `split_from` / `merged_into` | Identity lineage events | two settlements merged into one |
 | `located_in` | Point-in-polygon administrative location | building in municipality |
 | `address_of` | Address association | street number → entrance |
+| `derived_from` | Artifact/entity produced from another | coastline derived from bathymetry+admin source |
+
+**Direction and inverse convention:** relationships are stored once, directed, with an explicit `inverse_of` derivation rule per type (e.g., inverse of `part_of` is `contains`; inverse of `split_from` is recorded on the successor as `split_from(predecessor)` — queries traverse both directions via the rule table). Asymmetric lifecycle relations (`split_from`, `merged_into`, `replaces`) are stored on the *successor/later* entity pointing to its predecessor; predecessor history is reachable by inverse lookup, never by mutating the predecessor's identity.
 
 Every relationship carries: type, subject, object, valid time, recorded time, provenance (assertion/observation IDs), confidence, status (`candidate | accepted | rejected | disputed`).
 
@@ -125,15 +130,17 @@ The descriptor of a released dataset/product: included entities/representations,
 
 - Attributes are typed name/value pairs on a Representation: `name`, `name:lang`, `name:script`, `ref`, `class`, `subclass`, `access`, `surface`, `maxspeed`, `phone`, `website`, `wikidata`, etc. The dictionary is versioned and feature-class-scoped.
 - Every attribute value on a canonical representation traces to ≥1 assertion or observation. Attributes with conflicting sources remain **disputed** with all candidates preserved until policy resolves or the dispute is published as such.
-- Multilingual names are first-class (`name` + `name:<iso639>` variants + `alt_name`, `official_name`, `short_name`, `reg_name` following OSM tagging practice where compatible — adoption decision in ADR/geometry-independent task).
+- Multilingual names are first-class (`name` + `name:<iso639>` variants + `alt_name`, `official_name`, `short_name`, `reg_name` following OSM tagging practice where compatible). The exact name-tagging schema is deferred to the M5 geocoding/naming task — recorded as an open question, not an ADR.
 - Unknown ≠ absent: `value_state ∈ {asserted, unknown, disputed, not_applicable}`.
 
 ## 6. Time model (bitemporal)
 
 Two time axes on every assertion, representation, relationship, and observation:
 
-- **Valid time** `[valid_from, valid_to)`: when the claim was true in the world. May be fuzzy (`valid_from_precision: day|month|year|decade|unknown`) — most geographic facts are not known to the day.
+- **Valid time** `[valid_from, valid_to)`: when the claim was true in the world. `valid_from` is inclusive, `valid_to` exclusive. Fuzzy precision (`day|month|year|decade|unknown`) applies to **both** bounds independently — e.g., "sometime in 1995" stores `valid_from=1995-01-01 (precision=year)`; an unknown bound is represented as unbounded, never guessed.
 - **Transaction time** `[recorded_at, superseded_at)`: when Meridian held this claim. `superseded_at = NULL` means current.
+
+**Current-view conflict semantics:** multiple assertions may be simultaneously current in transaction time with overlapping valid time (two sources disagree). The canonical "current" view resolves each attribute by policy (source priority, recency, quality score); unresolved conflicts surface as `disputed` with all candidates preserved — the view never silently picks a winner without recording which policy rule applied.
 
 Queries must support "as of world-date D" and "as Meridian believed at time T" independently (bitemporal). Implementation candidate: Postgres range types + exclusion constraints; the model does not depend on the implementation (ADR-0003).
 
@@ -157,7 +164,7 @@ Queries must support "as of world-date D" and "as Meridian believed at time T" i
 
 - Classes are incompatible (a school and a stadium sharing a name).
 - Geometries are disjoint beyond class tolerance with no bridging evidence.
-- The match would combine entities from incompatible licence domains in a way that creates an ODbL derivative-database question (see DATA_AND_LICENSING_POLICY.md).
+- The match would combine entities across licence domains in a way no publication product could satisfy under DATA_AND_LICENSING_POLICY.md §7.1 (canonical-level merges are permitted — the domain set is preserved — but publication eligibility is computed per product).
 - Confidence is below the feature-class threshold or evidence is single-source self-referential.
 
 ## 8. Canonical update flow
@@ -179,6 +186,8 @@ SourceRecord ──extract──▶ Staging ──normalize──▶ Assertion c
 Canonical writes happen **only** through accepted proposals producing ChangeEvents + new immutable versions. Agents never write canonical tables directly (AUTONOMOUS_DATA_OPERATIONS.md).
 
 ## 9. Feature-class lifecycle semantics
+
+**Split/merge mechanics (all classes):** on split, external IDs and attributes are apportioned to successors by evidence — each successor claims the source records/IDs that best match it; ambiguous mappings become `possibly_same_as` candidates, never guessed. On merge, all external IDs are retained on the surviving entity (an ID may map to multiple historical entities over time via validity ranges). Domain sets propagate per DATA_AND_LICENSING_POLICY.md §7.1.
 
 The six initial classes were chosen to exercise every lifecycle case. Rules below are proposals requiring validation against real datasets (GEO-0002+).
 
@@ -232,7 +241,7 @@ The six initial classes were chosen to exercise every lifecycle case. Rules belo
 6. External source IDs are never discarded, even for merged/retired entities.
 7. `possibly_same_as` candidates expire or resolve; they do not silently become `same_as`.
 8. Quarantined records cannot appear in any publication manifest.
-9. Bitemporal queries return identical results for "current belief" and "as-of" semantics per spec.
+9. Bitemporal "as-of" queries return the claims Meridian held at transaction time T for world-date D; "current belief" queries apply the documented conflict-resolution policy — the two are different operations and must not be conflated.
 10. Re-running the same extraction on the same snapshot is idempotent (same assertions, no duplicates).
 
 ## 11. Open questions

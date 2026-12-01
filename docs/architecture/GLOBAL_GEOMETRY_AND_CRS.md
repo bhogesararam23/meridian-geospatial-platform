@@ -1,7 +1,7 @@
 # Global Geometry and Coordinate Reference Strategy
 
 **Status:** Proposed baseline (GEO-0001). Binding choices are recorded as ADR-0004 (canonical CRS/storage), ADR-0005 (spatial partitioning/indexing); both remain `proposed` pending prototype validation.
-**Research basis:** `docs/research/` memos; primary sources cited inline. Access date for all external sources: 2026-12-02.
+**Research basis:** `docs/research/memos/TRACK-C-CRS-GEOMETRY.md` (full primary-source citations); synthesis in `docs/research/COMPETITOR_AND_OPEN_SOURCE_RESEARCH.md`. Access date for all external sources: 2026-12-02.
 
 ## 1. Problem
 
@@ -12,7 +12,7 @@ A global mapping platform cannot treat Web Mercator as its geometric foundation.
 These are drawn from primary sources (EPSG registry, RFC 7946, PROJ/PostGIS docs, Karney 2013, OGC specs). Full citations live in the research memo.
 
 1. **EPSG:4326 axis order is latitude-first** by authority definition, while GeoJSON (RFC 7946), PostGIS, PROJ pipelines, and most web tooling use longitude-first. `OGC:CRS84` is the same datum with lon/lat order. This is the single most common geospatial defect class — WMS 1.1.1 vs 1.3.0 disagree on it; PROJ's own FAQ acknowledges most GIS software ignores authority axis order.
-2. **EPSG:3857 (Web Mercator)** is limited to ±85.05112878° latitude, uses spherical formulas on ellipsoidal coordinates (not conformal), and its metre units are not ground metres away from the equator. It cannot represent the poles or most of the polar caps. It remains the de facto web display standard — Google Maps adopted it in 2005.
+2. **EPSG:3857 (Web Mercator)** is limited to ±85.05112878° latitude, uses spherical formulas on ellipsoidal coordinates (not conformal), and its metre units are not ground metres away from the equator. It cannot represent the poles or most of the polar caps. It remains the de facto web display standard across major providers (reported; per-vendor documentation).
 3. **Geodesic math:** PostGIS `geography` uses GeographicLib/Karney algorithms (~15 nm accuracy on WGS 84, converges for antipodal points; Vincenty fails near-antipodal). GEOS does not support `geography`.
 4. **Antimeridian:** RFC 7946 requires antimeridian-crossing lines to be split; planar lon/lat space wraps incorrectly across ±180°. Google's S2 discussion documents the production approach (cut geometries at the antimeridian).
 5. **Global discrete grids:** S2 (Google, Apache-2.0, Hilbert-ordered 64-bit cell IDs, cube-face decomposition — pole-safe by construction) and H3 (Uber, Apache-2.0, icosahedron + aperture-7, 16 resolutions, ~7× area reduction per level, exactly 12 pentagons per resolution, cell areas vary ~2×). Geohash degenerates near poles and has poor antimeridian adjacency.

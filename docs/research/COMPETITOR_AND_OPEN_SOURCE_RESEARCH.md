@@ -2,7 +2,7 @@
 
 **Status:** Research synthesis (GEO-0001). All external claims cite primary sources; access date 2026-12-02 unless noted. "Documented" = stated by vendor/project; "inferred" = engineering judgment, labelled. Proprietary internals are not claimed.
 
-This document underpins ADR-0004 through ADR-0010 and the architecture docs. It is a synthesis — full research memos with extended citations exist in the task work log notes; key sources are listed per section.
+This document underpins ADR-0004 through ADR-0010 and the architecture docs. Durable research memos with extended citations live in `docs/research/memos/` (TRACK-A through TRACK-E); key sources are listed per section.
 
 ## 1. Commercial mapping providers
 
@@ -30,7 +30,7 @@ Sources: developers.google.com/maps docs; developer.apple.com/mapkit; here.com p
 | Source | Contributes | Coverage/update | Licence | Meridian relevance |
 |---|---|---|---|---|
 | **OpenStreetMap** | Only global community vector basemap: roads, buildings, landuse, POIs, sparse addresses, boundaries, waterways | Continuous edits; planet file + daily diffs; event-driven freshness | **ODbL 1.0** | Irreplaceable road/building/landuse source — but share-alike constraints require the isolated-domain architecture (ADR-0008) |
-| **Overture Maps Foundation** | GeoParquet themes: transportation, buildings, places, addresses, divisions, base, GERS IDs | Monthly releases, versioned schema | Per-source SPDX `license` field; Places theme explicitly OSM-free (CDLA-Permissive/Apache-2.0) | **Most important bootstrap source** — permissive, global, structured, provenance-per-record is the industry template |
+| **Overture Maps Foundation** | GeoParquet themes: transportation, buildings, places, addresses, divisions, base, GERS IDs | Monthly releases, versioned schema | Per-source SPDX `license` field; Places theme documented as OSM-free — **other themes require per-theme licence audit before bootstrap reliance** | **Most important bootstrap source** — permissive, global, structured, provenance-per-record is the industry template |
 | **Protomaps** | Open-source basemap tile pipeline (Planetiler profile) → daily planet PMTiles | Daily planet builds | Software BSD-3; data inherits upstream (ODbL for OSM parts) | Reference implementation for Meridian's tile pipeline; proves self-hosted global basemap feasibility |
 | **Natural Earth** | Curated small-scale global layers (1:10m–1:110m): boundaries, places, rivers, coastline | Periodic manual releases | **Public domain** | Zero-friction low-zoom/context layer |
 | **GeoNames** | ~12M+ place names, coordinates, admin codes, alternates, postal codes | Daily dumps | **CC BY 4.0** | Primary global toponymy for geocoding/labels; points only, no polygons |

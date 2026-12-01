@@ -1,55 +1,74 @@
 # Handoff — GEO-0001
 
-**Updated:** 2026-12-02 (session start)
+**Updated:** 2026-12-02 (end of session)
 **Agent/role:** Devin (SWE-2 Flash Medium), architecture research agent
 **Branch:** `task/GEO-0001-architecture-foundation`
-**HEAD commit SHA:** (initial checkpoint pending — see WORKLOG)
-**Remote push status:** not pushed
-**Working tree:** clean at session start; task scaffolding being added
-**Task status:** in_progress
+**HEAD commit SHA:** see `git log -1` — final commit recorded in WORKLOG below
+**Remote push status:** pending final push attempt
+**Working tree:** clean after final commit
+**Task status:** implemented (all deliverables complete; awaiting integrator review/merge)
 
 ## Goal and acceptance criteria
 
-Complete GEO-0001 per `TASK.md` in this directory: evidence-backed architecture baseline — canonical geographic data model, global CRS/geometry strategy, source registry/licensing, OSM isolation, autonomous data operations, storage/publication architecture, six feature-class lifecycles, ADRs, research document, consistency checks, adversarial review.
+Complete GEO-0001 per `TASK.md`: evidence-backed architecture baseline — canonical geographic data model, global CRS/geometry strategy, source registry/licensing, OSM isolation, autonomous data operations, storage/publication architecture, six feature-class lifecycles, ADRs, research document, consistency checks, adversarial review.
+
+**All acceptance criteria checked in TASK.md.**
 
 ## Repository state
 
-- Files inspected: all repository files (22 total; documentation scaffold only).
-- Relevant ADRs/specs: none exist yet — this task creates them.
+- Files inspected: all repository files including `.github/` configs not shown by initial `fd` scan.
+- Relevant ADRs/specs: ADR-0001…0010 created by this task.
 - Existing behaviour/failure reproduced: n/a (no code exists).
-- Branch and HEAD verified: `main` @ `4545fa9` clean; task branch created from it.
+- Branch and HEAD verified: `main` @ `4545fa9` → task branch; commits `1dc4e66`, `2e173e3`, plus review-fix commit(s).
 
 ## Work completed
 
-- Task promoted from backlog to `tasks/active/GEO-0001/` with `TASK.md`, `WORKLOG.md`, this file.
-- Orientation complete; all existing docs read.
+### Deliverables (all written)
+
+- `docs/architecture/SYSTEM_ARCHITECTURE.md` — expanded: subsystem catalogue (owns/must-not-own/interfaces), data flows, trust boundaries, failure handling, scaling, tech candidates.
+- `docs/architecture/CANONICAL_GEOGRAPHIC_DATA_MODEL.md` — new: 10 core concepts, geometry model, attributes, bitemporal semantics, identity resolution, proposal flow, six feature-class lifecycles, 10 invariants, open questions.
+- `docs/architecture/GLOBAL_GEOMETRY_AND_CRS.md` — new: verified facts, canonical/analytical/render geometry layers, indexing/partitioning, 10 mandatory edge-case tests.
+- `docs/data/DATA_AND_LICENSING_POLICY.md` — expanded: licence landscape table, source metadata, OSM/ODbL analysis, §7.1 domain propagation rules, registry seeds (≥5 continents), admission lifecycle, legal review register L1–L11.
+- `docs/agent-protocol/AUTONOMOUS_DATA_OPERATIONS.md` — new: agent roles, proposal pipeline, verification/correlated-error controls, failure table, dev-vs-production agent distinction.
+- `docs/quality/QUALITY_AND_TESTING.md` — expanded: fixtures G1–G20, per-region/feature-class quality metrics, agent gates.
+- `docs/research/COMPETITOR_AND_OPEN_SOURCE_RESEARCH.md` — new synthesis + `docs/research/memos/TRACK-A…E` raw memos with primary-source URLs.
+- `decisions/adr/ADR-0001…0010` — 10 ADRs; statuses: 0001 accepted, 0005 deferred, rest proposed. `decisions/adr/README.md` now defines status vocabulary.
+- `PROJECT_STATUS.md`, master report revision note, TASK.md checkboxes updated.
+
+### Process
+
+- 5 parallel research subagents produced cited memos (persisted to repo).
+- Independent adversarial review subagent: 16 findings, all corrected.
+- RFC 9562 (UUIDv7) verified via TinyFish; PostGIS geography docs verified.
 
 ## Exact verification evidence
 
 | Command | Environment / working directory | Result | Notes |
 |---|---|---|---|
-| `git status` | repo root | PASS | clean, on main |
-| `git log --oneline -15` | repo root | PASS | single commit 4545fa9 |
-| `fd -t f` | repo root | PASS | 22 files, docs only |
+| `git status` / `git log` / `fd` / `git ls-files` | repo root | PASS | state verified at each step |
+| `git checkout -b task/GEO-0001-architecture-foundation` | repo root | PASS | branch created |
+| `git commit` ×3 | repo root | PASS | `1dc4e66`, `2e173e3`, review-fix commit |
+| TinyFish `search` + `fetch_content` | MCP | PASS | connectivity verified; RFC 9562 confirmed |
+| Markdown lint / link check | — | NOT RUN | no tooling configured; manual review + adversarial subagent review performed instead |
+| Test suite | — | NOT RUN | no code/tests exist; documentation-only task |
 
 ## Known issues and risks
 
-- Research is broad; primary-source verification depth varies by topic. Unverified claims must be labelled.
-- Legal/licensing conclusions require specialist review — only questions and policy boundaries are documented.
-- Single agent so far; parallel research subagents may be used for independent tracks (their notes are inputs, not authority).
+- **Residual verification risk:** memo claims cite primary sources but only load-bearing items were independently re-verified (RFC 9562, PostGIS docs). Memos preserve URLs for audit; treat unverified specifics as research-grade, not proven.
+- **Legal review pending:** L1–L11 in DATA_AND_LICENSING_POLICY.md §11 gate M2 publication; OSM domain is ingest-evaluation only until counsel rules.
+- **Deferred decisions:** H3-vs-S2 (ADR-0005), storage architecture (ADR-0006 proposed), orchestration runtime, model selection — all have prototype criteria.
+- **Single-agent work:** no second human/agent has reviewed except the adversarial subagent; integrator should spot-check ADR statuses and doc consistency before merge.
 
 ## Exact next actions
 
-1. Re-read `TASK.md`, `WORKLOG.md`, and `AGENTS.md`.
-2. Verify branch/HEAD (`git status`, `git log -1`).
-3. Run research tracks A–F; record sources with URLs and access dates.
-4. Write deliverable documents under `docs/`.
-5. Write ADRs under `decisions/adr/`.
-6. Adversarial review + consistency checks.
-7. Update `PROJECT_STATUS.md`, master report status, task acceptance criteria.
-8. Final commit + update this handoff.
+1. Re-read `TASK.md`, `WORKLOG.md`, `AGENTS.md`.
+2. Verify branch/HEAD and `git status`.
+3. Integrator review: check ADR status vocabulary usage, spot-check licence claims against `docs/research/memos/TRACK-E`, confirm acceptance criteria honestly checked.
+4. Push branch / open PR per CONTRIBUTING.md.
+5. Next tasks per roadmap: M1 source intelligence (dataset cards, registry schemas in `schemas/`).
 
 ## Do not overwrite
 
-- `docs/MERIDIAN_MASTER_PROJECT_REPORT_v0.1.md` — update only status/version metadata, not history.
-- Root policy files (`AGENTS.md`, `CLAUDE.md`) — read-only for this task.
+- `docs/MERIDIAN_MASTER_PROJECT_REPORT_v0.1.md` body — only revision note added.
+- Root policy files — read-only.
+- `docs/research/memos/` — raw research record; correct via new memos, not silent edits.

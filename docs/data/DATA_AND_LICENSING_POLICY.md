@@ -12,16 +12,16 @@
 | Licence | Derivative DB | Redistribution | Commercial | Share-alike | Attribution | Meridian posture |
 |---|---|---|---|---|---|---|
 | ODbL 1.0 (OSM) | Permitted | Conditional (offer derivative DB, machine-readable alterations) | Yes | Database layer only | Required | **Isolated domain** (§6) |
-| CC BY 4.0 (GeoNames, G-NAF, OS OpenData via OGL-family, Esri Community, Google Open Buildings) | Permitted | Permitted | Yes | None | Required | Preferred ingest class |
-| CC0 / public domain (US federal §105, Natural Earth, TIGER/Line data, PDOK BGT/DTB, Zenodo CC0) | Permitted | Permitted | Yes | None | Not required (credit requested for USGS/US) | Cleanest inputs; verify upstream rights |
-| CC BY-SA (PDOK non-CC0 sets, OSM docs/pre-2012 data) | Permitted | Permitted | Yes | Yes (adaptations) | Required | Quarantine to share-alike domain ⚖ |
+| CC BY 4.0 (GeoNames, Esri Community Maps, Google Open Buildings, DEA Map; other products need per-product verification) | Permitted | Permitted | Yes | None | Required | Preferred ingest class |
+| CC0 / public domain (US federal §105, Natural Earth, TIGER/Line data, PDOK BGT/DTB, Zenodo CC0 deposits where chosen) | Permitted | Permitted | Yes | None | Not required (credit requested for USGS/US) | Cleanest inputs; verify upstream rights |
+| CC BY-SA (PDOK non-CC0 sets, OSM docs/pre-2012 data) | Permitted | Permitted | Yes | Yes (adaptations) | Required | Isolate in `domain:sharealike` ⚖ |
 | OGL v3 / Licence Ouverte / dl-de/by-2-0 / GODL-India | Permitted | Permitted | Yes | None | Required | Acceptable; store licence text snapshot |
 | PSI Directive high-value datasets (EU) | — | Free, machine-readable, API+bulk since 2024-06-09 | Yes | Varies by member state licence | Varies | Acceptable via national licences |
 | Custom/unclear terms (e.g., CD:NGI ZA portal, IBGE pending confirmation) | Unknown | Unknown | Unknown | Unknown | Unknown | **Quarantine** |
 | Sentinel-2 (Copernicus) | Permitted | Permitted | Yes | None | `Copernicus Sentinel data [Year]` / `Contains modified…` | Safe ingest; notice strings mandatory |
 | Landsat (USGS/NASA) | Permitted | Permitted | Yes | None | Credit requested | Safe ingest |
 
-Verified against: ODbL-1.0 text, CC licence deeds, OSMF legal FAQ, census.gov TIGER docs, USGS licensing pages, nationalarchives.gov.uk OGL v3, EUR-Lex PSI 2019/1024, IGN/PDOK/BKG portals, data.gov.au G-NAF EULA, gsi.go.jp, data.gov.in GODL, Copernicus legal notices, USGS copyrights page. Full URL list in the research memo / Sources section of this task's research notes.
+Verified against: ODbL-1.0 text, CC licence deeds, OSMF legal FAQ, census.gov TIGER docs, USGS licensing pages, nationalarchives.gov.uk OGL v3, EUR-Lex PSI 2019/1024, IGN/PDOK/BKG portals, data.gov.au G-NAF EULA, gsi.go.jp, data.gov.in GODL, Copernicus legal notices, USGS copyrights page. Full URL list: `docs/research/memos/TRACK-E-Licensing-Sources.md` (access date 2026-12-02).
 
 ## 3. Required source metadata (dataset card)
 
@@ -77,20 +77,33 @@ Licence domains are **lineage classes**, not storage silos. Proposed domains:
 
 Publication manifest records the domain of every included record; a product mixing domains must satisfy the **most restrictive** applicable obligations unless counsel approves a Collective-Database structure ⚖.
 
+### 7.1 Domain propagation rules (normative)
+
+Domain is a property of **lineage**, carried on every record type. Rules:
+
+1. **SourceRecord** domain = its source dataset's classified domain.
+2. **Assertion/Observation** domain = domain of the evidence it derives from. A derived observation (e.g., a similarity score computed partly from OSM geometry) inherits the **union** of its inputs' domains — conservative rule pending counsel (L1/L4).
+3. **Entity** domain set = union of domains of all accepted assertions/representations contributing to it. An entity may legitimately span domains (e.g., `domain:open` + `domain:osm`).
+4. **Representation** domain set = union of domains of the assertions supporting its attributes/geometry.
+5. **Relationship** domain set = union of endpoint entity domains plus the domain of the evidence that created it.
+6. **Publication eligibility:** a product declares an allowed domain set. A record is publishable in that product iff its domain set ⊆ the product's allowed set **and** the product's licence terms satisfy every domain's obligations simultaneously. A mixed-domain entity may appear in a product only as a projection satisfying all contributor obligations, or not at all.
+7. **Derived indexes/artifacts** (search index, route graph, tiles) inherit the union of their inputs' domains; a tileset manifest records domain composition.
+8. Three distinct axes must never be conflated: **admission status** (registry lifecycle of a source/dataset), **licence domain** (lineage class of a record), **entity lifecycle status** (active/retired/merged/split/disputed). Quarantine is an admission/proposal outcome, not a domain and not an entity lifecycle state.
+
 ## 8. Verified source examples (registry seeds)
 
-Well-documented ingestible sources spanning ≥5 continents (full table in research memo; highlights):
+Well-documented ingestible sources spanning ≥5 continents (full detail: `docs/research/memos/TRACK-E-Licensing-Sources.md` §3; highlights):
 
 - **North America:** US Census TIGER/Line (CC0-equivalent, annual), USGS GNIS (US public domain), Natural Earth (public domain), Canada GeoBase/CGN (OGL-Canada).
 - **Europe:** Ordnance Survey OpenData (OGL v3), IGN France (Licence Ouverte/Etalab 2.0), PDOK BGT/DTB (CC0 1.0), BKG basemap.de (dl-de/by-2-0).
-- **Asia-Pacific:** Geoscape G-NAF (CC BY 4.0 + mail-generation restriction ⚠), GSI Japan (PDL 1.0; fundamental-survey products may need application ⚖), data.gov.in GODL datasets.
+- **Asia-Pacific:** Geoscape G-NAF (G-NAF EULA — CC BY 4.0-like baseline + mail-generation carve-out ⚠), GSI Japan (PDL 1.0; fundamental-survey products may need application ⚖), data.gov.in GODL datasets.
 - **Latin America:** IBGE malhas territoriais (public download; explicit reuse terms need confirmation ⚖).
 - **Africa:** OCHA COD-AB boundaries via HDX (CC BY 3.0 IGO ⚖ endorsement clause), DEA Map (CC BY 4.0), RCMRD/CD:NGI (quarantine pending licence read).
 - **Global/remote sensing:** Overture Maps themes (per-source SPDX licence fields — best-in-class provenance precedent), Sentinel-2 COG archives (Element84 Earth Search, Microsoft Planetary Computer), Landsat Collection 2, GeoNames (CC BY 4.0), Zenodo/academic repos.
 
 ## 9. Admission status lifecycle
 
-`candidate → accepted | accepted_with_restrictions | quarantined | rejected → deprecated`. Status changes are ChangeEvents with reason and evidence. `accepted_with_restrictions` requires the `restrictions[]` field populated and reflected in manifests.
+`candidate → accepted | accepted_with_restrictions | quarantined | rejected → deprecated`. This axis applies to **sources/datasets and proposals**, tracked as ChangeEvents in the governance store (see AUTONOMOUS_DATA_OPERATIONS.md §7). It is distinct from licence domain (§7) and entity lifecycle status (CANONICAL_GEOGRAPHIC_DATA_MODEL.md §3.1). `accepted_with_restrictions` requires the `restrictions[]` field populated and reflected in manifests.
 
 ## 10. Security of downloaded content
 
@@ -114,6 +127,6 @@ Treat all downloaded files, metadata, PDFs, repository text, and embedded script
 
 ## 12. Open questions
 
-- Whether licence domains map 1:1 to physical stores or coexist in one canonical store with domain tags (architecture decision; current proposal: domain tag on lineage, separate OSM pipeline stage — ADR-0006).
+- Whether licence domains map 1:1 to physical stores or coexist in one canonical store with domain tags (architecture decision; current proposal: domain tags on lineage per §7.1, separate OSM pipeline stage — ADR-0008).
 - Attribution aggregation UX for manifests covering thousands of sources.
 - Licence-change monitoring: how upstream licence changes propagate to published releases.

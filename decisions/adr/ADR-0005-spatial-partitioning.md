@@ -1,6 +1,6 @@
 # ADR-0005 — Global spatial partitioning and indexing scheme
 
-- **Status:** proposed (decision deferred pending prototype; evaluation criteria fixed here)
+- **Status:** deferred (evaluation criteria fixed here; binding choice before M2 schema freeze)
 - **Date:** 2026-12-02
 - **Decision owner:** Meridian architecture (GEO-0001)
 - **Related tasks:** GEO-0001; feeds M2 schema freeze; research basis in GLOBAL_GEOMETRY_AND_CRS.md §4
