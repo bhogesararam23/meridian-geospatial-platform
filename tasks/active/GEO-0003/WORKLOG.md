@@ -13,3 +13,10 @@
 - Benchmarks run: `benchmarks/bench_pipeline.py` → RESULTS.md (64 MiB ingest ~270 MiB/s; profiler ~1–5 ms/file @256 KiB).
 - Docs: `docs/architecture/ACQUISITION_ARCHIVE_PROFILING.md`.
 - Pending: adversarial reviews ×2, status/handoff/report A–N.
+
+## 2026-12-02 — Adversarial reviews dispositioned, task complete
+
+- `f68b11d` — Review 1 (registry/licensing) BLOCK findings fixed: GSI Japanese text restored + L6 Survey-Act gate; NASADEM → accepted_with_restrictions (ASTER GDEM v2 upstream pending); WOF → accepted_with_restrictions (per-kind OSM lineage); worldpop coverage.type region; registry_check domain rules aligned with acquire policy ({open,sharealike}); CI installs requirements.txt.
+- `f699117` — Review 2 (code) BLOCK findings fixed: pinned-IP transport (DNS resolved once, TLS SNI/Host preserved, no proxies, no urllib redirect handler — every hop re-validated); fec0::/10 + IPv4-mapped IPv6 denied; file:// opt-in path; dedup re-hash; ledger file lock + malformed-line tolerant verify; manifest read traversal; temp cleanup; policy licence-evidence checks; engine dataset_id validation + api/portal mechanism gating; profiler shapefile/gpkg/JSON/BOM/UTF-16 fixes; registry_check type-confusion guards + conflicting-override false positive + URI coverage; CLI error exits. +27 regression tests → 122 total, all offline.
+- Residual known limitations documented in docs/architecture/ACQUISITION_ARCHIVE_PROFILING.md (ledger O(n) tail read, no resume, no auth, header-level profiling, local FS backend per ADR-0006 proposed).
+- Final state: 22 providers / 23 datasets; admission 10 accepted / 7 accepted_with_restrictions / 2 candidate / 2 quarantined / 2 rejected; 17 acquisition-eligible; validator 0 errors; check_docs 0 errors (12 pre-existing TBD warnings); 122 tests pass.

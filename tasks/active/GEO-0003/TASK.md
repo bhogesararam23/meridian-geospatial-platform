@@ -1,6 +1,6 @@
 # GEO-0003 — M1 Remainder: Acquisition, Archive, Profiling, Registry Expansion
 
-**Status:** in_progress  
+**Status:** complete  
 **Priority:** critical  
 **Integration owner:** Devin (SWE-2 Flash Medium)  
 **Assigned agent/role:** Devin, implementation agent  
@@ -28,14 +28,14 @@ Complete M1: enforce JSON Schema at runtime, expand the source registry, and imp
 
 ## Acceptance criteria
 
-- [ ] JSON Schema genuinely enforced; meta-schema + drift tests pass.
-- [ ] Registry expanded with evidence-backed records; coverage report exists.
-- [ ] Acquisition denies non-eligible records; SSRF/redirect/size controls tested.
-- [ ] Archive dedups, detects tampering, never overwrites.
-- [ ] Profiler detects formats by content; safe on malformed input.
-- [ ] E2E workflow + negative scenarios pass offline.
-- [ ] Benchmarks executed and documented.
-- [ ] Status docs reconciled; two adversarial reviews dispositioned.
+- [x] JSON Schema genuinely enforced; meta-schema + drift tests pass.
+- [x] Registry expanded with evidence-backed records; coverage report exists.
+- [x] Acquisition denies non-eligible records; SSRF/redirect/size controls tested.
+- [x] Archive dedups, detects tampering, never overwrites.
+- [x] Profiler detects formats by content; safe on malformed input.
+- [x] E2E workflow + negative scenarios pass offline.
+- [x] Benchmarks executed and documented.
+- [x] Status docs reconciled; two adversarial reviews dispositioned.
 
 ## Work log
 

@@ -37,7 +37,7 @@
 3. Define source registry, lineage, and licensing model — implemented (GEO-0002): JSON Schemas v1.0, fail-closed validator (`scripts/registry_check.py`), 14 evidence-backed dataset seeds, CI workflow.
 4. Define OSM isolation and cross-domain controls — drafted (ADR-0008); **legal review L1–L12 required before M2 publication**.
 5. Define agent task contracts, handoffs, and quality gates — extended (AUTONOMOUS_DATA_OPERATIONS.md, GEO-0001).
-6. Research sources and rights for the first feature classes — 14 dataset records registered (8 accepted, 3 accepted_with_restrictions, 1 candidate, 1 quarantined, 1 rejected); coverage still narrow — expand in GEO-0003+.
+6. Research sources and rights for the first feature classes — 23 dataset records registered across 22 providers (10 accepted, 7 accepted_with_restrictions, 2 candidate, 2 quarantined, 2 rejected); coverage report at `docs/data/REGISTRY_COVERAGE.md`; still gaps in Middle East/Central Asia/islands — expand in GEO-0004+.
 7. Record binding choices as ADRs — ADR-0001…0010 created (1 accepted, 1 deferred, 8 proposed).
 
 ## Not decided
@@ -49,6 +49,8 @@ Final public brand, code/data licences, exact production stack, ontology details
 **GEO-0001 — Complete the Architecture Foundation:** merged via PR #1 (merge commit `f2040f3` on `main`). All deliverables drafted; ten ADRs written; two adversarial review rounds performed and findings corrected; deterministic doc validation added (`scripts/check_docs.py` + GitHub Actions). See `tasks/active/GEO-0001/` for task packet, work log, and handoff.
 
 **GEO-0002 — M1 Source Intelligence Foundation:** implemented on `main`. Source-intelligence model (`docs/data/SOURCE_INTELLIGENCE_MODEL.md`), dataset-card/provider JSON Schemas v1.0, registry validator + operator guide (`docs/data/SOURCE_REGISTRY.md`), 13 providers + 14 dataset records under `source-manifests/`, 24-test suite, `registry-quality` CI. See `tasks/active/GEO-0002/`.
+
+**GEO-0003 — M1 Remainder (acquisition, archive, profiling, registry expansion):** implemented on `main`. JSON Schema enforcement in the validator; registry expanded to 22 providers / 23 datasets; acquisition engine with fail-closed policy gate, SSRF-hardened pinned-IP downloader, immutable content-addressed archive with tamper-evident ledger, magic-byte file profiler, CLI, 122 offline tests, benchmarks, two adversarial review rounds dispositioned. See `tasks/active/GEO-0003/` and `docs/architecture/ACQUISITION_ARCHIVE_PROFILING.md`.
 
 ## Update rule
 
