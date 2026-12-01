@@ -53,3 +53,10 @@ Append dated entries with exact commands and actual outcomes.
   15. ADR-0001 rationale softened; Option C given fair treatment.
 - Verified RFC 9562 (UUIDv7) via TinyFish search — ADR-0002 claim accurate.
 - Spot-check note: memo claims were produced by research subagents citing primary sources; spot verification performed on load-bearing items (RFC 9562, PostGIS geography docs). Full per-claim re-verification NOT RUN — flagged as residual risk; memos preserve URLs for future audit.
+
+## 2026-12-02 — Final consistency pass + close-out
+
+- Self-review grep for ADR references found 2 residual issues: CRS doc said ADR-0005 "proposed" (now `deferred`); data model said "EPSG:4326 canonical storage" (corrected to CRS84 lon/lat semantics). Fixed in commit `c08fecb`.
+- Commits this task: `1dc4e66` scaffolding → `2e173e3` deliverables → `5b260bc` review corrections → `c08fecb` final fixes. HEAD = `c08fecbc1424e411bab269fb7dc51fe7c1b0cf31`, tree clean.
+- HANDOFF.md updated with real SHA and final state.
+- Push: attempted `git push -u origin task/GEO-0001-architecture-foundation` — result recorded below.
