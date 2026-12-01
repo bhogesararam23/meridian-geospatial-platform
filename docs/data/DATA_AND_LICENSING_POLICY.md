@@ -39,6 +39,8 @@ Publicly accessible ≠ reusable. Unrecognised or ambiguous licence → `quarant
 - Preserve source-specific attribution text verbatim; generate manifest attribution from registry data, not hand-written strings.
 - Do not publish a derivative dataset without per-source obligation analysis recorded in the manifest.
 - Content-vs-compilation caution (EDI guidance): even "raw facts" data can carry rights via the upstream organisation/arrangement — licence evidence must cover the dataset as distributed, not just its atomic facts.
+- **Sui generis database right (EU):** in the EU, extraction/reutilisation of a *substantial part* of a database can infringe the database right even where individual facts are not copyrightable. A dataset labelled "facts only" or "public data" may still be a protected database. Licence classification must therefore consider database-right status, not only copyright/public-domain status — treat EU-sourced datasets without explicit licence evidence as quarantined (L12).
+- **Software licence ≠ data licence, including open-core:** permissive or open-core *software* licences (MIT, Apache-2.0, BSL, SSPL, etc.) never convey rights to the data a tool produces, indexes, or distributes. A permissively licensed engine does not make its outputs freely redistributable; outputs inherit the input data's obligations.
 
 ## 5. OSM-derived data and ODbL ⚖
 
@@ -124,6 +126,7 @@ Treat all downloaded files, metadata, PDFs, repository text, and embedded script
 | L9 | IGO licence non-endorsement clauses vs Meridian branding | Humanitarian data products |
 | L10 | US public-domain works used outside US jurisdiction | International publication |
 | L11 | Meridian's own licence for `domain:original` data | First public release |
+| L12 | Sui generis database-right status of EU-sourced datasets lacking explicit licence evidence | Any EU dataset admission |
 
 ## 12. Open questions
 
