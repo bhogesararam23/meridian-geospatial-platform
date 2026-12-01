@@ -1,6 +1,6 @@
 # GEO-0001 — Complete the Architecture Foundation
 
-**Status:** implemented (all acceptance criteria met; final adversarial review and PR merge pending)  
+**Status:** merged (PR #1 merge commit f2040f3 on main; all acceptance criteria met)  
 **Priority:** critical  
 **Role:** architecture researcher  
 **Branch:** `task/GEO-0001-architecture-foundation`  

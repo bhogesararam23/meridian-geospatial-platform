@@ -46,7 +46,7 @@ Final public brand, code/data licences, exact production stack, ontology details
 
 ## Current work
 
-**GEO-0001 — Complete the Architecture Foundation:** implemented on branch `task/GEO-0001-architecture-foundation` (PR #1 open, pending merge). All deliverables drafted; ten ADRs written; two adversarial review rounds performed and findings corrected; deterministic doc validation added (`scripts/check_docs.py` + GitHub Actions). See `tasks/active/GEO-0001/` for task packet, work log, and handoff.
+**GEO-0001 — Complete the Architecture Foundation:** merged via PR #1 (merge commit `f2040f3` on `main`). All deliverables drafted; ten ADRs written; two adversarial review rounds performed and findings corrected; deterministic doc validation added (`scripts/check_docs.py` + GitHub Actions). See `tasks/active/GEO-0001/` for task packet, work log, and handoff.
 
 ## Update rule
 
