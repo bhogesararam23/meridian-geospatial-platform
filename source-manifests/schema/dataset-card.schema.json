@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/dataset-card.schema.json",
+  "title": "Meridian Dataset Card",
+  "description": "Versioned dataset-card record for the Meridian source registry. Extends docs/templates/DATASET_CARD_TEMPLATE.md into machine-readable form. Unknown/absent values are explicit; nothing is inferred.",
+  "type": "object",
+  "additionalProperties": false,
+  "patternProperties": { "^x_": {} },
+  "required": [
+    "schema_version", "dataset_id", "provider_id", "title",
+    "category", "evaluation_status", "admission_status", "licence_domain",
+    "coverage", "access", "licence", "evidence"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "dataset_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,127}$",
+      "description": "Stable slug; uniquely identifies the dataset product across releases."
+    },
+    "provider_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+      "description": "Must reference an existing source-manifests/providers/<id>.json."
+    },
+    "title": { "type": "string", "minLength": 1 },
+    "alternate_titles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["language", "title"],
+        "properties": {
+          "language": { "type": "string", "description": "BCP 47-ish tag, e.g. 'hi', 'ja', 'en'." },
+          "title": { "type": "string" }
+        }
+      }
+    },
+    "description": { "type": "string" },
+    "publisher_name": {
+      "type": ["string", "null"],
+      "description": "Publisher as named by the source itself; may differ from provider record name (e.g. hosted vs original publisher)."
+    },
+    "category": {
+      "enum": [
+        "boundaries", "administrative", "places", "addresses", "buildings",
+        "transportation", "hydrography", "elevation", "landcover", "imagery",
+        "remote_sensing", "climate", "humanitarian", "infrastructure",
+        "tourism", "cultural", "other"
+      ]
+    },
+    "feature_classes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Free-form feature-class tags (e.g. 'admin_boundary_level_0', 'road', 'poi')."
+    },
+    "current_release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version"],
+      "properties": {
+        "version": { "type": "string" },
+        "release_date": { "type": ["string", "null"], "format": "date" },
+        "notes": { "type": "string" }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["global", "countries", "region", "local", "unknown"] },
+        "countries": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "ISO 3166-1 alpha-2 codes where documented; absent = not documented, NOT 'none'."
+        },
+        "regions": { "type": "array", "items": { "type": "string" } },
+        "extent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["west", "south", "east", "north"],
+          "properties": {
+            "west": { "type": "number", "minimum": -180, "maximum": 180 },
+            "south": { "type": "number", "minimum": -90, "maximum": 90 },
+            "east": { "type": "number", "minimum": -180, "maximum": 180 },
+            "north": { "type": "number", "minimum": -90, "maximum": 90 }
+          },
+          "description": "Bounding box in declared CRS; antimeridian-crossing extents use west>east convention documented in notes if needed."
+        },
+        "resolution_or_scale": {
+          "type": ["string", "null"],
+          "description": "Publisher-documented resolution/scale, e.g. '1:10m', '10 m'. null = not documented."
+        },
+        "crs": {
+          "type": ["string", "null"],
+          "description": "Declared CRS of the published data (e.g. 'EPSG:4326', 'EPSG:3857'). Recorded as declared; Meridian normalizes at ingest."
+        },
+        "crs_axis_order": {
+          "type": ["string", "null"],
+          "enum": ["lat_lon", "lon_lat", "projected_xy", "unknown", null]
+        },
+        "observation_period": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "start": { "type": ["string", "null"], "format": "date" },
+            "end": { "type": ["string", "null"], "format": "date" },
+            "notes": { "type": "string" }
+          },
+          "description": "When the phenomena were observed/measured — distinct from publication and discovery times."
+        }
+      }
+    },
+    "dates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "published": { "type": ["string", "null"], "format": "date", "description": "Dataset publication date where known." },
+        "last_updated": { "type": ["string", "null"], "format": "date", "description": "Publisher-stated last update." },
+        "discovered": { "type": "string", "format": "date", "description": "When Meridian first registered this dataset." },
+        "licence_evaluated": { "type": "string", "format": "date", "description": "Date the licence block was last evaluated against evidence." }
+      }
+    },
+    "access": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["landing_page"],
+      "properties": {
+        "landing_page": { "type": "string", "format": "uri", "description": "Official dataset landing/documentation page. Required — a download URL is not a substitute." },
+        "download_urls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url", "format"],
+            "properties": {
+              "url": { "type": "string", "format": "uri" },
+              "format": { "type": "string" },
+              "access": { "enum": ["direct", "api", "request", "registration_required", "unknown"] }
+            }
+          }
+        },
+        "api_endpoint": { "type": ["string", "null"], "format": "uri" },
+        "formats": { "type": "array", "items": { "type": "string" } },
+        "access_mechanism": { "enum": ["direct_download", "api", "portal", "request", "subscription", "unknown"] },
+        "auth_required": { "enum": ["none", "api_key", "account", "institutional", "unknown"] },
+        "rate_limits": { "type": ["string", "null"], "description": "Publisher-documented limits; null = not documented." },
+        "update_cadence": { "type": ["string", "null"], "description": "e.g. 'annual', 'monthly', 'continuous', 'irregular'." },
+        "availability": { "enum": ["available", "restricted", "discontinued", "unknown"] }
+      }
+    },
+    "licence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "scope", "verification"],
+      "properties": {
+        "name": { "type": "string", "description": "Full licence name as stated by the publisher." },
+        "spdx_id": {
+          "type": ["string", "null"],
+          "description": "SPDX identifier where one exists (e.g. 'CC-BY-4.0', 'ODbL-1.0', 'CC0-1.0'). null = no SPDX id or not determined."
+        },
+        "licence_url": { "type": ["string", "null"], "format": "uri", "description": "URL of the licence text itself." },
+        "licence_version": { "type": ["string", "null"] },
+        "terms_url": { "type": ["string", "null"], "format": "uri", "description": "Separate terms-of-use page where it exists and differs from the licence." },
+        "scope": {
+          "enum": ["provider", "dataset", "release", "theme", "layer", "asset", "mixed"],
+          "description": "What this licence block applies to. 'mixed' requires licence_overrides below."
+        },
+        "applies_to": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Asset/theme/layer paths this block covers when scope is asset/theme/layer/mixed; ['*'] = whole dataset."
+        },
+        "attribution": { "type": ["string", "null"], "description": "Required attribution string where the licence/publisher specifies one." },
+        "permissions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "redistribution": { "enum": ["yes", "no", "conditional", "unknown"] },
+            "modification": { "enum": ["yes", "no", "conditional", "unknown"] },
+            "commercial_use": { "enum": ["yes", "no", "conditional", "unknown"] },
+            "share_alike": { "enum": ["yes", "no", "conditional", "unknown"] }
+          },
+          "description": "Each permission is independently evidenced; 'unknown' is a valid honest value."
+        },
+        "database_rights": {
+          "enum": ["none_identified", "sui_generis_considered", "sui_generis_asserted", "unknown"],
+          "description": "Whether database/sui-generis right issues were considered per DATA_AND_LICENSING_POLICY §4/L12."
+        },
+        "licence_overrides": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["applies_to", "licence"],
+            "properties": {
+              "applies_to": { "type": "string", "description": "Asset/theme/layer path, e.g. 'theme:places', 'layer:roads'." },
+              "licence": { "$ref": "#/$defs/licence_block" }
+            }
+          },
+          "description": "Per-asset/theme/layer licence blocks for mixed-licence datasets."
+        },
+        "restrictions": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Non-licence obligations/limitations (e.g. 'mail-generation carve-out', 'no endorsement implied'). Required non-empty when admission_status=accepted_with_restrictions."
+        },
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "method", "evaluated_at"],
+          "properties": {
+            "status": { "enum": ["verified", "unverified", "conflicting", "unknown"] },
+            "method": { "type": "string", "description": "How the licence was established (e.g. 'licence text read', 'publisher FAQ', 'SPDX field audit')." },
+            "evaluated_at": { "type": "string", "format": "date" },
+            "reviewed_by": { "type": ["string", "null"], "description": "Agent/human identifier or 'unassigned'." }
+          }
+        }
+      }
+    },
+    "licence_domain": {
+      "enum": ["open", "sharealike", "osm", "restricted", "original", "unclassified"],
+      "description": "Lineage class per DATA_AND_LICENSING_POLICY §7. 'unclassified' until licence verification completes."
+    },
+    "evaluation_only": {
+      "type": "boolean",
+      "default": false,
+      "description": "True for datasets confined to isolated evaluation domains (e.g. OSM-derived ODbL themes). Such records can never reach acquisition eligibility regardless of admission_status."
+    },
+    "evaluation_status": { "enum": ["discovered", "under_evaluation", "verified", "rejected"] },
+    "admission_status": {
+      "enum": ["candidate", "accepted", "accepted_with_restrictions", "quarantined", "rejected", "deprecated"],
+      "description": "Policy §9 vocabulary verbatim. Only accepted/accepted_with_restrictions are acquisition-eligible."
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "original_publisher": { "type": ["string", "null"] },
+        "upstream_datasets": { "type": "array", "items": { "type": "string" } },
+        "lineage_notes": { "type": "string" },
+        "confidence": { "enum": ["low", "medium", "high"] }
+      }
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "publisher_reported": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "accuracy": { "type": ["string", "null"] },
+            "completeness": { "type": ["string", "null"] },
+            "freshness": { "type": ["string", "null"] },
+            "notes": { "type": "string" }
+          }
+        },
+        "known_limitations": { "type": "array", "items": { "type": "string" } },
+        "last_verified": { "type": ["string", "null"], "format": "date" }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "supports", "checked_at", "result"],
+        "properties": {
+          "url": { "type": "string", "format": "uri" },
+          "supports": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" },
+            "description": "Claims this evidence backs: 'licence', 'publisher', 'coverage', 'access', 'quality', 'identity'."
+          },
+          "checked_at": { "type": "string", "format": "date" },
+          "result": { "enum": ["ok", "failed", "unclear"] },
+          "notes": { "type": "string" }
+        }
+      },
+      "description": "Per-claim evidence. At least one entry must support 'licence' for any accepted* admission."
+    }
+  },
+  "$defs": {
+    "licence_block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "scope", "verification"],
+      "properties": {
+        "name": { "type": "string" },
+        "spdx_id": { "type": ["string", "null"] },
+        "licence_url": { "type": ["string", "null"], "format": "uri" },
+        "licence_version": { "type": ["string", "null"] },
+        "scope": { "enum": ["dataset", "release", "theme", "layer", "asset"] },
+        "applies_to": { "type": "array", "items": { "type": "string" } },
+        "attribution": { "type": ["string", "null"] },
+        "permissions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "redistribution": { "enum": ["yes", "no", "conditional", "unknown"] },
+            "modification": { "enum": ["yes", "no", "conditional", "unknown"] },
+            "commercial_use": { "enum": ["yes", "no", "conditional", "unknown"] },
+            "share_alike": { "enum": ["yes", "no", "conditional", "unknown"] }
+          }
+        },
+        "database_rights": { "enum": ["none_identified", "sui_generis_considered", "sui_generis_asserted", "unknown"] },
+        "restrictions": { "type": "array", "items": { "type": "string" } },
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "method", "evaluated_at"],
+          "properties": {
+            "status": { "enum": ["verified", "unverified", "conflicting", "unknown"] },
+            "method": { "type": "string" },
+            "evaluated_at": { "type": "string", "format": "date" },
+            "reviewed_by": { "type": ["string", "null"] }
+          }
+        }
+      }
+    }
+  }
+}
