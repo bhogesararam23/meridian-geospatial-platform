@@ -1,0 +1,1 @@
+Read the repository-root `AGENTS.md` first; it is the canonical instruction set. Also read `PROJECT_STATUS.md`, the active task packet, and relevant architecture/ADR/handoff files before proposing or making changes. Do not duplicate project rules here.

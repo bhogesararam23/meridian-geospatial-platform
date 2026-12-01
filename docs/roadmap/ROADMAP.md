@@ -1,0 +1,15 @@
+# Roadmap
+
+This is a dependency-oriented sequence, not a delivery-date promise.
+
+- **M0 — Architecture and research:** entity model, geometry model, source rights, subsystem contracts, agent protocol, ADRs.
+- **M1 — Source intelligence:** source registry, rights classification, acquisition, immutable archive, file profiling.
+- **M2 — Geographic foundation:** canonical entities, external IDs, geometry/history, provenance, relationships, reconciliation.
+- **M3 — Autonomous operations:** self-hosted model/runtime evaluation, durable workflows, validators, reproducible releases, rollback.
+- **M4 — Map infrastructure:** vector tile pipeline and original renderer prototype.
+- **M5 — Search/geocoding:** multilingual names, addresses, matching, ranking.
+- **M6 — Routing/navigation:** network graph, restrictions, pathfinding, map matching, offline routing.
+- **M7 — Public provider:** web/mobile clients, developer APIs, SDKs, downloads, hosted operations.
+- **M8 — Global expansion:** quality, freshness, advanced layers, scale, performance.
+
+Research and prototypes can overlap, but production engines must consume versioned data contracts.

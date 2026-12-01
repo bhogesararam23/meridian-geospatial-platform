@@ -1,0 +1,25 @@
+# Dataset card — DATASET-ID
+
+- Title:
+- Publisher/creator:
+- Original source:
+- Source ID:
+- Version/release:
+- Date acquired:
+- Publisher update date:
+- Geographic coverage:
+- Feature classes:
+- Format/schema:
+- CRS / axis order:
+- Licence and licence evidence:
+- Attribution:
+- Modification/redistribution rights:
+- Upstream/derivative lineage:
+- Update frequency:
+- Known limitations:
+- Processing adapter/version:
+- Checksums:
+- Admission status:
+- Permitted publication products:
+- Quality assessment:
+- Unresolved questions:
