@@ -3,8 +3,8 @@
 **Updated:** YYYY-MM-DD HH:MM UTC  
 **Agent/role:**  
 **Branch:**  
-**HEAD commit SHA:**  
-**Remote push status:** pushed | not pushed  
+**HEAD commit SHA:** (tip of branch — verify with `git log -1`; record the last content commit SHA if the handoff commit itself is the tip)  
+**Remote push status:** pushed (remote SHA verified: ___) | not pushed (reason: ___)  
 **Working tree:** clean | dirty (explain)  
 **Task status:** in_progress | blocked | implemented | verified
 
@@ -28,6 +28,11 @@
 | `...` | `...` | PASS / FAIL / NOT RUN | `...` |
 
 Never mark a command PASS unless it ran and passed.
+
+## Commit ledger (this task)
+| Commit SHA | Scope | Validation | Push verified |
+|---|---|---|---|
+| `...` | `...` | `...` | yes/no |
 
 ## Known issues and risks
 - Failing tests:

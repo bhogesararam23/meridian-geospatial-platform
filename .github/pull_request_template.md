@@ -22,3 +22,9 @@ Public schema/API changes, migrations/rollback, security/performance risks.
 
 ## Handoff
 Branch, commit SHA, handoff file, remaining work.
+
+## Commit hygiene checklist
+- [ ] Commits are small, logically coherent units (`type(TASK-ID): description`)
+- [ ] Each commit was pushed and the remote SHA verified
+- [ ] Work log ledger updated with SHA/scope/validation/push status
+- [ ] No force-push, no amended published commits, no unrelated file bundling
