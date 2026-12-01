@@ -1,6 +1,6 @@
 # Global Geometry and Coordinate Reference Strategy
 
-**Status:** Proposed baseline (GEO-0001). Binding choices are recorded as ADR-0004 (canonical CRS/storage), ADR-0005 (spatial partitioning/indexing); both remain `proposed` pending prototype validation.
+**Status:** Proposed baseline (GEO-0001). Binding choices are recorded as ADR-0004 (canonical CRS/storage, `proposed`) and ADR-0005 (spatial partitioning/indexing, `deferred` pending prototype criteria).
 **Research basis:** `docs/research/memos/TRACK-C-CRS-GEOMETRY.md` (full primary-source citations); synthesis in `docs/research/COMPETITOR_AND_OPEN_SOURCE_RESEARCH.md`. Access date for all external sources: 2026-12-02.
 
 ## 1. Problem

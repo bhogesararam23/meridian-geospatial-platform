@@ -120,7 +120,7 @@ The descriptor of a released dataset/product: included entities/representations,
 
 ## 4. Geometry model (conceptual)
 
-- Canonical geometry is stored in a documented CRS with fixed precision rules — see `GLOBAL_GEOMETRY_AND_CRS.md` for the binding decision (proposal: EPSG:4326 canonical storage, axis order lon/lat, 7+ decimal places, per ADR-0004).
+- Canonical geometry is stored in a documented CRS with fixed precision rules — see `GLOBAL_GEOMETRY_AND_CRS.md` for the binding decision (proposal: WGS 84 geographic storage in OGC:CRS84 longitude-first semantics, per ADR-0004).
 - Every GeometryVersion records: `crs`, `axis_order`, `precision`, `geometry_type`, `validity` (`valid | repaired | invalid_quarantined`), `simplification` parameters, `transform_provenance`.
 - Geometry kinds: point, multipoint, linestring/multilinestring, polygon/multipolygon, geometrycollection, plus optional Z/M. Feature class determines which kinds are legal.
 - Derived render geometries (simplified, tiled, clipped) are **never** canonical; they are produced at publish time and recorded in tile manifests.
