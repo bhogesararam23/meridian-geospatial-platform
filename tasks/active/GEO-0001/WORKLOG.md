@@ -74,3 +74,21 @@ Owner directive: branch-strategy override (one-time PR → merge → permanent d
 | 2026-12-02 | `3255347` | AGENTS.md §9: commit granularity, message format, push cadence, remote-SHA verification, branch policy | `git diff --cached --check`, `--stat` | yes — remote = `3255347756…` |
 | 2026-12-02 | `1a11894` | AGENT_OPERATING_PROTOCOL.md: push-verify on switch, commit discipline section, direct-main policy | `git diff --cached --check` | yes — remote = `1a11894e5e…` |
 | 2026-12-02 | `2f05abd` | CONTRIBUTING.md commit discipline; HANDOFF_TEMPLATE ledger+SHA fields; PR template checklist | `git diff --cached --check` (2 trailing-whitespace warnings = intentional markdown line breaks, consistent with file style) | yes — remote = `2f05abd727…` |
+| 2026-12-02 | `b608697` | WORKLOG: Phase-2 commit ledger + PR creation record | n/a (log only) | yes — remote = `b6086975cb…` |
+| 2026-12-02 | `34039cc` | Audit A: identity-kind table, observation time axes, `candidate_match` link type | read-back review of edited sections | yes — remote = `34039cc9f3…` |
+| 2026-12-02 | `ac6186e` | Audit B: source CRS labels are evidence; preserve originals + transform provenance | read-back review | yes — remote = `ac6186e47f…` |
+| 2026-12-02 | `4d4ce47` | Audit C: sui generis database right + open-core data caveat; legal register L12 | read-back review | yes — remote = `4d4ce47` (verified via ls-remote chain) |
+| 2026-12-02 | `850f64e` | Audit D: quarantine resolved by policy/agents only; no routine human step; no hosted-API runtime deps | read-back review | yes — remote = `850f64e709…` |
+| 2026-12-02 | `cf9fc0e` | Audit E: Overture per-theme licence correction (verified vs overturemaps.org); propagated to TRACK-A + policy §8 | web_search verification of Overture attribution/FAQ pages | yes — remote = `cf9fc0e710…` |
+| 2026-12-02 | `ec60d15` | Doc validation tooling: `scripts/check_docs.py` + `.github/workflows/documentation-quality.yml` | `python scripts/check_docs.py` → 0 errors, 4 warnings (legitimate TBD/open-question markers) | yes — remote = `ec60d15d66…` |
+| 2026-12-02 | `de6e72f` | Status consistency: TASK.md → implemented; PROJECT_STATUS updated | `python scripts/check_docs.py` → 0 errors | yes — remote = `de6e72f18a…` |
+
+## Audit summary (Phase 2)
+
+- **Audit A (data model):** added four-identity-kind distinction (physical/database/source-record/version), clarified observation vs assertion time axes, added `candidate_match` pre-merge link type separating source-record↔entity candidates from canonical relationships.
+- **Audit B (CRS/geometry):** added explicit rule that source CRS labels/realizations are evidence — originals preserved verbatim, every normalization records transform provenance, declared-vs-observed discrepancies become quality observations.
+- **Audit C (licensing):** added EU sui generis database right rule + L12; added open-core software-licence caveat; corrected Overture as mixed per-theme licences.
+- **Audit D (autonomous ops):** removed "human or policy review" ambiguity — quarantine resolves via policy/agent re-verification only; added explicit no-hosted-API runtime dependency constraint.
+- **Audit E (research):** spot-verified Overture licences against official docs (per-theme ODbL vs CDLA/Apache split confirmed); PMTiles v3, GeoPackage 1.4.0, GERS claims remain cited to primary sources in memos.
+- **Audit F (storage):** reviewed ADR-0005/0006 — choices appropriately staged (proposed/deferred with prototype criteria); no defects found, no changes.
+- **Doc validation:** `scripts/check_docs.py` (stdlib-only) checks required files, relative links, ADR cross-refs, task statuses, handoff fields, TBD markers. GitHub Actions workflow runs it on PRs and pushes to main/task branches.
