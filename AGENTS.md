@@ -108,15 +108,36 @@ Never claim a test passed unless it was executed and passed.
 - The next agent independently checks the handoff against repository state; it must not assume the prior agent was correct.
 - Essential context must never exist only in chat.
 
-## 9. Git rules
+## 9. Git rules — commit discipline and branch policy
 
-- Do not commit directly to `main` for normal development.
-- Use task branches, e.g. `task/GEO-0001-source-registry`.
-- Keep commits focused and descriptive.
-- Do not force-push shared branches.
-- Do not discard uncommitted work without identifying its owner and purpose.
-- Submit PRs with summary, rationale, tests, risks, task ID, and ADR links.
-- Required automated checks must pass before merge. Human approval need not be a routine gate in the autonomous workflow, but high-impact changes should receive independent automated adversarial review where practical.
+### 9.1 Branch policy (permanent, owner-directed)
+
+- **Default development branch is `main`.** Make small, logically separated commits directly on `main` and push each completed logical commit immediately.
+- Task/feature branches (`task/<ID>-<slug>`) are used only when the owner requests isolation, for milestone-level merges via PR, or when concurrent agents need separate worktrees. One branch per task when used; never two agents in the same working directory.
+- Never commit directly to `main` *while a task branch is the active working branch* — finish or hand off the branch state first.
+- Do not force-push, rewrite published history, amend pushed commits, or discard uncommitted work without identifying its owner and purpose.
+- Submit PRs with summary, rationale, tests, risks, task ID, and ADR links. Required automated checks must pass before merge.
+
+### 9.2 Commit granularity
+
+- One logically coherent, independently reviewable change per commit — typically one document, one ADR, or one tightly related file group (1–3 files).
+- Separate independent ADRs, research tracks, and corrections into separate commits. Do not batch unrelated changes.
+- Commit message format: `type(TASK-ID): concise description` where type ∈ `docs`, `adr`, `fix`, `test`, `feat`, `refactor`, `chore`, `security`, `research`. Omit the task ID only for repo-wide chores with no task.
+- Keep tests with the implementation they verify when they form one atomic change.
+- A larger file may justify one larger commit when its content is a single coherent deliverable; do not split artificially.
+
+### 9.3 Commit-and-push cadence
+
+After every coherent change:
+
+1. Inspect the diff (`git diff`, `git diff --cached`).
+2. Run relevant validation (lint/tests/doc checks where configured).
+3. Commit only the intended files — never mass-stage (`git add -A`/`git add .`) without inspecting what will be included.
+4. Push immediately to the tracked remote branch.
+5. Verify the remote SHA matches local HEAD (`git ls-remote` or `git status -sb`).
+6. Record SHA, scope, validation result, and push status in the task `WORKLOG.md` ledger.
+
+Never claim a push succeeded without verifying the remote ref. If push fails, preserve the local commit, record the exact error, diagnose (auth/network/divergence), retry safely; never force-push to work around it. An agent that cannot push must still create a local checkpoint and report the limitation explicitly.
 
 ## 10. Communication
 
