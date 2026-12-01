@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "geonames",
+  "provider_id": "geonames",
+  "title": "GeoNames geographical database",
+  "description": "Community-built global gazetteer of over 12 million toponyms: place names, coordinates, feature codes, alternate names, administrative hierarchy. CC BY 4.0.",
+  "category": "places",
+  "feature_classes": ["populated_place", "admin_area", "natural_feature", "alternate_name"],
+  "coverage": {
+    "type": "global",
+    "crs": "EPSG:4326",
+    "crs_axis_order": "lat_lon",
+    "observation_period": {"notes": "Community-maintained; per-feature observation times not uniformly recorded."}
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://www.geonames.org/",
+    "download_urls": [
+      {"url": "https://download.geonames.org/export/dump/", "format": "tab-delimited text", "access": "direct"}
+    ],
+    "api_endpoint": "https://api.geonames.org/",
+    "formats": ["tab-delimited", "XML", "JSON (API)"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "rate_limits": "Web service free with daily usage limits; dumps unrestricted",
+    "update_cadence": "continuous",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Creative Commons Attribution 4.0 International",
+    "spdx_id": "CC-BY-4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "scope": "dataset",
+    "attribution": "This product includes data from geonames.org (CC BY 4.0).",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "sui_generis_considered",
+    "restrictions": ["Attribution required; indicate if changes were made"],
+    "verification": {"status": "verified", "method": "geonames.org licence statement", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted",
+  "provenance": {
+    "original_publisher": "GeoNames community",
+    "upstream_datasets": [],
+    "lineage_notes": "Community-contributed; per-record source tracking is partial.",
+    "confidence": "medium"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Variable by feature class and region", "completeness": "Global toponym coverage", "freshness": "Continuous community updates", "notes": "Community-vetted, not authoritative survey."},
+    "known_limitations": ["Community-sourced; positional accuracy varies", "Alternate-name romanization coverage uneven"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://www.geonames.org/", "supports": ["licence", "identity", "access"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://www.geonames.org/export/", "supports": ["access", "formats"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

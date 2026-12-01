@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "overture-places",
+  "provider_id": "overture-maps",
+  "title": "Overture Maps — Places theme",
+  "description": "Overture Maps places theme: tens of millions of point features for real-world entities (businesses, schools, hospitals, landmarks) with names, categories, addresses, existence confidence and GERS identifiers. Contains NO OpenStreetMap data.",
+  "category": "places",
+  "feature_classes": ["poi", "business", "school", "hospital", "landmark"],
+  "coverage": {
+    "type": "global",
+    "crs": "EPSG:4326",
+    "crs_axis_order": "lon_lat"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://docs.overturemaps.org/guides/places/",
+    "download_urls": [
+      {"url": "s3://overturemaps-us-west-2/release/", "format": "GeoParquet", "access": "direct"}
+    ],
+    "formats": ["GeoParquet", "STAC"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "monthly",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Mixed per-source: CDLA-Permissive-2.0 / Apache-2.0 / CC0-1.0 (no OSM)",
+    "spdx_id": null,
+    "licence_url": "https://docs.overturemaps.org/attribution/",
+    "scope": "theme",
+    "applies_to": ["theme:places"],
+    "attribution": "Overture Maps Foundation; per-source attribution per SourceItem license fields where required.",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "sui_generis_considered",
+    "restrictions": [
+      "Per-source SPDX licence field must be honoured for each feature's upstream source",
+      "Foursquare-derived records carry Apache-2.0 NOTICE.txt obligations"
+    ],
+    "verification": {"status": "verified", "method": "Overture attribution docs + per-theme licence audit", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted_with_restrictions",
+  "provenance": {
+    "original_publisher": "Overture Maps Foundation (aggregating Meta, Microsoft, Foursquare, AllThePlaces and others)",
+    "upstream_datasets": ["Meta", "Microsoft", "Foursquare", "AllThePlaces", "PinMeTo", "Uberall", "BrightQuery", "DAC", "Krick", "RenderSEO", "Birdeye", "OpenTravel Alliance"],
+    "lineage_notes": "GERS provides stable cross-release identifiers and per-source bridge files.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Per-source provenance with existence confidence scores", "completeness": "Tens of millions of POIs globally", "freshness": "Monthly releases", "notes": "Best-in-class per-record provenance precedent."},
+    "known_limitations": ["POI positions are approximate points, not footprints", "Mixed per-source quality and licences"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://docs.overturemaps.org/attribution/", "supports": ["licence", "provenance"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://docs.overturemaps.org/guides/places/", "supports": ["identity", "coverage", "access"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://overturemaps.org/about/faq/", "supports": ["licence"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

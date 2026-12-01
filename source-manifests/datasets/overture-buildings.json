@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "overture-buildings",
+  "provider_id": "overture-maps",
+  "title": "Overture Maps — Buildings theme",
+  "description": "Overture Maps buildings theme: building footprint polygons worldwide. LICENSED UNDER ODbL because it contains OpenStreetMap-derived data — Meridian OSM isolation domain applies.",
+  "category": "buildings",
+  "feature_classes": ["building_footprint"],
+  "coverage": {
+    "type": "global",
+    "crs": "EPSG:4326",
+    "crs_axis_order": "lon_lat"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://docs.overturemaps.org/guides/buildings/",
+    "download_urls": [
+      {"url": "s3://overturemaps-us-west-2/release/", "format": "GeoParquet", "access": "direct"}
+    ],
+    "formats": ["GeoParquet", "STAC"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "monthly",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Open Database License 1.0 (ODbL-1.0) — contains OSM-derived data",
+    "spdx_id": "ODbL-1.0",
+    "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "scope": "theme",
+    "applies_to": ["theme:buildings"],
+    "attribution": "© OpenStreetMap contributors, Overture Maps Foundation (where OSM-derived).",
+    "permissions": {"redistribution": "conditional", "modification": "conditional", "commercial_use": "yes", "share_alike": "yes"},
+    "database_rights": "sui_generis_considered",
+    "restrictions": [
+      "ODbL share-alike applies to the database layer",
+      "Derivative-database obligations (offer of alterations, §4.4–4.6) apply to public distribution",
+      "Must remain in Meridian 'osm' licence domain per DATA_AND_LICENSING_POLICY §5/ADR-0008"
+    ],
+    "verification": {"status": "verified", "method": "Overture attribution docs — buildings theme licence = ODbL", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "osm",
+  "evaluation_only": true,
+  "evaluation_status": "verified",
+  "admission_status": "quarantined",
+  "provenance": {
+    "original_publisher": "Overture Maps Foundation (includes OpenStreetMap-derived contributions)",
+    "upstream_datasets": ["OpenStreetMap", "Microsoft ML building footprints", "OpenStreetMap-derived sources"],
+    "lineage_notes": "ODbL Derivative Database status pending legal review L1–L4; ingest-evaluation only.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Mixed source quality per feature", "completeness": "Global building footprints", "freshness": "Monthly", "notes": "Sources include Microsoft ML footprints and OSM."},
+    "known_limitations": ["ODbL obligations", "Mixed provenance per feature"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://docs.overturemaps.org/attribution/", "supports": ["licence", "provenance"], "checked_at": "2026-12-02", "result": "ok", "notes": "Buildings theme explicitly licensed ODbL."},
+    {"url": "https://overturemaps.org/about/faq/", "supports": ["licence"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

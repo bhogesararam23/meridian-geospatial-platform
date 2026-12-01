@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "natural-earth-10m-cultural",
+  "provider_id": "natural-earth",
+  "title": "Natural Earth 10m Cultural Vectors",
+  "description": "Hand-drawn small-scale cultural vector data (countries, admin boundaries, populated places, roads, graticules) at 1:10m scale. One of the most widely used public-domain basemap sources.",
+  "category": "boundaries",
+  "feature_classes": ["admin_boundary", "country", "populated_place", "road", "graticule"],
+  "current_release": {"version": "5.1.1", "release_date": null, "notes": "Version numbering per Natural Earth downloads page."},
+  "coverage": {
+    "type": "global",
+    "resolution_or_scale": "1:10m",
+    "crs": "EPSG:4326",
+    "crs_axis_order": "lon_lat"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
+    "download_urls": [
+      {"url": "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip", "format": "Shapefile", "access": "direct"}
+    ],
+    "formats": ["ESRI Shapefile", "SQLite", "GeoPackage"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "irregular",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Public Domain",
+    "spdx_id": "CC0-1.0",
+    "licence_url": "https://www.naturalearthdata.com/about/terms-of-use/",
+    "scope": "dataset",
+    "attribution": "Made with Natural Earth (credit requested, not legally required).",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "none_identified",
+    "restrictions": [],
+    "verification": {"status": "verified", "method": "terms-of-use page read", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted",
+  "provenance": {
+    "original_publisher": "NACIS / Natural Earth community",
+    "upstream_datasets": [],
+    "lineage_notes": "Community-drawn data; some layers derive from public-domain sources (e.g., GSHHG coastlines).",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Cartographic, not survey-grade", "completeness": "Generalized at 1:10m", "freshness": "Irregular updates", "notes": "Designed for small-scale mapping, not navigation."},
+    "known_limitations": ["Generalized geometry unsuitable for large-scale use", "Some disputed boundaries reflect de facto control"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://www.naturalearthdata.com/about/terms-of-use/", "supports": ["licence", "access"], "checked_at": "2026-12-02", "result": "ok", "notes": "Terms state all versions public domain."},
+    {"url": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/", "supports": ["identity", "access", "coverage"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

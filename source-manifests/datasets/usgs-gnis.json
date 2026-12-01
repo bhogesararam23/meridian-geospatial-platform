@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "usgs-gnis",
+  "provider_id": "usgs",
+  "title": "GNIS Domestic Names Feature Classes",
+  "description": "USGS national gazetteer of physical and cultural geographic features in the United States (populated places, schools, churches, summits, hydrography). Rolling updates.",
+  "category": "places",
+  "feature_classes": ["populated_place", "school", "church", "summit", "hydrographic_feature"],
+  "coverage": {
+    "type": "countries",
+    "countries": ["US"],
+    "crs": null,
+    "crs_axis_order": "unknown"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://www.usgs.gov/tools/geographic-names-information-system-gnis",
+    "download_urls": [
+      {"url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/GNIS_Feature_Map_Only.zip", "format": "Shapefile", "access": "direct"}
+    ],
+    "formats": ["Shapefile", "KML", "XML", "API"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "continuous",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Public Domain (US federal work)",
+    "spdx_id": "CC0-1.0",
+    "licence_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+    "scope": "dataset",
+    "attribution": "Source: U.S. Geological Survey, Geographic Names Information System (credit requested).",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "sui_generis_considered",
+    "restrictions": [],
+    "verification": {"status": "verified", "method": "USGS copyright/credits policy page", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted",
+  "provenance": {
+    "original_publisher": "U.S. Geological Survey / U.S. Board on Geographic Names",
+    "upstream_datasets": [],
+    "lineage_notes": "Compiled from federal, state, and local name authorities.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Authoritative for US feature names", "completeness": "Nationwide domestic coverage", "freshness": "Rolling updates", "notes": "GNIS is the official US gazetteer."},
+    "known_limitations": ["US-only coverage", "Name authority, not survey-grade positions for all classes"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://www.usgs.gov/faqs", "supports": ["licence", "identity"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://www.usgs.gov/tools/geographic-names-information-system-gnis", "supports": ["access", "coverage"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

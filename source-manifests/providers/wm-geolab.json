@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "wm-geolab",
+  "name": "W&M GeoLab (geoBoundaries)",
+  "kind": "academic",
+  "homepage": "https://github.com/wmgeolab/geoBoundaries",
+  "description": "William & Mary geoLab research group; produces geoBoundaries, a global database of political administrative boundaries aggregated from official sources, plus research tools.",
+  "countries": [],
+  "languages": ["en"],
+  "evidence": [
+    {"url": "https://github.com/wmgeolab/geoBoundaries", "supports": "publisher", "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://www.geoboundaries.org/", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "geoBoundaries data released under CC BY 4.0; per-release licence noted on repository."}
+  ]
+}

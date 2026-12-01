@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "pdok-bgt",
+  "provider_id": "kadaster",
+  "title": "Basisregistratie Kadaster (BGT)",
+  "description": "Dutch national large-scale topographic database (Basisregistratie Kadaster): buildings, roads, water, vegetation, terrain at ~1:1 000 detail. Daily updates via PDOK.",
+  "category": "landcover",
+  "feature_classes": ["building", "road", "water", "vegetation", "terrain"],
+  "coverage": {
+    "type": "countries",
+    "countries": ["NL"],
+    "crs": "EPSG:28992 (Amersfoort / RD New)",
+    "crs_axis_order": "projected_xy"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://www.pdok.nl/introductie/-/article/basisregistratie-kadaster-bgt-",
+    "download_urls": [
+      {"url": "https://api.pdok.nl/lv/bgt/latest/atom/downloads/DATA.zip", "format": "CityGML/XML zip", "access": "api"}
+    ],
+    "formats": ["CityGML", "GeoPackage", "GML", "WFS", "MVT"],
+    "access_mechanism": "api",
+    "auth_required": "none",
+    "rate_limits": "PDOK API fair-use; bulk via atom feed",
+    "update_cadence": "daily",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Creative Commons Zero 1.0 Universal (CC0 1.0)",
+    "spdx_id": "CC0-1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "scope": "dataset",
+    "attribution": "BGT © Kadaster (credit appreciated, not required).",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "sui_generis_considered",
+    "restrictions": [],
+    "verification": {"status": "verified", "method": "PDOK BGT product page + CC0 deed", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted",
+  "provenance": {
+    "original_publisher": "Kadaster (Dutch cadastre)",
+    "upstream_datasets": [],
+    "lineage_notes": "Official key register (basisregistratie); municipality-supplied updates.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Survey-grade large-scale topography", "completeness": "Nationwide daily", "freshness": "Daily updates", "notes": "One of the world's most detailed open topographic registers."},
+    "known_limitations": ["NL only", "EPSG:28992 projected CRS", "Object model (IMX/BGT) requires mapping to Meridian classes"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://www.pdok.nl/introductie/-/article/basisregistratie-kadaster-bgt-", "supports": ["licence", "identity", "access", "coverage"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://api.pdok.nl/", "supports": ["access"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

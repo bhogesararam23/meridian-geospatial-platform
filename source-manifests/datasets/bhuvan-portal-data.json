@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "bhuvan-portal-data",
+  "provider_id": "isro-nrsc",
+  "title": "Bhuvan Geoportal Data (NRSC/ISRO)",
+  "description": "Indian geoportal distributing NRSC Earth observation products, thematic layers (land use/land cover, agriculture, disaster products) and base maps. Access requires registration; terms are restrictive end-user licences, NOT open data.",
+  "category": "remote_sensing",
+  "feature_classes": ["optical_imagery", "thematic_layers", "base_map"],
+  "coverage": {
+    "type": "countries",
+    "countries": ["IN"],
+    "regions": ["India and neighbouring regions per product"],
+    "crs": "varies by product",
+    "crs_axis_order": "unknown"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://bhuvan.nrsc.gov.in/",
+    "formats": ["varies (tiles, shapefiles, products)"],
+    "access_mechanism": "portal",
+    "auth_required": "account",
+    "rate_limits": "Single-user licence; bulk download prohibited",
+    "update_cadence": "varies by product",
+    "availability": "restricted"
+  },
+  "licence": {
+    "name": "Bhuvan Terms of Service / NRSC End User License Agreement",
+    "spdx_id": null,
+    "licence_url": "https://bhuvan.nrsc.gov.in/terms.php",
+    "terms_url": "https://www.nrsc.gov.in/nrscnew/termsConditions.php?lang_code=en",
+    "scope": "provider",
+    "attribution": "Source: NRSC, ISRO/DOS (required for permitted uses).",
+    "permissions": {"redistribution": "no", "modification": "conditional", "commercial_use": "no", "share_alike": "unknown"},
+    "database_rights": "unknown",
+    "restrictions": [
+      "No redistribution, sublicensing, rental, or making content available to third parties",
+      "No bulk downloads or mass feeds",
+      "Non-commercial internal use only; commercial exploitation requires NRSC authorization",
+      "No derivative publication without prior written authorization"
+    ],
+    "verification": {"status": "verified", "method": "Bhuvan ToS page + NRSC EULA read", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "restricted",
+  "evaluation_status": "verified",
+  "admission_status": "rejected",
+  "provenance": {
+    "original_publisher": "National Remote Sensing Centre, ISRO",
+    "upstream_datasets": [],
+    "lineage_notes": "NRSC processes IRS satellite data and hosts value-added products.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Authoritative Indian remote sensing", "completeness": "India-focused", "freshness": "Varies", "notes": "LULC disclaimer: not for legal purposes; scale <1:100,000."},
+    "known_limitations": ["Redistribution prohibited", "Commercial use requires separate NRSC arrangement"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://bhuvan.nrsc.gov.in/terms.php", "supports": ["licence"], "checked_at": "2026-12-02", "result": "ok", "notes": "ToS explicitly prohibits redistribution and bulk download."},
+    {"url": "https://www.nrsc.gov.in/nrscnew/termsConditions.php?lang_code=en", "supports": ["licence"], "checked_at": "2026-12-02", "result": "ok", "notes": "EULA grants limited non-commercial internal-use licence."}
+  ],
+  "x_rejection_reason": "Terms prohibit redistribution and commercial use; incompatible with Meridian publication model. Re-evaluate only if NRSC offers an open licence or separate commercial arrangement."
+}

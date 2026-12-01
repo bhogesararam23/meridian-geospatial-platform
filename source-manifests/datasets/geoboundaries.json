@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "geoboundaries",
+  "provider_id": "wm-geolab",
+  "title": "geoBoundaries global administrative boundaries",
+  "description": "Research-grade global database of political administrative boundaries (ADM0–ADM5 where available) aggregated from official government sources by the William & Mary geoLab. Released under CC BY 4.0.",
+  "category": "boundaries",
+  "feature_classes": ["admin_boundary_adm0_5", "political_boundary"],
+  "coverage": {
+    "type": "global",
+    "crs": "EPSG:4326",
+    "crs_axis_order": "lon_lat"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://www.geoboundaries.org/",
+    "download_urls": [
+      {"url": "https://github.com/wmgeolab/geoBoundaries", "format": "GeoJSON/SHP/SQLite", "access": "direct"}
+    ],
+    "formats": ["GeoJSON", "Shapefile", "SQLite", "API"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "irregular",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Creative Commons Attribution 4.0 International",
+    "spdx_id": "CC-BY-4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "scope": "dataset",
+    "attribution": "geoBoundaries © William & Mary geoLab",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "sui_generis_considered",
+    "restrictions": [
+      "Attribution required",
+      "Upstream boundary sources vary per country; geoLab licence statement covers the compiled product — upstream provenance tracked per boundary"
+    ],
+    "verification": {"status": "verified", "method": "geoBoundaries repository licence + geoboundaries.org", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted",
+  "provenance": {
+    "original_publisher": "William & Mary geoLab (Daniel Runfola et al.)",
+    "upstream_datasets": ["Official government boundary sources per country (see geoBoundaries source registry)"],
+    "lineage_notes": "Aggregated compilation; per-boundary source attribution tracked in gbOpen/gbHumanitarian release streams.",
+    "confidence": "medium"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Research-validated against official sources", "completeness": "Global ADM0–ADM5 where available", "freshness": "Versioned releases", "notes": "Peer-reviewed methodology; widely cited."},
+    "known_limitations": ["Quality varies by country source", "ADM depth uneven globally"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://www.geoboundaries.org/", "supports": ["licence", "identity", "coverage"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://github.com/wmgeolab/geoBoundaries", "supports": ["access", "licence"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

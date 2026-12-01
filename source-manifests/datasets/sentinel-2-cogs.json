@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "sentinel-2-cogs",
+  "provider_id": "copernicus",
+  "title": "Copernicus Sentinel-2 Level-2A (Analysis Ready Data)",
+  "description": "Sentinel-2 multispectral satellite imagery (13 bands, 10–60 m resolution) processed to Level-2A bottom-of-atmosphere reflectance, distributed as Cloud-Optimized GeoTIFFs. Primary cloud access via Element84 Earth Search (AWS Open Data) and Microsoft Planetary Computer.",
+  "category": "remote_sensing",
+  "feature_classes": ["optical_imagery", "multispectral"],
+  "coverage": {
+    "type": "global",
+    "extent": {"west": -180, "south": -90, "east": 180, "north": 90},
+    "resolution_or_scale": "10 m (VNIR), 20 m (SWIR), 60 m (atmospheric)",
+    "crs": "EPSG:4326 (per-tile UTM)",
+    "crs_axis_order": "lon_lat",
+    "observation_period": {"notes": "Continuous since 2015-06; per-scene timestamps."}
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://sentiwiki.copernicus.eu/web/sentinel-2",
+    "download_urls": [
+      {"url": "https://earth-search.aws.element84.com/v1/", "format": "COG (GeoTIFF) + STAC", "access": "api"},
+      {"url": "https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a", "format": "COG + STAC", "access": "api"}
+    ],
+    "api_endpoint": "https://earth-search.aws.element84.com/v1/search",
+    "formats": ["COG", "GeoTIFF", "STAC", "SAFE"],
+    "access_mechanism": "api",
+    "auth_required": "none",
+    "update_cadence": "continuous (5-day revisit)",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Copernicus Sentinel Data Legal Notice (free and open)",
+    "spdx_id": null,
+    "licence_url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+    "terms_url": "https://registry.opendata.aws/sentinel-2/",
+    "scope": "dataset",
+    "attribution": "Copernicus Sentinel data [Year]",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "none_identified",
+    "restrictions": ["Attribution 'Copernicus Sentinel data [Year]' required; 'Contains modified Copernicus Sentinel data [Year]' if modified"],
+    "verification": {"status": "verified", "method": "Copernicus legal notice + AWS Open Data registry entry", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted",
+  "provenance": {
+    "original_publisher": "European Space Agency (Sentinel-2 constellation, operated by ESA/EUMETSAT)",
+    "upstream_datasets": [],
+    "lineage_notes": "Level-2A processing by ESA ground segment and cloud providers (Element84, Microsoft).",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Radiometric/ geometric accuracy per Sentinel-2 products handbook", "completeness": "Global land coverage, 5-day revisit", "freshness": "Near-real-time availability", "notes": "Analysis-ready surface reflectance product."},
+    "known_limitations": ["Cloud cover affects optical imagery", "Large data volumes require COG/STAC access patterns"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice", "supports": ["licence"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://registry.opendata.aws/sentinel-2/", "supports": ["access", "licence"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://sentiwiki.copernicus.eu/web/sentinel-2", "supports": ["identity", "coverage"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

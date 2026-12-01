@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "geoscape-g-naf",
+  "provider_id": "geoscape",
+  "title": "Geocoded National Address File (G-NAF)",
+  "description": "Australia's authoritative national address dataset: ~15.9 million geocoded addresses maintained by Geoscape Australia. Quarterly releases via data.gov.au.",
+  "category": "addresses",
+  "feature_classes": ["address", "street_locality", "postcode"],
+  "coverage": {
+    "type": "countries",
+    "countries": ["AU"],
+    "crs": "GDA2020 (EPSG:7844 geographic)",
+    "crs_axis_order": "lat_lon"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf",
+    "download_urls": [
+      {"url": "https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf", "format": "CSV/API", "access": "direct"}
+    ],
+    "formats": ["CSV", "API", "SHP (via request)"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "quarterly",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "G-NAF End User Licence Agreement (CC BY 4.0 baseline)",
+    "spdx_id": "CC-BY-4.0",
+    "licence_url": "https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf",
+    "scope": "dataset",
+    "terms_url": "https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf/resource/",
+    "attribution": "Geocoded National Address File (G-NAF) © Geoscape Australia",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "conditional", "share_alike": "no"},
+    "database_rights": "sui_generis_considered",
+    "restrictions": [
+      "Mail-generation carve-out: address data must not be used to generate postal mail unless separate arrangement with Australia Post",
+      "Commercial-use conditions per G-NAF EULA require confirmation of exact scope"
+    ],
+    "verification": {"status": "verified", "method": "data.gov.au dataset page + G-NAF EULA", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted_with_restrictions",
+  "provenance": {
+    "original_publisher": "Geoscape Australia",
+    "upstream_datasets": ["Australia Post addressing data"],
+    "lineage_notes": "Authoritative compilation from state/territory addressing authorities and Australia Post.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Authoritative national addresses", "completeness": "Nationwide ~15.9M addresses", "freshness": "Quarterly", "notes": "G-NAF is the official Australian address register."},
+    "known_limitations": ["AU only", "GDA2020 datum", "Mail-generation restriction"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf", "supports": ["licence", "identity", "access", "coverage"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://data.gov.au/", "supports": ["access"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "os-opendata-boundary-line",
+  "provider_id": "ordnance-survey",
+  "title": "OS OpenData Boundary-Line",
+  "description": "Ordnance Survey Boundary-Line: administrative boundaries for Great Britain (countries, counties, districts, civil parishes, postcode sectors) under the Open Government Licence.",
+  "category": "boundaries",
+  "feature_classes": ["admin_boundary", "postcode_sector"],
+  "current_release": {"version": "September 2026", "release_date": null, "notes": "Versioned releases roughly quarterly/semi-annual per OS OpenData page."},
+  "coverage": {
+    "type": "countries",
+    "countries": ["GB"],
+    "extent": {"west": -8.7, "south": 49.8, "east": 1.8, "north": 60.9},
+    "resolution_or_scale": "1:10 000 nominal",
+    "crs": "EPSG:27700 (OSGB36 / British National Grid)",
+    "crs_axis_order": "projected_xy"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://www.ordnancesurvey.co.uk/products/os-opendata-boundary-line",
+    "download_urls": [
+      {"url": "https://osdatahub.os.uk/downloads/open/BoundaryLine", "format": "GeoPackage/GML/SHP/CSV", "access": "direct"}
+    ],
+    "formats": ["GeoPackage", "GML", "Shapefile", "CSV", "Vector Tiles"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "update_cadence": "quarterly",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Open Government Licence v3.0",
+    "spdx_id": "OGL-UK-3.0",
+    "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    "scope": "dataset",
+    "attribution": "Contains OS data © Crown copyright and database right [year].",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "sui_generis_considered",
+    "restrictions": ["OGL requires attribution; cannot imply OS endorsement"],
+    "verification": {"status": "verified", "method": "OS OpenData product page + OGL v3 text", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted",
+  "provenance": {
+    "original_publisher": "Ordnance Survey",
+    "upstream_datasets": [],
+    "lineage_notes": "Derived from OS MasterMap administrative boundary data.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Authoritative administrative boundaries for GB", "completeness": "Nationwide", "freshness": "Versioned releases", "notes": "OS OpenData quality page documents known caveats."},
+    "known_limitations": ["GB only", "EPSG:27700 requires reprojection for global use"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://www.ordnancesurvey.co.uk/products/os-opendata-boundary-line", "supports": ["licence", "identity", "access", "coverage"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://osdatahub.os.uk/", "supports": ["access"], "checked_at": "2026-12-02", "result": "ok"}
+  ]
+}

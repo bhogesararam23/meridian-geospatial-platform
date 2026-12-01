@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "hdx-cod-ab-global",
+  "provider_id": "ocha-hdx",
+  "title": "Global Subnational Administrative Boundaries (COD-AB)",
+  "description": "Common Operational Dataset for administrative boundaries levels 1–4 across 113 countries/territories, aggregated by UN OCHA from multiple national sources. Three geometry variants (edge-matched, original, extended). Monthly expected updates.",
+  "category": "boundaries",
+  "feature_classes": ["admin_boundary_level_1_4", "p_code"],
+  "coverage": {
+    "type": "global",
+    "countries": [],
+    "regions": ["113 countries/territories"],
+    "observation_period": {"start": "2016-03-04", "end": "2026-07-07", "notes": "Per HDX dataset time period field."}
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://data.humdata.org/dataset/cod-ab-global",
+    "formats": ["GeoPackage", "Shapefile", "GeoJSON", "CSV"],
+    "access_mechanism": "portal",
+    "auth_required": "none",
+    "rate_limits": "HDX fair-use; bulk downloads available",
+    "update_cadence": "monthly",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Creative Commons Attribution 3.0 IGO (as stated by HDX)",
+    "spdx_id": "CC-BY-3.0-IGO",
+    "licence_url": "https://creativecommons.org/licenses/by/3.0/igo/",
+    "scope": "dataset",
+    "attribution": "OCHA (COD-AB), via HDX — per-dataset attribution on HDX page.",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "sui_generis_considered",
+    "restrictions": [
+      "CC BY 3.0 IGO non-endorsement clause applies",
+      "Per-country upstream source licences vary; HDX licence statement may not cover all upstream lineages (documented concern in geoBoundaries issue #2452)"
+    ],
+    "verification": {"status": "unverified", "method": "HDX dataset page states CC BY 3.0 IGO; per-country upstream lineage not verified for all 113 countries", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "unclassified",
+  "evaluation_status": "under_evaluation",
+  "admission_status": "candidate",
+  "provenance": {
+    "original_publisher": "UN OCHA Information Systems Section (aggregated from national sources)",
+    "upstream_datasets": ["National mapping agencies and statistical offices per country (see COD-AB sources table)"],
+    "lineage_notes": "Aggregate dataset; upstream licences differ per country. OSM-derived or GADM-derived content may exist in some country layers — per-layer audit required before any acceptance.",
+    "confidence": "medium"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Varies by country source", "completeness": "113 countries/territories, admin levels 1–4", "freshness": "Monthly", "notes": "Edge-matched variant recommended for most uses."},
+    "known_limitations": ["Mixed upstream quality and licences", "Edge-matching simplifies at international borders"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://data.humdata.org/dataset/cod-ab-global", "supports": ["identity", "coverage", "access", "licence"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://data.humdata.org/en/faqs/licenses", "supports": ["licence"], "checked_at": "2026-12-02", "result": "ok"},
+    {"url": "https://github.com/wmgeolab/geoBoundaries/issues/2452", "supports": ["licence"], "checked_at": "2026-12-02", "result": "unclear", "notes": "Documents upstream-lineage/licence-verification concerns for COD-AB country datasets."}
+  ]
+}

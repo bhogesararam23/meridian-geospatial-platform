@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "pmgsy-rural-connectivity",
+  "provider_id": "pmgsy",
+  "title": "PMGSY Rural Connectivity Datasets (PRCD22)",
+  "description": "Pradhan Mantri Gram Sadak Yojana rural road connectivity datasets: state-wise shapefiles of rural roads, habitations and connectivity infrastructure under India's Government Open Data License.",
+  "category": "transportation",
+  "feature_classes": ["rural_road", "habitation", "connectivity_infrastructure"],
+  "coverage": {
+    "type": "countries",
+    "countries": ["IN"],
+    "crs": "EPSG:4326",
+    "crs_axis_order": "lon_lat"
+  },
+  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "access": {
+    "landing_page": "https://geosadak-pmgsy.nic.in/opendata/",
+    "formats": ["Shapefile", "state-wise folders"],
+    "access_mechanism": "portal",
+    "auth_required": "none",
+    "rate_limits": "Accept-terms download flow",
+    "update_cadence": "irregular",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Government Open Data License – India (GODL-India)",
+    "spdx_id": "LicenseRef-GODL-India",
+    "licence_url": "https://data.gov.in/government-open-data-license-india",
+    "scope": "dataset",
+    "attribution": "Ministry of Rural Development, 2022. PMGSY Rural Connectivity Datasets (PRCD22), https://geosadak-pmgsy.nic.in/opendata/. Published under India's Government Open Data License: https://data.gov.in/government-open-data-license-india",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "sui_generis_considered",
+    "restrictions": ["Attribution with DOI/URL required per GODL-India"],
+    "verification": {"status": "verified", "method": "PMGSY portal citation text + GODL-India licence text", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted",
+  "provenance": {
+    "original_publisher": "Ministry of Rural Development, Government of India (PMGSY National GIS)",
+    "upstream_datasets": [],
+    "lineage_notes": "Compiled from state PMGSY implementing agencies.",
+    "confidence": "medium"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Administrative rural-road inventory", "completeness": "State-wise coverage varies", "freshness": "Periodic releases", "notes": "PRCD22 is the second edition of connectivity datasets."},
+    "known_limitations": ["India only", "State-wise availability varies", "Not survey-grade geometry"],
+    "last_verified": "2026-12-02"
+  },
+  "evidence": [
+    {"url": "https://geosadak-pmgsy.nic.in/opendata/", "supports": ["licence", "identity", "access"], "checked_at": "2026-12-02", "result": "ok", "notes": "Portal provides GODL attribution statement."},
+    {"url": "https://data.gov.in/government-open-data-license-india", "supports": ["licence"], "checked_at": "2026-12-02", "result": "ok", "notes": "GODL-India permits worldwide royalty-free use incl. commercial; attribution required."}
+  ]
+}
