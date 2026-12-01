@@ -26,6 +26,15 @@ The following are distinct concepts. Conflating them is the most common design f
 
 A persistent internal identity for a real-world geographic feature: a country, administrative area, settlement, road, road segment, bridge, building, river, water body, point of interest, or any future feature class.
 
+Four distinct identity kinds must never be conflated:
+
+| Identity kind | What it identifies | Stability |
+|---|---|---|
+| **Physical-world identity** | The real-world thing itself (e.g., "the road called autoroute A9") | Exists independent of any database |
+| **Database identity** | Meridian's internal handle for that thing (the entity ID) | Stable across representations; survives merges via lineage, never reused |
+| **Source-record identity** | A row/feature in one publisher's dataset (e.g., `geonames:3022156`, `osm:way/123`) | Owned by the source; preserved verbatim even if wrong |
+| **Version identity** | One immutable representation/assertion state | Never mutated; superseded only |
+
 - Has an opaque internal ID (UUIDv7 candidate — ADR-0002) and a public canonical ID (stable, citable, e.g. `mer:<type>/<uuid>`).
 - Has an `entity_class` from a controlled vocabulary and a `lifecycle_status`: `active | retired | merged | split | disputed`.
 - `quarantined` is **not** an entity lifecycle state — quarantine is an admission/proposal outcome applied to source records and proposals (DATA_AND_LICENSING_POLICY.md §7.1 rule 8). An entity whose evidence is entirely quarantined simply has no publishable representations.
@@ -70,7 +79,8 @@ A claim, attributable to a source record or an internal process, about an entity
 Evidence about the world captured at a time by a method.
 
 - Distinct from assertion: an observation is the *evidence event* (aerial imagery analysed on date D by method M producing conclusion C; a survey; a field report; a satellite scene); assertions are claims built on observations.
-- Records: observer identity (agent/human/algorithm + version), method and method version, observation time, valid-time claim, supporting artifact references (immutable archive IDs), confidence.
+- An observation has **occurrence time** (`observed_at` — when the evidence was captured) and may carry a *claimed* valid-time range for the conclusion it supports — but the authoritative valid/transaction time axes live on the assertion, not the observation. The observation itself is immutable once recorded.
+- Records: observer identity (agent/human/algorithm + version), method and method version, observation time, supporting artifact references (immutable archive IDs), confidence.
 - Required whenever an assertion originates from inference rather than direct source transcription.
 
 ### 3.7 Relationship
@@ -98,6 +108,8 @@ Initial relationship vocabulary (extensible, versioned):
 **Direction and inverse convention:** relationships are stored once, directed, with an explicit `inverse_of` derivation rule per type (e.g., inverse of `part_of` is `contains`; inverse of `split_from` is recorded on the successor as `split_from(predecessor)` — queries traverse both directions via the rule table). Asymmetric lifecycle relations (`split_from`, `merged_into`, `replaces`) are stored on the *successor/later* entity pointing to its predecessor; predecessor history is reachable by inverse lookup, never by mutating the predecessor's identity.
 
 Every relationship carries: type, subject, object, valid time, recorded time, provenance (assertion/observation IDs), confidence, status (`candidate | accepted | rejected | disputed`).
+
+**Pre-merge candidate links:** entity↔entity relationships model canonical-world relations. Source-record↔entity *candidate* matches are a distinct link type (`candidate_match`), stored on the source record side with match score, per-signal evidence, and status (`candidate | confirmed_same_as | rejected`). A `candidate_match` may be promoted to a canonical `same_as`/merge only through the proposal pipeline; until then it never affects canonical views. This keeps "what a source might refer to" separate from "what Meridian asserts is the same thing".
 
 ### 3.8 ChangeEvent
 
