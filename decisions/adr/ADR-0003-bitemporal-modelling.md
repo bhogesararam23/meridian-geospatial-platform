@@ -29,7 +29,7 @@ Simple and reproducible for releases, but cannot represent intra-release correct
 
 ## Decision
 
-Proposed: Option A. Every time-varying record carries `valid_from/valid_to` (fuzzy precision allowed) and `recorded_at/superseded_at`. Canonical "current" is a derived view (`superseded_at IS NULL` + valid-time contains query date). Implementation via Postgres `tstzrange`/`daterange` + exclusion constraints is a candidate, not binding.
+Proposed: Option A. Every time-varying *claim-bearing* record (assertion, representation, relationship) carries `valid_from/valid_to` (fuzzy precision allowed) and `recorded_at/superseded_at`. Observations carry `observed_at` + optional claimed valid range and are immutable (not superseded); SourceRecords carry no time axes; ChangeEvents carry `occurred_at` only. Canonical "current" is a derived view (`superseded_at IS NULL` + valid-time contains query date). Implementation via Postgres `tstzrange`/`daterange` + exclusion constraints is a candidate, not binding.
 
 ## Rationale
 

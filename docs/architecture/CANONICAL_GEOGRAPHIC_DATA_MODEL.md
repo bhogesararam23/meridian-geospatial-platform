@@ -45,7 +45,7 @@ Four distinct identity kinds must never be conflated:
 
 A versioned, dated bundle of an entity's geometry and structured attributes.
 
-- Immutable once published. Change = new representation version with `valid_from`, `valid_to` (valid time) and `recorded_at` (transaction time).
+- Immutable once published. Change = new representation version with `valid_from`, `valid_to` (valid time) and `recorded_at`/`superseded_at` (transaction time).
 - Carries: geometry reference (see §4), typed attributes (§5), provenance links to the assertions/observations that support it.
 - **Attributes are resolved materializations, not independent truth.** A representation's attribute values are the policy-resolved view of accepted assertions at release time; the assertions remain the evidence of record. A new assertion that changes a resolved value produces a new representation version — a single-attribute correction therefore creates a new version, but only for entities whose resolved values actually changed (versions are per-entity, not global). On unresolved conflict the attribute is `disputed` with all candidates preserved; policy may still publish a canonical pick while the dispute remains visible.
 - `representation` answers "what did Meridian believe about X during period P?".
@@ -147,7 +147,17 @@ The descriptor of a released dataset/product: included entities/representations,
 
 ## 6. Time model (bitemporal)
 
-Two time axes on every assertion, representation, relationship, and observation:
+Time axes are **not uniform across record types** — each carries only the axes meaningful to it:
+
+| Record type | Valid time | Transaction time | Notes |
+|---|---|---|---|
+| Assertion, Relationship | `[valid_from, valid_to)` + `[recorded_at, superseded_at)` | full bitemporal | the core bitemporal records |
+| Representation | same bitemporal pair | full bitemporal | a representation version is superseded, never edited |
+| Observation | `observed_at` + optional claimed valid range | none — immutable once recorded | evidence events are not "superseded"; a *new* observation supersedes their use via assertion lineage |
+| SourceRecord | none | none — immutable once extracted | source data has no Meridian-world valid time |
+| ChangeEvent | `occurred_at` only | none — append-only log | events record that a mutation happened, when, and why |
+
+Two time axes on every **assertion, representation, and relationship**:
 
 - **Valid time** `[valid_from, valid_to)`: when the claim was true in the world. `valid_from` is inclusive, `valid_to` exclusive. Fuzzy precision (`day|month|year|decade|unknown`) applies to **both** bounds independently — e.g., "sometime in 1995" stores `valid_from=1995-01-01 (precision=year)`; an unknown bound is represented as unbounded, never guessed.
 - **Transaction time** `[recorded_at, superseded_at)`: when Meridian held this claim. `superseded_at = NULL` means current.
