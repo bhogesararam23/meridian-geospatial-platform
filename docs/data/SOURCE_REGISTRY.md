@@ -7,10 +7,10 @@
 Run `python scripts/registry_check.py` for authoritative counts. Snapshot:
 
 - 22 providers, 23 datasets.
-- Admission: 12 `accepted`, 5 `accepted_with_restrictions`, 2 `candidate` (incl. `hdx-cod-ab-global`, `ibge-malhas-territoriais`), 2 `quarantined` (`overture-buildings`, `osm-planet` — both `osm` domain), 2 `rejected` (`bhuvan-portal-data`, `gadm-boundaries`).
+- Admission: 10 `accepted`, 7 `accepted_with_restrictions`, 2 `candidate` (incl. `hdx-cod-ab-global`, `ibge-malhas-territoriais`), 2 `quarantined` (`overture-buildings`, `osm-planet` — both `osm` domain), 2 `rejected` (`bhuvan-portal-data`, `gadm-boundaries`).
 - Licence domains: 17 `open`, 2 `osm`, 2 `restricted`, 2 `unclassified`.
 - 17 datasets acquisition-eligible.
-- New in GEO-0003: `worldpop-global2` (CC BY 4.0), `gebco-2026-grid` (public domain + no-navigation restriction), `whosonfirst-places` (CC0), `nasadem` (US Gov public domain), `bkg-basemap-de` (dl-de/by-2.0), `gsi-japan-demtile` (PDL 1.0, attribution), `gadm-boundaries` (rejected — non-commercial), `osm-planet` (quarantined — ODbL), `ibge-malhas-territoriais` (candidate — licence unconfirmed).
+- New in GEO-0003: `worldpop-global2` (CC BY 4.0), `gebco-2026-grid` (public domain + no-navigation restriction), `whosonfirst-places` (CC0; accepted_with_restrictions pending per-kind OSM-lineage check), `nasadem` (LP DAAC terms; accepted_with_restrictions pending ASTER GDEM v2 upstream check), `bkg-basemap-de` (dl-de/by-2.0), `gsi-japan-demtile` (PDL 1.0, attribution + L6 application gate), `gadm-boundaries` (rejected — non-commercial), `osm-planet` (quarantined — ODbL), `ibge-malhas-territoriais` (candidate — licence unconfirmed).
 
 ## Layout
 
@@ -33,7 +33,7 @@ source-manifests/
 3. Attach `evidence[]` entries: `{url, supports, checked_at, result}` — evidence is per-claim.
 4. Set `dates.discovered` (first registration) / `licence_evaluated` honestly.
 5. Run `python scripts/registry_check.py` — must exit 0.
-6. Commit with `feat(GEO-0002): registry — <change>` and push `main`.
+6. Commit with `feat(GEO-XXXX): registry — <change>` on your task branch (or `main` only under the permanent direct-main policy), and push.
 
 ## Lifecycle transitions
 

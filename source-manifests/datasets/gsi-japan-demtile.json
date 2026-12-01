@@ -2,8 +2,8 @@
   "schema_version": "1.0",
   "dataset_id": "gsi-japan-demtile",
   "provider_id": "gsi-japan",
-  "title": "GSI Japan —  web tiles and DEM",
-  "description": "Geospatial Information Authority of Japan fundamental geospatial data (): web map tiles, aerial photographs and elevation models (DEM5A/10B) for Japan, provided under PDL 1.0 (Public Domain Dedication and Licence).",
+  "title": "GSI Japan — 基本測量成果 web tiles and DEM",
+  "description": "Geospatial Information Authority of Japan fundamental geospatial data (基本測量成果): web map tiles, aerial photographs and elevation models (DEM5A/10B) for Japan, provided under PDL 1.0 (Public Domain Dedication and Licence).",
   "category": "elevation",
   "feature_classes": ["dem", "web_map_tile", "aerial_photograph", "topographic_base"],
   "coverage": {
@@ -24,16 +24,17 @@
     "availability": "available"
   },
   "licence": {
-    "name": "Public Domain Dedication and Licence 1.0 (PDL 1.0) — ",
+    "name": "Public Domain Dedication and Licence 1.0 (PDL 1.0) — 基本測量成果",
     "spdx_id": null,
     "licence_url": "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html",
     "scope": "dataset",
-    "attribution": "Source must be marked as  (Geospatial Information Authority of Japan / GSI).",
+    "attribution": "Source must be marked as 国土地理院 (Geospatial Information Authority of Japan / GSI).",
     "permissions": {"redistribution": "yes", "modification": "conditional", "commercial_use": "yes", "share_alike": "no"},
     "database_rights": "none_identified",
     "restrictions": [
-      "Source attribution '' required",
+      "Source attribution 国土地理院 required",
       "Data must not be altered in ways that imply GSI endorsement",
+      "基本測量成果 (Fundamental Geospatial Data) may require application/notification under the Japanese Survey Act for some uses — legal review item L6 must be resolved per product before bulk ingest",
       "PDL 1.0 terms apply (free use including commercial; attribution + no-end implication conditions)"
     ],
     "verification": {"status": "verified", "method": "GSI licence page read", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
@@ -42,14 +43,14 @@
   "evaluation_status": "verified",
   "admission_status": "accepted_with_restrictions",
   "provenance": {
-    "original_publisher": "Geospatial Information Authority of Japan (, GSI)",
+    "original_publisher": "Geospatial Information Authority of Japan (国土地理院, GSI)",
     "upstream_datasets": ["Japanese national survey programmes"],
     "lineage_notes": "Authoritative Japanese government geospatial data.",
     "confidence": "high"
   },
   "quality": {
     "publisher_reported": {"accuracy": "National mapping authority quality", "completeness": "Japan", "freshness": "Periodic", "notes": "DEM5A (5 m) and DEM10B (10 m) meshes available."},
-    "known_limitations": ["Japan coverage only", "English documentation limited"],
+    "known_limitations": ["Japan coverage only", "English documentation limited", "基本測量成果 application requirement (L6) unresolved"],
     "last_verified": "2026-12-02"
   },
   "evidence": [

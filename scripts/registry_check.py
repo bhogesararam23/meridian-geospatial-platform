@@ -65,6 +65,8 @@ EVALUATION_STATUSES = {"discovered", "under_evaluation", "verified", "rejected"}
 ADMISSION_STATUSES = {"candidate", "accepted", "accepted_with_restrictions",
                       "quarantined", "rejected", "deprecated"}
 ACQUISITION_ELIGIBLE = {"accepted", "accepted_with_restrictions"}
+# Must stay in sync with meridian/acquire/policy.py ELIGIBLE_DOMAINS.
+ACQUISITION_DOMAINS = {"open", "sharealike"}
 LICENCE_DOMAINS = {"open", "sharealike", "osm", "restricted", "original", "unclassified"}
 LICENCE_VERIFY = {"verified", "unverified", "conflicting", "unknown"}
 PERMISSION_VALUES = {"yes", "no", "conditional", "unknown"}
@@ -266,8 +268,9 @@ def validate_dataset(path: Path, provider_ids: set[str]) -> dict | None:
         err(ctx, "evaluation_only dataset cannot be acquisition-eligible (OSM isolation, ADR-0008)")
     if domain == "osm" and not eval_only:
         warn(ctx, "licence_domain 'osm' without evaluation_only=true — verify isolation intent")
-    if domain in {"restricted", "unclassified"} and ads in ACQUISITION_ELIGIBLE:
-        err(ctx, f"licence_domain '{domain}' cannot be acquisition-eligible")
+    if domain not in ACQUISITION_DOMAINS and ads in ACQUISITION_ELIGIBLE:
+        err(ctx, f"licence_domain '{domain}' cannot be acquisition-eligible "
+                 f"(only {sorted(ACQUISITION_DOMAINS)} may be)")
 
     if ads in ACQUISITION_ELIGIBLE:
         if lic_verify_status != "verified":
@@ -422,7 +425,8 @@ def main() -> int:
         dom = d.get("licence_domain", "?")
         by_domain[dom] = by_domain.get(dom, 0) + 1
         acc = d.get("access") or {}
-        if ads in ACQUISITION_ELIGIBLE and not d.get("evaluation_only"):
+        if (ads in ACQUISITION_ELIGIBLE and not d.get("evaluation_only")
+                and d.get("licence_domain") in ACQUISITION_DOMAINS):
             eligible.append(d.get("dataset_id"))
 
     if args.json:

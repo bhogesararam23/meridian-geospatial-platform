@@ -28,12 +28,14 @@
     "attribution": "Suggested (not required): 'Who's On First contributors'.",
     "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
     "database_rights": "none_identified",
-    "restrictions": [],
-    "verification": {"status": "verified", "method": "whosonfirst-data repository licence read", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+    "restrictions": [
+      "Some WOF kinds/files incorporate OpenStreetMap-derived data — per-kind lineage must be verified before treating content as open-domain; OSM-derived components belong to the 'osm' licence domain (ADR-0008)"
+    ],
+    "verification": {"status": "verified", "method": "whosonfirst-data repository licence read; per-kind OSM lineage NOT fully verified", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
   },
   "licence_domain": "open",
   "evaluation_status": "verified",
-  "admission_status": "accepted",
+  "admission_status": "accepted_with_restrictions",
   "provenance": {
     "original_publisher": "Who's On First community (originally Mapzen, spun out before Mapzen shutdown)",
     "upstream_datasets": ["OpenStreetMap-derived gazetteer (WOF uses OSM data in some layers — verify per-kind lineage before mixing)"],
@@ -42,7 +44,7 @@
   },
   "quality": {
     "publisher_reported": {"accuracy": "Community-verified gazetteer", "completeness": "Global places hierarchy", "freshness": "Continuous", "notes": "Stable integer IDs designed for geocoding."},
-    "known_limitations": ["Coverage density varies by region", "Community-maintained — QA per kind varies"],
+    "known_limitations": ["Coverage density varies by region", "Community-maintained — QA per kind varies", "OSM-derived components possible in some kinds — lineage check pending"],
     "last_verified": "2026-12-02"
   },
   "evidence": [

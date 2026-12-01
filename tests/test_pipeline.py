@@ -576,3 +576,25 @@ class EngineTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RegistryPolicyConsistency(unittest.TestCase):
+    """policy.py must agree with registry_check's acquisition-eligible set."""
+
+    def test_real_registry_policy_eligible_count(self):
+        ds_dir = ROOT / "source-manifests" / "datasets"
+        eligible = []
+        for p in sorted(ds_dir.glob("*.json")):
+            card = json.loads(p.read_text(encoding="utf-8"))
+            if is_eligible(card):
+                eligible.append(card["dataset_id"])
+        # registry_check reports 17 acquisition-eligible; policy must match exactly
+        self.assertEqual(len(eligible), 17, eligible)
+
+    def test_no_denied_record_is_secretly_eligible(self):
+        ds_dir = ROOT / "source-manifests" / "datasets"
+        for p in sorted(ds_dir.glob("*.json")):
+            card = json.loads(p.read_text(encoding="utf-8"))
+            if card["admission_status"] in ("quarantined", "rejected", "candidate",
+                                            "deprecated"):
+                self.assertFalse(is_eligible(card), card["dataset_id"])

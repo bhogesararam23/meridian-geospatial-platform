@@ -3,7 +3,7 @@
   "dataset_id": "nasadem",
   "provider_id": "nasa",
   "title": "NASADEM — merged SRTM/ASTER GDEM elevation",
-  "description": "NASADEM HGT v001: near-global digital elevation model (±60° latitude) merging Shuttle Radar Topography Mission C-band data with ASTER GDEM v2 void-fill, distributed via NASA LP DAAC / USGS. NASA data not subject to domestic copyright — treated as public domain.",
+  "description": "NASADEM HGT v001: near-global digital elevation model (±60° latitude) merging Shuttle Radar Topography Mission C-band data with ASTER GDEM v2 void-fill, distributed via NASA LP DAAC / USGS under US-government data terms; the ASTER GDEM v2 void-fill component is a joint NASA/METI product whose upstream terms still need checking.",
   "category": "elevation",
   "feature_classes": ["digital_elevation_model", "terrain"],
   "coverage": {
@@ -22,19 +22,22 @@
     "availability": "available"
   },
   "licence": {
-    "name": "US Government work — public domain (NASA data policy)",
+    "name": "NASA/USGS LP DAAC data-use terms (US Gov work + ASTER GDEM v2 void-fill)",
     "spdx_id": null,
-    "licence_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "licence_url": "https://lpdaac.usgs.gov/products/nasadem_hgtv001/",
     "scope": "dataset",
     "attribution": "Suggested: 'NASA Shuttle Radar Topography Mission / NASADEM'.",
     "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
     "database_rights": "none_identified",
-    "restrictions": [],
-    "verification": {"status": "verified", "method": "LP DAAC product page + NASA data-use policy", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+    "restrictions": [
+      "ASTER GDEM v2 void-fill component is a joint NASA/METI product, not a US-government work — upstream terms check pending before treating merged product as unrestricted public domain",
+      "LP DAAC citation requested per product page"
+    ],
+    "verification": {"status": "verified", "method": "LP DAAC product page read; ASTER upstream terms NOT yet verified", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
   },
   "licence_domain": "open",
   "evaluation_status": "verified",
-  "admission_status": "accepted",
+  "admission_status": "accepted_with_restrictions",
   "provenance": {
     "original_publisher": "NASA Jet Propulsion Laboratory / LP DAAC",
     "upstream_datasets": ["SRTM C-band (2000)", "ASTER GDEM v2 (void-fill)"],
@@ -43,7 +46,7 @@
   },
   "quality": {
     "publisher_reported": {"accuracy": "~30 m posting; void-filled", "completeness": "±60° latitude", "freshness": "Static", "notes": "Horizontal/vertical accuracy documented in Crippen et al. 2017."},
-    "known_limitations": ["Static vintage (no temporal updates)", "Polar regions absent", "ASTER void-fill lower accuracy in cloudy tropics"],
+    "known_limitations": ["Static vintage (no temporal updates)", "Polar regions absent", "ASTER void-fill lower accuracy in cloudy tropics", "ASTER GDEM v2 upstream licence check pending"],
     "last_verified": "2026-12-02"
   },
   "evidence": [

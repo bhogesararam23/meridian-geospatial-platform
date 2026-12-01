@@ -7,7 +7,7 @@
   "category": "other",
   "feature_classes": ["population_grid", "age_sex_structure", "demographic_estimate"],
   "coverage": {
-    "type": "global",
+    "type": "region",
     "regions": ["Africa", "Asia", "Latin America and the Caribbean"],
     "crs": "EPSG:4326",
     "crs_axis_order": "lat_lon"

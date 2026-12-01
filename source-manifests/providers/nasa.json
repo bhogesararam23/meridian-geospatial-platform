@@ -4,11 +4,11 @@
   "name": "NASA (National Aeronautics and Space Administration)",
   "kind": "government_national",
   "homepage": "https://www.nasa.gov/",
-  "description": "US federal space agency; produces elevation and geospatial products including NASADEM (Shuttle Radar Topography Mission merged with ASTER GDEM v2 void-fill) released as public domain.",
+  "description": "US federal space agency; produces elevation and geospatial products including NASADEM (Shuttle Radar Topography Mission merged with ASTER GDEM v2 void-fill) distributed via NASA LP DAAC / USGS.",
   "countries": ["US"],
   "languages": ["en"],
   "evidence": [
     {"url": "https://www.nasa.gov/", "supports": "publisher", "checked_at": "2026-12-02", "result": "ok"},
-    {"url": "https://lpdaac.usgs.gov/products/nasadem_hgtv001/", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "NASADEM distributed via NASA LP DAAC / USGS; NASA data generally not subject to domestic copyright — treated as public domain pending LP DAAC terms check."}
+    {"url": "https://lpdaac.usgs.gov/products/nasadem_hgtv001/", "supports": "licence", "checked_at": "2026-12-02", "result": "ok", "notes": "NASADEM distributed via NASA LP DAAC / USGS; SRTM component is a US-government work, but the ASTER GDEM v2 void-fill is a joint NASA/METI product — upstream terms check pending."}
   ]
 }
