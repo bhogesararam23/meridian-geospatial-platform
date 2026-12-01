@@ -60,3 +60,17 @@ Append dated entries with exact commands and actual outcomes.
 - Commits this task: `1dc4e66` scaffolding → `2e173e3` deliverables → `5b260bc` review corrections → `c08fecb` final fixes. HEAD = `c08fecbc1424e411bab269fb7dc51fe7c1b0cf31`, tree clean.
 - HANDOFF.md updated with real SHA and final state.
 - Push: `git push -u origin task/GEO-0001-architecture-foundation` → PASS, new remote branch created (github.com/bhogesararam23/meridian-geospatial-platform).
+
+---
+
+# Phase 2 — Final Integration Audit & Governance Hardening (new directive, 2026-12-02)
+
+Owner directive: branch-strategy override (one-time PR → merge → permanent direct-main), plus full architecture audit and governance hardening. PR #1 created: https://github.com/bhogesararam23/meridian-geospatial-platform/pull/1 (task branch → main).
+
+## Commit ledger (Phase 2)
+
+| Time (UTC) | Commit | Scope | Validation | Push verified |
+|---|---|---|---|---|
+| 2026-12-02 | `3255347` | AGENTS.md §9: commit granularity, message format, push cadence, remote-SHA verification, branch policy | `git diff --cached --check`, `--stat` | yes — remote = `3255347756…` |
+| 2026-12-02 | `1a11894` | AGENT_OPERATING_PROTOCOL.md: push-verify on switch, commit discipline section, direct-main policy | `git diff --cached --check` | yes — remote = `1a11894e5e…` |
+| 2026-12-02 | `2f05abd` | CONTRIBUTING.md commit discipline; HANDOFF_TEMPLATE ledger+SHA fields; PR template checklist | `git diff --cached --check` (2 trailing-whitespace warnings = intentional markdown line breaks, consistent with file style) | yes — remote = `2f05abd727…` |
