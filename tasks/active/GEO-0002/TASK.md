@@ -1,6 +1,6 @@
 # GEO-0002 — M1 Source Intelligence Foundation
 
-**Status:** in_progress  
+**Status:** implemented (awaiting owner review)  
 **Priority:** critical  
 **Integration owner:** Devin (SWE-2 Flash Medium)  
 **Assigned agent/role:** Devin, implementation agent  
@@ -44,14 +44,14 @@ GEO-0001 produced the architecture baseline (merged to `main` at `a3d0af1`). `so
 
 ## Acceptance criteria
 
-- [ ] Source-provider/dataset/release/asset/evidence model documented.
-- [ ] Versioned dataset-card JSON Schema + field reference exist.
-- [ ] Registry validator detects duplicate IDs, broken refs, missing licence evidence, invalid lifecycle/licence states.
-- [ ] Tests cover valid and adversarial cases; CI runs them.
-- [ ] ≥8 real dataset records registered with evidence URLs + check dates; quarantined/candidate states used honestly.
-- [ ] Independent/community GIS sources represented where evidence permits.
-- [ ] OSM records confined to evaluation domain.
-- [ ] PROJECT_STATUS/ROADMAP/handoff consistent; local=remote `main`.
+- [x] Source-provider/dataset/release/asset/evidence model documented.
+- [x] Versioned dataset-card JSON Schema + field reference exist.
+- [x] Registry validator detects duplicate IDs, broken refs, missing licence evidence, invalid lifecycle/licence states.
+- [x] Tests cover valid and adversarial cases; CI runs them.
+- [x] ≥8 real dataset records registered with evidence URLs + check dates; quarantined/candidate states used honestly.
+- [x] Independent/community GIS sources represented where evidence permits.
+- [x] OSM records confined to evaluation domain.
+- [x] PROJECT_STATUS/ROADMAP/handoff consistent; local=remote `main`.
 
 ## Design note — required before implementation
 
