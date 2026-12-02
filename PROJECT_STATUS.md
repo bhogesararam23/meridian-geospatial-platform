@@ -1,8 +1,8 @@
 # Project Status
 
 **Project:** Meridian — Global Geospatial Platform (working codename)  
-**Stage:** M1 acquisition foundation implemented; M2 canonical geographic foundation implemented (local/dev-grade).  
-**Current milestone:** M2 — canonical geographic foundation (GEO-0004).
+**Stage:** M1 acquisition foundation implemented; M2 canonical geographic foundation implemented; M3 autonomous data operations implemented (local/dev-grade).  
+**Current milestone:** M3 — autonomous data operations, identity resolution and reproducible releases (GEO-0005) — implemented; awaiting next-milestone scoping.
 
 ## Agreed direction
 
@@ -53,6 +53,8 @@ Final public brand, code/data licences, exact production stack, ontology details
 **GEO-0003 — M1 Remainder (acquisition, archive, profiling, registry expansion):** implemented on `main`. JSON Schema enforcement in the validator; registry expanded to 22 providers / 23 datasets; acquisition engine with fail-closed policy gate, SSRF-hardened pinned-IP downloader, immutable content-addressed archive with tamper-evident ledger, magic-byte file profiler, CLI, 122 offline tests, benchmarks, two adversarial review rounds dispositioned. See `tasks/active/GEO-0003/` and `docs/architecture/ACQUISITION_ARCHIVE_PROFILING.md`.
 
 **GEO-0004 — M2 Canonical Geographic Foundation:** implemented on `main` (dev-grade, not production). 18 versioned JSON Schemas; UUIDv7 IDs + `mer:entity/` public IDs; Postgres 16 + PostGIS 3.4 persistence with checksum-verified migrations; bitemporal assertions/representations/relationships with verified as-of queries; geometry contract (CRS84 lon/lat canonical, axis-order trap handled, invalid/unknown-CRS quarantined verbatim); immutable SourceRecord staging with idempotent re-extraction (geojson+csv adapters); proposal→verdict→policy pipeline as the only canonical write path (policy/1.1 after three adversarial reviews — licence-domain laundering closed, apply-failure `failed` status, provenance links on acceptance); licence-domain inheritance with OSM isolation; provenance graph; internal domain API; 206 tests green locally incl. real PostGIS; benchmarks in `benchmarks/RESULTS_M2.md`; CI PostGIS service workflow. See `tasks/active/GEO-0004/`, `docs/architecture/M2_CANONICAL_IMPLEMENTATION.md`, `CANONICAL_DATABASE.md`, `EXTRACTION_AND_PROPOSALS.md`, `INTERNAL_API.md`. **Not production-ready:** single-node dev DB, no PITR, no public API, OSM legal review outstanding, ADR-0005 partitioning still deferred.
+
+**GEO-0005 — M3 Autonomous Data Operations, Identity Resolution and Reproducible Releases:** implemented on `main` (dev-grade). Postgres-backed durable workflow engine (ADR-0007: SKIP LOCKED queue over Temporal — same durability domain, zero new infra) with leases, heartbeats, bounded retries, stage audit and CLI; GeoPackage/GeoParquet/Shapefile adapters + versioned schema mapping; deterministic entity-resolution engine (5 signals, spatial blocking, persisted candidates, golden eval precision 0.70 / recall 0.875 / strong_false_positives 0); H3-vs-S2 blocking benchmark → ADR-0005 evidence; deterministic quality engine (6 rules → quality_assessments); reproducible release system (content-addressed artifacts, hard licence/provenance/quality gates, policy-controlled activate/rollback, rebuild-verified checksums); real Natural Earth pilot (258 records → 257 country entities, 1 correct quarantine); ops summaries + `workflow explain`/`status` CLI; 259 tests green on real PostGIS; three adversarial reviews dispositioned in `tasks/active/GEO-0005/REVIEWS.md`. Benchmarks in `benchmarks/RESULTS_M3.md`. **Not production-ready:** single-node dev DB, no distributed workers, release locators are local paths, antimeridian geometries stored verbatim (consumers must cut), no public API.
 
 ## Update rule
 

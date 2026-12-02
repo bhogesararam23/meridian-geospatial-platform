@@ -37,7 +37,9 @@ Notes:
 10-record golden set (8 positives, 2 negatives) against 15 seeded
 entities. Raw: `benchmarks/results/match_eval.json`.
 
-- precision 0.70, recall 0.875, candidate_reduction 0.933
+- precision 0.70, recall 0.875, candidate_reduction 0.917 (re-run after
+  adversarial-review remediation — name-block normalization changed
+  candidate recall marginally; strong_false_positives still 0)
 - **strong_false_positives: 0** — the negative-evidence fix (same-name
   features with far-apart geometry score below the strong threshold)
 - 1 false negative: a name-only match below the possible threshold —

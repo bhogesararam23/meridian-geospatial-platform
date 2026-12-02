@@ -1,12 +1,17 @@
-# Extraction, Proposal & Policy Protocol (M2 / GEO-0004)
+# Extraction, Proposal & Policy Protocol (M2 / GEO-0004; extended M3 / GEO-0005)
 
 ## 1. Extraction contract
 
 `meridian/extract/` bridges the M1 archive to canonical staging.
 
 - Adapters: `geojson` (Feature/FeatureCollection), `csv` (mandatory
-  `--lon-column`/`--lat-column`, no coordinate guessing). Adapter +
-  schema-map versions are recorded per run.
+  `--lon-column`/`--lat-column`, no coordinate guessing), `gpkg`
+  (GeoPackage — layer discovery, per-geometry blob SRS, GPB parsing via
+  stdlib sqlite3), `geoparquet` (pyarrow; GeoParquet geo metadata
+  0.4.0/1.0.0/1.1.0, WKB encoding), `shapefile` (pyshp; zipped sets with
+  traversal/size/member-count caps, .prj WKT→CRS detection for well-known
+  datums, cp1252 DBF fallback). Adapter + schema-map versions are recorded
+  per run.
 - Output: immutable `source_records` — one row per extracted feature with
   dataset/release/asset refs, snapshot SHA-256, source-native ID
   (verbatim), record locator, attributes JSONB, original geometry WKB +
@@ -18,9 +23,19 @@
   failures are data, not exceptions swallowed silently.
 - **Extractors never write canonical tables.** Verified by test.
 
-Formats detected by the M1 profiler but NOT yet extracted (GeoPackage,
-Parquet, Shapefile) are explicitly unsupported — support claims require
-adapters + tests, not profiler detection.
+Adapter coverage now includes GeoPackage, GeoParquet and Shapefile (M3).
+Any further formats detected by the M1 profiler remain explicitly
+unsupported — support claims require adapters + tests, not profiler
+detection.
+
+## 1a. Schema mapping (M3)
+
+`meridian/extract/mapping.py` provides versioned source-field → canonical
+mapping (`MAPPING_SCHEMA_VERSION`): explicit field maps, type conversion,
+attribute normalization, geometry normalization through the canonical
+geometry boundary, mapping warnings and rejected fields. Mapping results
+are reproducible and never bypass the proposal system — mapped records
+become `entity_create` proposals carrying inline geometry + external IDs.
 
 ## 2. Proposal pipeline
 

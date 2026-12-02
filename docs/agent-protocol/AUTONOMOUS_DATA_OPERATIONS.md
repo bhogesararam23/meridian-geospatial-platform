@@ -1,6 +1,6 @@
 # Autonomous Data Operations
 
-**Status:** Proposed baseline (GEO-0001). Binding choices recorded in ADR-0007 (workflow/orchestration) and ADR-0009 (self-hosted inference); both `proposed` pending M3 prototyping.
+**Status:** Baseline (GEO-0001), extended M3 (GEO-0005). Workflow orchestration decided in ADR-0007 (accepted — Postgres-backed queue); self-hosted inference remains `proposed` (ADR-0009).
 **Scope:** how *production* agents operate Meridian's geographic data pipelines. Development agents (external coding tools) are governed by `AGENT_OPERATING_PROTOCOL.md` — a different environment with different constraints. The two must not be conflated.
 
 ## 1. Roles
@@ -26,7 +26,7 @@ Production agents are self-hosted, versioned, and accountable. Roles (responsibi
 
 ## 2. Durable workflow orchestration
 
-- Candidate: **Temporal** (durable execution: retries, timers, signals, versioning of workflow definitions). Alternative: a custom Postgres-backed job queue. Decision deferred to ADR-0007 with prototype criteria — Temporal's operational weight must be justified at M3 scale.
+- **Decided (GEO-0005, ADR-0007):** Postgres-backed queue (`meridian/workflow/`) — `SKIP LOCKED` claims, worker leases + heartbeats, bounded retries with exponential backoff and jitter, permanent/retryable failure classification, `stage_attempts` audit, dead-letter via quarantine records. Chosen over Temporal: same durability domain as the canonical store, zero new infrastructure, batch stage-graph workload does not need Temporal's timers/signals. At-least-once delivery with idempotent stage effects; no exactly-once claims.
 - Every pipeline stage is a workflow with: deterministic idempotency keys, bounded retries with backoff, dead-letter/quarantine path, heartbeat, and full input/output recording.
 - Workflows must tolerate: model failures (retry with different model where policy allows), interrupted jobs (resume from last completed activity), duplicated execution (idempotent activities keyed on content hashes), and contradictory agent outputs (§5).
 
