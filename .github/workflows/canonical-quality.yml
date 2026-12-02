@@ -1,0 +1,41 @@
+name: canonical-quality
+
+on:
+  pull_request:
+  push:
+    branches: [main, "task/**"]
+
+jobs:
+  canonical:
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: meridian
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: meridian
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U meridian -d meridian"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      MERIDIAN_PG_USER: meridian
+      MERIDIAN_PG_PASSWORD: ci-only-password
+      MERIDIAN_PG_DB: meridian
+      MERIDIAN_PG_HOST: 127.0.0.1
+      MERIDIAN_PG_PORT: 5432
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Apply migrations
+        run: python -m meridian db migrate
+      - name: Canonical test suite (offline + PostGIS)
+        run: python -m unittest discover -s tests -v
+      - name: Schema contract check
+        run: python -c "from meridian.canonical import schema_check; print(schema_check.schema_names())"
