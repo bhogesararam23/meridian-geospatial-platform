@@ -13,6 +13,7 @@ data/local/
 data/staging/
 data/derived/
 data/archive/
+data/releases/
 *.pbf
 *.osm.pbf
 *.mbtiles
