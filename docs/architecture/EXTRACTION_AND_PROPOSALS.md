@@ -51,32 +51,50 @@ policy_decision (accept|reject|quarantine, reproducible checks_run)
 - **Idempotent decide:** re-deciding a decided proposal returns the
   recorded decision without re-applying (verified: entity created once).
 
-## 3. Deterministic policy checks (policy/1.0, fixed order)
+## 3. Deterministic policy checks (policy/1.1, fixed order)
 
 1. `known_type` + `payload_shape` — required keys per proposal type
-2. `licence_domains_known` — subset of {open, osm, restricted, unclassified}
+2. `licence_domains_known` — subset of {open, sharealike, osm, restricted,
+   original, unclassified} (ADR-0008 vocabulary + unclassified)
 3. `licence_domains_sufficient` — ≥1 substantive domain
-4. `references` — entity/assertion/source-record existence + lifecycle
-5. `temporal_consistency` — valid_to > valid_from, ISO dates
-6. `geometry_validity` — rejects invalid_quarantined/unknown-CRS geometry
-   claims in canonical payloads
-8. `lifecycle_transition` — retire only active, merge participants active
-   + survivor ∈ set, split only active, no self-relationships
-9. `mapping_conflicts` — external ID already confirmed to a different
-   entity → quarantine/reject
+4. `references` — entity/assertion/source-record/geometry-version
+   existence, lifecycle state, UUIDv7 entity_id, entity_class vocabulary,
+   ≥2 distinct merge entities, ≥2 split parts, entity_create evidence
+   (source_record_id or non-empty attributes)
+5. `temporal_consistency` — valid_to > valid_from per bound, ISO dates
+6. `geometry_validity` — runs real normalization on geometry_add payloads;
+   rejects invalid_quarantined/unknown-CRS geometry claims
+7. `lifecycle_transition` — retire/split only active entities, merge
+   participants active + survivor ∈ set, no self-relationships
+8. `mapping_conflicts` — external ID confirmed to a different entity over
+   an overlapping validity window → quarantine
+9. `domain_evidence_compat` — licence laundering gate: licence domains of
+   directly referenced evidence (entities, source records, superseded
+   assertions) must not be disjoint from the proposal's declared domains
 
 Hard failures → reject; soft failures (ambiguity/contradiction) →
-quarantine. Every check + reason is persisted in `policy_decisions` —
-decisions are reproducible.
+quarantine. Apply-time exceptions record an explicit `failed` decision
+and leave the proposal re-decidable. Every check + reason is persisted in
+`policy_decisions` — decisions are reproducible.
+
+Known limitation: `verifier_id` independence is an unauthenticated string
+comparison — adequate for M2's single-trust-domain pipeline; real verifier
+authentication is deferred to the operations milestone.
 
 ## 4. Licence-domain inheritance
 
-- Every canonical-mutable row carries `licence_domains[]` propagated from
-  proposal/evidence — never dropped by merges (union, tested) or splits.
+- Every canonical-mutable row carries `licence_domains[]` unioned at apply
+  time from the proposal AND all referenced evidence (subject/predecessor
+  entities, source records, supporting assertions, geometry versions) —
+  self-declared proposal domains alone can never strip restrictive lineage.
 - `osm` domain entities stay `osm`-marked forever; merge unions domains so
   restrictive lineage survives (tested: osm+open merge retains osm).
 - OSM legal questions remain unresolved — M2 records lineage, it does not
   resolve ODbL publication questions.
+- Accepted proposals write `provenance_links` rows (`accepted_via`,
+  `derived_from`, `supported_by`, `uses_geometry`, `merged_into`,
+  `split_from`, `proposed_match`) so canonical state traces back to the
+  deciding proposal and its evidence.
 
 ## 5. Provenance
 

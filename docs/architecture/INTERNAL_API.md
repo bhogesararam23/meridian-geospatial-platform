@@ -48,7 +48,7 @@ Registry anchors: `upsert_source/dataset/release/asset`.
 ## Versioning
 
 Schemas carry `schema_version: "1.0"`; policy carries `policy_version`
-(`policy/1.0`); adapters carry `adapter_version` + `schema_map_version`.
+(`policy/1.1`); adapters carry `adapter_version` + `schema_map_version`.
 Backwards compatibility: additive optional fields only within a major
 schema version; breaking changes require a schema version bump + new
 migration.

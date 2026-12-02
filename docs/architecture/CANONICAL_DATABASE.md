@@ -17,6 +17,7 @@ lakehouse-first) rejected — see `M2_CANONICAL_IMPLEMENTATION.md` §3.
 | `0001_canonical_core` | 20 tables: registry anchors (sources, datasets, dataset_releases, assets), extraction staging (extraction_runs, source_records), identity (entities, external_identifier_mappings), bitemporal claims (assertions, observations, relationships, candidate_matches), geometry (geometry_versions, representations, representation_assertion_links), pipeline (proposals, proposal_verdicts, policy_decisions, change_events, quality_assessments, provenance_links), immutability triggers |
 | `0002_source_record_idempotency` | source_records dedupe key → (dataset_id, snapshot_sha256, source_native_id, adapter, adapter_version) |
 | `0003_clock_timestamp` | recorded_at/superseded_at defaults `now()` → `clock_timestamp()` (statement time, not tx-start) |
+| `0004_review_fixes` | adversarial-review remediation: representation_assertion_links surrogate PK + nullable attribute_key; valid-period exclusion constraints (`rep_no_overlap_current`, `geom_no_overlap_current`) replacing single-current indexes; entity_class CHECK + status_changed_at; external_identifier_mappings.licence_domains; proposals.payload_hash; 'failed' policy decision; immutability triggers on provenance_links/quality_assessments; source_records adapter NOT NULL; lineage-relationship dedup index |
 
 Runner: `meridian/db.py` — checksum-verified, per-migration transaction,
 `python -m meridian db migrate|status`.
@@ -77,10 +78,12 @@ unique index on representations).
 
 DB-enforced: PKs, FKs, CHECK constraints (lifecycle/status/axis/CRS/validity
 enums, confidence [0,1], valid_to > valid_from), UNIQUE idempotency keys,
-partial unique `rep_one_current`, unique verdict per
-(proposal,verifier,version). Trigger-enforced immutability on
+partial unique indexes, unique verdict per
+(proposal,verifier,version), exclusion constraints forbidding overlapping
+CURRENT valid-windows per entity for representations and geometry_versions.
+Trigger-enforced immutability on
 observations, source_records, change_events, proposal_verdicts,
-policy_decisions (UPDATE/DELETE rejected).
+policy_decisions, provenance_links, quality_assessments (UPDATE/DELETE rejected).
 
 **Honest guarantee:** immutability triggers stop application-level and
 accidental mutation; a privileged DBA can still bypass. The guarantee is

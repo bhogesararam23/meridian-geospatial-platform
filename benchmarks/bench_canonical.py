@@ -148,7 +148,7 @@ def main() -> int:
     # ---- external id lookup ----
     for i in range(500):
         svc.map_external_id("bench", f"ext-{i:05d}", entity_id=eid,
-                            status="confirmed")
+                            status="candidate")
     conn.commit()
     lat = []
     for i in range(200):
