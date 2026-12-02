@@ -1,8 +1,8 @@
 # Project Status
 
 **Project:** Meridian — Global Geospatial Platform (working codename)  
-**Stage:** Architecture and research; implementation has not started.  
-**Current milestone:** M0 — architecture and data-foundation design.
+**Stage:** M1 acquisition foundation implemented; M2 canonical geographic foundation implemented (local/dev-grade).  
+**Current milestone:** M2 — canonical geographic foundation (GEO-0004).
 
 ## Agreed direction
 
@@ -51,6 +51,8 @@ Final public brand, code/data licences, exact production stack, ontology details
 **GEO-0002 — M1 Source Intelligence Foundation:** implemented on `main`. Source-intelligence model (`docs/data/SOURCE_INTELLIGENCE_MODEL.md`), dataset-card/provider JSON Schemas v1.0, registry validator + operator guide (`docs/data/SOURCE_REGISTRY.md`), 13 providers + 14 dataset records under `source-manifests/`, 24-test suite, `registry-quality` CI. See `tasks/active/GEO-0002/`.
 
 **GEO-0003 — M1 Remainder (acquisition, archive, profiling, registry expansion):** implemented on `main`. JSON Schema enforcement in the validator; registry expanded to 22 providers / 23 datasets; acquisition engine with fail-closed policy gate, SSRF-hardened pinned-IP downloader, immutable content-addressed archive with tamper-evident ledger, magic-byte file profiler, CLI, 122 offline tests, benchmarks, two adversarial review rounds dispositioned. See `tasks/active/GEO-0003/` and `docs/architecture/ACQUISITION_ARCHIVE_PROFILING.md`.
+
+**GEO-0004 — M2 Canonical Geographic Foundation:** implemented on `main` (dev-grade, not production). 18 versioned JSON Schemas; UUIDv7 IDs + `mer:entity/` public IDs; Postgres 16 + PostGIS 3.4 persistence with checksum-verified migrations; bitemporal assertions/representations/relationships with verified as-of queries; geometry contract (CRS84 lon/lat canonical, axis-order trap handled, invalid/unknown-CRS quarantined verbatim); immutable SourceRecord staging with idempotent re-extraction (geojson+csv adapters); proposal→verdict→policy pipeline as the only canonical write path; licence-domain inheritance with OSM isolation; provenance graph; internal domain API; 195 tests green locally incl. real PostGIS; benchmarks in `benchmarks/RESULTS_M2.md`; CI PostGIS service workflow. See `tasks/active/GEO-0004/`, `docs/architecture/M2_CANONICAL_IMPLEMENTATION.md`, `CANONICAL_DATABASE.md`, `EXTRACTION_AND_PROPOSALS.md`, `INTERNAL_API.md`. **Not production-ready:** single-node dev DB, no PITR, no public API, OSM legal review outstanding, ADR-0005 partitioning still deferred.
 
 ## Update rule
 
