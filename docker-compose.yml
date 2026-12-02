@@ -1,0 +1,21 @@
+# Meridian M2 dev environment — pinned PostGIS. No credentials committed;
+# copy .env.example -> .env or export MERIDIAN_PG_* vars.
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${MERIDIAN_PG_USER:-meridian}
+      POSTGRES_PASSWORD: ${MERIDIAN_PG_PASSWORD:?set MERIDIAN_PG_PASSWORD}
+      POSTGRES_DB: ${MERIDIAN_PG_DB:-meridian}
+    ports:
+      - "127.0.0.1:${MERIDIAN_PG_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
