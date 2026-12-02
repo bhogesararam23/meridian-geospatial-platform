@@ -183,6 +183,24 @@ def map_records(ctx) -> dict:
             "records_skipped": skipped, "warnings": warnings[:50]}
 
 
+# ---------------- stage: match ----------------
+
+def match_entities(ctx) -> dict:
+    """Generate persisted candidate matches for the extraction run.
+
+    Input: extract output run_id + optional match_config overrides.
+    Never merges — writes candidate_matches rows only."""
+    prior = ctx.prior_outputs or {}
+    run_id = (prior.get("extract") or {}).get("run_id")
+    if not run_id:
+        raise PermanentError("match requires extract output run_id")
+    from ..match.engine import MatchEngine
+    eng = MatchEngine(ctx.conn, actor=f"pipeline/{ctx.workflow_id}")
+    stats = eng.match_run(run_id, ctx.input.get("match_config"))
+    ctx.engine.conn.commit()
+    return {"run_id": run_id, **stats}
+
+
 # ---------------- later stages (implemented in their workstreams) ----------------
 
 def _pending(name):
@@ -191,7 +209,6 @@ def _pending(name):
     return f
 
 
-match_entities = _pending("match")
 assess_quality = _pending("quality")
 submit_proposals = _pending("propose")
 verify_proposals = _pending("verify")

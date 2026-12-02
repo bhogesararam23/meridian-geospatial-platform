@@ -1,0 +1,343 @@
+"""Deterministic entity-resolution engine (M3/GEO-0005, Workstream D).
+
+Generates candidate matches between staged SourceRecords and canonical
+entities using independent signals, spatial blocking, and persisted
+append-only candidate_matches rows. It NEVER merges entities — the best
+it produces is status='candidate' with a decision label; confirmation
+requires the proposal/policy pipeline.
+
+Signals (each 0..1, recorded per-candidate in signals jsonb):
+  external_id : exact confirmed external_identifier_mappings hit
+  name        : normalized-name similarity (difflib, deterministic)
+  feature_class : entity_class equality with the mapping entity_class
+  geometry    : PostGIS distance + intersection on canonical geometries
+                (only when the source CRS is declared 4326/CRS84 —
+                undeclared CRS contributes no geometry signal, honestly)
+
+Blocking (baseline equirectangular grid + exact-key blocks; H3/S2
+comparison is benchmarked separately in Workstream E):
+  - ext-id exact blocks
+  - name prefix blocks (normalized first 4 chars)
+  - spatial bbox blocks expanded by grid_deg
+
+Persistence: one row per (source_record_id, entity_id) per run; skipped
+when an un-superseded candidate already exists (idempotent re-runs).
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+from difflib import SequenceMatcher
+
+from psycopg.types.json import Jsonb
+
+MATCHER_VERSION = "1.0"
+
+DEFAULT_CONFIG = {
+    "entity_class": None,          # restrict candidates to this class
+    "name_field": "name",          # source attribute holding the name
+    "name_predicate": "name",      # canonical assertion predicate
+    "ext_ids": {},                 # {namespace: source_attribute_field}
+    "grid_deg": 0.5,               # spatial block size in degrees
+    "near_m": 500.0,               # distance at which geometry signal ~1
+    "weights": {"external_id": 0.45, "name": 0.25,
+                "feature_class": 0.10, "geometry": 0.20},
+    "strong": 0.80,                # score >= strong -> 'strong_candidate'
+    "possible": 0.50,              # score >= possible -> 'possible_match'
+    "name_block_prefix": 4,
+}
+
+_KNOWN_4326 = {"EPSG:4326", "OGC:CRS84", "urn:ogc:def:crs:OGC:1.3:CRS84",
+               "CRS84", "WGS84", "EPSG:4326 lon/lat"}
+
+
+def normalize_name(s: str) -> str:
+    s = s.lower().strip()
+    s = re.sub(r"[^\w\s]", " ", s, flags=re.UNICODE)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _name_sim(a: str, b: str) -> float:
+    na, nb = normalize_name(a), normalize_name(b)
+    if not na or not nb:
+        return 0.0
+    if na == nb:
+        return 1.0
+    return SequenceMatcher(None, na, nb).ratio()
+
+
+def _bbox_cells(minx, miny, maxx, maxy, size):
+    """Grid cells overlapped by a bbox (handles dateline wrap by clamping
+    to [-180,180]; polar latitudes clamp to [-90,90])."""
+    minx = max(-180.0, minx); maxx = min(180.0, maxx)
+    miny = max(-90.0, miny); maxy = min(90.0, maxy)
+    if minx > maxx or miny > maxy:
+        return set()
+    cells = set()
+    x0 = math.floor(minx / size); x1 = math.floor(maxx / size)
+    y0 = math.floor(miny / size); y1 = math.floor(maxy / size)
+    for ix in range(x0, x1 + 1):
+        for iy in range(y0, y1 + 1):
+            cells.add((ix, iy))
+    return cells
+
+
+class MatchEngine:
+    def __init__(self, conn, actor: str = "meridian/match"):
+        self.conn = conn
+        self.actor = actor
+
+    # ---------- candidate generation ----------
+
+    def _source_geom_4326(self, sr: dict):
+        """Return (wkb_hex, geom_type_hint) usable for PostGIS distance,
+        or None when CRS is undeclared/unsupported."""
+        crs = (sr.get("source_crs") or "").strip()
+        # Only declared 4326/CRS84 sources get a geometry signal — an
+        # undeclared or foreign CRS is honestly unscored, never guessed.
+        if not crs or not (crs in _KNOWN_4326
+                           or crs.upper().startswith("EPSG:4326")):
+            return None
+        if sr.get("geometry_wkb") is None:
+            return None
+        # axis_order 'lat_lon' would need swapping; refuse rather than guess
+        if sr.get("axis_order") == "lat_lon":
+            return None
+        return bytes(sr["geometry_wkb"]).hex()
+
+    def _spatial_candidates(self, wkb_hex: str, cfg: dict) -> dict:
+        """entity_id -> {distance_m, intersects} via PostGIS."""
+        size = float(cfg["grid_deg"])
+        # expand search by one cell in each direction (covers boundary cases)
+        rows = self.conn.execute(
+            """
+            WITH src AS (
+              SELECT ST_SetSRID(ST_GeomFromWKB(decode(%s,'hex')),4326) AS g
+            ),
+            bb AS (
+              SELECT ST_Expand(ST_Envelope(g), %s) AS env FROM src
+            )
+            SELECT DISTINCT gv.entity_id,
+                   ST_Distance(gv.geom::geography,
+                               (SELECT g FROM src)::geography) AS dist_m,
+                   ST_Intersects(gv.geom, (SELECT g FROM src)) AS intersects
+            FROM geometry_versions gv, bb
+            WHERE gv.superseded_at IS NULL
+              AND gv.geom && bb.env
+            """,
+            (wkb_hex, size),
+        ).fetchall()
+        return {str(r[0]): {"distance_m": float(r[1]), "intersects": bool(r[2])}
+                for r in rows}
+
+    def _extid_candidates(self, sr: dict, cfg: dict) -> dict:
+        """entity_id -> {namespace, external_id} for confirmed mappings."""
+        attrs = sr.get("attributes") or {}
+        out = {}
+        for ns, field in (cfg.get("ext_ids") or {}).items():
+            val = attrs.get(field)
+            if val in (None, ""):
+                continue
+            rows = self.conn.execute(
+                "SELECT entity_id, namespace, external_id"
+                " FROM external_identifier_mappings"
+                " WHERE status='confirmed' AND namespace=%s AND external_id=%s",
+                (ns, str(val))).fetchall()
+            for r in rows:
+                out.setdefault(str(r[0]), []).append(
+                    {"namespace": r[1], "external_id": r[2]})
+        return out
+
+    def _name_candidates(self, sr: dict, cfg: dict) -> list[str]:
+        """entity_ids having a name-ish assertion sharing the block prefix."""
+        src_name = (sr.get("attributes") or {}).get(cfg["name_field"])
+        if not src_name:
+            return []
+        norm = normalize_name(str(src_name))
+        if not norm:
+            return []
+        prefix = norm[: int(cfg["name_block_prefix"])]
+        pred = cfg["name_predicate"]
+        rows = self.conn.execute(
+            "SELECT DISTINCT a.subject_id FROM assertions a"
+            " WHERE a.subject_type='entity' AND a.predicate=%s"
+            "   AND a.status='current'"
+            "   AND lower(btrim(a.value #>> '{}')) LIKE %s",
+            (pred, prefix + "%"),
+        ).fetchall()
+        return [str(r[0]) for r in rows]
+
+    def _entity_names(self, entity_ids: list[str], pred: str) -> dict:
+        if not entity_ids:
+            return {}
+        rows = self.conn.execute(
+            "SELECT subject_id, value #>> '{}' FROM assertions"
+            " WHERE subject_type='entity' AND predicate=%s AND status='current'"
+            "   AND subject_id = ANY(%s)",
+            (pred, entity_ids),
+        ).fetchall()
+        out: dict[str, list[str]] = {}
+        for sid, val in rows:
+            if val is not None:
+                out.setdefault(str(sid), []).append(str(val))
+        return out
+
+    def _entity_classes(self, entity_ids: list[str]) -> dict:
+        if not entity_ids:
+            return {}
+        rows = self.conn.execute(
+            "SELECT entity_id, entity_class FROM entities"
+            " WHERE entity_id = ANY(%s::uuid[])", (entity_ids,),
+        ).fetchall()
+        return {str(r[0]): r[1] for r in rows}
+
+    # ---------- scoring ----------
+
+    def _signals(self, sr: dict, eid: str, ctx: dict, cfg: dict) -> dict:
+        sig = {}
+        # external id: scored only when the source actually carries the
+        # configured id fields — absence of an id is not negative evidence
+        xid_hits = ctx["extids"].get(eid) or []
+        if ctx.get("has_ext_input"):
+            sig["external_id"] = 1.0 if xid_hits else 0.0
+        else:
+            sig["external_id"] = None
+        if xid_hits:
+            sig["external_id_evidence"] = xid_hits[:3]
+        # name
+        src_name = (sr.get("attributes") or {}).get(cfg["name_field"])
+        best = 0.0
+        for ename in ctx["names"].get(eid, []):
+            if src_name is not None:
+                best = max(best, _name_sim(str(src_name), ename))
+        sig["name"] = round(best, 4) if src_name is not None else None
+        # feature class: scored only when a target class is configured
+        eclass = ctx["classes"].get(eid)
+        want = cfg.get("entity_class")
+        sig["feature_class"] = (None if not want else
+                                (1.0 if eclass == want else 0.0))
+        # geometry: scored only when BOTH sides have geometry. A source
+        # geometry that exists but finds no nearby entity geometry is
+        # negative evidence (0.0), not missing data — this is what stops
+        # same-name/different-place false merges.
+        geo = ctx["geo"].get(eid)
+        if geo is None:
+            if ctx.get("has_geo_input") and eid in ctx["entities_with_geom"]:
+                sig["geometry"] = 0.0
+                sig["geometry_note"] = "entity geometry exists but outside block"
+            else:
+                sig["geometry"] = None  # not scored — honest absence
+        else:
+            d = geo["distance_m"]
+            dist_score = max(0.0, 1.0 - d / float(cfg["near_m"]))
+            inter = 1.0 if geo["intersects"] else 0.0
+            sig["geometry"] = round(max(dist_score, inter * 0.9), 4)
+            sig["geometry_distance_m"] = round(d, 2)
+            sig["geometry_intersects"] = geo["intersects"]
+        return sig
+
+    def _score(self, sig: dict, cfg: dict) -> float:
+        w = cfg["weights"]
+        total = 0.0
+        wsum = 0.0
+        for k, wt in w.items():
+            v = sig.get(k)
+            if v is None:
+                continue  # unscored signal doesn't penalize
+            total += float(v) * wt
+            wsum += wt
+        return round(total / wsum, 6) if wsum else 0.0
+
+    # ---------- main entry ----------
+
+    def match_run(self, run_id: str, config: dict | None = None) -> dict:
+        cfg = dict(DEFAULT_CONFIG)
+        cfg.update(config or {})
+        rows = self.conn.execute(
+            "SELECT source_record_id, dataset_id, source_native_id, attributes,"
+            " geometry_wkb, geometry_format, source_crs, axis_order, licence_domain"
+            " FROM source_records WHERE run_id=%s ORDER BY source_record_id",
+            (run_id,)).fetchall()
+        stats = {"records": len(rows), "candidates_written": 0,
+                 "skipped_existing": 0, "possible": 0, "strong": 0,
+                 "no_match": 0}
+        for r in rows:
+            sr = {
+                "source_record_id": str(r[0]), "dataset_id": r[1],
+                "source_native_id": r[2], "attributes": r[3] or {},
+                "geometry_wkb": r[4], "geometry_format": r[5],
+                "source_crs": r[6], "axis_order": r[7],
+                "licence_domain": r[8],
+            }
+            cand: dict[str, dict] = {}
+            ext = self._extid_candidates(sr, cfg)
+            for eid, hits in ext.items():
+                cand.setdefault(eid, {})["extids"] = hits
+            name_eids = self._name_candidates(sr, cfg)
+            for eid in name_eids:
+                cand.setdefault(eid, {})
+            wkb_hex = self._source_geom_4326(sr)
+            geo_map = {}
+            entities_with_geom = set()
+            if eids_check := list(cand):
+                rows = self.conn.execute(
+                    "SELECT DISTINCT entity_id FROM geometry_versions"
+                    " WHERE superseded_at IS NULL"
+                    "   AND entity_id = ANY(%s::uuid[])",
+                    (eids_check,)).fetchall()
+                entities_with_geom = {str(r[0]) for r in rows}
+            if wkb_hex:
+                geo_map = self._spatial_candidates(wkb_hex, cfg)
+                for eid in geo_map:
+                    cand.setdefault(eid, {})
+            if cfg.get("entity_class"):
+                # restrict to matching class where known
+                classes = self._entity_classes(list(cand))
+                cand = {e: c for e, c in cand.items()
+                        if classes.get(e) in (None, cfg["entity_class"])}
+            if not cand:
+                stats["no_match"] += 1
+                continue
+            # fetch shared context once per record
+            eids = list(cand)
+            attrs = sr.get("attributes") or {}
+            has_ext = any(attrs.get(f) not in (None, "")
+                          for f in (cfg.get("ext_ids") or {}).values())
+            ctx = {
+                "extids": ext,
+                "has_ext_input": has_ext,
+                "names": self._entity_names(eids, cfg["name_predicate"]),
+                "classes": self._entity_classes(eids),
+                "geo": geo_map,
+                "has_geo_input": wkb_hex is not None,
+                "entities_with_geom": entities_with_geom,
+            }
+            for eid in eids:
+                sig = self._signals(sr, eid, ctx, cfg)
+                score = self._score(sig, cfg)
+                if score < float(cfg["possible"]):
+                    continue
+                decision = ("strong_candidate" if score >= float(cfg["strong"])
+                            else "possible_match")
+                exists = self.conn.execute(
+                    "SELECT 1 FROM candidate_matches"
+                    " WHERE source_record_id=%s AND entity_id=%s"
+                    "   AND superseded_at IS NULL LIMIT 1",
+                    (sr["source_record_id"], eid)).fetchone()
+                if exists:
+                    stats["skipped_existing"] += 1
+                    continue
+                self.conn.execute(
+                    "INSERT INTO candidate_matches (match_id, source_record_id,"
+                    " entity_id, score, signals, status, created_by)"
+                    " VALUES (gen_random_uuid(), %s, %s, %s, %s, 'candidate', %s)",
+                    (sr["source_record_id"], eid, score,
+                     Jsonb({"matcher": MATCHER_VERSION,
+                            "decision": decision, "config": cfg,
+                            "signals": sig}),
+                     self.actor))
+                stats["candidates_written"] += 1
+                stats["strong" if decision == "strong_candidate"
+                      else "possible"] += 1
+        return stats
