@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/asset.schema.json",
+  "title": "Asset",
+  "type": "object",
+  "required": ["schema_version","asset_id","release_id","locator"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "asset_id": {"type": "string", "minLength": 1},
+    "release_id": {"type": "string"},
+    "locator": {"type": "string"},
+    "sha256": {"type": ["string","null"], "pattern": "^[0-9a-f]{64}$"},
+    "size_bytes": {"type": ["integer","null"], "minimum": 0},
+    "format": {"type": ["string","null"]},
+    "record": {"type": "object"},
+    "created_at": {"type": "string", "format": "date-time"}
+  }
+}

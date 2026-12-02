@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/canonical_transaction.schema.json",
+  "title": "CanonicalTransaction",
+  "description": "Audit record emitted when a proposal is accepted and applied. One row links proposal -> policy decision -> change events -> affected objects.",
+  "type": "object",
+  "required": ["schema_version","transaction_id","proposal_id","decision","applied_at","actor"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "transaction_id": {"type": "string", "format": "uuid"},
+    "proposal_id": {"type": "string", "format": "uuid"},
+    "decision_id": {"type": "string", "format": "uuid"},
+    "change_event_ids": {"type": "array", "items": {"type": "string", "format": "uuid"}},
+    "affected_ids": {"type": "array", "items": {"type": "string"}},
+    "decision": {"type": "string", "enum": ["accept","reject","quarantine"]},
+    "policy_version": {"type": "string"},
+    "actor": {"type": "string"},
+    "applied_at": {"type": "string", "format": "date-time"}
+  }
+}

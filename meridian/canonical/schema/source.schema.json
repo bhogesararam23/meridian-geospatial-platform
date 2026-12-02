@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/source.schema.json",
+  "title": "Source",
+  "description": "Canonical anchor mirroring the source-manifests provider record; full validation stays in source-manifests/schema.",
+  "type": "object",
+  "required": ["schema_version","source_id","record"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "source_id": {"type": "string", "minLength": 1},
+    "record": {"type": "object"},
+    "created_at": {"type": "string", "format": "date-time"}
+  }
+}

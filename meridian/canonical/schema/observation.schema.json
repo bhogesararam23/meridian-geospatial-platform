@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/observation.schema.json",
+  "title": "Observation",
+  "type": "object",
+  "required": ["schema_version","observation_id","observer","method","method_version","observed_at"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "observation_id": {"type": "string", "format": "uuid"},
+    "observer": {"type": "string"},
+    "method": {"type": "string"},
+    "method_version": {"type": "string"},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "claimed_valid_from": {"type": ["string","null"], "format": "date"},
+    "claimed_valid_to": {"type": ["string","null"], "format": "date"},
+    "confidence": {"type": ["number","null"], "minimum": 0, "maximum": 1},
+    "artifacts": {"type": "array", "items": {"type": "object", "required": ["kind","ref"], "properties": {"kind": {"type":"string"}, "ref": {"type":"string"}, "sha256": {"type":"string"}}}},
+    "metadata": {"type": "object"}
+  }
+}

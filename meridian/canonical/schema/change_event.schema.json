@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/change_event.schema.json",
+  "title": "ChangeEvent",
+  "type": "object",
+  "required": ["schema_version","change_event_id","event_type","actor","occurred_at"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "change_event_id": {"type": "string", "format": "uuid"},
+    "event_type": {"type": "string", "enum": ["entity_created","entity_retired","entity_merged","entity_split","entity_disputed","assertion_added","assertion_superseded","representation_added","geometry_added","relationship_added","external_id_mapped","proposal_accepted","proposal_rejected","proposal_quarantined","licence_domain_changed"]},
+    "proposal_id": {"type": ["string","null"], "format": "uuid"},
+    "affected_ids": {"type": "array", "items": {"type": "string"}},
+    "before_ref": {},
+    "after_ref": {},
+    "actor": {"type": "string"},
+    "reason": {"type": ["string","null"]},
+    "evidence_refs": {"type": "array"},
+    "policy_rule": {"type": ["string","null"]},
+    "occurred_at": {"type": "string", "format": "date-time"}
+  }
+}

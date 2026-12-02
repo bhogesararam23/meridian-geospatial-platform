@@ -1,0 +1,79 @@
+"""Extraction runner: archived bytes -> extraction_run + source_records."""
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+from ..canonical.service import CanonicalService
+from . import adapters
+
+
+def run_extraction(conn, data: bytes, *, dataset_id: str, adapter: str = "geojson",
+                   licence_domain: str, snapshot_sha256: str | None = None,
+                   release_id: str | None = None, asset_id: str | None = None,
+                   actor: str = "meridian/extract",
+                   **adapter_kwargs) -> dict:
+    """Execute one extraction run. Idempotent per (dataset, snapshot, native id,
+    adapter, adapter_version): re-running yields zero new source_records."""
+    if adapter not in adapters.ADAPTERS:
+        raise ValueError(f"unknown adapter {adapter!r}; available: {sorted(adapters.ADAPTERS)}")
+    meta = adapters.ADAPTERS[adapter]
+    snap = snapshot_sha256 or hashlib.sha256(data).hexdigest()
+    svc = CanonicalService(conn, actor=actor)
+    run_id = svc.begin_extraction(
+        snap, dataset_id, adapter, meta["version"], adapters.SCHEMA_MAP_VERSION,
+        release_id=release_id, asset_id=asset_id)
+
+    warnings: list[str] = []
+    accepted = rejected = 0
+    seen = 0
+    try:
+        if adapter == "geojson":
+            records, w = adapters.extract_geojson(data, **adapter_kwargs)
+        elif adapter == "csv":
+            records, w = adapters.extract_csv(data, **adapter_kwargs)
+        else:
+            records, w = [], [f"adapter {adapter} has no runner branch"]
+        warnings.extend(w)
+        seen = len(records)
+        for rec in records:
+            try:
+                srid, inserted = svc.record_source_record(
+                    run_id, dataset_id, snap, rec.source_native_id,
+                    adapter, meta["version"], rec.attributes, licence_domain,
+                    release_id=release_id, asset_id=asset_id,
+                    record_locator=rec.record_locator,
+                    geometry_wkb=_geom_wkb(rec),
+                    geometry_format="geojson" if rec.geometry else None,
+                    source_crs=(rec.geometry or {}).get("source_crs"),
+                    axis_order=(rec.geometry or {}).get("axis_order"))
+                if inserted:
+                    accepted += 1
+                warnings.extend(rec.warnings)
+            except Exception as exc:  # one bad record must not kill the run
+                rejected += 1
+                warnings.append(f"record {rec.source_native_id}: {exc}")
+        svc.finish_extraction(run_id, "completed", seen, accepted, rejected,
+                              warnings=warnings)
+    except Exception as exc:
+        svc.finish_extraction(run_id, "failed", seen, accepted, rejected,
+                              warnings=warnings, error=str(exc))
+        raise
+    return {"run_id": run_id, "snapshot_sha256": snap, "adapter": adapter,
+            "adapter_version": meta["version"], "records_seen": seen,
+            "records_accepted": accepted, "records_rejected": rejected,
+            "warnings": warnings}
+
+
+def _geom_wkb(rec) -> bytes | None:
+    if not rec.geometry:
+        return None
+    from ..canonical.geometry import geojson_to_wkb
+    try:
+        return geojson_to_wkb(rec.geometry["payload"])
+    except Exception:
+        return None
+
+
+def run_extraction_from_file(conn, path: str | Path, **kwargs) -> dict:
+    return run_extraction(conn, Path(path).read_bytes(), **kwargs)

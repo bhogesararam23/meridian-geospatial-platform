@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/geometry_version.schema.json",
+  "title": "GeometryVersion",
+  "type": "object",
+  "required": ["schema_version","geometry_version_id","crs_status","validity","recorded_at","created_by"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "geometry_version_id": {"type": "string", "format": "uuid"},
+    "entity_id": {"type": ["string","null"], "format": "uuid"},
+    "parent_version_id": {"type": ["string","null"], "format": "uuid", "description": "Derivation lineage — repairs/transforms never overwrite"},
+    "geom": {"type": ["object","null"], "description": "GeoJSON of canonical lon/lat geometry"},
+    "geom_type": {"type": ["string","null"]},
+    "source_geometry_wkb_hex": {"type": ["string","null"], "description": "Verbatim original WKB, preserved even when invalid"},
+    "source_crs": {"type": ["string","null"]},
+    "axis_order": {"type": ["string","null"], "enum": ["lon_lat","lat_lon","projected_xy","unknown",null]},
+    "crs_status": {"type": "string", "enum": ["declared","resolved","unknown","quarantined"]},
+    "canonical_crs": {"const": "OGC:CRS84"},
+    "height_type": {"type": "string", "enum": ["ellipsoidal","orthometric","unknown"]},
+    "transform": {"type": "object", "description": "PROJ/operation metadata incl. software versions"},
+    "validity": {"type": "string", "enum": ["unchecked","valid","repaired","invalid_quarantined"]},
+    "validity_detail": {"type": "string"},
+    "valid_from": {"type": ["string","null"], "format": "date"},
+    "valid_to": {"type": ["string","null"], "format": "date"},
+    "recorded_at": {"type": "string", "format": "date-time"},
+    "superseded_at": {"type": ["string","null"], "format": "date-time"},
+    "licence_domains": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "created_by": {"type": "string"}
+  }
+}

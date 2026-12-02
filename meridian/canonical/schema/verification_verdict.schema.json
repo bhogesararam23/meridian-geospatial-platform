@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/verification_verdict.schema.json",
+  "title": "VerificationVerdict",
+  "type": "object",
+  "required": ["schema_version","verdict_id","proposal_id","verifier_id","verifier_version","verdict","created_at"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "verdict_id": {"type": "string", "format": "uuid"},
+    "proposal_id": {"type": "string", "format": "uuid"},
+    "verifier_id": {"type": "string"},
+    "verifier_version": {"type": "string"},
+    "verdict": {"type": "string", "enum": ["pass","fail","abstain"]},
+    "findings": {"type": "array"},
+    "evidence_refs": {"type": "array"},
+    "created_at": {"type": "string", "format": "date-time"}
+  }
+}

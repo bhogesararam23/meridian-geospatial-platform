@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/proposal.schema.json",
+  "title": "Proposal",
+  "type": "object",
+  "required": ["schema_version","proposal_id","proposal_type","payload","licence_domains","agent_id","idempotency_key","policy_version","status","created_at"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "proposal_id": {"type": "string", "format": "uuid"},
+    "proposal_type": {"type": "string", "enum": ["entity_create","entity_retire","assertion_add","assertion_supersede","representation_add","geometry_add","relationship_add","external_id_map","merge_propose","merge_accept","split_record"]},
+    "subject_refs": {"type": "array", "items": {"type": "string"}},
+    "payload": {"type": "object"},
+    "licence_domains": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "agent_id": {"type": "string"},
+    "agent_version": {"type": ["string","null"]},
+    "confidence": {"type": ["number","null"], "minimum": 0, "maximum": 1},
+    "idempotency_key": {"type": "string", "minLength": 8},
+    "policy_version": {"type": "string"},
+    "status": {"type": "string", "enum": ["proposed","validating","accepted","rejected","quarantined","superseded","failed"]},
+    "validation_results": {"type": "array"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "decided_at": {"type": ["string","null"], "format": "date-time"}
+  }
+}

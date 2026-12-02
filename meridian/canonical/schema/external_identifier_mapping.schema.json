@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/external_identifier_mapping.schema.json",
+  "title": "ExternalIdentifierMapping",
+  "type": "object",
+  "required": ["schema_version","mapping_id","namespace","external_id","status","recorded_at"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "mapping_id": {"type": "string", "format": "uuid"},
+    "entity_id": {"type": ["string","null"], "format": "uuid"},
+    "source_record_id": {"type": ["string","null"], "format": "uuid"},
+    "namespace": {"type": "string"},
+    "external_id": {"type": "string"},
+    "provider_id": {"type": ["string","null"]},
+    "status": {"type": "string", "enum": ["candidate","confirmed","rejected","conflicted"]},
+    "valid_from": {"type": ["string","null"], "format": "date"},
+    "valid_to": {"type": ["string","null"], "format": "date"},
+    "recorded_at": {"type": "string", "format": "date-time"},
+    "superseded_at": {"type": ["string","null"], "format": "date-time"},
+    "evidence": {"type": "array"}
+  }
+}

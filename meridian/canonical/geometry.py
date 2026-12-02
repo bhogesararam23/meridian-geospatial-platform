@@ -1,0 +1,316 @@
+"""Geometry ingestion/normalization per GLOBAL_GEOMETRY_AND_CRS + ADR-0004.
+
+Canonical storage semantics: WGS84 datum, longitude-first axis order
+(CRS84 behaviour). PostGIS ``geometry(Geometry,4326)`` stores coordinates
+in the order given; we always feed lon/lat and record the declaration
+explicitly. Unknown CRS stays ``unknown`` and is excluded from spatial ops.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from typing import Any
+
+from shapely import wkb as shapely_wkb
+from shapely.geometry import shape as shp_shape
+from shapely.geometry.base import BaseGeometry
+from shapely.validation import make_valid
+
+CANONICAL_CRS = "OGC:CRS84"  # lon/lat order; equivalent to EPSG:4326 reversed axes
+CANONICAL_AXIS_ORDER = "lon_lat"
+
+AXIS_ORDERS = {"lon_lat", "lat_lon", "projected_xy", "unknown"}
+CRS_STATUS = {"declared", "resolved", "unknown", "quarantined"}
+VALIDITY = {"unchecked", "valid", "repaired", "invalid_quarantined"}
+HEIGHT_TYPES = {"ellipsoidal", "orthometric", "unknown"}
+
+# OGC axis-order trap: EPSG:4326 is officially lat/lon. If a source declares
+# EPSG:4326 without axis-order evidence we must NOT silently assume lon/lat.
+EPSG_4326_OFFICIAL_AXIS = "lat_lon"
+
+
+@dataclass
+class GeometryInput:
+    """One geometry payload as received from a source or API boundary."""
+
+    payload: Any  # GeoJSON-like mapping, WKB hex/bytes, or WKT
+    payload_format: str  # "geojson" | "wkb" | "wkt"
+    source_crs: str | None = None          # verbatim declared CRS identifier
+    axis_order: str | None = None          # declared axis order
+    height_type: str = "unknown"           # ellipsoidal | orthometric | unknown
+    transform_hint: dict = field(default_factory=dict)
+
+
+@dataclass
+class NormalizedGeometry:
+    """Result of the normalization boundary. ``geom`` is canonical lon/lat."""
+
+    geom_wkb: bytes | None          # canonical WKB (lon/lat, 4326) or None if unparseable
+    geom_geojson: dict | None
+    source_wkb: bytes | None        # verbatim original geometry bytes
+    source_crs: str | None
+    axis_order: str | None
+    crs_status: str
+    canonical_crs: str = CANONICAL_CRS
+    transform: dict = field(default_factory=dict)
+    validity: str = "unchecked"
+    validity_detail: str = ""
+    height_type: str = "unknown"
+    warnings: list[str] = field(default_factory=list)
+    derivation: str = "direct"      # direct | axis_swap | repair | antimeridian_cut | crs_transform
+    notes: list[str] = field(default_factory=list)
+
+    def to_row(self) -> dict:
+        return {
+            "geom_wkb": self.geom_wkb,
+            "source_geometry_wkb": self.source_wkb,
+            "source_crs": self.source_crs,
+            "axis_order": self.axis_order,
+            "crs_status": self.crs_status,
+            "transform": self.transform,
+            "validity": self.validity,
+            "height_type": self.height_type,
+        }
+
+
+# ---------------- parsing ----------------
+
+def _to_shapely(gi: GeometryInput) -> tuple[BaseGeometry | None, bytes | None, str]:
+    """Parse payload to shapely geom + verbatim WKB. Returns (geom, source_wkb, err)."""
+    try:
+        if gi.payload_format == "geojson":
+            gj = gi.payload
+            if isinstance(gj, str):
+                gj = json.loads(gj)
+            geom = shp_shape(gj.get("geometry", gj) if isinstance(gj, dict) and "geometry" in gj else gj)
+            return geom, shapely_wkb.dumps(geom), ""
+        if gi.payload_format == "wkb":
+            p = gi.payload
+            raw = bytes.fromhex(p) if isinstance(p, str) else bytes(p)
+            geom = shapely_wkb.loads(raw)
+            return geom, raw, ""
+        if gi.payload_format == "wkt":
+            from shapely import wkt as shapely_wkt
+
+            geom = shapely_wkt.loads(gi.payload)
+            return geom, shapely_wkb.dumps(geom), ""
+        return None, None, f"unsupported payload_format {gi.payload_format!r}"
+    except Exception as exc:  # noqa: BLE001 - boundary captures all parse failures
+        return None, None, f"parse error: {exc}"
+
+
+def _axis_swap_coords(geom: BaseGeometry) -> BaseGeometry:
+    """Swap x/y on every coordinate (lat/lon -> lon/lat)."""
+    from shapely.ops import transform as shp_transform
+
+    def swap(x, y, z=None):
+        return (y, x) if z is None else (y, x, z)
+
+    return shp_transform(swap, geom)
+
+
+def _detect_antimeridian(geom: BaseGeometry) -> bool:
+    """True if any edge spans the antimeridian in a way canonical storage
+    should record (longitudes on both sides of ±180 within one part)."""
+    minx, miny, maxx, maxy = geom.bounds
+    # spans nearly whole world in x -> likely unwrapped/antimeridian-crossing
+    return (maxx - minx) > 350.0
+
+
+def _bbox(geom: BaseGeometry) -> tuple[float, float, float, float]:
+    return geom.bounds
+
+
+# ---------------- main entry ----------------
+
+def normalize_geometry(gi: GeometryInput) -> NormalizedGeometry:
+    out = NormalizedGeometry(
+        geom_wkb=None,
+        geom_geojson=None,
+        source_wkb=None,
+        source_crs=gi.source_crs,
+        axis_order=gi.axis_order,
+        crs_status="unknown",
+        height_type=gi.height_type if gi.height_type in HEIGHT_TYPES else "unknown",
+        transform=dict(gi.transform_hint),
+    )
+
+    geom, src_wkb, err = _to_shapely(gi)
+    out.source_wkb = src_wkb
+    if geom is None:
+        out.validity = "invalid_quarantined"
+        out.validity_detail = err or "unparseable geometry"
+        out.notes.append("original input preserved; excluded from canonical geometry ops")
+        return out
+
+    if geom.is_empty:
+        out.validity = "invalid_quarantined"
+        out.validity_detail = "empty geometry"
+        out.notes.append("empty geometry quarantined; original preserved")
+        return out
+
+    # ---- CRS / axis-order resolution ----
+    crs = (gi.source_crs or "").strip()
+    declared_axis = (gi.axis_order or "").strip() or None
+    warnings: list[str] = []
+
+    if not crs:
+        out.crs_status = "unknown"
+        out.validity = "invalid_quarantined"
+        out.validity_detail = "no CRS declared; cannot establish canonical coordinates"
+        out.warnings.append("unknown CRS: geometry excluded from spatial operations")
+        out.geom_wkb = shapely_wkb.dumps(geom)  # keep parsed form for forensics
+        return out
+
+    crs_l = crs.lower()
+    is_wgs84 = any(k in crs_l for k in ("4326", "crs84", "wgs84", "urn:ogc:def:crs:epsg::4326"))
+    is_projected = any(k in crs_l for k in ("3857", "326", "327", "utm", "3035", "2154")) or "epsg:" in crs_l and not is_wgs84
+
+    if is_wgs84:
+        # EPSG:4326 official axis order is lat/lon; CRS84 is lon/lat.
+        if "crs84" in crs_l:
+            axis = declared_axis or CANONICAL_AXIS_ORDER
+            out.crs_status = "resolved"
+        elif declared_axis == "lat_lon" or (declared_axis is None and "epsg:4326" in crs_l):
+            axis = "lat_lon"
+            warnings.append(
+                "EPSG:4326 declared without axis-order evidence; official axis "
+                "order is lat/lon — applied swap to canonical lon/lat"
+            )
+            out.crs_status = "resolved"
+        else:
+            axis = declared_axis or CANONICAL_AXIS_ORDER
+            if declared_axis is None:
+                warnings.append(
+                    "EPSG:4326 declared; assuming lon/lat per common usage — "
+                    "record as assumption, verify against source docs"
+                )
+            out.crs_status = "resolved"
+        out.axis_order = axis
+        if axis == "lat_lon":
+            geom = _axis_swap_coords(geom)
+            out.derivation = "axis_swap"
+        elif axis == "unknown":
+            out.crs_status = "quarantined"
+            out.warnings.append("axis order unknown; geometry quarantined")
+    elif is_projected:
+        # Non-WGS84: cannot transform without PROJ pipeline; preserve + quarantine
+        # unless caller supplies transform hint producing WGS84.
+        out.crs_status = "quarantined"
+        out.validity = "invalid_quarantined"
+        out.validity_detail = f"projected CRS {crs!r} requires transformation; not auto-applied"
+        out.warnings.append("projected CRS not transformed in M2 boundary; preserved verbatim")
+        out.geom_wkb = shapely_wkb.dumps(geom)
+        return out
+    else:
+        out.crs_status = "unknown"
+        out.validity = "invalid_quarantined"
+        out.validity_detail = f"unrecognized CRS {crs!r}"
+        out.geom_wkb = shapely_wkb.dumps(geom)
+        return out
+
+    # ---- antimeridian / extent sanity (record, do not silently cut) ----
+    minx, miny, maxx, maxy = _bbox(geom)
+    if _detect_antimeridian(geom):
+        out.notes.append(
+            "geometry spans >350° longitude; likely antimeridian crossing or "
+            "unwrapped coords — stored as declared; consumers must cut before tiling"
+        )
+        out.warnings.append("antimeridian-suspect extent preserved verbatim")
+    if miny < -90 or maxy > 90 or minx < -180 or maxx > 180:
+        out.notes.append(f"coordinate extent out of WGS84 range: {_bbox(geom)}")
+
+    # ---- validity ----
+    if not geom.is_valid:
+        out.validity_detail = shapely_validation_reason(geom)
+        # preserve original; repair creates a NEW derived version (caller decides)
+        out.validity = "invalid_quarantined"
+        out.warnings.append(f"invalid geometry ({out.validity_detail}); quarantined, original preserved")
+        out.geom_wkb = shapely_wkb.dumps(geom)
+        return out
+
+    out.validity = "valid"
+    out.geom_wkb = shapely_wkb.dumps(geom)
+    try:
+        out.geom_geojson = wkb_to_geojson(out.geom_wkb)
+    except Exception:
+        out.geom_geojson = None
+    out.warnings.extend(warnings)
+    return out
+
+
+def shapely_validation_reason(geom: BaseGeometry) -> str:
+    from shapely.validation import explain_validity
+
+    try:
+        return str(explain_validity(geom))
+    except Exception:
+        return "invalid (reason unavailable)"
+
+
+def _wkb_to_geojson(wkb_bytes: bytes) -> str:
+    from shapely.geometry import mapping
+
+    return json.dumps(mapping(shp_shape(wkb_bytes)))
+
+
+def repair_geometry(wkb_bytes: bytes) -> tuple[bytes, str]:
+    """Produce a repaired geometry via shapely.make_valid. Returns (wkb, method)."""
+    geom = shp_shape(wkb_bytes)
+    fixed = make_valid(geom)
+    return shapely_wkb.dumps(fixed), "shapely.make_valid(GEOSMakeValid)"
+
+
+def cut_antimeridian(geom: BaseGeometry) -> BaseGeometry:
+    """Split a geometry crossing the antimeridian into lon∈[-180,180] parts.
+
+    Returns MultiPolygon/GeometryCollection of pieces clipped to the
+    canonical domain. Used for tile/serving derivations, NOT to rewrite
+    the stored canonical geometry.
+    """
+    from shapely.geometry import box
+    from shapely.ops import unary_union
+
+    world = box(-180.0, -90.0, 180.0, 90.0)
+    clipped = geom.intersection(world)
+    if clipped.is_empty:
+        return geom
+    # If input used unwrapped longitudes (>180 or <-180), shift copies back
+    minx, _, maxx, _ = geom.bounds
+    if maxx > 180:
+        shifted = _shift_longitude(geom, -360)
+        clipped = unary_union([clipped, shifted.intersection(world)])
+    elif minx < -180:
+        shifted = _shift_longitude(geom, 360)
+        clipped = unary_union([clipped, shifted.intersection(world)])
+    return clipped
+
+
+def _shift_longitude(geom: BaseGeometry, delta: float) -> BaseGeometry:
+    from shapely.ops import transform as shp_transform
+
+    return shp_transform(lambda x, y, z=None: (x + delta, y) if z is None else (x + delta, y, z), geom)
+
+
+def geojson_to_wkb(geojson: dict | str) -> bytes:
+    """Canonical-agnostic GeoJSON→WKB; caller must have resolved axis order."""
+    return shapely_wkb.dumps(shp_shape(json.loads(geojson) if isinstance(geojson, str) else geojson))
+
+
+def wkb_to_geojson(wkb_bytes: bytes) -> dict:
+    from shapely.geometry import mapping
+
+    return json.loads(json.dumps(mapping(shp_shape(wkb_bytes))))
+
+
+def geometry_meta(wkb_bytes: bytes) -> dict:
+    """Type/CRS envelope metadata for storage alongside geometry."""
+    geom = shapely_wkb.loads(wkb_bytes)
+    gtype = geom.geom_type
+    minx, miny, maxx, maxy = geom.bounds
+    return {
+        "type": gtype,
+        "has_z": geom.has_z,
+        "bbox": [minx, miny, maxx, maxy],
+        "area_or_length": getattr(geom, "area", None) if gtype in ("Polygon", "MultiPolygon") else None,
+    }

@@ -1,0 +1,495 @@
+"""Canonical domain service (M2/GEO-0004).
+
+Boundary rules enforced here:
+- Evidence/staging writes (observations, assertions, candidate relationships,
+  candidate external-id mappings, source_records via extraction) are direct.
+- Canonical writes (entities, representations, accepted relationships,
+  confirmed mappings, lifecycle changes) happen ONLY inside proposal
+  acceptance, atomically, with a ChangeEvent.
+"""
+from __future__ import annotations
+
+import json
+from datetime import date, datetime, timezone
+from typing import Any
+
+import psycopg
+from psycopg.types.json import Jsonb
+
+from . import ids, schema_check
+from .geometry import GeometryInput, normalize_geometry, repair_geometry, wkb_to_geojson
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def today() -> date:
+    return utcnow().date()
+
+
+class DomainError(Exception):
+    pass
+
+
+class NotFound(DomainError):
+    pass
+
+
+class Conflict(DomainError):
+    pass
+
+
+class CanonicalService:
+    def __init__(self, conn: psycopg.Connection, actor: str = "meridian/service"):
+        self.conn = conn
+        self.actor = actor
+
+    # ================= registry anchors =================
+
+    def upsert_source(self, source_id: str, record: dict) -> None:
+        self.conn.execute(
+            "INSERT INTO sources (source_id, record) VALUES (%s, %s) "
+            "ON CONFLICT (source_id) DO NOTHING",
+            (source_id, Jsonb(record)),
+        )
+
+    def upsert_dataset(self, dataset_id: str, provider_id: str, record: dict) -> None:
+        self.upsert_source(provider_id, record.get("provider", {}))
+        self.conn.execute(
+            "INSERT INTO datasets (dataset_id, provider_id, record) VALUES (%s,%s,%s) "
+            "ON CONFLICT (dataset_id) DO NOTHING",
+            (dataset_id, provider_id, Jsonb(record)),
+        )
+
+    def upsert_release(self, release_id: str, dataset_id: str, version: str,
+                       licence_domains: list[str], record: dict,
+                       snapshot_sha256: str | None = None) -> None:
+        self.conn.execute(
+            "INSERT INTO dataset_releases (release_id, dataset_id, version, "
+            "snapshot_sha256, licence_domains, record) VALUES (%s,%s,%s,%s,%s,%s) "
+            "ON CONFLICT (release_id) DO NOTHING",
+            (release_id, dataset_id, version, snapshot_sha256,
+             licence_domains, Jsonb(record)),
+        )
+
+    def upsert_asset(self, asset_id: str, release_id: str, locator: str,
+                     sha256: str | None = None, size_bytes: int | None = None,
+                     format: str | None = None) -> None:
+        self.conn.execute(
+            "INSERT INTO assets (asset_id, release_id, locator, sha256, size_bytes, format) "
+            "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (asset_id) DO NOTHING",
+            (asset_id, release_id, locator, sha256, size_bytes, format),
+        )
+
+    # ================= evidence writes (non-canonical) =================
+
+    def record_observation(self, observer: str, method: str, method_version: str,
+                           observed_at: datetime | None = None,
+                           claimed_valid_from: date | None = None,
+                           claimed_valid_to: date | None = None,
+                           confidence: float | None = None,
+                           artifacts: list | None = None,
+                           metadata: dict | None = None) -> str:
+        oid = str(ids.uuid7())
+        self.conn.execute(
+            "INSERT INTO observations (observation_id, observer, method, method_version,"
+            " observed_at, claimed_valid_from, claimed_valid_to, confidence, artifacts, metadata)"
+            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (oid, observer, method, method_version, observed_at or utcnow(),
+             claimed_valid_from, claimed_valid_to, confidence,
+             Jsonb(artifacts or []), Jsonb(metadata or {})),
+        )
+        return oid
+
+    def record_assertion(self, subject_type: str, subject_id: str, predicate: str,
+                         value: Any = None, object_type: str | None = None,
+                         object_id: str | None = None,
+                         valid_from: date | None = None, valid_to: date | None = None,
+                         valid_from_precision: str | None = None,
+                         valid_to_precision: str | None = None,
+                         confidence: float | None = None, method: str | None = None,
+                         origin_type: str = "process", origin_id: str | None = None,
+                         licence_domains: list[str] | None = None,
+                         status: str = "current",
+                         created_by: str | None = None) -> str:
+        if valid_to is not None and valid_from is not None and valid_to <= valid_from:
+            raise DomainError("valid_to must be after valid_from ([) semantics)")
+        aid = str(ids.uuid7())
+        self.conn.execute(
+            "INSERT INTO assertions (assertion_id, subject_type, subject_id, predicate,"
+            " object_type, object_id, value, valid_from, valid_to, valid_from_precision,"
+            " valid_to_precision, confidence, method, status, origin_type, origin_id,"
+            " licence_domains, created_by)"
+            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (aid, subject_type, subject_id, predicate, object_type, object_id,
+             Jsonb(value) if value is not None else None,
+             valid_from, valid_to, valid_from_precision, valid_to_precision,
+             confidence, method, status, origin_type, origin_id,
+             licence_domains or [], created_by or self.actor),
+        )
+        return aid
+
+    def record_relationship(self, rel_type: str, subject_id, object_id,
+                            status: str = "candidate",
+                            valid_from: date | None = None, valid_to: date | None = None,
+                            confidence: float | None = None,
+                            provenance_ids: list | None = None,
+                            licence_domains: list[str] | None = None,
+                            created_by: str | None = None) -> str:
+        rid = str(ids.uuid7())
+        self.conn.execute(
+            "INSERT INTO relationships (relationship_id, rel_type, subject_id, object_id,"
+            " valid_from, valid_to, status, confidence, provenance_ids, licence_domains, created_by)"
+            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (rid, rel_type, str(subject_id), str(object_id), valid_from, valid_to,
+             status, confidence, [str(p) for p in (provenance_ids or [])],
+             licence_domains or [], created_by or self.actor),
+        )
+        return rid
+
+    def map_external_id(self, namespace: str, external_id: str,
+                        entity_id=None, source_record_id=None,
+                        provider_id: str | None = None, status: str = "candidate",
+                        valid_from: date | None = None, valid_to: date | None = None) -> str:
+        mid = str(ids.uuid7())
+        self.conn.execute(
+            "INSERT INTO external_identifier_mappings (mapping_id, entity_id,"
+            " source_record_id, namespace, external_id, provider_id, status, valid_from, valid_to)"
+            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (mid, str(entity_id) if entity_id else None,
+             str(source_record_id) if source_record_id else None,
+             namespace, external_id, provider_id, status, valid_from, valid_to),
+        )
+        return mid
+
+    # ================= extraction runs =================
+
+    def begin_extraction(self, snapshot_sha256: str, dataset_id: str,
+                         adapter: str, adapter_version: str,
+                         schema_map_version: str,
+                         release_id: str | None = None, asset_id: str | None = None) -> str:
+        rid = str(ids.uuid7())
+        self.conn.execute(
+            "INSERT INTO extraction_runs (run_id, snapshot_sha256, dataset_id, release_id,"
+            " asset_id, adapter, adapter_version, schema_map_version)"
+            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+            (rid, snapshot_sha256, dataset_id, release_id, asset_id,
+             adapter, adapter_version, schema_map_version),
+        )
+        return rid
+
+    def record_source_record(self, run_id: str, dataset_id: str, snapshot_sha256: str,
+                             source_native_id: str, adapter: str, adapter_version: str,
+                             attributes: dict, licence_domain: str,
+                             release_id: str | None = None, asset_id: str | None = None,
+                             record_locator: str | None = None,
+                             geometry_wkb: bytes | None = None,
+                             geometry_format: str | None = None,
+                             source_crs: str | None = None,
+                             axis_order: str | None = None) -> tuple[str, bool]:
+        """Insert staging record. Returns (source_record_id, inserted).
+        Idempotent: duplicate (dataset, snapshot, native id, adapter, version)
+        returns existing row, inserted=False."""
+        srid = str(ids.uuid7())
+        cur = self.conn.execute(
+            "INSERT INTO source_records (source_record_id, run_id, dataset_id, release_id,"
+            " asset_id, snapshot_sha256, source_native_id, record_locator, attributes,"
+            " geometry_wkb, geometry_format, source_crs, axis_order, licence_domain,"
+            " adapter, adapter_version)"
+            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+            " ON CONFLICT (dataset_id, snapshot_sha256, source_native_id, adapter,"
+            " adapter_version) WHERE adapter IS NOT NULL DO NOTHING"
+            " RETURNING source_record_id",
+            (srid, run_id, dataset_id, release_id, asset_id, snapshot_sha256,
+             source_native_id, record_locator, Jsonb(attributes),
+             psycopg.Binary(geometry_wkb) if geometry_wkb else None,
+             geometry_format, source_crs, axis_order, licence_domain,
+             adapter, adapter_version),
+        )
+        row = cur.fetchone()
+        if row:
+            return row[0], True
+        existing = self.conn.execute(
+            "SELECT source_record_id FROM source_records WHERE dataset_id=%s"
+            " AND snapshot_sha256=%s AND source_native_id=%s AND adapter=%s"
+            " AND adapter_version=%s",
+            (dataset_id, snapshot_sha256, source_native_id, adapter, adapter_version),
+        ).fetchone()
+        return (existing[0], False) if existing else (_raise_no_row(), False)
+
+    def finish_extraction(self, run_id: str, status: str = "completed",
+                          records_seen: int = 0, records_accepted: int = 0,
+                          records_rejected: int = 0, warnings: list | None = None,
+                          error: str | None = None, output_ref: str | None = None) -> None:
+        self.conn.execute(
+            "UPDATE extraction_runs SET status=%s, records_seen=%s, records_accepted=%s,"
+            " records_rejected=%s, warnings=%s, error=%s, finished_at=now(), output_ref=%s"
+            " WHERE run_id=%s",
+            (status, records_seen, records_accepted, records_rejected,
+             Jsonb(warnings or []), error, output_ref, run_id),
+        )
+
+    # ================= canonical writes via proposals =================
+    # (implemented in proposals.py to keep this module readable)
+
+    # ================= queries =================
+
+    def get_entity(self, entity_id) -> dict | None:
+        row = self.conn.execute(
+            "SELECT entity_id, entity_class, lifecycle_status, public_id,"
+            " predecessor_id, successor_id, licence_domains, created_at, retired_at"
+            " FROM entities WHERE entity_id=%s", (str(entity_id),),
+        ).fetchone()
+        return self._entity_row(row) if row else None
+
+    @staticmethod
+    def _entity_row(r) -> dict:
+        return {
+            "entity_id": str(r[0]), "entity_class": r[1], "lifecycle_status": r[2],
+            "public_id": r[3], "predecessor_id": str(r[4]) if r[4] else None,
+            "successor_id": str(r[5]) if r[5] else None, "licence_domains": list(r[6] or []),
+            "created_at": r[7].isoformat() if r[7] else None,
+            "retired_at": r[8].isoformat() if r[8] else None,
+        }
+
+    def get_entity_by_public_id(self, public_id: str) -> dict | None:
+        row = self.conn.execute(
+            "SELECT entity_id FROM entities WHERE public_id=%s", (public_id,),
+        ).fetchone()
+        return self.get_entity(row[0]) if row else None
+
+    def assertions_for(self, subject_type: str, subject_id: str,
+                       as_of_world: date | None = None,
+                       as_of_tx: datetime | None = None,
+                       include_superseded: bool = False) -> list[dict]:
+        """Bitemporal query. Defaults: current belief (superseded_at IS NULL)
+        about now-open world time. as_of_world filters valid-time;
+        as_of_tx filters transaction-time."""
+        sql = (
+            "SELECT assertion_id, subject_type, subject_id, predicate, object_type,"
+            " object_id, value, valid_from, valid_to, valid_from_precision,"
+            " valid_to_precision, recorded_at, superseded_at, confidence, method,"
+            " status, origin_type, origin_id, licence_domains, created_by"
+            " FROM assertions WHERE subject_type=%s AND subject_id=%s"
+        )
+        params: list = [subject_type, str(subject_id)]
+        if as_of_world is not None:
+            sql += " AND (valid_from IS NULL OR valid_from <= %s)" \
+                   " AND (valid_to IS NULL OR valid_to > %s)"
+            params += [as_of_world, as_of_world]
+        if as_of_tx is not None:
+            sql += " AND recorded_at <= %s" \
+                   " AND (superseded_at IS NULL OR superseded_at > %s)"
+            params += [as_of_tx, as_of_tx]
+        elif not include_superseded:
+            sql += " AND superseded_at IS NULL"
+        sql += " ORDER BY recorded_at, assertion_id"
+        return [self._assertion_row(r) for r in self.conn.execute(sql, params)]
+
+    @staticmethod
+    def _assertion_row(r) -> dict:
+        return {
+            "assertion_id": str(r[0]), "subject_type": r[1], "subject_id": r[2],
+            "predicate": r[3], "object_type": r[4], "object_id": r[5],
+            "value": r[6], "valid_from": str(r[7]) if r[7] else None,
+            "valid_to": str(r[8]) if r[8] else None,
+            "valid_from_precision": r[9], "valid_to_precision": r[10],
+            "recorded_at": r[11].isoformat() if r[11] else None,
+            "superseded_at": r[12].isoformat() if r[12] else None,
+            "confidence": float(r[13]) if r[13] is not None else None,
+            "method": r[14], "status": r[15], "origin_type": r[16],
+            "origin_id": str(r[17]) if r[17] else None,
+            "licence_domains": list(r[18] or []), "created_by": r[19],
+        }
+
+    def representations_for(self, entity_id, as_of_world: date | None = None,
+                            as_of_tx: datetime | None = None) -> list[dict]:
+        sql = (
+            "SELECT representation_id, entity_id, geometry_version_id, attributes,"
+            " attribute_states, valid_from, valid_to, recorded_at, superseded_at,"
+            " licence_domains, created_by FROM representations WHERE entity_id=%s"
+        )
+        params: list = [str(entity_id)]
+        if as_of_world is not None:
+            sql += " AND (valid_from IS NULL OR valid_from <= %s)" \
+                   " AND (valid_to IS NULL OR valid_to > %s)"
+            params += [as_of_world, as_of_world]
+        if as_of_tx is not None:
+            sql += " AND recorded_at <= %s" \
+                   " AND (superseded_at IS NULL OR superseded_at > %s)"
+            params += [as_of_tx, as_of_tx]
+        else:
+            sql += " AND superseded_at IS NULL"
+        sql += " ORDER BY recorded_at, representation_id"
+        rows = self.conn.execute(sql, params).fetchall()
+        return [
+            {
+                "representation_id": str(r[0]), "entity_id": str(r[1]),
+                "geometry_version_id": str(r[2]) if r[2] else None,
+                "attributes": r[3], "attribute_states": r[4],
+                "valid_from": str(r[5]) if r[5] else None,
+                "valid_to": str(r[6]) if r[6] else None,
+                "recorded_at": r[7].isoformat() if r[7] else None,
+                "superseded_at": r[8].isoformat() if r[8] else None,
+                "licence_domains": list(r[9] or []), "created_by": r[10],
+            }
+            for r in rows
+        ]
+
+    def current_representation(self, entity_id) -> dict | None:
+        reps = self.representations_for(entity_id)
+        return reps[-1] if reps else None
+
+    def geometry_versions_for(self, entity_id=None, as_of: date | None = None) -> list[dict]:
+        sql = ("SELECT geometry_version_id, entity_id, parent_version_id, geom_type,"
+               " source_crs, axis_order, crs_status, transform, validity,"
+               " transform->>'validity_detail' AS validity_detail, valid_from, valid_to, recorded_at, superseded_at,"
+               " licence_domains, created_by, ST_AsGeoJSON(geom) "
+               "FROM geometry_versions WHERE 1=1")
+        params: list = []
+        if entity_id is not None:
+            sql += " AND entity_id=%s"
+            params.append(str(entity_id))
+        if as_of is not None:
+            sql += " AND (valid_from IS NULL OR valid_from <= %s)" \
+                   " AND (valid_to IS NULL OR valid_to > %s)"
+            params += [as_of, as_of]
+        sql += " AND superseded_at IS NULL ORDER BY recorded_at, geometry_version_id"
+        out = []
+        for r in self.conn.execute(sql, params):
+            out.append({
+                "geometry_version_id": str(r[0]),
+                "entity_id": str(r[1]) if r[1] else None,
+                "parent_version_id": str(r[2]) if r[2] else None,
+                "geom_type": r[3], "source_crs": r[4], "axis_order": r[5],
+                "crs_status": r[6], "transform": r[7], "validity": r[8],
+                "validity_detail": r[9],
+                "valid_from": str(r[10]) if r[10] else None,
+                "valid_to": str(r[11]) if r[11] else None,
+                "recorded_at": r[12].isoformat() if r[12] else None,
+                "superseded_at": r[13].isoformat() if r[13] else None,
+                "licence_domains": list(r[14] or []), "created_by": r[15],
+                "geom_geojson": json.loads(r[16]) if r[16] else None,
+            })
+        return out
+
+    def add_geometry_version(self, entity_id, gi: GeometryInput,
+                             valid_from: date | None = None,
+                             valid_to: date | None = None,
+                             parent_version_id: str | None = None,
+                             licence_domains: list[str] | None = None,
+                             created_by: str | None = None,
+                             repair: bool = False) -> dict:
+        """Normalize + store a geometry version. Invalid input is preserved
+        verbatim and quarantined; repair=True creates a derived version with
+        parent link instead of overwriting."""
+        norm = normalize_geometry(gi)
+        gvid = str(ids.uuid7())
+        geom_meta = {}
+        if norm.geom_wkb and norm.validity == "valid":
+            from .geometry import geometry_meta
+            geom_meta = geometry_meta(norm.geom_wkb)
+        cur = self.conn.execute(
+            "INSERT INTO geometry_versions (geometry_version_id, entity_id,"
+            " parent_version_id, geom, geom_type, source_geometry_wkb, source_crs,"
+            " axis_order, crs_status, transform, validity, valid_from, valid_to,"
+            " licence_domains, created_by)"
+            " VALUES (%s,%s,%s,ST_GeomFromWKB(%s,4326),%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+            " RETURNING geometry_version_id",
+            (gvid, str(entity_id) if entity_id else None, parent_version_id,
+             psycopg.Binary(norm.geom_wkb) if norm.geom_wkb and norm.validity == "valid" else None,
+             geom_meta.get("type"),
+             psycopg.Binary(norm.source_wkb) if norm.source_wkb else None,
+             norm.source_crs, norm.axis_order, norm.crs_status,
+             Jsonb({**norm.transform, "derivation": norm.derivation,
+                    "notes": norm.notes, "warnings": norm.warnings,
+                    "height_type": norm.height_type,
+                    "validity_detail": norm.validity_detail}),
+             norm.validity, valid_from, valid_to,
+             licence_domains or [], created_by or self.actor),
+        )
+        row = cur.fetchone()
+        return {"geometry_version_id": str(row[0]) if row else gvid,
+                "validity": norm.validity, "crs_status": norm.crs_status,
+                "warnings": norm.warnings, "notes": norm.notes,
+                "derivation": norm.derivation}
+
+    def resolve_external_id(self, namespace: str, external_id: str,
+                            as_of: date | None = None) -> list[dict]:
+        sql = ("SELECT mapping_id, entity_id, source_record_id, namespace, external_id,"
+               " provider_id, status, valid_from, valid_to, recorded_at, superseded_at"
+               " FROM external_identifier_mappings WHERE namespace=%s AND external_id=%s")
+        params: list = [namespace, external_id]
+        if as_of is not None:
+            sql += " AND (valid_from IS NULL OR valid_from <= %s)" \
+                   " AND (valid_to IS NULL OR valid_to > %s)"
+            params += [as_of, as_of]
+        sql += " AND superseded_at IS NULL ORDER BY recorded_at"
+        return [
+            {
+                "mapping_id": str(r[0]),
+                "entity_id": str(r[1]) if r[1] else None,
+                "source_record_id": str(r[2]) if r[2] else None,
+                "namespace": r[3], "external_id": r[4], "provider_id": r[5],
+                "status": r[6],
+                "valid_from": str(r[7]) if r[7] else None,
+                "valid_to": str(r[8]) if r[8] else None,
+                "recorded_at": r[9].isoformat() if r[9] else None,
+                "superseded_at": r[10].isoformat() if r[10] else None,
+            }
+            for r in self.conn.execute(sql, params)
+        ]
+
+    def provenance_for(self, from_type: str, from_id: str,
+                       direction: str = "out", depth: int = 10) -> list[dict]:
+        """Walk provenance_links. direction 'out' follows from→to."""
+        col_from, col_to = ("from_type","from_id") if direction == "out" else ("to_type","to_id")
+        seen, frontier, out = set(), [(from_type, from_id)], []
+        for _ in range(depth):
+            if not frontier:
+                break
+            next_frontier = []
+            for ft, fid in frontier:
+                for r in self.conn.execute(
+                    "SELECT to_type, to_id, relation FROM provenance_links"
+                    " WHERE from_type=%s AND from_id=%s" if direction == "out"
+                    else "SELECT from_type, from_id, relation FROM provenance_links"
+                    " WHERE to_type=%s AND to_id=%s",
+                    (ft, fid),
+                ):
+                    out.append({"from": [ft, fid], "to": [r[0], str(r[1])],
+                                "relation": r[2]})
+                    key = (r[0], str(r[1]))
+                    if key not in seen:
+                        seen.add(key)
+                        next_frontier.append(key)
+            frontier = next_frontier
+        return out
+
+    def link(self, from_type: str, from_id, to_type: str, to_id,
+             relation: str) -> None:
+        self.conn.execute(
+            "INSERT INTO provenance_links (from_type, from_id, to_type, to_id, relation)"
+            " VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+            (from_type, str(from_id), to_type, str(to_id), relation),
+        )
+
+    def change_history(self, entity_id, limit: int = 100) -> list[dict]:
+        rows = self.conn.execute(
+            "SELECT change_event_id, event_type, proposal_id, affected_ids, actor,"
+            " reason, occurred_at FROM change_events"
+            " WHERE affected_ids @> %s::jsonb ORDER BY occurred_at DESC LIMIT %s",
+            (json.dumps([str(entity_id)]), limit),
+        ).fetchall()
+        return [
+            {"change_event_id": str(r[0]), "event_type": r[1],
+             "proposal_id": str(r[2]) if r[2] else None,
+             "affected_ids": r[3], "actor": r[4], "reason": r[5],
+             "occurred_at": r[6].isoformat() if r[6] else None}
+            for r in rows
+        ]
+
+
+def _raise_no_row():
+    raise Conflict("source record insert conflicted but no existing row found")

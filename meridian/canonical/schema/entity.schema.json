@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/entity.schema.json",
+  "title": "Entity",
+  "type": "object",
+  "required": ["schema_version", "entity_id", "entity_class", "lifecycle_status", "public_id", "created_at"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "entity_id": {"type": "string", "format": "uuid", "description": "Internal UUIDv7; never reused"},
+    "entity_class": {"type": "string", "enum": ["country","first_order_admin","city","town","village","neighbourhood","landuse","waterbody","waterway","poi","building","road","natural_feature","boundary","place"]},
+    "lifecycle_status": {"type": "string", "enum": ["active","retired","merged","split","disputed"]},
+    "public_id": {"type": "string", "pattern": "^mer:entity/[0-9a-fA-F-]{36}$"},
+    "predecessor_id": {"type": ["string","null"], "format": "uuid"},
+    "successor_id": {"type": ["string","null"], "format": "uuid"},
+    "licence_domains": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "attributes_summary": {"type": "object", "description": "Bounded current-view attributes; full history lives in assertions"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "retired_at": {"type": ["string","null"], "format": "date-time"}
+  }
+}

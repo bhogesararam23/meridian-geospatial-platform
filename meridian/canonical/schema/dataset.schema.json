@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/dataset.schema.json",
+  "title": "Dataset",
+  "type": "object",
+  "required": ["schema_version","dataset_id","provider_id","record"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "dataset_id": {"type": "string", "minLength": 1},
+    "provider_id": {"type": "string", "minLength": 1},
+    "record": {"type": "object"},
+    "created_at": {"type": "string", "format": "date-time"}
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/source_record.schema.json",
+  "title": "SourceRecord",
+  "type": "object",
+  "required": ["schema_version","source_record_id","run_id","dataset_id","snapshot_sha256","source_native_id","licence_domain","extracted_at"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "source_record_id": {"type": "string", "format": "uuid"},
+    "run_id": {"type": "string", "format": "uuid"},
+    "dataset_id": {"type": "string"},
+    "release_id": {"type": ["string","null"]},
+    "asset_id": {"type": ["string","null"]},
+    "snapshot_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "source_native_id": {"type": "string", "description": "Publisher's own identifier, preserved verbatim; may collide across datasets"},
+    "record_locator": {"type": ["string","null"], "description": "file/offset/page within the asset"},
+    "attributes": {"type": "object"},
+    "geometry_wkb_hex": {"type": ["string","null"]},
+    "geometry_format": {"type": ["string","null"]},
+    "source_crs": {"type": ["string","null"]},
+    "axis_order": {"type": ["string","null"], "enum": ["lon_lat","lat_lon","projected_xy","unknown",null]},
+    "licence_domain": {"type": "string", "description": "Single licence domain of this record; entities aggregate across records"},
+    "extracted_at": {"type": "string", "format": "date-time"}
+  }
+}

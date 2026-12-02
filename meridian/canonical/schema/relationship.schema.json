@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/relationship.schema.json",
+  "title": "Relationship",
+  "type": "object",
+  "required": ["schema_version","relationship_id","rel_type","subject_id","object_id","recorded_at","status","created_by"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "relationship_id": {"type": "string", "format": "uuid"},
+    "rel_type": {"type": "string", "enum": ["same_as","possibly_same_as","candidate_match","part_of","contains","administers","located_in","crosses","overlaps","derived_from","merged_into","split_from","succeeded_by","precedes","succeeds"]},
+    "subject_id": {"type": "string", "format": "uuid"},
+    "object_id": {"type": "string", "format": "uuid"},
+    "valid_from": {"type": ["string","null"], "format": "date"},
+    "valid_to": {"type": ["string","null"], "format": "date"},
+    "recorded_at": {"type": "string", "format": "date-time"},
+    "superseded_at": {"type": ["string","null"], "format": "date-time"},
+    "status": {"type": "string", "enum": ["candidate","accepted","rejected","disputed"]},
+    "confidence": {"type": ["number","null"], "minimum": 0, "maximum": 1},
+    "provenance_ids": {"type": "array", "items": {"type": "string", "format": "uuid"}},
+    "licence_domains": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "created_by": {"type": "string"}
+  }
+}

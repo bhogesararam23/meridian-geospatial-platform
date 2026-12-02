@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/representation.schema.json",
+  "title": "Representation",
+  "type": "object",
+  "required": ["schema_version","representation_id","entity_id","attributes","valid_from","recorded_at","created_by"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "representation_id": {"type": "string", "format": "uuid"},
+    "entity_id": {"type": "string", "format": "uuid"},
+    "geometry_version_id": {"type": ["string","null"], "format": "uuid"},
+    "attributes": {"type": "object", "description": "Resolved materialization; every value traceable via representation_assertion_links"},
+    "attribute_states": {"type": "object", "description": "Per-attribute value_state (asserted|disputed|unknown|conflicted)"},
+    "valid_from": {"type": ["string","null"], "format": "date"},
+    "valid_to": {"type": ["string","null"], "format": "date"},
+    "valid_from_precision": {"type": ["string","null"], "enum": ["day","month","year","decade","unknown",null]},
+    "valid_to_precision": {"type": ["string","null"], "enum": ["day","month","year","decade","unknown",null]},
+    "recorded_at": {"type": "string", "format": "date-time"},
+    "superseded_at": {"type": ["string","null"], "format": "date-time"},
+    "licence_domains": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "created_by": {"type": "string"}
+  }
+}

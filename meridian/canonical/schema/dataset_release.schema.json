@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/dataset_release.schema.json",
+  "title": "DatasetRelease",
+  "type": "object",
+  "required": ["schema_version","release_id","dataset_id","version","licence_domains","record"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "release_id": {"type": "string", "minLength": 1},
+    "dataset_id": {"type": "string"},
+    "version": {"type": "string"},
+    "snapshot_sha256": {"type": ["string","null"], "pattern": "^[0-9a-f]{64}$"},
+    "licence_domains": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "record": {"type": "object"},
+    "created_at": {"type": "string", "format": "date-time"}
+  }
+}
