@@ -1,0 +1,105 @@
+{
+  "fixtures": {
+    "points": 2586,
+    "bboxes": 300,
+    "total_items": 2886
+  },
+  "methods": [
+    {
+      "method": "grid_0.25deg",
+      "build_s": 0.0128,
+      "cell_entries": 45454,
+      "candidate_pairs": 15138,
+      "recall": {
+        "near_pairs_sampled": 3476,
+        "recall": 0.9451
+      },
+      "point_candidate_pairs": 14976,
+      "point_all_pairs": 3342405
+    },
+    {
+      "method": "grid_1deg",
+      "build_s": 0.0037,
+      "cell_entries": 6794,
+      "candidate_pairs": 28903,
+      "recall": {
+        "near_pairs_sampled": 3476,
+        "recall": 0.9997
+      },
+      "point_candidate_pairs": 28560,
+      "point_all_pairs": 3342405
+    },
+    {
+      "method": "grid_4deg",
+      "build_s": 0.0014,
+      "cell_entries": 3430,
+      "candidate_pairs": 42856,
+      "recall": {
+        "near_pairs_sampled": 3476,
+        "recall": 1.0
+      },
+      "point_candidate_pairs": 42083,
+      "point_all_pairs": 3342405
+    },
+    {
+      "method": "h3_res7_k1",
+      "build_s": 0.2515,
+      "cell_entries": 40930,
+      "candidate_pairs": 14487,
+      "recall": {
+        "near_pairs_sampled": 3476,
+        "recall": 1.0
+      },
+      "point_candidate_pairs": 14482,
+      "point_all_pairs": 3342405
+    },
+    {
+      "method": "h3_res8_k1",
+      "build_s": 0.057,
+      "cell_entries": 41097,
+      "candidate_pairs": 14138,
+      "recall": {
+        "near_pairs_sampled": 3476,
+        "recall": 0.9994
+      },
+      "point_candidate_pairs": 14138,
+      "point_all_pairs": 3342405
+    },
+    {
+      "method": "h3_res9_k1",
+      "build_s": 0.0533,
+      "cell_entries": 41155,
+      "candidate_pairs": 9138,
+      "recall": {
+        "near_pairs_sampled": 3476,
+        "recall": 0.639
+      },
+      "point_candidate_pairs": 9138,
+      "point_all_pairs": 3342405
+    },
+    {
+      "method": "s2_level13",
+      "build_s": 0.3105,
+      "cell_entries": 29341,
+      "candidate_pairs": 14108,
+      "recall": {
+        "near_pairs_sampled": 3476,
+        "recall": 0.9945
+      },
+      "point_candidate_pairs": 14107,
+      "point_all_pairs": 3342405
+    },
+    {
+      "method": "s2_level15",
+      "build_s": 0.3092,
+      "cell_entries": 29402,
+      "candidate_pairs": 5963,
+      "recall": {
+        "near_pairs_sampled": 3476,
+        "recall": 0.4315
+      },
+      "point_candidate_pairs": 5963,
+      "point_all_pairs": 3342405
+    }
+  ]
+}
