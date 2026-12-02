@@ -44,6 +44,9 @@ class ProposalService:
                agent_version: str | None = None) -> dict:
         """Idempotent submission: same idempotency_key returns existing proposal."""
         proposal_id = str(ids.uuid7())
+        payload = _jsonable(payload)
+        subject_refs = _jsonable(subject_refs or [])
+        licence_domains = list(licence_domains)
         obj = {
             "schema_version": "1.0",
             "proposal_id": proposal_id,
@@ -73,7 +76,8 @@ class ProposalService:
         )
         row = cur.fetchone()
         if row:
-            return {"proposal_id": row[0], "status": "proposed", "idempotent_replay": False}
+            return {"proposal_id": str(row[0]), "status": "proposed",
+                    "idempotent_replay": False}
         existing = self.conn.execute(
             "SELECT proposal_id, status FROM proposals WHERE idempotency_key=%s",
             (idempotency_key,),
@@ -177,19 +181,19 @@ class ProposalService:
             v["verdict"] == "pass" and v["verifier_id"] != fresh["agent_id"]
             for v in verdicts
         )
-        if decision.decision == "accept" and not independent_pass:
+        # any 'fail' verdict blocks accept outright — checked before the
+        # pass-verdict gate so fail produces reject, not quarantine
+        any_fail = any(v["verdict"] == "fail" for v in verdicts)
+        if decision.decision == "accept" and any_fail:
+            decision.decision = "reject"
+            decision.reasons.append("independent verifier returned 'fail'")
+        elif decision.decision == "accept" and not independent_pass:
             decision.decision = "quarantine"
             decision.reasons.append(
                 "no independent 'pass' verdict from a verifier other than the "
                 "proposing agent — agent output alone is not proof")
             decision.checks.append(
                 Check("independent_verdict", False, "missing pass verdict"))
-
-        # any 'fail' verdict blocks accept outright
-        any_fail = any(v["verdict"] == "fail" for v in verdicts)
-        if any_fail and decision.decision == "accept":
-            decision.decision = "reject"
-            decision.reasons.append("independent verifier returned 'fail'")
 
         new_status = {"accept": "accepted", "reject": "rejected",
                       "quarantine": "quarantined"}[decision.decision]
@@ -202,7 +206,7 @@ class ProposalService:
             with self.conn.transaction():
                 self._record_decision(proposal_id, decision, decided_by or self.actor)
                 self.conn.execute(
-                    "UPDATE proposals SET status=%s, decided_at=now() WHERE proposal_id=%s",
+                    "UPDATE proposals SET status=%s, decided_at=clock_timestamp() WHERE proposal_id=%s",
                     (new_status, proposal_id),
                 )
                 change_events = []
@@ -292,7 +296,7 @@ class ProposalService:
         if ptype == "entity_retire":
             eid = payload["entity_id"]
             self.conn.execute(
-                "UPDATE entities SET lifecycle_status='retired', retired_at=now()"
+                "UPDATE entities SET lifecycle_status='retired', retired_at=clock_timestamp()"
                 " WHERE entity_id=%s AND lifecycle_status='active'",
                 (str(eid),))
             events.append(self._change_event(
@@ -304,7 +308,7 @@ class ProposalService:
             old = payload["old_assertion_id"]
             new = dict(payload["new_assertion"])
             cur = self.conn.execute(
-                "UPDATE assertions SET superseded_at=now(), status='superseded'"
+                "UPDATE assertions SET superseded_at=clock_timestamp(), status='superseded'"
                 " WHERE assertion_id=%s AND superseded_at IS NULL RETURNING subject_id",
                 (str(old),))
             row = cur.fetchone()
@@ -348,7 +352,7 @@ class ProposalService:
             p = payload
             # supersede current representation for entity
             self.conn.execute(
-                "UPDATE representations SET superseded_at=now()"
+                "UPDATE representations SET superseded_at=clock_timestamp()"
                 " WHERE entity_id=%s AND superseded_at IS NULL",
                 (str(p["entity_id"]),))
             rid = str(ids.uuid7())
@@ -509,6 +513,21 @@ class ProposalService:
             "UPDATE entities SET lifecycle_status='split' WHERE entity_id=%s"
             " AND lifecycle_status='active'", (parent,))
         return events
+
+def _jsonable(obj):
+    """Recursively convert UUID/date/etc to JSON-safe primitives."""
+    import uuid as _uuid
+    from datetime import date as _d_, datetime as _dt_
+    if isinstance(obj, _uuid.UUID):
+        return str(obj)
+    if isinstance(obj, (_d_, _dt_)):
+        return obj.isoformat()
+    if isinstance(obj, dict):
+        return {str(k): _jsonable(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_jsonable(v) for v in obj]
+    return obj
+
 
 def _affected_ids(events):
     out = []

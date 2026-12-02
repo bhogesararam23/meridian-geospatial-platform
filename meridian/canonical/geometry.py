@@ -251,12 +251,12 @@ def shapely_validation_reason(geom: BaseGeometry) -> str:
 def _wkb_to_geojson(wkb_bytes: bytes) -> str:
     from shapely.geometry import mapping
 
-    return json.dumps(mapping(shp_shape(wkb_bytes)))
+    return json.dumps(mapping(shapely_wkb.loads(wkb_bytes)))
 
 
 def repair_geometry(wkb_bytes: bytes) -> tuple[bytes, str]:
     """Produce a repaired geometry via shapely.make_valid. Returns (wkb, method)."""
-    geom = shp_shape(wkb_bytes)
+    geom = shapely_wkb.loads(wkb_bytes)
     fixed = make_valid(geom)
     return shapely_wkb.dumps(fixed), "shapely.make_valid(GEOSMakeValid)"
 
@@ -300,7 +300,7 @@ def geojson_to_wkb(geojson: dict | str) -> bytes:
 def wkb_to_geojson(wkb_bytes: bytes) -> dict:
     from shapely.geometry import mapping
 
-    return json.loads(json.dumps(mapping(shp_shape(wkb_bytes))))
+    return json.loads(json.dumps(mapping(shapely_wkb.loads(wkb_bytes))))
 
 
 def geometry_meta(wkb_bytes: bytes) -> dict:

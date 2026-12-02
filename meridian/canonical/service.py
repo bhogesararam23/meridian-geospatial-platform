@@ -224,7 +224,7 @@ class CanonicalService:
                           error: str | None = None, output_ref: str | None = None) -> None:
         self.conn.execute(
             "UPDATE extraction_runs SET status=%s, records_seen=%s, records_accepted=%s,"
-            " records_rejected=%s, warnings=%s, error=%s, finished_at=now(), output_ref=%s"
+            " records_rejected=%s, warnings=%s, error=%s, finished_at=clock_timestamp(), output_ref=%s"
             " WHERE run_id=%s",
             (status, records_seen, records_accepted, records_rejected,
              Jsonb(warnings or []), error, output_ref, run_id),
