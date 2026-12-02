@@ -5,6 +5,9 @@ description = "Meridian geospatial platform — source intelligence, acquisition
 requires-python = ">=3.11"
 dependencies = ["jsonschema==4.23.0", "psycopg[binary]==3.2.9", "shapely==2.1.2"]
 
+[project.optional-dependencies]
+extract = ["pyarrow==24.0.0", "pyshp==2.3.1"]  # GeoParquet + Shapefile adapters
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"

@@ -35,12 +35,7 @@ def run_extraction(conn, data: bytes, *, dataset_id: str, adapter: str = "geojso
     accepted = rejected = 0
     seen = 0
     try:
-        if adapter == "geojson":
-            records, w = adapters.extract_geojson(data, **adapter_kwargs)
-        elif adapter == "csv":
-            records, w = adapters.extract_csv(data, **adapter_kwargs)
-        else:
-            records, w = [], [f"adapter {adapter} has no runner branch"]
+        records, w = _dispatch(adapter, data, adapter_kwargs)
         warnings.extend(w)
         seen = len(records)
         for rec in records:
@@ -74,6 +69,24 @@ def run_extraction(conn, data: bytes, *, dataset_id: str, adapter: str = "geojso
             "adapter_version": meta["version"], "records_seen": seen,
             "records_accepted": accepted, "records_rejected": rejected,
             "warnings": warnings}
+
+
+def _dispatch(adapter: str, data: bytes, kwargs: dict):
+    """Uniform adapter interface: fn(data, **kwargs) -> (records, warnings)."""
+    if adapter == "geojson":
+        return adapters.extract_geojson(data, **kwargs)
+    if adapter == "csv":
+        return adapters.extract_csv(data, **kwargs)
+    if adapter == "gpkg":
+        from . import gpkg
+        return gpkg.extract_gpkg(data, **kwargs)
+    if adapter == "geoparquet":
+        from . import geoparquet
+        return geoparquet.extract_geoparquet(data, **kwargs)
+    if adapter == "shapefile":
+        from . import shapefile
+        return shapefile.extract_shapefile(data, **kwargs)
+    return [], [f"adapter {adapter} has no runner branch"]
 
 
 def _geom_wkb(rec) -> bytes | None:

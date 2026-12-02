@@ -105,6 +105,84 @@ def extract(ctx) -> dict:
             "warnings": res["warnings"][:50]}
 
 
+# ---------------- stage: map ----------------
+
+def map_records(ctx) -> dict:
+    """Apply the versioned schema mapping to staged SourceRecords and
+    submit entity_create proposals (never decides them).
+
+    Input: mapping (dict) or mapping_path (JSON file), plus extract
+    output run_id. Idempotent via deterministic idempotency keys."""
+    prior = ctx.prior_outputs or {}
+    run_id = (prior.get("extract") or {}).get("run_id")
+    if not run_id:
+        raise PermanentError("map requires extract output run_id")
+    inp = ctx.input
+    mapping = inp.get("mapping")
+    if mapping is None:
+        path = inp.get("mapping_path")
+        if not path:
+            raise PermanentError("map requires 'mapping' or 'mapping_path'")
+        mapping = json.loads(Path(path).read_text(encoding="utf-8"))
+    from ..extract.mapping import load_mapping, apply_mapping, \
+        proposals_for_record
+    spec = load_mapping(mapping)
+
+    rows = ctx.conn.execute(
+        "SELECT source_record_id, dataset_id, source_native_id, attributes,"
+        " geometry_wkb, source_crs, axis_order, licence_domain"
+        " FROM source_records WHERE run_id=%s ORDER BY source_record_id",
+        (run_id,)).fetchall()
+    if not rows:
+        raise PermanentError(f"no source_records for run {run_id}")
+
+    from ..canonical.proposals import ProposalService
+    ps = ProposalService(ctx.conn, trusted=True)
+    submitted = skipped = 0
+    warnings = []
+    for r in rows:
+        rec = {
+            "source_record_id": str(r[0]),
+            "dataset_id": r[1],
+            "source_native_id": r[2],
+            "attributes": r[3] or {},
+            "licence_domain": r[7],
+            "geometry": None,
+        }
+        if r[4] is not None:
+            rec["geometry"] = {
+                "payload": bytes(r[4]).hex(),
+                "payload_format": "wkb",
+                "source_crs": r[5],
+                "axis_order": r[6],
+                "height_type": "unknown",
+            }
+        try:
+            mapped = apply_mapping(rec, spec)
+        except ValueError as exc:
+            skipped += 1
+            warnings.append(f"{r[2]}: {exc}")
+            ctx.conn.execute(
+                "UPDATE source_records SET record_locator ="
+                " COALESCE(record_locator,'') || %s"
+                " WHERE source_record_id=%s",
+                (f" | map-rejected: {exc}", str(r[0])))
+            continue
+        warnings.extend(mapped["warnings"])
+        for spec_ in proposals_for_record(rec, mapped, spec):
+            try:
+                ps.submit(**spec_)
+                submitted += 1
+            except Exception as exc:  # noqa: BLE001
+                skipped += 1
+                warnings.append(
+                    f"{r[2]}: proposal submit failed: {exc}")
+    ctx.engine.conn.commit()
+    return {"run_id": run_id, "mapping_version": spec["mapping_version"],
+            "records_mapped": len(rows), "proposals_submitted": submitted,
+            "records_skipped": skipped, "warnings": warnings[:50]}
+
+
 # ---------------- later stages (implemented in their workstreams) ----------------
 
 def _pending(name):
@@ -113,7 +191,6 @@ def _pending(name):
     return f
 
 
-map_records = _pending("map")
 match_entities = _pending("match")
 assess_quality = _pending("quality")
 submit_proposals = _pending("propose")

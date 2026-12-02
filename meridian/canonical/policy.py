@@ -345,8 +345,11 @@ def _check_temporal(payload) -> list[str]:
 
 def _check_geometry(conn, ptype, payload) -> list[str]:
     errs = []
+    if ptype == "entity_create" and payload.get("geometry"):
+        # entity_create may carry inline geometry (mapped source records)
+        payload = {"geometry": payload["geometry"]}
+        ptype = "geometry_add"
     if ptype != "geometry_add":
-        g = payload.get("geometry") if ptype == "representation_add" else None
         return errs
     g = payload.get("geometry") or {}
     # If caller supplies already-normalized fields, check them; otherwise

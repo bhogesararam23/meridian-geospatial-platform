@@ -386,6 +386,39 @@ class ProposalService:
                     origin_type="process", origin_id=pid,
                     licence_domains=final_domains, created_by=self.actor)
                 self._prov("proposal", pid, "assertion", aid, "accepted_via")
+            # inline geometry (mapped source records) — same boundary as
+            # geometry_add proposals
+            g = payload.get("geometry")
+            if g:
+                from .geometry import GeometryInput
+                res = self.svc.add_geometry_version(
+                    eid,
+                    GeometryInput(payload=g.get("payload"),
+                                  payload_format=g.get("payload_format",
+                                                        "geojson"),
+                                  source_crs=g.get("source_crs"),
+                                  axis_order=g.get("axis_order"),
+                                  height_type=g.get("height_type",
+                                                    "unknown"),
+                                  transform_hint=g.get("transform_hint")
+                                  or {}),
+                    licence_domains=final_domains, created_by=self.actor)
+                self._prov("proposal", pid, "geometry_version",
+                           res["geometry_version_id"], "accepted_via")
+                events.append(self._change_event(
+                    "geometry_added", pid, [eid],
+                    {"geometry_version_id": res["geometry_version_id"],
+                     "validity": res["validity"],
+                     "crs_status": res["crs_status"]}))
+            # inline external ids (source-native identifiers confirmed by
+            # the accepted mapping proposal)
+            for xid in payload.get("external_ids") or []:
+                mid = self.svc.map_external_id(
+                    xid["namespace"], str(xid["external_id"]),
+                    entity_id=eid, source_record_id=srid,
+                    status="confirmed", licence_domains=final_domains)
+                self._prov("proposal", pid, "external_identifier_mapping",
+                           mid, "accepted_via")
             return events
 
         if ptype == "entity_retire":

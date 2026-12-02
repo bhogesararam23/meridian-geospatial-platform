@@ -124,3 +124,26 @@ ADAPTERS = {
     "geojson": {"version": ADAPTER_VERSION, "fn": extract_geojson},
     "csv": {"version": ADAPTER_VERSION, "fn": extract_csv},
 }
+
+
+def _register_extended():
+    """Register M3 adapters lazily so missing optional deps don't break
+    geojson/csv-only environments."""
+    try:
+        from . import gpkg
+        ADAPTERS["gpkg"] = {"version": gpkg.ADAPTER_VERSION}
+    except Exception:
+        pass
+    try:
+        from . import geoparquet
+        ADAPTERS["geoparquet"] = {"version": geoparquet.ADAPTER_VERSION}
+    except Exception:
+        pass
+    try:
+        from . import shapefile
+        ADAPTERS["shapefile"] = {"version": shapefile.ADAPTER_VERSION}
+    except Exception:
+        pass
+
+
+_register_extended()
