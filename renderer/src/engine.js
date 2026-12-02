@@ -1,0 +1,553 @@
+// Meridian renderer core — WebGL2, independent implementation.
+// Consumes Meridian PMTiles (range reads) and dynamic MVT endpoints,
+// decodes MVT itself, triangulates, and draws fill/line/circle/symbol
+// layers per the Meridian Style Spec v1.
+//
+// Coordinate flow: MVT extent units -> world-unit [0,1] (y down)
+// -> screen px via camera uniforms. All geometry is emitted per frame
+// in unit coords; precision is adequate to ~z16 (documented limit).
+
+import { decodeTile } from "./mvt.js";
+import { PMTilesReader, httpSource } from "./pmtiles.js";
+import { tileUnitBounds, coveringTiles, clampLat, lonLatToUnit,
+         unitToLonLat } from "./mercator.js";
+import { validateStyle, evalFilter, resolvePaint, resolveLayout }
+  from "./style.js";
+import { polygonsToTriangles, linesToSegments, pointsToCoords,
+         parseColor, extentToUnitFn } from "./geometry.js";
+import { buildAtlas, glyphUV, textWidthPx, GLYPH_H, CELL_W, CELL_H }
+  from "./glyphs.js";
+
+const TILE_CACHE_MAX = 300;
+
+const VS_SOLID = `#version 300 es
+precision highp float;
+uniform vec2 u_center;   // world-unit center
+uniform float u_ppu;     // screen px per world unit
+uniform vec2 u_view;     // viewport px
+in vec2 a_pos;           // world unit
+in vec4 a_color;
+out vec4 v_color;
+void main() {
+  vec2 px = (a_pos - u_center) * u_ppu + u_view * 0.5;
+  v_color = a_color;
+  gl_Position = vec4(px.x / (u_view.x * 0.5) - 1.0,
+                     1.0 - px.y / (u_view.y * 0.5), 0.0, 1.0);
+}`;
+
+const FS_SOLID = `#version 300 es
+precision highp float;
+in vec4 v_color;
+out vec4 frag;
+void main() { frag = v_color; }`;
+
+const VS_TEXT = `#version 300 es
+precision highp float;
+uniform vec2 u_center;
+uniform float u_ppu;
+uniform vec2 u_view;
+in vec2 a_pos;
+in vec2 a_uv;
+in vec4 a_color;
+out vec2 v_uv;
+out vec4 v_color;
+void main() {
+  vec2 px = (a_pos - u_center) * u_ppu + u_view * 0.5;
+  v_uv = a_uv; v_color = a_color;
+  gl_Position = vec4(px.x / (u_view.x * 0.5) - 1.0,
+                     1.0 - px.y / (u_view.y * 0.5), 0.0, 1.0);
+}`;
+
+const FS_TEXT = `#version 300 es
+precision highp float;
+uniform sampler2D u_atlas;
+in vec2 v_uv;
+in vec4 v_color;
+out vec4 frag;
+void main() {
+  float a = texture(u_atlas, v_uv).a;
+  frag = vec4(v_color.rgb, v_color.a * a);
+}`;
+
+function sh(gl, type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+    throw new Error("shader: " + gl.getShaderInfoLog(s));
+  return s;
+}
+
+function program(gl, vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl, gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, sh(gl, gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+    throw new Error("link: " + gl.getProgramInfoLog(p));
+  return p;
+}
+
+export class Renderer {
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {object} style    Meridian Style Spec v1 (validated)
+   * @param {object} opts     {pmtilesBase?: string, fetchImpl?}
+   */
+  constructor(canvas, style, opts = {}) {
+    this.canvas = canvas;
+    this.style = validateStyle(style);
+    this.opts = opts;
+    // preserveDrawingBuffer: lets tests/diagnostics readPixels after
+    // compositing; negligible cost at prototype scale
+    this.gl = canvas.getContext("webgl2", { antialias: true,
+                                            preserveDrawingBuffer: true });
+    if (!this.gl) throw new Error("WebGL2 unavailable");
+    this.gl.pixelStorei(this.gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+
+    // camera: center in world-unit coords, zoom = "slippy zoom"
+    this.center = [0.5, 0.5];
+    this.zoom = 1.5;
+    this._bounds = null;   // optional constraint [w,s,e,n] unit coords
+
+    // sources
+    this.sources = new Map();
+    for (const [name, src] of Object.entries(this.style.sources)) {
+      this.sources.set(name, this._makeSource(name, src));
+    }
+    // glyph atlas
+    const atlas = buildAtlas();
+    this.atlasTex = this.gl.createTexture();
+    this.gl.bindTexture(this.gl.TEXTURE_2D, this.atlasTex);
+    this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA,
+      atlas.w, atlas.h, 0, this.gl.RGBA, this.gl.UNSIGNED_BYTE, atlas.data);
+    this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MIN_FILTER,
+      this.gl.NEAREST);
+    this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER,
+      this.gl.NEAREST);
+    this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_S,
+      this.gl.CLAMP_TO_EDGE);
+    this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_T,
+      this.gl.CLAMP_TO_EDGE);
+
+    // programs + buffers
+    const gl = this.gl;
+    this.progSolid = program(gl, VS_SOLID, FS_SOLID);
+    this.progText = program(gl, VS_TEXT, FS_TEXT);
+    this.bufSolid = gl.createBuffer();
+    this.bufText = gl.createBuffer();
+    this.vaoSolid = gl.createVertexArray();
+    this.vaoText = gl.createVertexArray();
+    this._setupVAOs();
+
+    // tile cache: key -> {decoded, bounds, lastUsed, status}
+    this.tiles = new Map();
+    this._inflight = new Set();
+    this._diag = { decodeMs: 0, decodeCount: 0, lastFrameMs: 0 };
+  }
+
+  _makeSource(name, src) {
+    const rt = { name, spec: src, reader: null, tiles: new Map() };
+    if (src.type === "pmtiles") {
+      const url = src.url;
+      const getBytes = httpSource(url, { fetchImpl: this.opts.fetchImpl });
+      PMTilesReader.open(getBytes).then(r => { rt.reader = r; });
+    }
+    return rt;
+  }
+
+  _setupVAOs() {
+    const gl = this.gl;
+    // solid: pos(2f) + color(4f) = 6 floats
+    gl.bindVertexArray(this.vaoSolid);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufSolid);
+    const pS = this.progSolid;
+    const aPos = gl.getAttribLocation(pS, "a_pos");
+    const aCol = gl.getAttribLocation(pS, "a_color");
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(aCol);
+    gl.vertexAttribPointer(aCol, 4, gl.FLOAT, false, 24, 8);
+    // text: pos(2) + uv(2) + color(4) = 8 floats
+    gl.bindVertexArray(this.vaoText);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufText);
+    const pT = this.progText;
+    const tPos = gl.getAttribLocation(pT, "a_pos");
+    const tUV = gl.getAttribLocation(pT, "a_uv");
+    const tCol = gl.getAttribLocation(pT, "a_color");
+    gl.enableVertexAttribArray(tPos);
+    gl.vertexAttribPointer(tPos, 2, gl.FLOAT, false, 32, 0);
+    gl.enableVertexAttribArray(tUV);
+    gl.vertexAttribPointer(tUV, 2, gl.FLOAT, false, 32, 8);
+    gl.enableVertexAttribArray(tCol);
+    gl.vertexAttribPointer(tCol, 4, gl.FLOAT, false, 32, 16);
+    gl.bindVertexArray(null);
+  }
+
+  // ---------------- camera ----------------
+
+  setCenter(lon, lat) {
+    this.center = lonLatToUnit(lon, clampLat(lat));
+  }
+
+  getCenterLonLat() {
+    return unitToLonLat(this.center[0], this.center[1]);
+  }
+
+  zoomIn(d = 1) { this.zoom = Math.min(18, this.zoom + d); }
+  zoomOut(d = 1) { this.zoom = Math.max(0, this.zoom - d); }
+  setZoom(z) { this.zoom = Math.max(0, Math.min(18, z)); }
+
+  resize(cssW, cssH, dpr = 1) {
+    this._cssW = cssW; this._cssH = cssH; this._dpr = dpr;
+    this.canvas.width = Math.round(cssW * dpr);
+    this.canvas.height = Math.round(cssH * dpr);
+    this.view = [this.canvas.width, this.canvas.height];
+    this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  // ---------------- tiles ----------------
+
+  _tileZoomFor(src) {
+    const z = Math.round(this.zoom);
+    return Math.max(src.minzoom ?? 0, Math.min(src.maxzoom ?? 14, z));
+  }
+
+  _visibleUnitRect() {
+    const [w, h] = this.view || [this.canvas.width, this.canvas.height];
+    const scale = 256 * 2 ** this.zoom * (this._dpr || 1); // canvas px/unit
+    const halfW = w / scale / 2, halfH = h / scale / 2;
+    return [this.center[0] - halfW, this.center[1] - halfH,
+            this.center[0] + halfW, this.center[1] + halfH];
+  }
+
+  async _ensureTiles() {
+    const rect = this._visibleUnitRect();
+    const needed = new Set();
+    for (const [sname, rt] of this.sources) {
+      const spec = rt.spec;
+      const tz = this._tileZoomFor(spec);
+      for (const [z, x, y] of coveringTiles(tz, rect[0], rect[1],
+                                            rect[2], rect[3])) {
+        needed.add(`${sname}:${z}/${x}/${y}`);
+        const ck = `${sname}:${z}/${x}/${y}`;
+        if (this.tiles.has(ck)) { this.tiles.get(ck).lastUsed = now(); continue; }
+        if (this._inflight.has(ck)) continue;
+        this._inflight.add(ck);
+        this._loadTile(rt, sname, z, x, y, ck).finally(() =>
+          this._inflight.delete(ck));
+      }
+    }
+    // LRU evict
+    if (this.tiles.size > TILE_CACHE_MAX) {
+      const byAge = [...this.tiles.entries()]
+        .sort((a, b) => a[1].lastUsed - b[1].lastUsed);
+      for (const [k] of byAge.slice(0, this.tiles.size - TILE_CACHE_MAX))
+        this.tiles.delete(k);
+    }
+  }
+
+  async _loadTile(rt, sname, z, x, y, ck) {
+    const t0 = performance.now();
+    try {
+      let data = null;
+      if (rt.spec.type === "pmtiles") {
+        if (!rt.reader) {
+          // archive still opening — don't cache; next frame retries
+          this.tiles.delete(ck);
+          return;
+        }
+        const t = await rt.reader.getTile(z, x, y);
+        data = t ? t.data : null;
+      } else {
+        const tpl = rt.spec.tiles[0]
+          .replace("{z}", z).replace("{x}", x).replace("{y}", y);
+        const res = await (this.opts.fetchImpl || fetch)(tpl);
+        if (res.ok) data = new Uint8Array(await res.arrayBuffer());
+      }
+      if (!data) { this.tiles.set(ck, { status: "empty" }); return; }
+      const decoded = decodeTile(data);
+      const bounds = tileUnitBounds(z, x, y);
+      this.tiles.set(ck, { status: "ready", decoded, bounds,
+                           lastUsed: now() });
+      this._diag.decodeMs += performance.now() - t0;
+      this._diag.decodeCount++;
+    } catch (e) {
+      // transient failures (network, corrupt tile) must not poison the
+      // cache — drop the entry so the next frame retries
+      this.tiles.delete(ck);
+      this._diag.lastError = String(e);
+      this._diag.errors = (this._diag.errors || 0) + 1;
+    }
+  }
+
+  // ---------------- frame ----------------
+
+  render() {
+    const gl = this.gl;
+    const t0 = performance.now();
+    this._ensureTiles();
+
+    const bg = parseColor(this.style.background || "#ffffff");
+    gl.clearColor(bg[0], bg[1], bg[2], bg[3]);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    const [w, h] = this.view || [this.canvas.width, this.canvas.height];
+    const dpr = this._dpr || 1;
+    const ppu = 256 * 2 ** this.zoom * dpr;   // canvas px per unit
+    const zoom = this.zoom;
+
+    const solidVerts = [];
+    const textVerts = [];
+    const labels = [];   // {ax,ay(unit), text, sizePx, color, halo, order}
+
+    // iterate style layers bottom->top for correct paint order
+    let layerIdx = 0;
+    for (const layer of this.style.layers) {
+      if (layer._hidden) continue;
+      const zMin = layer["minzoom"] ?? 0, zMax = layer["maxzoom"] ?? 14;
+      if (zoom < zMin || zoom > zMax) { layerIdx++; continue; }
+      const rt = this.sources.get(layer.source);
+      if (!rt) { layerIdx++; continue; }
+      const tz = this._tileZoomFor(rt.spec);
+      const rect = this._visibleUnitRect();
+      outer:
+      for (const [z, x, y] of coveringTiles(tz, rect[0], rect[1],
+                                            rect[2], rect[3])) {
+        const ck = `${layer.source}:${z}/${x}/${y}`;
+        const tile = this.tiles.get(ck);
+        if (!tile || tile.status !== "ready") continue;
+        const mvtLayer = (tile.decoded.layers || [])
+          .find(l => l.name === (layer["source-layer"] || l.name));
+        if (!mvtLayer) continue;
+        const toUnit = extentToUnitFn(tile.bounds, mvtLayer.extent);
+        for (const feat of mvtLayer.features) {
+          const props = feat.properties || {};
+          if (!evalFilter(layer.filter, props, zoom)) continue;
+          const paint = resolvePaint(layer, props, zoom);
+          const layout = resolveLayout(layer, props, zoom);
+          this._emitFeature(layer, layer.type, paint, layout, feat,
+                            toUnit, ppu, solidVerts, textVerts, labels,
+                            layerIdx);
+        }
+      }
+      layerIdx++;
+    }
+
+    // resolve label collisions in screen space, emit survivors
+    this._emitLabels(labels, textVerts, ppu);
+
+    // upload + draw
+    gl.useProgram(this.progSolid);
+    this._setCamUniforms(this.progSolid, w, h, ppu);
+    gl.bindVertexArray(this.vaoSolid);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufSolid);
+    const solid = new Float32Array(solidVerts);
+    gl.bufferData(gl.ARRAY_BUFFER, solid, gl.DYNAMIC_DRAW);
+    if (solid.length) gl.drawArrays(gl.TRIANGLES, 0, solid.length / 6);
+
+    gl.useProgram(this.progText);
+    this._setCamUniforms(this.progText, w, h, ppu);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
+    gl.uniform1i(gl.getUniformLocation(this.progText, "u_atlas"), 0);
+    gl.bindVertexArray(this.vaoText);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufText);
+    const text = new Float32Array(textVerts);
+    gl.bufferData(gl.ARRAY_BUFFER, text, gl.DYNAMIC_DRAW);
+    if (text.length) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArrays(gl.TRIANGLES, 0, text.length / 8);
+    }
+    gl.bindVertexArray(null);
+
+    this._diag.lastFrameMs = performance.now() - t0;
+    this._diag.tilesReady = [...this.tiles.values()]
+      .filter(t => t.status === "ready").length;
+    this._diag.tilesPending = this._inflight.size;
+    return this._diag;
+  }
+
+  _setCamUniforms(prog, w, h, ppu) {
+    const gl = this.gl;
+    gl.uniform2f(gl.getUniformLocation(prog, "u_center"),
+                 this.center[0], this.center[1]);
+    gl.uniform1f(gl.getUniformLocation(prog, "u_ppu"), ppu);
+    gl.uniform2f(gl.getUniformLocation(prog, "u_view"), w, h);
+  }
+
+  _emitFeature(layer, type, paint, layout, feat, toUnit, ppu,
+                solidVerts, textVerts, labels, layerIdx) {
+    const geom = feat.geometry;
+    const col = (c, aMul = 1) => {
+      const c4 = parseColor(c ?? "#000");
+      return [c4[0], c4[1], c4[2], (c4[3] ?? 1) * aMul];
+    };
+    const pushTri = (verts, color) => {
+      for (let i = 0; i < verts.length; i += 2) {
+        solidVerts.push(verts[i], verts[i + 1], color[0], color[1],
+                        color[2], color[3]);
+      }
+    };
+    if (type === "fill" && geom) {
+      // decoded polygon: [polygon,...]; polygon=[ring,...]; ring=[[x,y]..]
+      const polys = Array.isArray(geom) && Array.isArray(geom[0]) &&
+        Array.isArray(geom[0][0]) && typeof geom[0][0][0] === "number"
+        ? [geom]                                   // single polygon
+        : geom;                                    // multipolygon list
+      const tris = polygonsToTriangles(polys, toUnit);
+      const color = col(paint["fill-color"], paint["fill-opacity"] ?? 1);
+      for (let i = 0; i + 5 < tris.length; i += 6) {
+        solidVerts.push(tris[i], tris[i + 1], ...color,
+                        tris[i + 2], tris[i + 3], ...color,
+                        tris[i + 4], tris[i + 5], ...color);
+      }
+      return;
+    }
+    if (type === "line" && geom) {
+      const segs = linesToSegments(geom, toUnit);
+      const wPx = paint["line-width"] ?? 1;
+      const wUnit = wPx / ppu;
+      const opacity = paint["line-opacity"] ?? 1;
+      const color = col(paint["line-color"], opacity);
+      for (const [ax, ay, bx, by] of segs) {
+        const dx = bx - ax, dy = by - ay;
+        const len = Math.hypot(dx, dy);
+        if (len === 0) continue;
+        const nx = -dy / len * wUnit / 2, ny = dx / len * wUnit / 2;
+        // quad: a+n, b+n, a-n, b-n, b+n? two triangles
+        const v = [
+          ax + nx, ay + ny, bx + nx, by + ny, ax - nx, ay - ny,
+          bx + nx, by + ny, bx - nx, by - ny, ax - nx, ay - ny,
+        ];
+        for (let i = 0; i < v.length; i += 2)
+          solidVerts.push(v[i], v[i + 1], ...color);
+      }
+      return;
+    }
+    if (type === "circle" && geom) {
+      const pts = pointsToCoords(geom, toUnit);
+      const rPx = paint["circle-radius"] ?? 3;
+      const rUnit = rPx / ppu;
+      const fill = col(paint["circle-color"], paint["circle-opacity"] ?? 1);
+      const strokeW = paint["circle-stroke-width"] ?? 0;
+      const stroke = col(paint["circle-stroke-color"] ?? "#000",
+                         paint["circle-stroke-opacity"] ?? 1);
+      const N = 12;
+      for (const [cx, cy] of pts) {
+        const ring = [];
+        for (let i = 0; i < N; i++) {
+          const a = i / N * Math.PI * 2;
+          ring.push([cx + Math.cos(a) * rUnit, cy + Math.sin(a) * rUnit]);
+        }
+        // fan triangles center->ring (fill)
+        for (let i = 0; i < N; i++) {
+          const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % N];
+          solidVerts.push(cx, cy, ...fill, x1, y1, ...fill, x2, y2, ...fill);
+        }
+        if (strokeW > 0) {
+          const sw = strokeW / ppu;
+          for (let i = 0; i < N; i++) {
+            const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % N];
+            // cheap stroke: outer ring scaled — draw as thin quad strip
+            const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+            const ox = (mx - cx), oy = (my - cy);
+            const ol = Math.hypot(ox, oy) || 1;
+            const ex1 = x1 + ox / ol * sw, ey1 = y1 + oy / ol * sw;
+            const ex2 = x2 + ox / ol * sw, ey2 = y2 + oy / ol * sw;
+            const ix1 = cx + (x1 - cx) * (1 - sw / rUnit);
+            const iy1 = cy + (y1 - cy) * (1 - sw / rUnit);
+            const ix2 = cx + (x2 - cx) * (1 - sw / rUnit);
+            const iy2 = cy + (y2 - cy) * (1 - sw / rUnit);
+            solidVerts.push(
+              ix1, iy1, ...stroke, ex1, ey1, ...stroke, ix2, iy2, ...stroke,
+              ex1, ey1, ...stroke, ex2, ey2, ...stroke, ix2, iy2, ...stroke);
+          }
+        }
+      }
+      return;
+    }
+    if (type === "symbol" && geom) {
+      const pts = pointsToCoords(geom, toUnit);
+      const field = layout["text-field"];
+      if (field === undefined || field === null || field === "") return;
+      const text = String(field);
+      if (!text) return;
+      const sizePx = layout["text-size"] ?? 12;
+      const allowOverlap = !!layout["text-allow-overlap"];
+      const color = parseColor(paint["text-color"] ?? "#000");
+      const haloW = paint["text-halo-width"] ?? 0;
+      const halo = parseColor(paint["text-halo-color"] ?? "#fff");
+      for (const [ux, uy] of pts) {
+        labels.push({ ux, uy, text, sizePx, color, halo, haloW,
+                      allowOverlap, order: layerIdx });
+      }
+    }
+  }
+
+  _emitLabels(labels, textVerts, ppu) {
+    if (!labels.length) return;
+    const [w, h] = this.view;
+    const dpr = this._dpr || 1;
+    const ppuCss = 256 * 2 ** this.zoom;   // css px per unit
+    // project anchors to css px for collision
+    const placed = [];
+    labels.sort((a, b) => a.order - b.order ||
+      (b.sizePx - a.sizePx));
+    for (const lb of labels) {
+      const sx = (lb.ux - this.center[0]) * ppuCss + w / dpr / 2;
+      const sy = (lb.uy - this.center[1]) * ppuCss + h / dpr / 2;
+      const tw = textWidthPx(lb.text, lb.sizePx);
+      const th = lb.sizePx;
+      const box = [sx - tw / 2, sy - th / 2, sx + tw / 2, sy + th / 2];
+      if (!lb.allowOverlap) {
+        let hit = false;
+        for (const p of placed) {
+          if (box[0] < p[2] && box[2] > p[0] &&
+              box[1] < p[3] && box[3] > p[1]) { hit = true; break; }
+        }
+        if (hit) continue;
+      }
+      placed.push(box);
+      // emit glyph quads in unit coords. Halo (if any) is emitted as an
+      // inflated quad pass BEFORE the glyph quads of the same label.
+      const scale = lb.sizePx / GLYPH_H;
+      const cellW = CELL_W * scale / ppu;    // unit width per char cell
+      const cellH = lb.sizePx / ppu;         // unit height per line
+      const totalW = lb.text.length * cellW;
+      let cx = lb.ux - totalW / 2;
+      const topUnit = lb.uy - cellH / 2;
+      const inflate = lb.haloW > 0 ? (lb.haloW / lb.sizePx) * 1.2 : 0;
+      for (const ch of lb.text) {
+        const uv = glyphUV(ch);
+        const emitQuad = (x0, y0, x1, y1, u0, v0, u1, v1, color) => {
+          textVerts.push(
+            x0, y0, u0, v0, ...color,
+            x1, y0, u1, v0, ...color,
+            x1, y1, u1, v1, ...color,
+            x0, y0, u0, v0, ...color,
+            x1, y1, u1, v1, ...color,
+            x0, y1, u0, v1, ...color);
+        };
+        const mx = cx + cellW / 2;
+        if (inflate > 0) {
+          const hx0 = mx - cellW * (0.5 + inflate),
+                hx1 = mx + cellW * (0.5 + inflate);
+          const hy0 = topUnit - cellH * inflate,
+                hy1 = topUnit + cellH * (1 + inflate);
+          emitQuad(hx0, hy0, hx1, hy1, uv.u0, uv.v0, uv.u1, uv.v1,
+                   [lb.halo[0], lb.halo[1], lb.halo[2],
+                    (lb.halo[3] ?? 1) * 0.85]);
+        }
+        emitQuad(cx, topUnit, cx + cellW, topUnit + cellH,
+                 uv.u0, uv.v0, uv.u1, uv.v1,
+                 [lb.color[0], lb.color[1], lb.color[2], lb.color[3]]);
+        cx += cellW;
+      }
+    }
+  }
+}
+
+function now() { return Date.now(); }

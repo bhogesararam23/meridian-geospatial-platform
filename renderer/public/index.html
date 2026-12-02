@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meridian Renderer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">
+{ "imports": { "earcut": "/vendor/earcut.js" } }
+</script>
+<style>
+  html, body { margin:0; height:100%; background:#101828;
+               font:13px/1.4 system-ui, sans-serif; color:#dbe4f0; }
+  #wrap { display:flex; height:100%; }
+  #map { flex:1; width:100%; height:100%; display:block; cursor:grab; }
+  #map:active { cursor:grabbing; }
+  #side { width:300px; padding:10px; overflow:auto;
+          background:#0b1220; border-left:1px solid #1e2a3a; }
+  h1 { font-size:15px; margin:0 0 6px; }
+  #meta { color:#8fa3bf; font-size:11px; margin-bottom:10px;
+          word-break:break-all; }
+  #diag { font:11px monospace; color:#7fd1a8; margin:8px 0;
+          white-space:pre-wrap; }
+  #layers { list-style:none; padding:0; margin:8px 0; }
+  #layers li { margin:3px 0; }
+  #inspect { background:#0d1524; border:1px solid #22334d;
+             border-radius:6px; padding:8px; font:11px monospace;
+             white-space:pre-wrap; max-height:220px; overflow:auto; }
+  #status { color:#f0a6a6; }
+  .hint { color:#5f7391; font-size:11px; margin-top:10px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="map"></canvas>
+  <div id="side">
+    <h1 id="title">Meridian Renderer</h1>
+    <div id="meta"></div>
+    <div id="status"></div>
+    <div id="diag"></div>
+    <h1>Layers</h1>
+    <ul id="layers"></ul>
+    <h1>Inspect</h1>
+    <div id="inspect">click a feature</div>
+    <div class="hint">drag to pan · wheel to zoom · dbl-click to zoom in<br>
+      compare: <a href="compare.html" style="color:#7fb3ff">MapLibre reference</a></div>
+  </div>
+</div>
+<script type="module" src="../src/main.js"></script>
+</body>
+</html>

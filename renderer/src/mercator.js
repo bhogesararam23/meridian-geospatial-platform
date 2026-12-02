@@ -1,0 +1,71 @@
+// Web-Mercator tile math for the renderer.
+// World pixel space: at zoom Z the world is 256*2^Z px square,
+// origin top-left, x east, y south (standard slippy-map convention).
+
+export const TILE_PX = 256;
+export const MAX_LAT = 85.05112878;
+
+export function lonToWorldX(lon, zoom) {
+  return (lon + 180) / 360 * TILE_PX * 2 ** zoom;
+}
+
+export function latToWorldY(lat, zoom) {
+  const s = Math.sin(lat * Math.PI / 180);
+  const y = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+  return y * TILE_PX * 2 ** zoom;
+}
+
+export function worldXToLon(x, zoom) {
+  return x / (TILE_PX * 2 ** zoom) * 360 - 180;
+}
+
+export function worldYToLat(y, zoom) {
+  const n = Math.PI - 2 * Math.PI * y / (TILE_PX * 2 ** zoom);
+  return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+}
+
+export function lonLatToWorld(lon, lat, zoom) {
+  return [lonToWorldX(lon, zoom), latToWorldY(lat, zoom)];
+}
+
+// tile (z,x,y) -> world-pixel rect at its own zoom, expressed in
+// "global pixel" space of zoom ZMAX=32-free: use zoom-independent
+// mercator meters instead — simpler: work in "unit world" [0,1]^2.
+export function lonLatToUnit(lon, lat) {
+  const x = (lon + 180) / 360;
+  const s = Math.sin(Math.max(-MAX_LAT, Math.min(MAX_LAT, lat)) * Math.PI / 180);
+  const y = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+  return [x, y];
+}
+
+export function unitToLonLat(x, y) {
+  const lon = x * 360 - 180;
+  const n = Math.PI - 2 * Math.PI * y;
+  const lat = 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+  return [lon, lat];
+}
+
+// covering tiles for a viewport rect in unit coords at integer zoom z
+export function coveringTiles(z, left, top, right, bottom) {
+  const n = 2 ** z;
+  const tx0 = Math.max(0, Math.min(n - 1, Math.floor(left * n)));
+  const tx1 = Math.max(0, Math.min(n - 1, Math.floor(right * n)));
+  const ty0 = Math.max(0, Math.min(n - 1, Math.floor(top * n)));
+  const ty1 = Math.max(0, Math.min(n - 1, Math.floor(bottom * n)));
+  const out = [];
+  for (let x = tx0; x <= tx1; x++)
+    for (let y = ty0; y <= ty1; y++) out.push([z, x, y]);
+  return out;
+}
+
+// unit-rect of tile (z,x,y)
+export function tileUnitBounds(z, x, y) {
+  const n = 2 ** z;
+  return [x / n, y / n, (x + 1) / n, (y + 1) / n];
+}
+
+// clamp latitude into mercator range (for camera only — data is never
+// clamped; polar features live in polar matrices, not this renderer path)
+export function clampLat(lat) {
+  return Math.max(-MAX_LAT, Math.min(MAX_LAT, lat));
+}

@@ -125,8 +125,17 @@ def _matrix_lonlat_bounds(matrix) -> list[float]:
 
 
 def _vector_layers(man: dict) -> list[dict]:
-    return [{"id": "meridian", "fields": {"name": "string",
-                                          "public_id": "string"}}]
+    """Layer ids recorded at build time (sanitized entity classes)."""
+    import re
+    out = []
+    for cls in (man or {}).get("layers") or []:
+        n = re.sub(r"[^A-Za-z0-9_-]", "_", cls)[:64] or "feature"
+        out.append({"id": n, "fields": {"name": "string",
+                                       "public_id": "string"}})
+    if not out:
+        out.append({"id": "feature", "fields": {"name": "string",
+                                                "public_id": "string"}})
+    return out
 
 
 @app.get("/tiles/{tileset_key}/archive.pmtiles")

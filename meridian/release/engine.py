@@ -620,6 +620,10 @@ class ReleaseService:
                 " previous_release_id, actor, reason)"
                 " VALUES (%s,'activate',%s,%s,%s)",
                 (rid, prev[0] if prev else None, self.actor, reason))
+        # transaction() is a savepoint inside an already-open transaction;
+        # commit explicitly so activation survives conn.close() (same
+        # convention as canonical proposals.decide)
+        self.conn.commit()
         return {"release_id": str(rid), "status": "active",
                 "previous_release_id": str(prev[0]) if prev else None}
 
@@ -659,5 +663,6 @@ class ReleaseService:
                 " previous_release_id, actor, reason)"
                 " VALUES (%s,'rollback',%s,%s,%s)",
                 (rid, current[0] if current else None, self.actor, reason))
+        self.conn.commit()
         return {"release_id": str(rid), "status": "active",
                 "rolled_back_from": str(current[0]) if current else None}

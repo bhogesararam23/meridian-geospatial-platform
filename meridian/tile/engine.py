@@ -238,6 +238,7 @@ class TileBuildService:
                 prepared.append(pf)
 
             all_tiles: dict[tuple[int, int, int], dict] = {}
+            entity_classes = set()
             stats = {"features_prepared": len(prepared),
                      "excluded": len(excluded), "tiles": 0}
             for z in zs:
@@ -256,6 +257,7 @@ class TileBuildService:
                             continue
                         cls = (pf.feature.get("properties") or {}).get(
                             "entity_class", "feature")
+                        entity_classes.add(cls)
                         all_tiles.setdefault((z, x, y), []).append({
                             "type": "Feature",
                             "geometry": tgeom.geom_to_geojson(q),
@@ -278,6 +280,7 @@ class TileBuildService:
                     "zooms": zs, "build_version": BUILD_VERSION,
                     "geom_prep_version": tgeom.GEOM_PREP_VERSION,
                     "licence_domains": domains,
+                    "layers": sorted(entity_classes),
                     "attribution": licence.get("attribution", ""),
                     "tile_count": len(mvt_tiles),
                 },
@@ -286,7 +289,8 @@ class TileBuildService:
                 mvt_tiles, matrix, meta, store)
             results[mid] = {"matrix": mid, "locator": locator,
                             "sha256": sha, "tile_count": count,
-                            "zooms": zs, "features_prepared":
+                            "zooms": zs, "layers": sorted(entity_classes),
+                            "features_prepared":
                             stats["features_prepared"],
                             "excluded": excluded[:50]}
         return {"release_id": rel["release_id"],
@@ -321,6 +325,7 @@ class TileBuildService:
                                          build_result["release_key"],
                                          "matrix": mid,
                                          "zooms": r["zooms"],
+                                         "layers": r.get("layers", []),
                                          **(build_result.get(
                                              "build_meta") or {})}),
                  self.actor))
@@ -371,6 +376,10 @@ class TileBuildService:
                 "UPDATE tile_tilesets SET status='active',"
                 " activated_at=clock_timestamp() WHERE tileset_id=%s",
                 (tid,))
+        # conn.transaction() is a savepoint when the caller already holds
+        # an open transaction — commit explicitly or the activation is
+        # silently rolled back on close()
+        self.conn.commit()
         return {"tileset_key": tileset_key, "status": "active"}
 
 

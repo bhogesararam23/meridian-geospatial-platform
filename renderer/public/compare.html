@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meridian — MapLibre reference viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+      rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#101828}
+  #map{position:absolute;inset:0}
+  #bar{position:absolute;top:8px;left:8px;z-index:5;background:#0b1220cc;
+       color:#dbe4f0;padding:8px 10px;border-radius:8px;font:12px monospace}
+  a{color:#7fb3ff}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="bar">MapLibre GL JS reference — same PMTiles archive<br>
+  <a href="index.html">← Meridian renderer</a></div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
+<script>
+// Reference viewer: consumes the SAME PMTiles archive via range requests.
+// Requires network for CDN libs (documented prototype limitation).
+const params = new URLSearchParams(location.search);
+const tileset = params.get("tileset") || "";
+const api = "http://localhost:8787";
+(async () => {
+  let key = tileset;
+  if (!key) {
+    const r = await fetch(api + "/tiles");
+    const j = await r.json();
+    const act = (j.tilesets || []).find(t => t.status === "active");
+    key = act ? act.tileset_key : (j.tilesets || [])[0]?.tileset_key;
+  }
+  if (!key) { document.getElementById("bar").textContent = "no tileset"; return; }
+  const tj = await (await fetch(`${api}/tiles/${key}/tilejson.json`)).json();
+  const protocol = new pmtiles.Protocol();
+  maplibregl.addProtocol("pmtiles", protocol.tile);
+  const map = new maplibregl.Map({
+    container: "map",
+    style: {
+      version: 8,
+      sources: {
+        meridian: {
+          type: "vector",
+          url: `pmtiles://${api}/tiles/${key}/archive.pmtiles`,
+          attribution: "Meridian",
+        },
+      },
+      layers: [
+        { id: "bg", type: "background", paint: { "background-color": "#101828" } },
+        // source-layer names = sanitized entity_class; add generic layers
+        { id: "countries-fill", type: "fill", source: "meridian",
+          "source-layer": params.get("layer") || "country",
+          paint: { "fill-color": "#3d5a80", "fill-opacity": 0.55 } },
+        { id: "countries-line", type: "line", source: "meridian",
+          "source-layer": params.get("layer") || "country",
+          paint: { "line-color": "#98c1d9", "line-width": 1.2 } },
+      ],
+    },
+    center: [(tj.bounds?.[0] + tj.bounds?.[2]) / 2 || 0,
+             (tj.bounds?.[1] + tj.bounds?.[3]) / 2 || 20],
+    zoom: 1.5,
+  });
+  map.addControl(new maplibregl.NavigationControl());
+})();
+</script>
+</body>
+</html>

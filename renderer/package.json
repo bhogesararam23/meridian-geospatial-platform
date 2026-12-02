@@ -1,0 +1,14 @@
+{
+  "name": "meridian-renderer",
+  "version": "0.1.0",
+  "description": "Meridian original vector-tile renderer prototype (GEO-0006)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/",
+    "demo": "python -m http.server 8090 -d public"
+  },
+  "dependencies": {
+    "earcut": "^3.0.1"
+  }
+}
