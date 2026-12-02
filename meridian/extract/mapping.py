@@ -167,6 +167,6 @@ def proposals_for_record(record: dict, mapped: dict,
         "licence_domains": domains,
         "idempotency_key": f"map-ent-{base}",
         "agent_version": agent_version,
-        "subject_refs": [{"type": "source_record", "id": srid}],
+        "subject_refs": [f"source_record:{srid}"],
     }]
     return specs

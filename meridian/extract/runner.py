@@ -35,28 +35,31 @@ def run_extraction(conn, data: bytes, *, dataset_id: str, adapter: str = "geojso
     accepted = rejected = 0
     seen = 0
     try:
-        records, w = _dispatch(adapter, data, adapter_kwargs)
-        warnings.extend(w)
-        seen = len(records)
-        for rec in records:
-            try:
-                srid, inserted = svc.record_source_record(
-                    run_id, dataset_id, snap, rec.source_native_id,
-                    adapter, meta["version"], rec.attributes, licence_domain,
-                    release_id=release_id, asset_id=asset_id,
-                    record_locator=rec.record_locator,
-                    geometry_wkb=_geom_wkb(rec),
-                    geometry_format="geojson" if rec.geometry else None,
-                    source_crs=(rec.geometry or {}).get("source_crs"),
-                    axis_order=(rec.geometry or {}).get("axis_order"))
-                if inserted:
-                    accepted += 1
-                warnings.extend(rec.warnings)
-            except Exception as exc:  # one bad record must not kill the run
-                rejected += 1
-                warnings.append(f"record {rec.source_native_id}: {exc}")
-        svc.finish_extraction(run_id, "completed", seen, accepted, rejected,
-                              warnings=warnings)
+        # savepoint: a mid-run failure must not poison the transaction —
+        # the 'failed' run record below still needs a live transaction
+        with conn.transaction():
+            records, w = _dispatch(adapter, data, adapter_kwargs)
+            warnings.extend(w)
+            seen = len(records)
+            for rec in records:
+                try:
+                    srid, inserted = svc.record_source_record(
+                        run_id, dataset_id, snap, rec.source_native_id,
+                        adapter, meta["version"], rec.attributes, licence_domain,
+                        release_id=release_id, asset_id=asset_id,
+                        record_locator=rec.record_locator,
+                        geometry_wkb=_geom_wkb(rec),
+                        geometry_format="geojson" if rec.geometry else None,
+                        source_crs=(rec.geometry or {}).get("source_crs"),
+                        axis_order=(rec.geometry or {}).get("axis_order"))
+                    if inserted:
+                        accepted += 1
+                    warnings.extend(rec.warnings)
+                except Exception as exc:  # one bad record must not kill run
+                    rejected += 1
+                    warnings.append(f"record {rec.source_native_id}: {exc}")
+            svc.finish_extraction(run_id, "completed", seen, accepted,
+                                  rejected, warnings=warnings)
         incr("extraction.records_accepted", accepted)
         incr("extraction.records_rejected", rejected)
         incr("extraction.runs.completed")
