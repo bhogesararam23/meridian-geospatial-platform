@@ -20,7 +20,14 @@ This repository stores software, documentation, schemas, tests, task packets, so
 
 ## Current stage
 
-Architecture and research. No production implementation or final technology stack is implied yet.
+M1 acquisition foundation implemented (registry, SSRF-hardened downloader,
+content-addressed archive, profiler, CLI). M2 canonical geographic
+foundation implemented at dev grade: versioned schemas, UUIDv7 identity,
+Postgres+PostGIS bitemporal store, geometry/CRS contract, immutable
+SourceRecord staging, proposal→policy pipeline, provenance and
+licence-domain inheritance — see `PROJECT_STATUS.md` and
+`docs/architecture/M2_CANONICAL_IMPLEMENTATION.md`. Not production-ready;
+no public API or map products yet.
 
 ## Core principles
 
