@@ -1,0 +1,105 @@
+{
+  "matcher_version": "1.0",
+  "records": 10,
+  "entities": 15,
+  "positives": 8,
+  "negatives": 2,
+  "candidates_written": 10,
+  "candidate_true_positives": 7,
+  "candidate_false_positives": 3,
+  "false_negative_records": 1,
+  "strong_false_positives": 0,
+  "precision": 0.7,
+  "recall": 0.875,
+  "candidate_reduction": 0.9333,
+  "run_stats": {
+    "records": 10,
+    "candidates_written": 10,
+    "skipped_existing": 0,
+    "possible": 8,
+    "strong": 2,
+    "no_match": 2
+  },
+  "per_record": [
+    {
+      "native": "dup-springfield-il",
+      "note": "near-dup",
+      "expected": "650bf12f",
+      "candidates": 2,
+      "correct": true,
+      "wrong_strong": 0
+    },
+    {
+      "native": "dup-capital",
+      "note": "near-dup",
+      "expected": "9d18a2c2",
+      "candidates": 1,
+      "correct": true,
+      "wrong_strong": 0
+    },
+    {
+      "native": "dup-tokyo",
+      "note": "near-dup",
+      "expected": "4612c0c7",
+      "candidates": 1,
+      "correct": true,
+      "wrong_strong": 0
+    },
+    {
+      "native": "name-variant",
+      "note": "name variant",
+      "expected": "650bf12f",
+      "candidates": 2,
+      "correct": true,
+      "wrong_strong": 0
+    },
+    {
+      "native": "typo-name",
+      "note": "1-char typo",
+      "expected": "4612c0c7",
+      "candidates": 1,
+      "correct": true,
+      "wrong_strong": 0
+    },
+    {
+      "native": "same-name-wrong-place",
+      "note": "same name different entity \u2014 must not match entity 0",
+      "expected": "cd0f92f2",
+      "candidates": 2,
+      "correct": true,
+      "wrong_strong": 0
+    },
+    {
+      "native": "gotham-not-metropolis",
+      "note": "12km from Metropolis \u2014 geometry must discriminate",
+      "expected": "9a6f72b9",
+      "candidates": 1,
+      "correct": true,
+      "wrong_strong": 0
+    },
+    {
+      "native": "novel-place",
+      "note": "no match expected",
+      "expected": "",
+      "candidates": 0,
+      "correct": false,
+      "wrong_strong": 0
+    },
+    {
+      "native": "novel-ocean",
+      "note": "no match expected",
+      "expected": "",
+      "candidates": 0,
+      "correct": false,
+      "wrong_strong": 0
+    },
+    {
+      "native": "noname-coords",
+      "note": "geometry-only match Berlin",
+      "expected": "74fe2346",
+      "candidates": 0,
+      "correct": false,
+      "wrong_strong": 0
+    }
+  ]
+}

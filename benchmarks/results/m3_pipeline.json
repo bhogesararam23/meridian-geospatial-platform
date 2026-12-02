@@ -1,0 +1,42 @@
+{
+  "records": 3000,
+  "propose": 500,
+  "dataset_id": "bench-m3-pipeline-r2",
+  "extraction": {
+    "records": 3000,
+    "rejected": 0,
+    "total_s": 4.444,
+    "records_per_s": 675.1
+  },
+  "mapping": {
+    "mapped": 3000,
+    "total_s": 0.007,
+    "records_per_s": 430706.5
+  },
+  "matching": {
+    "total_s": 11.471,
+    "records": 3000,
+    "candidates_written": 0,
+    "skipped_existing": 0,
+    "possible": 0,
+    "strong": 0,
+    "no_match": 3000
+  },
+  "quality": {
+    "total_s": 28.716,
+    "records": 3000,
+    "outcomes": {
+      "pass": 17702,
+      "warning": 300,
+      "reject": 0,
+      "quarantine": 0
+    },
+    "assessments_written": 18002,
+    "records_per_s": 104.5
+  },
+  "proposals": {
+    "submitted": 500,
+    "total_s": 0.812,
+    "per_s": 615.8
+  }
+}

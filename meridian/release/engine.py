@@ -135,7 +135,7 @@ class ReleaseService:
                 "source_record_id": str(r[1]), "dataset_id": r[2],
                 "snapshot_sha256": r[3], "source_native_id": r[4],
                 "adapter": r[8] or r[5], "adapter_version": r[9] or r[6],
-                "schema_map_version": r[10], "licence_domain": r[11]})
+                "schema_map_version": r[10], "licence_domain": r[7]})
         return out
 
     # ---------------- gates ----------------
