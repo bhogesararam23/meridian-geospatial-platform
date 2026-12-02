@@ -1,6 +1,6 @@
 # GEO-0005 — M3: Autonomous Data Operations, Identity Resolution and Reproducible Releases
 
-**Status:** in_progress
+**Status:** completed (see HANDOFF.md; remote `main` verified)
 **Branch:** `main` (direct-to-main policy)
 **Start SHA:** `49e90bc` (verified = origin/main at task start)
 
