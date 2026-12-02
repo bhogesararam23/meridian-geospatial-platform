@@ -204,6 +204,92 @@ def cmd_decide(args) -> int:
         conn.close()
 
 
+# ---------------- M3 workflow commands ----------------
+
+def _engine():
+    from .pipeline import build_engine
+    conn = _pg()
+    return conn, build_engine(conn)
+
+
+def cmd_wf_submit(args) -> int:
+    conn, engine = _engine()
+    try:
+        spec = json.loads(Path(args.input_json).read_text()) if args.input_json else {}
+        res = engine.submit(args.kind, spec, args.idempotency_key,
+                            correlation_id=args.correlation_id)
+        conn.commit()
+        print(json.dumps(res, indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_wf_list(args) -> int:
+    conn, engine = _engine()
+    try:
+        print(json.dumps(engine.list_workflows(status=args.status,
+                                               limit=args.limit),
+                         indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_wf_show(args) -> int:
+    conn, engine = _engine()
+    try:
+        wf = engine.get_workflow(args.workflow_id)
+        if not wf:
+            print(json.dumps({"error": "not found"}))
+            return 1
+        print(json.dumps(wf, indent=2, default=str))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_wf_attempts(args) -> int:
+    conn, engine = _engine()
+    try:
+        wf = engine.get_workflow(args.workflow_id)
+        if not wf:
+            print(json.dumps({"error": "not found"}))
+            return 1
+        out = {}
+        for s in wf["stages"]:
+            out[s["stage"]] = engine.stage_attempts(s["stage_id"])
+        print(json.dumps(out, indent=2, default=str))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_wf_retry(args) -> int:
+    conn, engine = _engine()
+    try:
+        print(json.dumps(engine.retry_stage(args.stage_id), indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_wf_run(args) -> int:
+    from .workflow.worker import Worker
+    conn, engine = _engine()
+    try:
+        w = Worker(engine, worker_id=args.worker_id,
+                   lease_ttl=args.lease_ttl)
+        if args.daemon:
+            n = w.run_daemon(poll_interval=args.poll, max_stages=args.max_stages)
+        else:
+            n = w.run_loop(max_stages=args.max_stages)
+        print(json.dumps({"stages_executed": n}, indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="meridian", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -267,6 +353,37 @@ def main(argv=None) -> int:
     p = sub.add_parser("decide", help="run policy decision on a proposal")
     p.add_argument("proposal_id")
     p.set_defaults(fn=cmd_decide)
+
+    # ---- M3 workflow commands ----
+    p = sub.add_parser("workflow", help="durable workflow operations")
+    wsub = p.add_subparsers(dest="sub", required=True)
+    pw = wsub.add_parser("submit", help="submit a workflow")
+    pw.add_argument("kind")
+    pw.add_argument("--input-json", default=None,
+                    help="path to JSON input file (default {})")
+    pw.add_argument("--idempotency-key", required=True)
+    pw.add_argument("--correlation-id", default=None)
+    pw.set_defaults(fn=cmd_wf_submit)
+    pl = wsub.add_parser("list", help="list workflows")
+    pl.add_argument("--status", default=None)
+    pl.add_argument("--limit", type=int, default=50)
+    pl.set_defaults(fn=cmd_wf_list)
+    ph = wsub.add_parser("show", help="inspect a workflow + stages")
+    ph.add_argument("workflow_id")
+    ph.set_defaults(fn=cmd_wf_show)
+    pa = wsub.add_parser("attempts", help="show stage attempt history")
+    pa.add_argument("workflow_id")
+    pa.set_defaults(fn=cmd_wf_attempts)
+    pr = wsub.add_parser("retry", help="retry a dead/failed stage")
+    pr.add_argument("stage_id")
+    pr.set_defaults(fn=cmd_wf_retry)
+    prun = wsub.add_parser("run", help="run a worker (drain or daemon)")
+    prun.add_argument("--worker-id", default=None)
+    prun.add_argument("--lease-ttl", type=float, default=60.0)
+    prun.add_argument("--daemon", action="store_true")
+    prun.add_argument("--poll", type=float, default=1.0)
+    prun.add_argument("--max-stages", type=int, default=None)
+    prun.set_defaults(fn=cmd_wf_run)
 
     args = ap.parse_args(argv)
     return args.fn(args)

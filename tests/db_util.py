@@ -41,6 +41,8 @@ def truncate_canonical(conn) -> None:
         "quality_assessments", "provenance_links",
         "source_records", "extraction_runs",
         "assets", "dataset_releases", "datasets", "sources",
+        "stage_attempts", "workflow_stages", "workflows",
+        "release_activations", "release_artifacts", "releases",
     ]
     conn.execute("TRUNCATE " + ", ".join(tables) + " CASCADE")
     conn.commit()
