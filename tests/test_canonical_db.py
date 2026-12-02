@@ -13,7 +13,9 @@ from meridian.canonical.geometry import GeometryInput
 def _mk_entity(ps, cls="city", domains=("open",), key=None, attrs=None):
     key = "testkey-" + (key or ids.uuid7().hex)
     r = ps.submit("entity_create",
-                  {"entity_class": cls, "attributes": attrs or {}},
+                  {"entity_class": cls,
+                   "attributes": attrs if attrs is not None
+                   else {"fixture_marker": "t"}},
                   list(domains), agent_id="test-agent", idempotency_key=key)
     ps.record_verdict(r["proposal_id"], "verifier-x", "1.0", "pass")
     d = ps.decide(r["proposal_id"])
@@ -133,7 +135,8 @@ class TestEntityLifecycle(unittest.TestCase):
     def test_cannot_create_entity_with_existing_id(self):
         eid = _mk_entity(self.ps, key="dup1")
         r = self.ps.submit("entity_create",
-                           {"entity_id": eid, "entity_class": "city"},
+                           {"entity_id": eid, "entity_class": "city",
+                            "attributes": {"name": "dup"}},
                            ["open"], agent_id="a", idempotency_key="testkey-dup2")
         self.ps.record_verdict(r["proposal_id"], "v", "1", "pass")
         self.assertEqual(self.ps.decide(r["proposal_id"])["decision"], "reject")
@@ -170,8 +173,10 @@ class TestBitemporal(unittest.TestCase):
         self._assert(eid, "name", "Old", vf=date(2020,1,1), vt=date(2021,1,1))
         self._assert(eid, "name", "New", vf=date(2021,1,1))
         # world date 2020-06 -> Old; 2022 -> New
-        r2020 = self.svc.assertions_for("entity", eid, as_of_world=date(2020,6,1))
-        r2022 = self.svc.assertions_for("entity", eid, as_of_world=date(2022,1,1))
+        r2020 = [a for a in self.svc.assertions_for(
+            "entity", eid, as_of_world=date(2020,6,1)) if a["predicate"] == "name"]
+        r2022 = [a for a in self.svc.assertions_for(
+            "entity", eid, as_of_world=date(2022,1,1)) if a["predicate"] == "name"]
         self.assertEqual([a["value"] for a in r2020], ["Old"])
         self.assertEqual([a["value"] for a in r2022], ["New"])
 
@@ -188,11 +193,13 @@ class TestBitemporal(unittest.TestCase):
         self.ps.record_verdict(r["proposal_id"], "v", "1", "pass")
         self.ps.decide(r["proposal_id"])
         # as-of just after t1 (before supersession commit time) -> old claim
-        before = self.svc.assertions_for("entity", eid, as_of_tx=t1)
+        before = [a for a in self.svc.assertions_for(
+            "entity", eid, as_of_tx=t1) if a["predicate"] == "capital"]
         self.assertEqual(len(before), 1)
         self.assertEqual(before[0]["value"], "yes")
         # current -> new claim only
-        now = self.svc.assertions_for("entity", eid)
+        now = [a for a in self.svc.assertions_for("entity", eid)
+               if a["predicate"] == "capital"]
         vals = [a["value"] for a in now]
         self.assertIn("no", vals)
         self.assertNotIn("yes", vals)
@@ -210,28 +217,34 @@ class TestBitemporal(unittest.TestCase):
         self.ps.record_verdict(r["proposal_id"], "v", "1", "pass")
         self.ps.decide(r["proposal_id"])
         # world-date 2019-06 now shows corrected value
-        r2019 = self.svc.assertions_for("entity", eid, as_of_world=date(2019,6,1))
+        r2019 = [a for a in self.svc.assertions_for(
+            "entity", eid, as_of_world=date(2019,6,1))
+            if a["predicate"] == "population"]
         self.assertEqual([a["value"] for a in r2019], [1200])
         # but transaction-time before correction still shows nothing for 2019
         old_tx = self.conn.execute(
             "SELECT recorded_at FROM assertions WHERE assertion_id=%s", (a1,)
         ).fetchone()[0]
         # a1 valid_from=2020 so as_of_world=2019-06 at old tx -> empty
-        hist = self.svc.assertions_for("entity", eid, as_of_world=date(2019,6,1),
-                                       as_of_tx=old_tx)
+        hist = [a for a in self.svc.assertions_for(
+            "entity", eid, as_of_world=date(2019,6,1), as_of_tx=old_tx)
+            if a["predicate"] == "population"]
         self.assertEqual(hist, [])
 
     def test_open_ended_interval(self):
         eid = self._entity("bt4")
         self._assert(eid, "status", "active")
-        far = self.svc.assertions_for("entity", eid, as_of_world=date(2100,1,1))
+        far = [a for a in self.svc.assertions_for(
+            "entity", eid, as_of_world=date(2100,1,1))
+            if a["predicate"] == "status"]
         self.assertEqual(len(far), 1)
 
     def test_contradictory_claims_coexist(self):
         eid = self._entity("bt5")
         self._assert(eid, "name", "Alpha", status="current")
         self._assert(eid, "name", "Beta", status="disputed")
-        all_ = self.svc.assertions_for("entity", eid)
+        all_ = [a for a in self.svc.assertions_for("entity", eid)
+                if a["predicate"] == "name"]
         self.assertEqual(len(all_), 2)  # disagreement preserved, not merged
 
     def test_invalid_interval_rejected(self):

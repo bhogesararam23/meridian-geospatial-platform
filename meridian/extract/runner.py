@@ -19,7 +19,13 @@ def run_extraction(conn, data: bytes, *, dataset_id: str, adapter: str = "geojso
     if adapter not in adapters.ADAPTERS:
         raise ValueError(f"unknown adapter {adapter!r}; available: {sorted(adapters.ADAPTERS)}")
     meta = adapters.ADAPTERS[adapter]
-    snap = snapshot_sha256 or hashlib.sha256(data).hexdigest()
+    actual = hashlib.sha256(data).hexdigest()
+    if snapshot_sha256 is not None and snapshot_sha256 != actual:
+        raise ValueError(
+            f"snapshot_sha256 mismatch: declared {snapshot_sha256} but "
+            f"payload hashes to {actual} — refusing to record under a "
+            "false snapshot identity")
+    snap = actual
     svc = CanonicalService(conn, actor=actor)
     run_id = svc.begin_extraction(
         snap, dataset_id, adapter, meta["version"], adapters.SCHEMA_MAP_VERSION,

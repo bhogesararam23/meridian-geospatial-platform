@@ -203,13 +203,16 @@ class TestEndToEnd(unittest.TestCase):
         self.assertEqual(n_ent, 1)
 
     def test_negative_invalid_geometry_quarantined(self):
-        eid_r = self.ps.submit("entity_create", {"entity_class": "place"},
+        eid_r = self.ps.submit("entity_create",
+                               {"entity_class": "place",
+                                "attributes": {"name": "neg"}},
                                ["open"], agent_id="a", idempotency_key="neg-geom-01")
         _decide_accept(self.ps, eid_r["proposal_id"])
         eid = self.conn.execute(
             "SELECT affected_ids->>0 FROM change_events WHERE proposal_id=%s"
             " AND event_type='entity_created'", (eid_r["proposal_id"],)).fetchone()[0]
-        # bowtie via proposal -> policy rejects (geometry_validity check)
+        # policy/1.1 runs real normalization: invalid geometry is a hard
+        # reject at decision time — it never reaches canonical storage
         g = self.ps.submit(
             "geometry_add",
             {"entity_id": eid,
@@ -218,18 +221,26 @@ class TestEndToEnd(unittest.TestCase):
                           "payload_format": "geojson", "source_crs": "OGC:CRS84",
                           "axis_order": "lon_lat"}},
             ["open"], agent_id="a", idempotency_key="neg-geom-02")
-        _decide_accept(self.ps, g["proposal_id"])
-        # normalization marks invalid -> geometry stored as quarantined version;
-        # the policy _check_geometry sees payload['geometry']['validity'] only
-        # if caller supplies normalized fields; raw payload has no validity key
-        # so it is accepted but stored quarantined — check storage outcome:
+        self.ps.record_verdict(g["proposal_id"], "independent-validator", "2.0", "pass")
+        d = self.ps.decide(g["proposal_id"])
+        self.assertEqual(d["decision"], "reject")
         gv = self.svc.geometry_versions_for(eid)
-        self.assertEqual(gv[0]["validity"], "invalid_quarantined")
-        self.assertEqual(gv[0]["crs_status"], "resolved")
+        self.assertEqual(gv, [])
+        # the evidence-plane path still preserves invalid input verbatim,
+        # marked quarantined — original bytes are never silently dropped
+        res = self.svc.add_geometry_version(
+            eid, GeometryInput(
+                payload={"type": "Polygon",
+                         "coordinates": [[[0,0],[2,2],[2,0],[0,2],[0,0]]]},
+                payload_format="geojson", source_crs="OGC:CRS84",
+                axis_order="lon_lat"),
+            licence_domains=["open"])
+        self.assertEqual(res["validity"], "invalid_quarantined")
 
     def test_negative_osm_domain_isolation(self):
         # entity created under osm domain keeps it; cannot be laundered
-        r = self.ps.submit("entity_create", {"entity_class": "road"},
+        r = self.ps.submit("entity_create",
+                           {"entity_class": "road", "attributes": {"name": "o"}},
                            ["osm"], agent_id="a", idempotency_key="osm-iso-001")
         _decide_accept(self.ps, r["proposal_id"])
         eid = self.conn.execute(
@@ -238,7 +249,8 @@ class TestEndToEnd(unittest.TestCase):
         ent = self.svc.get_entity(eid)
         self.assertIn("osm", ent["licence_domains"])
         # merge with open-domain entity unions domains — osm retained
-        r2 = self.ps.submit("entity_create", {"entity_class": "road"},
+        r2 = self.ps.submit("entity_create",
+                            {"entity_class": "road", "attributes": {"name": "p"}},
                             ["open"], agent_id="a", idempotency_key="osm-iso-002")
         _decide_accept(self.ps, r2["proposal_id"])
         eid2 = self.conn.execute(
@@ -275,7 +287,9 @@ class TestConcurrency(unittest.TestCase):
             c = fresh_conn()
             try:
                 p = ProposalService(c)
-                res = p.submit("entity_create", {"entity_class": "city"},
+                res = p.submit("entity_create",
+                               {"entity_class": "city",
+                                "attributes": {"name": "c"}},
                                ["open"], agent_id="a",
                                idempotency_key="conc-idem-001")
                 c.commit()
@@ -293,7 +307,8 @@ class TestConcurrency(unittest.TestCase):
             c = fresh_conn()
             try:
                 p = ProposalService(c)
-                r = p.submit("entity_create", {"entity_class": "poi"},
+                r = p.submit("entity_create",
+                             {"entity_class": "poi", "attributes": {"name": "p"}},
                              ["open"], agent_id="a",
                              idempotency_key=f"conc-ent-{i:04d}")
                 p.record_verdict(r["proposal_id"], "v", "1", "pass")

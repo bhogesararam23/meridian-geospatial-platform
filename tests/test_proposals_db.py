@@ -8,7 +8,8 @@ from meridian.canonical import ids
 
 
 def _entity(ps, svc, key, domains=("open",)):
-    r = ps.submit("entity_create", {"entity_class": "city", "attributes": {}},
+    r = ps.submit("entity_create",
+                  {"entity_class": "city", "attributes": {"name": "test"}},
                   list(domains), agent_id="agent-a", idempotency_key=f"key-{key}-0000")
     ps.record_verdict(r["proposal_id"], "verifier-1", "1.0", "pass")
     assert ps.decide(r["proposal_id"])["decision"] == "accept"
@@ -37,9 +38,9 @@ class TestProposalPipeline(unittest.TestCase):
         self.conn.rollback()
 
     def test_submit_idempotent_same_key(self):
-        r1 = self.ps.submit("entity_create", {"entity_class": "city"},
+        r1 = self.ps.submit("entity_create", {"entity_class": "city", "attributes": {"name": "c"}},
                             ["open"], agent_id="a", idempotency_key="idem-0001")
-        r2 = self.ps.submit("entity_create", {"entity_class": "city"},
+        r2 = self.ps.submit("entity_create", {"entity_class": "city", "attributes": {"name": "c"}},
                             ["open"], agent_id="a", idempotency_key="idem-0001")
         self.assertEqual(r1["proposal_id"], r2["proposal_id"])
         self.assertTrue(r2["idempotent_replay"])
@@ -47,21 +48,21 @@ class TestProposalPipeline(unittest.TestCase):
         self.assertEqual(n, 1)
 
     def test_no_verdict_quarantines(self):
-        r = self.ps.submit("entity_create", {"entity_class": "city"},
+        r = self.ps.submit("entity_create", {"entity_class": "city", "attributes": {"name": "c"}},
                            ["open"], agent_id="a", idempotency_key="noverd-01")
         d = self.ps.decide(r["proposal_id"])
         self.assertEqual(d["decision"], "quarantine")
         self.assertEqual(d["proposal_status"], "quarantined")
 
     def test_agent_self_verdict_not_accepted(self):
-        r = self.ps.submit("entity_create", {"entity_class": "city"},
+        r = self.ps.submit("entity_create", {"entity_class": "city", "attributes": {"name": "c"}},
                            ["open"], agent_id="a", idempotency_key="selfv-001")
         self.ps.record_verdict(r["proposal_id"], "a", "1.0", "pass")  # same agent!
         d = self.ps.decide(r["proposal_id"])
         self.assertEqual(d["decision"], "quarantine")
 
     def test_fail_verdict_rejects(self):
-        r = self.ps.submit("entity_create", {"entity_class": "city"},
+        r = self.ps.submit("entity_create", {"entity_class": "city", "attributes": {"name": "c"}},
                            ["open"], agent_id="a", idempotency_key="failv-001")
         self.ps.record_verdict(r["proposal_id"], "v-other", "1.0", "fail",
                                findings=["bad evidence"])
@@ -69,21 +70,21 @@ class TestProposalPipeline(unittest.TestCase):
         self.assertEqual(d["decision"], "reject")
 
     def test_verdict_immutable(self):
-        r = self.ps.submit("entity_create", {"entity_class": "city"},
+        r = self.ps.submit("entity_create", {"entity_class": "city", "attributes": {"name": "c"}},
                            ["open"], agent_id="a", idempotency_key="immut-001")
         self.ps.record_verdict(r["proposal_id"], "v1", "1.0", "pass")
         with self.assertRaises(DomainError):
             self.ps.record_verdict(r["proposal_id"], "v1", "1.0", "fail")
 
     def test_empty_licence_domains_rejected(self):
-        r = self.ps.submit("entity_create", {"entity_class": "city"},
+        r = self.ps.submit("entity_create", {"entity_class": "city", "attributes": {"name": "c"}},
                            [], agent_id="a", idempotency_key="lic-00001")
         self.ps.record_verdict(r["proposal_id"], "v", "1", "pass")
         d = self.ps.decide(r["proposal_id"])
         self.assertEqual(d["decision"], "reject")
 
     def test_unknown_licence_domain_rejected(self):
-        r = self.ps.submit("entity_create", {"entity_class": "city"},
+        r = self.ps.submit("entity_create", {"entity_class": "city", "attributes": {"name": "c"}},
                            ["bogus-domain"], agent_id="a", idempotency_key="lic-00002")
         self.ps.record_verdict(r["proposal_id"], "v", "1", "pass")
         d = self.ps.decide(r["proposal_id"])
@@ -107,7 +108,7 @@ class TestProposalPipeline(unittest.TestCase):
         self.assertEqual(d["decision"], "reject")
 
     def test_decide_is_idempotent(self):
-        r = self.ps.submit("entity_create", {"entity_class": "town"},
+        r = self.ps.submit("entity_create", {"entity_class": "town", "attributes": {"name": "t"}},
                            ["open"], agent_id="a", idempotency_key="idem-dec01")
         self.ps.record_verdict(r["proposal_id"], "v", "1", "pass")
         d1 = self.ps.decide(r["proposal_id"])
@@ -124,7 +125,7 @@ class TestProposalPipeline(unittest.TestCase):
                            idempotency_key="badtype-1")
 
     def test_quarantined_proposal_recovers_with_verdict(self):
-        r = self.ps.submit("entity_create", {"entity_class": "village"},
+        r = self.ps.submit("entity_create", {"entity_class": "village", "attributes": {"name": "v"}},
                            ["open"], agent_id="a", idempotency_key="quar-0001")
         self.assertEqual(self.ps.decide(r["proposal_id"])["decision"], "quarantine")
         self.ps.record_verdict(r["proposal_id"], "v", "1", "pass")

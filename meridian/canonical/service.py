@@ -41,9 +41,15 @@ class Conflict(DomainError):
 
 
 class CanonicalService:
-    def __init__(self, conn: psycopg.Connection, actor: str = "meridian/service"):
+    def __init__(self, conn: psycopg.Connection, actor: str = "meridian/service",
+                 trusted: bool = False):
         self.conn = conn
         self.actor = actor
+        # trusted=True is set ONLY by ProposalService when applying an
+        # accepted proposal — it unlocks canonical-status writes
+        # (accepted relationships, confirmed mappings, superseded assertions)
+        # that are otherwise rejected at this boundary.
+        self.trusted = trusted
 
     # ================= registry anchors =================
 
@@ -102,6 +108,8 @@ class CanonicalService:
         )
         return oid
 
+    _EVIDENCE_ASSERTION_STATUS = {"current", "disputed", "retracted"}
+
     def record_assertion(self, subject_type: str, subject_id: str, predicate: str,
                          value: Any = None, object_type: str | None = None,
                          object_id: str | None = None,
@@ -113,6 +121,10 @@ class CanonicalService:
                          licence_domains: list[str] | None = None,
                          status: str = "current",
                          created_by: str | None = None) -> str:
+        if status == "superseded" and not self.trusted:
+            raise DomainError(
+                "status='superseded' is set only by accepted assertion_supersede "
+                "proposals — submit a proposal instead")
         if valid_to is not None and valid_from is not None and valid_to <= valid_from:
             raise DomainError("valid_to must be after valid_from ([) semantics)")
         aid = str(ids.uuid7())
@@ -137,6 +149,15 @@ class CanonicalService:
                             provenance_ids: list | None = None,
                             licence_domains: list[str] | None = None,
                             created_by: str | None = None) -> str:
+        if status == "accepted" and not self.trusted:
+            raise DomainError(
+                "status='accepted' relationships are created only by accepted "
+                "relationship_add proposals — submit a proposal instead")
+        allowed = {"candidate", "disputed", "rejected"}
+        if self.trusted:
+            allowed.add("accepted")
+        if status not in allowed:
+            raise DomainError(f"invalid relationship status {status!r}")
         rid = str(ids.uuid7())
         self.conn.execute(
             "INSERT INTO relationships (relationship_id, rel_type, subject_id, object_id,"
@@ -151,15 +172,27 @@ class CanonicalService:
     def map_external_id(self, namespace: str, external_id: str,
                         entity_id=None, source_record_id=None,
                         provider_id: str | None = None, status: str = "candidate",
-                        valid_from: date | None = None, valid_to: date | None = None) -> str:
+                        valid_from: date | None = None, valid_to: date | None = None,
+                        licence_domains: list[str] | None = None) -> str:
+        if status == "confirmed" and not self.trusted:
+            raise DomainError(
+                "status='confirmed' mappings are created only by accepted "
+                "external_id_map proposals — submit a proposal instead")
+        allowed = {"candidate", "conflicted", "rejected"}
+        if self.trusted:
+            allowed.add("confirmed")
+        if status not in allowed:
+            raise DomainError(f"invalid mapping status {status!r}")
         mid = str(ids.uuid7())
         self.conn.execute(
             "INSERT INTO external_identifier_mappings (mapping_id, entity_id,"
-            " source_record_id, namespace, external_id, provider_id, status, valid_from, valid_to)"
-            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            " source_record_id, namespace, external_id, provider_id, status,"
+            " valid_from, valid_to, licence_domains)"
+            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (mid, str(entity_id) if entity_id else None,
              str(source_record_id) if source_record_id else None,
-             namespace, external_id, provider_id, status, valid_from, valid_to),
+             namespace, external_id, provider_id, status, valid_from, valid_to,
+             licence_domains or []),
         )
         return mid
 
@@ -259,21 +292,48 @@ class CanonicalService:
         ).fetchone()
         return self.get_entity(row[0]) if row else None
 
+    def _entity_family(self, entity_id, conn=None) -> list[str]:
+        """entity + all predecessors merged/split into it (transitively).
+
+        Merge lineage: predecessor.successor_id -> survivor. Split lineage:
+        part.predecessor_id -> parent (parts are NEW entities; family for a
+        part is itself — parent history is reachable via relationships).
+        """
+        c = conn or self.conn
+        out, seen, frontier = [], {str(entity_id)}, [str(entity_id)]
+        while frontier:
+            cur = frontier.pop()
+            for r in c.execute(
+                "SELECT entity_id FROM entities WHERE successor_id=%s"
+                " AND lifecycle_status='merged'", (cur,)):
+                eid = str(r[0])
+                if eid not in seen:
+                    seen.add(eid)
+                    out.append(eid)
+                    frontier.append(eid)
+        return out
+
     def assertions_for(self, subject_type: str, subject_id: str,
                        as_of_world: date | None = None,
                        as_of_tx: datetime | None = None,
-                       include_superseded: bool = False) -> list[dict]:
-        """Bitemporal query. Defaults: current belief (superseded_at IS NULL)
-        about now-open world time. as_of_world filters valid-time;
-        as_of_tx filters transaction-time."""
+                       include_superseded: bool = False,
+                       include_merged: bool = True) -> list[dict]:
+        """Bitemporal query. Defaults: current belief (superseded_at IS NULL,
+        status != 'retracted') about now-open world time. as_of_world filters
+        valid-time; as_of_tx filters transaction-time. include_merged unions
+        assertions of entities merged into this one (their history is
+        preserved on the predecessor rows)."""
+        subject_ids = [str(subject_id)]
+        if include_merged and subject_type == "entity":
+            subject_ids += self._entity_family(subject_id)
         sql = (
             "SELECT assertion_id, subject_type, subject_id, predicate, object_type,"
             " object_id, value, valid_from, valid_to, valid_from_precision,"
             " valid_to_precision, recorded_at, superseded_at, confidence, method,"
             " status, origin_type, origin_id, licence_domains, created_by"
-            " FROM assertions WHERE subject_type=%s AND subject_id=%s"
+            " FROM assertions WHERE subject_type=%s AND subject_id = ANY(%s)"
         )
-        params: list = [subject_type, str(subject_id)]
+        params: list = [subject_type, subject_ids]
         if as_of_world is not None:
             sql += " AND (valid_from IS NULL OR valid_from <= %s)" \
                    " AND (valid_to IS NULL OR valid_to > %s)"
@@ -283,7 +343,7 @@ class CanonicalService:
                    " AND (superseded_at IS NULL OR superseded_at > %s)"
             params += [as_of_tx, as_of_tx]
         elif not include_superseded:
-            sql += " AND superseded_at IS NULL"
+            sql += " AND superseded_at IS NULL AND status != 'retracted'"
         sql += " ORDER BY recorded_at, assertion_id"
         return [self._assertion_row(r) for r in self.conn.execute(sql, params)]
 
@@ -304,13 +364,18 @@ class CanonicalService:
         }
 
     def representations_for(self, entity_id, as_of_world: date | None = None,
-                            as_of_tx: datetime | None = None) -> list[dict]:
+                            as_of_tx: datetime | None = None,
+                            include_merged: bool = True) -> list[dict]:
+        entity_ids = [str(entity_id)]
+        if include_merged:
+            entity_ids += self._entity_family(entity_id)
         sql = (
             "SELECT representation_id, entity_id, geometry_version_id, attributes,"
             " attribute_states, valid_from, valid_to, recorded_at, superseded_at,"
-            " licence_domains, created_by FROM representations WHERE entity_id=%s"
+            " licence_domains, created_by FROM representations"
+            " WHERE entity_id = ANY(%s)"
         )
-        params: list = [str(entity_id)]
+        params: list = [entity_ids]
         if as_of_world is not None:
             sql += " AND (valid_from IS NULL OR valid_from <= %s)" \
                    " AND (valid_to IS NULL OR valid_to > %s)"
@@ -341,7 +406,8 @@ class CanonicalService:
         reps = self.representations_for(entity_id)
         return reps[-1] if reps else None
 
-    def geometry_versions_for(self, entity_id=None, as_of: date | None = None) -> list[dict]:
+    def geometry_versions_for(self, entity_id=None, as_of: date | None = None,
+                              include_merged: bool = True) -> list[dict]:
         sql = ("SELECT geometry_version_id, entity_id, parent_version_id, geom_type,"
                " source_crs, axis_order, crs_status, transform, validity,"
                " transform->>'validity_detail' AS validity_detail, valid_from, valid_to, recorded_at, superseded_at,"
@@ -349,8 +415,10 @@ class CanonicalService:
                "FROM geometry_versions WHERE 1=1")
         params: list = []
         if entity_id is not None:
-            sql += " AND entity_id=%s"
-            params.append(str(entity_id))
+            entity_ids = [str(entity_id)] + (self._entity_family(entity_id)
+                                             if include_merged else [])
+            sql += " AND entity_id = ANY(%s)"
+            params.append(entity_ids)
         if as_of is not None:
             sql += " AND (valid_from IS NULL OR valid_from <= %s)" \
                    " AND (valid_to IS NULL OR valid_to > %s)"
@@ -379,13 +447,27 @@ class CanonicalService:
                              valid_to: date | None = None,
                              parent_version_id: str | None = None,
                              licence_domains: list[str] | None = None,
-                             created_by: str | None = None,
-                             repair: bool = False) -> dict:
+                             created_by: str | None = None) -> dict:
         """Normalize + store a geometry version. Invalid input is preserved
-        verbatim and quarantined; repair=True creates a derived version with
-        parent link instead of overwriting."""
+        verbatim and quarantined. Supersedes (transaction-time) current
+        versions of the same entity whose valid window overlaps the new one;
+        disjoint windows coexist (bitemporal). Repairs create a NEW version
+        via parent_version_id — never an in-place fix."""
         norm = normalize_geometry(gi)
         gvid = str(ids.uuid7())
+        # supersede current versions with overlapping valid window
+        # ([) overlap: existing.valid_from < new_end AND existing.valid_to > new_start;
+        # NULL bounds are open)
+        if entity_id is not None:
+            from datetime import date as _date
+            new_start = valid_from or _date.min
+            new_end = valid_to or _date.max
+            self.conn.execute(
+                "UPDATE geometry_versions SET superseded_at=clock_timestamp()"
+                " WHERE entity_id=%s AND superseded_at IS NULL"
+                " AND (valid_from IS NULL OR valid_from < %s)"
+                " AND (valid_to IS NULL OR valid_to > %s)",
+                (str(entity_id), new_end, new_start))
         geom_meta = {}
         if norm.geom_wkb and norm.validity == "valid":
             from .geometry import geometry_meta
@@ -458,7 +540,12 @@ class CanonicalService:
                     " WHERE to_type=%s AND to_id=%s",
                     (ft, fid),
                 ):
-                    out.append({"from": [ft, fid], "to": [r[0], str(r[1])],
+                    # report the edge in canonical from->to orientation
+                    if direction == "out":
+                        edge_from, edge_to = [ft, fid], [r[0], str(r[1])]
+                    else:
+                        edge_from, edge_to = [r[0], str(r[1])], [ft, fid]
+                    out.append({"from": edge_from, "to": edge_to,
                                 "relation": r[2]})
                     key = (r[0], str(r[1]))
                     if key not in seen:

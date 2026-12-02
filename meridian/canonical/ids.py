@@ -85,5 +85,5 @@ PROPOSAL_TYPES = {
     "external_id_map", "merge_propose", "merge_accept", "split_record",
 }
 
-POLICY_VERSION = "policy/1.0"
+POLICY_VERSION = "policy/1.1"
 SCHEMA_VERSION = "1.0"

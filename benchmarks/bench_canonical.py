@@ -95,8 +95,9 @@ def main() -> int:
     eid = str(conn.execute("SELECT entity_id FROM entities LIMIT 1").fetchone()[0]) \
         if conn.execute("SELECT count(*) FROM entities").fetchone()[0] else None
     if not eid:
-        r = ps.submit("entity_create", {"entity_class": "city"}, ["open"],
-                      agent_id="bench", idempotency_key="bench-ent-0001")
+        r = ps.submit("entity_create",
+                      {"entity_class": "city", "attributes": {"name": "b"}},
+                      ["open"], agent_id="bench", idempotency_key="bench-ent-0001")
         ps.record_verdict(r["proposal_id"], "v", "1", "pass")
         ps.decide(r["proposal_id"])
         conn.commit()
