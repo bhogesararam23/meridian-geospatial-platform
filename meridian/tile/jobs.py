@@ -1,0 +1,481 @@
+"""Tile-build workflows (GEO-0006 / M4, Workstream C).
+
+Decomposition — the build is NOT one monolithic activity:
+
+    tile_build (parent workflow, sequential stages)
+      tile_plan     verify pinned release + artifacts, compute the
+                    partition matrix (matrix x zoom), submit one child
+                    `tile_partition` workflow per unit with a
+                    deterministic idempotency key, persist the plan.
+      tile_assemble wait for children (bounded poll -> retryable),
+                    read verified partition artifacts from the object
+                    store, assemble one PMTiles archive per matrix,
+                    register tile_tilesets rows (status 'built').
+      tile_activate checksum-verify + activate each tileset
+                    (retire previous active per matrix).
+
+    tile_partition (child workflow, single stage `encode`)
+      encode        recompute prepared geometry for its (release,
+                    matrix, zoom) — deterministic — encode MVT tiles,
+                    pack a versioned part file, put to object store
+                    (content-addressed => crash-safe, dedup on retry).
+
+Any worker can claim any stage; a dead worker's lease expires and the
+stage is reclaimed. Partition artifacts are content-addressed, so a
+re-run after partial failure reuses completed units — no duplicate
+publication side effects (store.put is idempotent; tileset rows are
+keyed uniquely and activate is guarded).
+"""
+from __future__ import annotations
+
+import gzip
+import hashlib
+import json
+import struct
+import time
+
+from ..workflow.engine import StageDef
+from ..workflow.errors import PermanentError, RetryableError
+
+PART_MAGIC = b"MERPT1\x00"
+PART_VERSION = 1
+# children get this many assemble-stage retries; each retry polls again
+ASSEMBLE_MAX_ATTEMPTS = 60
+CHILD_WAIT_S = 45.0
+CHILD_POLL_S = 2.0
+
+
+def _store(ctx):
+    from ..storage import open_store
+    spec = (ctx.input or {}).get("store_spec")
+    return open_store(spec)
+
+
+def _part_key(release_id: str, matrix_id: str, z: int,
+              params_hash: str) -> str:
+    return f"tileparts/{release_id}/{matrix_id}/z{z}-{params_hash[:16]}"
+
+
+def _build_params(release_id: str, matrix_id: str, zooms, geom_v: str,
+                  schema_v: str, build_v: str) -> str:
+    return hashlib.sha256(json.dumps(
+        {"release": release_id, "matrix": matrix_id, "zooms": zooms,
+         "geom": geom_v, "schema": schema_v, "build": build_v},
+        sort_keys=True).encode()).hexdigest()
+
+
+# ---------------- parent: plan ----------------
+
+def tile_plan(ctx) -> dict:
+    """Verify the pinned release and fan out partition workflows."""
+    from ..release.engine import ReleaseError  # noqa: F401  (doc anchor)
+    from ..tile.engine import TileBuildService, TileBuildError
+    from ..tile import geom as tgeom
+    from ..tile.engine import TILE_SCHEMA_VERSION, BUILD_VERSION
+    inp = ctx.input or {}
+    release_key = inp.get("release_key") or inp.get("release_id")
+    if not release_key:
+        raise PermanentError("tile_build requires release_key or release_id")
+    svc = TileBuildService(ctx.conn, actor=f"tile/{ctx.workflow_id}")
+    # resolve release_key-or-id to a release_id, then load + verify
+    if _is_uuid(release_key):
+        release_id = str(release_key)
+    else:
+        row = ctx.conn.execute(
+            "SELECT release_id FROM releases WHERE release_key=%s",
+            (release_key,)).fetchone()
+        if not row:
+            raise PermanentError(f"release {release_key} not found")
+        release_id = str(row[0])
+    try:
+        rel, feats = svc._release_features(release_id)
+    except TileBuildError as exc:
+        raise PermanentError(str(exc)) from exc
+
+    matrix_ids = inp.get("matrix_ids") or ["webmerc"]
+    from ..tile.matrix import MATRICES
+    for m in matrix_ids:
+        if m not in MATRICES:
+            raise PermanentError(f"unknown matrix {m!r}")
+    # per-matrix zoom sets: input zooms may be {matrix: [z..]} or flat
+    zoom_map = {}
+    zin = inp.get("zooms")
+    for m in matrix_ids:
+        matrix = MATRICES[m]
+        if isinstance(zin, dict):
+            zs = zin.get(m) or list(range(matrix.min_zoom,
+                                          min(matrix.max_zoom, 5) + 1))
+        elif zin:
+            zs = list(zin)
+        else:
+            zs = list(range(matrix.min_zoom,
+                            min(matrix.max_zoom, 5) + 1))
+        bad = [z for z in zs if not (matrix.min_zoom <= z <= matrix.max_zoom)]
+        if bad:
+            raise PermanentError(
+                f"zooms {bad} outside {m} range "
+                f"{matrix.min_zoom}..{matrix.max_zoom}")
+        zoom_map[m] = sorted(set(zs))
+
+    partitions = []
+    for m in matrix_ids:
+        for z in zoom_map[m]:
+            partitions.append({"matrix": m, "zoom": z})
+    if not partitions:
+        raise PermanentError("tile_build produced zero partitions")
+
+    build_key = _build_params(release_id, "*", sorted(
+        {z for zs in zoom_map.values() for z in zs}),
+        tgeom.GEOM_PREP_VERSION, TILE_SCHEMA_VERSION, BUILD_VERSION)
+
+    children = []
+    for p in partitions:
+        ph = _build_params(release_id, p["matrix"], [p["zoom"]],
+                           tgeom.GEOM_PREP_VERSION, TILE_SCHEMA_VERSION,
+                           BUILD_VERSION)
+        idem = f"tilepart:{release_id}:{p['matrix']}:{p['zoom']}:{ph[:24]}"
+        res = ctx.engine.submit(
+            "tile_partition",
+            {"release_id": release_id, "release_key": rel["release_key"],
+             "matrix_id": p["matrix"], "zoom": p["zoom"],
+             "params_hash": ph, "store_spec": inp.get("store_spec"),
+             "build_key": build_key},
+            idempotency_key=idem,
+            correlation_id=ctx.workflow_id)
+        children.append({"matrix": p["matrix"], "zoom": p["zoom"],
+                         "params_hash": ph,
+                         "workflow_id": res["workflow_id"],
+                         "idempotency_key": idem,
+                         "idempotent_replay": res.get("idempotent_replay")})
+    ctx.engine.conn.commit()
+    return {"release_id": release_id, "release_key": rel["release_key"],
+            "manifest_sha256": rel["manifest_sha256"],
+            "partitions": partitions, "children": children,
+            "build_key": build_key,
+            "features": len(feats)}
+
+
+def _is_uuid(s: str) -> bool:
+    try:
+        import uuid as _u
+        _u.UUID(str(s))
+        return True
+    except Exception:
+        return False
+
+
+# ---------------- child: encode one (matrix, zoom) partition ----------------
+
+def tile_partition_encode(ctx) -> dict:
+    """Encode MVT tiles for one (release, matrix, zoom) into a part file.
+
+    Idempotent: part file is content-addressed; identical inputs produce
+    identical bytes and the store dedups the put."""
+    from ..tile.engine import TileBuildService, TileBuildError, \
+        _tile_properties, _layer_name, _stable_feature_id
+    from ..tile import geom as tgeom
+    from ..tile.matrix import MATRICES
+    from ..storage import content_key, read_ref
+    import mapbox_vector_tile as mvt
+
+    inp = ctx.input or {}
+    release_id = inp.get("release_id")
+    mid = inp.get("matrix_id")
+    z = int(inp.get("zoom"))
+    ph = inp.get("params_hash") or ""
+    if not release_id or mid not in MATRICES or z is None:
+        raise PermanentError("tile_partition input incomplete")
+    matrix = MATRICES[mid]
+    if not (matrix.min_zoom <= z <= matrix.max_zoom):
+        raise PermanentError(f"zoom {z} outside {mid} range")
+
+    svc = TileBuildService(ctx.conn, actor=f"tile/{ctx.workflow_id}")
+    try:
+        rel, feats = svc._release_features(release_id)
+    except TileBuildError as exc:
+        raise PermanentError(str(exc)) from exc
+
+    # prepare + clip + quantize for THIS zoom only
+    tile_feats: dict[tuple[int, int], list] = {}
+    excluded = 0
+    for f in feats:
+        pf = tgeom.prepare_feature(f, matrix)
+        if pf is None or pf.excluded:
+            excluded += pf is not None
+            continue
+        for x, y in svc._tiles_for_feature(pf, matrix, z) or ():
+            clipped = tgeom.clip_to_tile(pf.geom_proj, matrix, z, x, y)
+            if clipped is None or clipped.is_empty:
+                continue
+            simp = tgeom.simplify_for_zoom(clipped, matrix, z)
+            if simp.is_empty:
+                continue
+            q = tgeom.to_mvt_coords(simp, matrix, z, x, y)
+            if q.is_empty:
+                continue
+            cls = (pf.feature.get("properties") or {}).get(
+                "entity_class", "feature")
+            tile_feats.setdefault((x, y), []).append({
+                "type": "Feature",
+                "geometry": tgeom.geom_to_geojson(q),
+                "properties": _tile_properties(pf.feature, cls),
+                "id": _stable_feature_id(pf.feature),
+                "_layer": cls})
+
+    # encode per tile; pack part file: magic | u32 count |
+    #   repeated u64 tileid | u32 len | mvt bytes
+    from pmtiles.tile import zxy_to_tileid
+    entries = []
+    for (x, y), flist in sorted(tile_feats.items()):
+        layers: dict[str, list] = {}
+        order = []
+        for f in flist:
+            cls = f["_layer"]
+            if cls not in layers:
+                layers[cls] = []
+                order.append(cls)
+            layers[cls].append({k: v for k, v in f.items()
+                                if k != "_layer"})
+        mvt_layers = [{"name": _layer_name(c), "version": 2,
+                       "extent": 4096, "features": layers[c]}
+                      for c in order]
+        data = mvt.encode(mvt_layers)
+        entries.append((zxy_to_tileid(z, x, y), data))
+    entries.sort(key=lambda e: e[0])
+
+    buf = bytearray(PART_MAGIC)
+    buf += struct.pack("<I", PART_VERSION)
+    buf += struct.pack("<Q", len(entries))
+    for tid, data in entries:
+        buf += struct.pack("<Q", tid)
+        buf += struct.pack("<I", len(data))
+        buf += data
+    part = bytes(buf)
+
+    store = _store(ctx)
+    key = _part_key(release_id, mid, z, ph)
+    ref = store.put(content_key("tilepart", part, "bin"), part,
+                    content_type="application/x-meridian-tilepart")
+    return {"matrix": mid, "zoom": z, "params_hash": ph,
+            "part_locator": str(ref), "part_sha256": ref.sha256,
+            "tile_count": len(entries), "part_bytes": len(part),
+            "features_seen": len(feats), "excluded": excluded,
+            "release_id": release_id}
+
+
+# ---------------- parent: assemble ----------------
+
+def _child_outputs(ctx, children: list[dict]) -> list[dict]:
+    """Fetch each child partition workflow's encode-stage output.
+
+    Returns (done_outputs, pending_count, failed_count)."""
+    done, pending, failed = [], 0, 0
+    for ch in children:
+        row = ctx.conn.execute(
+            "SELECT w.status, ws.status, ws.output, ws.error"
+            " FROM workflows w"
+            " JOIN workflow_stages ws ON ws.workflow_id=w.workflow_id"
+            "  AND ws.stage='encode'"
+            " WHERE w.idempotency_key=%s", (ch["idempotency_key"],)
+        ).fetchone()
+        if not row:
+            pending += 1
+            continue
+        wstatus, sstatus, out, err = row
+        if sstatus == "completed":
+            done.append(out)
+        elif sstatus in ("dead", "failed") or wstatus == "failed":
+            failed += 1
+        else:
+            pending += 1
+    return done, pending, failed
+
+
+def tile_assemble(ctx) -> dict:
+    """Collect partition artifacts and build the PMTiles archives."""
+    from ..tile.engine import TileBuildService, TileBuildError, \
+        TILE_SCHEMA_VERSION, BUILD_VERSION
+    from ..tile import geom as tgeom
+    from ..tile.matrix import MATRICES
+    from ..storage import read_ref, open_store
+    from pmtiles.tile import TileType, Compression
+    from pmtiles.writer import Writer
+    import hashlib
+    import io
+
+    plan = (ctx.prior_outputs or {}).get("tile_plan") or {}
+    children = plan.get("children") or []
+    release_id = plan.get("release_id")
+    if not children or not release_id:
+        raise PermanentError("tile_assemble: no tile_plan output")
+
+    done, pending, failed = _child_outputs(ctx, children)
+    if failed:
+        raise PermanentError(
+            f"{failed} partition workflow(s) failed — inspect stage "
+            "attempts; completed partitions are reusable")
+    if pending:
+        # bounded in-stage wait, then reschedule via retryable failure
+        deadline = time.monotonic() + CHILD_WAIT_S
+        while time.monotonic() < deadline:
+            time.sleep(CHILD_POLL_S)
+            done, pending, failed = _child_outputs(ctx, children)
+            if failed:
+                raise PermanentError(
+                    f"{failed} partition workflow(s) failed")
+            if not pending:
+                break
+        if pending:
+            raise RetryableError(
+                f"waiting on {pending} tile partitions")
+
+    # group part outputs by matrix
+    by_matrix: dict[str, list[dict]] = {}
+    for out in done:
+        by_matrix.setdefault(out["matrix"], []).append(out)
+
+    store = _store(ctx)
+    svc = TileBuildService(ctx.conn, actor=f"tile/{ctx.workflow_id}")
+    # reload release for manifest/licence metadata
+    rel_row = ctx.conn.execute(
+        "SELECT release_key, manifest, manifest_sha256 FROM releases"
+        " WHERE release_id=%s", (release_id,)).fetchone()
+    rkey, manifest, msha = rel_row
+    licence = (manifest or {}).get("licence", {})
+    domains = licence.get("entity_domains", [])
+
+    results = {}
+    for mid, parts in by_matrix.items():
+        matrix = MATRICES[mid]
+        zs = sorted({int(p["zoom"]) for p in parts})
+        # verify each part artifact then decode
+        tiles: dict[int, bytes] = {}
+        for p in parts:
+            data = read_ref(p["part_locator"])
+            if hashlib.sha256(data).hexdigest() != p["part_sha256"]:
+                raise PermanentError(
+                    f"partition artifact checksum mismatch: "
+                    f"{p['part_locator']}")
+            if not data.startswith(PART_MAGIC):
+                raise PermanentError("corrupt partition artifact")
+            ver, count = struct.unpack_from("<IQ", data,
+                                            len(PART_MAGIC))
+            if ver != PART_VERSION:
+                raise PermanentError(
+                    f"unsupported partition version {ver}")
+            off = len(PART_MAGIC) + 12
+            for _ in range(count):
+                tid, ln = struct.unpack_from("<QI", data, off)
+                off += 12
+                tiles[tid] = data[off:off + ln]
+                off += ln
+        # write PMTiles (gzipped tiles, deterministic)
+        buf = io.BytesIO()
+        w = Writer(buf)
+        for tid in sorted(tiles):
+            w.write_tile(tid, gzip.compress(tiles[tid], mtime=0))
+        minx, miny, maxx, maxy = matrix.bounds
+        header = {
+            "version": 3, "tile_compression": Compression.GZIP,
+            "tile_type": TileType.MVT,
+            "min_zoom": min(zs), "max_zoom": max(zs),
+            "min_lon_e7": 0, "min_lat_e7": 0,
+            "max_lon_e7": 0, "max_lat_e7": 0,
+            "center_zoom": min(zs),
+            "center_lon_e7": 0, "center_lat_e7": 0,
+        }
+        if matrix.matrix_id == "webmerc":
+            from ..tile.engine import pyproj_Transformer_inv
+            inv = pyproj_Transformer_inv(matrix)
+            lons, lats = [], []
+            for px, py in ((minx, miny), (maxx, maxy)):
+                lo, la = inv(px, py)
+                lons.append(lo); lats.append(la)
+            header.update({
+                "min_lon_e7": int(min(lons) * 1e7),
+                "max_lon_e7": int(max(lons) * 1e7),
+                "min_lat_e7": int(min(lats) * 1e7),
+                "max_lat_e7": int(max(lats) * 1e7),
+                "center_lon_e7": int(sum(lons) / 2 * 1e7),
+                "center_lat_e7": int(sum(lats) / 2 * 1e7)})
+        meta = {
+            "name": f"meridian-{rkey}-{mid}", "format": "pbf",
+            "type": "overlay", "version": TILE_SCHEMA_VERSION,
+            "meridian": {
+                "release_id": release_id, "release_key": rkey,
+                "matrix": mid, "crs": matrix.crs, "zooms": zs,
+                "build_version": BUILD_VERSION,
+                "geom_prep_version": tgeom.GEOM_PREP_VERSION,
+                "licence_domains": domains,
+                "attribution": licence.get("attribution", ""),
+                "tile_count": len(tiles),
+                # NOTE: no workflow/build ids here — the archive must be
+                # byte-deterministic for identical inputs. Build lineage
+                # lives in the tile_tilesets.manifest row instead.
+            },
+        }
+        w.finalize(header, meta)
+        data = buf.getvalue()
+        from ..storage import content_key
+        ref = store.put(content_key("tilesets", data, "pmtiles"), data,
+                        content_type="application/vnd.pmtiles")
+        results[mid] = {"matrix": mid, "locator": str(ref),
+                        "sha256": ref.sha256, "tile_count": len(tiles),
+                        "zooms": zs}
+
+    build_result = {"release_id": release_id, "release_key": rkey,
+                    "manifest_sha256": msha, "results": results,
+                    "build_meta": {"build_workflow": ctx.workflow_id,
+                                   "build_key": plan.get("build_key")}}
+    tilesets = []
+    # register_tileset commits; wrap per matrix for partial safety —
+    # registration is keyed by unique tileset_key so replays dedup
+    for mid, r in results.items():
+        tilesets.append({"matrix": mid, "locator": r["locator"],
+                         "sha256": r["sha256"],
+                         "tile_count": r["tile_count"], "zooms": r["zooms"]})
+    ctx.engine.conn.commit()
+    # persist via register path but capture keys
+    registered = svc.register_tileset(build_result)
+    return {"release_id": release_id, "release_key": rkey,
+            "tilesets": registered["tilesets"],
+            "archives": tilesets}
+
+
+# ---------------- parent: activate ----------------
+
+def tile_activate(ctx) -> dict:
+    """Checksum-verify each built tileset artifact and activate it."""
+    from ..tile.engine import TileBuildService, TileBuildError
+    plan = (ctx.prior_outputs or {}).get("tile_plan") or {}
+    assembled = (ctx.prior_outputs or {}).get("tile_assemble") or {}
+    tilesets = assembled.get("tilesets") or []
+    if not tilesets:
+        raise PermanentError("tile_activate: nothing assembled")
+    svc = TileBuildService(ctx.conn, actor=f"tile/{ctx.workflow_id}")
+    out = []
+    for t in tilesets:
+        key = t.get("tileset_key") or t.get("key")
+        if not key:
+            # register_tileset returns tileset_key only when multi-matrix;
+            # fall back to deterministic key
+            key = f"{plan.get('release_key')}-{t['matrix']}"
+        try:
+            res = svc.activate_tileset(key)
+        except TileBuildError as exc:
+            raise PermanentError(str(exc)) from exc
+        out.append({"tileset_key": key, **res})
+    return {"activated": out}
+
+
+TILE_PIPELINES = {
+    "tile_build": [
+        StageDef("tile_plan", tile_plan, max_attempts=3),
+        StageDef("tile_assemble", tile_assemble,
+                 max_attempts=ASSEMBLE_MAX_ATTEMPTS),
+        StageDef("tile_activate", tile_activate, max_attempts=3),
+    ],
+    "tile_partition": [
+        StageDef("encode", tile_partition_encode, max_attempts=3),
+    ],
+}

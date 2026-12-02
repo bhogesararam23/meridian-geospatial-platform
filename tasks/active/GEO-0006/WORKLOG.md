@@ -51,3 +51,31 @@ PMTiles, 988 tiles z0-5, verified via pmtiles Reader.
 
 Deps added to requirements.txt: pyproj, mapbox-vector-tile, pmtiles,
 fastapi, uvicorn, httpx.
+
+## 2026-12-02 — Tile-build workflows (Workstream C)
+
+- `meridian/tile/jobs.py`: parent `tile_build` pipeline
+  (tile_plan -> tile_assemble -> tile_activate) + child
+  `tile_partition` single-stage workflows. Partitions = (release,
+  matrix, zoom); children get deterministic idempotency keys
+  `tilepart:{release}:{matrix}:{z}:{params_hash}` and are claimed by
+  ANY worker via SKIP LOCKED. Partition artifacts are content-addressed
+  part files (MERPT1 format) in the object store — crash-safe, dedup on
+  retry, checksum-verified at assembly.
+- `tile_assemble` polls children (45s in-stage wait -> RetryableError
+  reschedule, max 60 attempts), decodes parts, writes one PMTiles per
+  matrix, registers tile_tilesets rows.
+- `register_tileset` now idempotent: deterministic key
+  `{release_key}-{matrix}`, ON CONFLICT DO NOTHING + sha-mismatch guard
+  (nondeterministic rebuilds fail loudly instead of overwriting).
+- Determinism fix: removed build_workflow UUID from PMTiles metadata —
+  archives must be byte-identical for identical inputs; lineage moved
+  to tile_tilesets.manifest.build_meta.
+- Worker fix: run_loop's next_attempt_at probe now commits — an
+  idle-in-transaction connection held AccessShare locks that blocked
+  TRUNCATE (found via hung test suite).
+- `tests/test_tile_jobs_db.py`: end-to-end build with 2 concurrent
+  worker engines (plan->3 partition children->assemble->activate),
+  duplicate submission replay + conflicting-input rejection,
+  rebuild-reuse producing identical archive sha256. 3 tests, ~15s.
+- Full suite: 295 passed, 5 skipped (MinIO-gated).

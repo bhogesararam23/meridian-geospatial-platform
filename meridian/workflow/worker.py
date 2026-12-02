@@ -219,6 +219,9 @@ class Worker:
                     " WHERE status='pending' AND next_attempt_at"
                     " IS NOT NULL AND next_attempt_at > clock_timestamp()"
                 ).fetchone()[0]
+                # close the read txn — an idle-in-transaction connection
+                # holds AccessShare locks that block TRUNCATE/DDL
+                self.engine.conn.commit()
                 if nxt is None or _t.monotonic() >= deadline:
                     break
                 delay = max(0.05, min(5.0, (nxt - _utcnow()).total_seconds()))

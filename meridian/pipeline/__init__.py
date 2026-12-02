@@ -28,9 +28,15 @@ def default_pipelines() -> dict[str, list[StageDef]]:
     }
 
 
+def tile_pipelines() -> dict:
+    """GEO-0006 tile-build workflows (lazy import keeps M3 deps light)."""
+    from ..tile.jobs import TILE_PIPELINES
+    return TILE_PIPELINES
+
+
 def build_engine(conn):
     from ..workflow.engine import Engine
     e = Engine(conn)
-    for kind, defs in default_pipelines().items():
+    for kind, defs in {**default_pipelines(), **tile_pipelines()}.items():
         e.register_pipeline(kind, defs)
     return e

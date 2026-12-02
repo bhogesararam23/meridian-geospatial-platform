@@ -300,24 +300,42 @@ class TileBuildService:
                          = None) -> dict:
         """Persist a built tileset (one row per matrix archive)."""
         rows = []
+        base = tileset_key or build_result["release_key"]
         for mid, r in build_result["results"].items():
             tid = str(ids.uuid7())
-            key = tileset_key or f"{build_result['release_key']}-{mid}"
-            self.conn.execute(
+            # deterministic per-matrix key — replays dedup on the unique
+            # index; never silently replaces an activated archive
+            key = f"{base}-{mid}"
+            cur = self.conn.execute(
                 "INSERT INTO tile_tilesets (tileset_id, tileset_key,"
                 " release_id, matrix_id, min_zoom, max_zoom, status,"
                 " pmtiles_locator, pmtiles_sha256, tile_count, manifest,"
                 " created_by) VALUES (%s,%s,%s,%s,%s,%s,'built',%s,%s,"
-                "%s,%s,%s)",
-                (tid, f"{key}-{mid}" if len(build_result["results"]) > 1
-                 else key,
+                "%s,%s,%s)"
+                " ON CONFLICT (tileset_key) DO NOTHING RETURNING"
+                " tileset_id",
+                (tid, key,
                  build_result["release_id"], mid, min(r["zooms"]),
                  max(r["zooms"]), r["locator"], r["sha256"],
                  r["tile_count"], Jsonb({"release_key":
                                          build_result["release_key"],
                                          "matrix": mid,
-                                         "zooms": r["zooms"]}),
+                                         "zooms": r["zooms"],
+                                         **(build_result.get(
+                                             "build_meta") or {})}),
                  self.actor))
+            if cur.fetchone() is None:
+                # replay: existing row must describe the SAME archive —
+                # a differing sha under one key means nondeterminism
+                ex = self.conn.execute(
+                    "SELECT tileset_id, pmtiles_sha256, status"
+                    " FROM tile_tilesets WHERE tileset_key=%s",
+                    (key,)).fetchone()
+                if ex[1] != r["sha256"]:
+                    raise TileBuildError(
+                        f"tileset_key {key} exists with different "
+                        f"artifact sha256 — refusing to overwrite")
+                tid = str(ex[0])
             rows.append({"tileset_id": tid, "matrix": mid,
                          "tileset_key": key, "locator": r["locator"],
                          "sha256": r["sha256"], "tile_count": r["tile_count"]})
