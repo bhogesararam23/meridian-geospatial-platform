@@ -27,11 +27,18 @@ log = _obs_logger("meridian.workflow.worker")
 
 
 class _Heartbeat:
-    """Background lease renewal while an activity runs."""
+    """Background lease renewal while an activity runs.
+
+    Uses a DEDICATED connection/engine — never the activity's conn.
+    engine.heartbeat() commits; on a shared connection that would commit
+    the activity's in-flight transaction mid-stage (partial canonical
+    effects) and race the activity thread on one psycopg connection.
+    """
 
     def __init__(self, engine: Engine, stage_id: str, worker_id: str,
                  lease_ttl: float):
         self.engine, self.stage_id, self.worker_id = engine, stage_id, worker_id
+        self.lease_ttl = lease_ttl
         self.interval = max(1.0, lease_ttl / 3)
         self._stop = threading.Event()
         self.lost = threading.Event()
@@ -45,7 +52,8 @@ class _Heartbeat:
     def _run(self):
         while not self._stop.wait(self.interval):
             try:
-                if not self.engine.heartbeat(self.stage_id, self.worker_id):
+                if not self.engine.heartbeat(self.stage_id, self.worker_id,
+                                             self.lease_ttl):
                     self.lost.set()
                     return
             except Exception:  # noqa: BLE001 — transient DB error; keep trying
@@ -64,8 +72,13 @@ class Worker:
         self.engine = engine
         self.worker_id = worker_id or f"worker-{uuid.uuid4().hex[:8]}"
         self.lease_ttl = lease_ttl
-        # conn_factory lets heartbeat use its own connection so the worker's
-        # main conn isn't tied up; defaults to the engine's conn.
+        # Heartbeat MUST use its own connection: heartbeat() commits, and
+        # sharing the activity's conn would commit its open transaction.
+        # Default: fresh conn from env DSN (same as engine.conn's source).
+        if conn_factory is None:
+            def conn_factory():  # noqa: F811
+                from ..db import connect
+                return connect()
         self.conn_factory = conn_factory
 
     def _activity_for(self, kind: str, stage: str) -> Callable:
@@ -90,8 +103,10 @@ class Worker:
             prior_outputs=self.engine.prior_outputs(claimed.workflow_id),
             worker_id=self.worker_id)
         metric = f"workflow.stage.{claimed.stage}"
+        hb_conn = self.conn_factory()
+        hb_engine = Engine(hb_conn)
         try:
-            with _Heartbeat(self.engine, claimed.stage_id, self.worker_id,
+            with _Heartbeat(hb_engine, claimed.stage_id, self.worker_id,
                             self.lease_ttl) as hb:
                 with _timed(metric):
                     output = fn(ctx) or {}
@@ -102,49 +117,91 @@ class Worker:
             if hb.lost.is_set():
                 # lease was lost mid-run; do not complete — another worker
                 # owns the stage now. Report as retryable failure attempt.
-                self.engine.fail(claimed.stage_id, self.worker_id,
-                                 {"error": "lease lost during execution",
-                                  "category": "lease_lost"}, retryable=True)
+                try:
+                    self.engine.fail(claimed.stage_id, self.worker_id,
+                                     {"error": "lease lost during execution",
+                                      "category": "lease_lost"},
+                                     retryable=True)
+                except WorkflowError:
+                    pass  # already reclaimed — nothing left to record
                 return {"stage_id": claimed.stage_id, "status": "lease_lost"}
-            self.engine.complete(claimed.stage_id, self.worker_id, output)
+            try:
+                self.engine.complete(claimed.stage_id, self.worker_id, output)
+            except WorkflowError:
+                # lease expired/reclaimed between activity end and complete
+                return {"stage_id": claimed.stage_id, "status": "lease_lost"}
             return {"stage_id": claimed.stage_id, "status": "completed",
                     "output": output}
         except PermanentError as exc:
+            self._discard_partial()
             log.warning("stage dead (permanent)",
                         extra={"workflow_id": claimed.workflow_id,
                                "stage": claimed.stage,
                                "attempt": claimed.attempt,
                                "error_category": "permanent"})
-            self.engine.fail(claimed.stage_id, self.worker_id,
-                             {"error": str(exc), "category": "permanent",
-                              "trace": traceback.format_exc()[-2000:]},
-                             retryable=False)
+            try:
+                self.engine.fail(claimed.stage_id, self.worker_id,
+                                 {"error": str(exc), "category": "permanent",
+                                  "trace": traceback.format_exc()[-2000:]},
+                                 retryable=False)
+            except WorkflowError:
+                pass  # lease lost — owner changed; nothing to record
             return {"stage_id": claimed.stage_id, "status": "dead"}
         except RetryableError as exc:
+            self._discard_partial()
             log.warning("stage retry scheduled",
                         extra={"workflow_id": claimed.workflow_id,
                                "stage": claimed.stage,
                                "attempt": claimed.attempt,
                                "error_category": "retryable"})
-            self.engine.fail(claimed.stage_id, self.worker_id,
-                             {"error": str(exc), "category": "retryable",
-                              "trace": traceback.format_exc()[-2000:]},
-                             retryable=True)
+            try:
+                self.engine.fail(claimed.stage_id, self.worker_id,
+                                 {"error": str(exc), "category": "retryable",
+                                  "trace": traceback.format_exc()[-2000:]},
+                                 retryable=True)
+            except WorkflowError:
+                pass
             return {"stage_id": claimed.stage_id, "status": "retry_scheduled"}
         except Exception as exc:  # noqa: BLE001 — unknown → retryable
-            self.engine.fail(claimed.stage_id, self.worker_id,
-                             {"error": str(exc), "category": "unknown",
-                              "trace": traceback.format_exc()[-2000:]},
-                             retryable=True)
+            self._discard_partial()
             log.exception("stage %s failed", claimed.stage_id)
+            try:
+                self.engine.fail(claimed.stage_id, self.worker_id,
+                                 {"error": str(exc), "category": "unknown",
+                                  "trace": traceback.format_exc()[-2000:]},
+                                 retryable=True)
+            except WorkflowError:
+                pass
             return {"stage_id": claimed.stage_id, "status": "retry_scheduled"}
+        finally:
+            try:
+                hb_conn.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _discard_partial(self) -> None:
+        """Roll back uncommitted activity writes before recording failure.
+
+        Activities own their commits; whatever is still open when they
+        raise is partial work that must not be committed by engine.fail's
+        bookkeeping commit."""
+        try:
+            self.engine.conn.rollback()
+        except Exception:  # noqa: BLE001
+            pass
 
     def run_once(self) -> dict | None:
-        """Claim and run at most one stage. Returns result or None."""
+        """Claim and run at most one stage. Returns result or None.
+        A stage-level crash must never kill the worker loop."""
         claimed = self.engine.claim(self.worker_id, self.lease_ttl)
         if claimed is None:
             return None
-        return self.run_stage(claimed)
+        try:
+            return self.run_stage(claimed)
+        except Exception as exc:  # noqa: BLE001 — worker survives
+            log.exception("run_stage crashed for %s", claimed.stage_id)
+            return {"stage_id": claimed.stage_id,
+                    "status": "worker_error", "error": str(exc)}
 
     def run_loop(self, max_stages: int | None = None,
                  max_wait_s: float = 600.0) -> int:

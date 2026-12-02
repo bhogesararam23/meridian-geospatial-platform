@@ -18,6 +18,7 @@ from shapely.validation import make_valid
 
 CANONICAL_CRS = "OGC:CRS84"  # lon/lat order; equivalent to EPSG:4326 reversed axes
 CANONICAL_AXIS_ORDER = "lon_lat"
+_VALID_AXIS_ORDERS = {"lon_lat", "lat_lon", "projected_xy", "unknown"}
 
 AXIS_ORDERS = {"lon_lat", "lat_lon", "projected_xy", "unknown"}
 CRS_STATUS = {"declared", "resolved", "unknown", "quarantined"}
@@ -109,12 +110,41 @@ def _axis_swap_coords(geom: BaseGeometry) -> BaseGeometry:
     return shp_transform(swap, geom)
 
 
+def _has_antimeridian_edge(geom: BaseGeometry) -> bool:
+    """True if any consecutive vertex pair jumps >180° in longitude —
+    the signature of an antimeridian-crossing edge stored uncut."""
+    gt = geom.geom_type
+    if gt in ("LineString", "LinearRing"):
+        coords = list(geom.coords)
+    elif gt in ("Polygon",):
+        coords = []
+        for ring in (geom.exterior, *geom.interiors):
+            coords.extend(ring.coords)
+        # interior rings are separate loops; check each ring separately
+        for ring in (geom.exterior, *geom.interiors):
+            rc = list(ring.coords)
+            for a, b in zip(rc, rc[1:]):
+                if abs(b[0] - a[0]) > 180.0:
+                    return True
+        return False
+    elif gt.startswith("Multi") or gt == "GeometryCollection":
+        return any(_has_antimeridian_edge(g) for g in geom.geoms)
+    else:
+        return False
+    for a, b in zip(coords, coords[1:]):
+        if abs(b[0] - a[0]) > 180.0:
+            return True
+    return False
+
+
 def _detect_antimeridian(geom: BaseGeometry) -> bool:
-    """True if any edge spans the antimeridian in a way canonical storage
-    should record (longitudes on both sides of ±180 within one part)."""
+    """True if the geometry crosses the antimeridian: either an edge
+    jumps >180° in longitude, or the bbox spans nearly the whole world
+    (>350°, e.g. unwrapped coords)."""
     minx, miny, maxx, maxy = geom.bounds
-    # spans nearly whole world in x -> likely unwrapped/antimeridian-crossing
-    return (maxx - minx) > 350.0
+    if (maxx - minx) > 350.0:
+        return True
+    return _has_antimeridian_edge(geom)
 
 
 def _bbox(geom: BaseGeometry) -> tuple[float, float, float, float]:
@@ -154,6 +184,19 @@ def normalize_geometry(gi: GeometryInput) -> NormalizedGeometry:
     declared_axis = (gi.axis_order or "").strip() or None
     warnings: list[str] = []
 
+    # axis_order is a closed vocabulary — an unrecognized declaration is
+    # not evidence of anything; quarantine rather than silently treating
+    # the payload as already-canonical (review 2, finding 3)
+    if declared_axis and declared_axis not in _VALID_AXIS_ORDERS:
+        out.crs_status = "quarantined"
+        out.validity = "invalid_quarantined"
+        out.validity_detail = (f"unrecognized axis_order {declared_axis!r}; "
+                               "cannot establish canonical coordinates")
+        out.warnings.append("axis_order outside closed vocabulary")
+        if geom is not None:
+            out.geom_wkb = shapely_wkb.dumps(geom)
+        return out
+
     if not crs:
         out.crs_status = "unknown"
         out.validity = "invalid_quarantined"
@@ -188,6 +231,17 @@ def normalize_geometry(gi: GeometryInput) -> NormalizedGeometry:
             out.crs_status = "resolved"
         out.axis_order = axis
         if axis == "lat_lon":
+            if geom.has_m:
+                # shapely.ops.transform drops the M flag (M becomes Z) —
+                # swapping would silently corrupt measures (review 2, f5)
+                out.crs_status = "quarantined"
+                out.validity = "invalid_quarantined"
+                out.validity_detail = ("geometry has M-ordinates; axis "
+                                       "swap not applied")
+                out.warnings.append("XYM geometry quarantined: M would "
+                                    "be misread as Z by the swap")
+                out.geom_wkb = shapely_wkb.dumps(geom)
+                return out
             geom = _axis_swap_coords(geom)
             out.derivation = "axis_swap"
         elif axis == "unknown":
@@ -218,7 +272,16 @@ def normalize_geometry(gi: GeometryInput) -> NormalizedGeometry:
         )
         out.warnings.append("antimeridian-suspect extent preserved verbatim")
     if miny < -90 or maxy > 90 or minx < -180 or maxx > 180:
-        out.notes.append(f"coordinate extent out of WGS84 range: {_bbox(geom)}")
+        # Out-of-domain coordinates cannot be stored meaningfully in the
+        # canonical EPSG:4326 geometry column — planar ops and GeoJSON
+        # export would silently misbehave (review 2, finding 4).
+        out.validity = "invalid_quarantined"
+        out.validity_detail = (f"coordinate extent out of WGS84 range: "
+                               f"{_bbox(geom)}")
+        out.warnings.append("out-of-range coordinates quarantined; "
+                            "original preserved in source payload")
+        out.geom_wkb = shapely_wkb.dumps(geom)
+        return out
 
     # ---- validity ----
     if not geom.is_valid:

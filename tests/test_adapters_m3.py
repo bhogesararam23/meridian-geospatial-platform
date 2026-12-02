@@ -280,6 +280,24 @@ class ShapefileAdapterTest(unittest.TestCase):
         self.assertIn("Unknown_Grid", recs[0].geometry["source_crs"])
         self.assertEqual(recs[0].geometry["axis_order"], "unknown")
 
+    def test_cp1252_dbf_falls_back_instead_of_crashing(self):
+        """Review 2: real-world DBFs are cp1252, not utf-8. A high-byte
+        char must degrade to replacement chars + warning, not kill the
+        whole extraction."""
+        import io, zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(self.data), "r") as zin, \
+                zipfile.ZipFile(buf, "w") as zout:
+            for item in zin.infolist():
+                b = zin.read(item.filename)
+                if item.filename.endswith(".dbf"):
+                    # 0xE8 is 'è' in cp1252, invalid as standalone utf-8
+                    b = b.replace(b"North", b"Nor\xe8h", 1)
+                zout.writestr(item, b)
+        recs, warns = shapefile.extract_shapefile(buf.getvalue())
+        self.assertTrue(recs)
+        self.assertTrue(any("cp1252" in w for w in warns))
+
     def test_path_traversal_rejected(self):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:

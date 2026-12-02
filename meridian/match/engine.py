@@ -26,7 +26,6 @@ when an un-superseded candidate already exists (idempotent re-runs).
 from __future__ import annotations
 
 import json
-import math
 import re
 from difflib import SequenceMatcher
 
@@ -50,6 +49,7 @@ DEFAULT_CONFIG = {
 
 _KNOWN_4326 = {"EPSG:4326", "OGC:CRS84", "urn:ogc:def:crs:OGC:1.3:CRS84",
                "CRS84", "WGS84", "EPSG:4326 lon/lat"}
+_VALID_AXIS = {"lon_lat", "lat_lon", "projected_xy", "unknown"}
 
 
 def normalize_name(s: str) -> str:
@@ -65,22 +65,6 @@ def _name_sim(a: str, b: str) -> float:
     if na == nb:
         return 1.0
     return SequenceMatcher(None, na, nb).ratio()
-
-
-def _bbox_cells(minx, miny, maxx, maxy, size):
-    """Grid cells overlapped by a bbox (handles dateline wrap by clamping
-    to [-180,180]; polar latitudes clamp to [-90,90])."""
-    minx = max(-180.0, minx); maxx = min(180.0, maxx)
-    miny = max(-90.0, miny); maxy = min(90.0, maxy)
-    if minx > maxx or miny > maxy:
-        return set()
-    cells = set()
-    x0 = math.floor(minx / size); x1 = math.floor(maxx / size)
-    y0 = math.floor(miny / size); y1 = math.floor(maxy / size)
-    for ix in range(x0, x1 + 1):
-        for iy in range(y0, y1 + 1):
-            cells.add((ix, iy))
-    return cells
 
 
 class MatchEngine:
@@ -101,10 +85,25 @@ class MatchEngine:
             return None
         if sr.get("geometry_wkb") is None:
             return None
-        # axis_order 'lat_lon' would need swapping; refuse rather than guess
-        if sr.get("axis_order") == "lat_lon":
+        # Axis order must be interpreted EXACTLY as normalize_geometry
+        # does, or the same record is scored on mirrored coordinates
+        # (review 2, finding 3). Conservative: only explicit lon/lat
+        # evidence is scored; everything else is honestly unscored.
+        axis = (sr.get("axis_order") or "").strip() or None
+        if axis in ("lat_lon", "unknown"):
             return None
-        return bytes(sr["geometry_wkb"]).hex()
+        if axis is not None and axis not in _VALID_AXIS:
+            return None  # undeclared garbage axis string — do not guess
+        crs_l = crs.lower()
+        wkb = bytes(sr["geometry_wkb"]).hex()
+        if "crs84" in crs_l:
+            # CRS84 is lon/lat by definition; declared axis may confirm
+            return wkb if axis in (None, "lon_lat") else None
+        if "4326" in crs_l or "wgs84" in crs_l:
+            # EPSG:4326 official order is lat/lon; normalize_geometry only
+            # treats it as lon/lat when axis_order='lon_lat' is declared
+            return wkb if axis == "lon_lat" else None
+        return None
 
     def _spatial_candidates(self, wkb_hex: str, cfg: dict) -> dict:
         """entity_id -> {distance_m, intersects} via PostGIS."""
@@ -159,11 +158,16 @@ class MatchEngine:
             return []
         prefix = norm[: int(cfg["name_block_prefix"])]
         pred = cfg["name_predicate"]
+        # compare on the SAME normalization as scoring — raw lower() LIKE
+        # misses names whose punctuation the normalizer strips
+        # ("St. Paul's" -> "st paul s"-style prefixes; review 2 recall)
         rows = self.conn.execute(
             "SELECT DISTINCT a.subject_id FROM assertions a"
             " WHERE a.subject_type='entity' AND a.predicate=%s"
             "   AND a.status='current'"
-            "   AND lower(btrim(a.value #>> '{}')) LIKE %s",
+            "   AND btrim(regexp_replace(regexp_replace("
+            "       lower(btrim(a.value #>> '{}')), '[^\\w\\s]', ' ', 'g'),"
+            "       '\\s+', ' ', 'g')) LIKE %s",
             (pred, prefix + "%"),
         ).fetchall()
         return [str(r[0]) for r in rows]
@@ -318,8 +322,15 @@ class MatchEngine:
                 score = self._score(sig, cfg)
                 if score < float(cfg["possible"]):
                     continue
+                # 'strong' requires corroboration beyond name+class:
+                # an exact external-id hit or nearby geometry. Otherwise
+                # every same-name entity in the class would score ~1.0
+                # on renormalized weights alone (Springfield trap,
+                # review 2 finding 1).
+                corroborated = (sig.get("external_id") == 1.0
+                                or (sig.get("geometry") or 0.0) >= 0.5)
                 decision = ("strong" if score >= float(cfg["strong"])
-                            else "possible")
+                            and corroborated else "possible")
                 exists = self.conn.execute(
                     "SELECT 1 FROM candidate_matches"
                     " WHERE source_record_id=%s AND entity_id=%s"
@@ -328,12 +339,14 @@ class MatchEngine:
                 if exists:
                     stats["skipped_existing"] += 1
                     continue
-                self.conn.execute(
+                cur = self.conn.execute(
                     "INSERT INTO candidate_matches (match_id, source_record_id,"
                     " entity_id, score, signals, status, created_by,"
                     " algorithm_version, threshold, decision, rationale)"
                     " VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, %s,"
-                    " %s, %s, %s, %s)",
+                    " %s, %s, %s, %s)"
+                    " ON CONFLICT (source_record_id, entity_id)"
+                    "   WHERE superseded_at IS NULL DO NOTHING",
                     (sr["source_record_id"], eid, score,
                      Jsonb({"matcher": MATCHER_VERSION,
                             "decision": decision, "config": cfg,
@@ -342,6 +355,10 @@ class MatchEngine:
                      float(cfg["strong"]), decision,
                      f"score={score:.3f} thresholds strong>={cfg['strong']} "
                      f"possible>={cfg['possible']}"))
+                if cur.rowcount == 0:
+                    # lost a concurrent-insert race — pair already current
+                    stats["skipped_existing"] += 1
+                    continue
                 stats["candidates_written"] += 1
                 stats["strong" if decision == "strong" else "possible"] += 1
         return stats

@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from psycopg.types.json import Jsonb
@@ -84,6 +84,7 @@ class ReleaseService:
                 "SELECT assertion_id, subject_id, predicate, value,"
                 " licence_domains, recorded_at FROM assertions"
                 " WHERE subject_type='entity' AND status='current'"
+                "   AND superseded_at IS NULL"
                 "   AND subject_id = ANY(%s) ORDER BY assertion_id",
                 (entity_ids,)).fetchall():
             out[str(r[1])]["assertions"].append({
@@ -93,14 +94,17 @@ class ReleaseService:
         for r in self.conn.execute(
                 "SELECT geometry_version_id, entity_id, geom_type, validity,"
                 " crs_status, source_crs, axis_order, licence_domains,"
-                " ST_AsEWKB(geom) AS wkb FROM geometry_versions"
+                " valid_from, valid_to, ST_AsEWKB(geom) AS wkb"
+                " FROM geometry_versions"
                 " WHERE superseded_at IS NULL AND entity_id = ANY(%s::uuid[])"
                 " ORDER BY geometry_version_id", (entity_ids,)).fetchall():
             out[str(r[1])]["geometry_versions"].append({
                 "geometry_version_id": str(r[0]), "geom_type": r[2],
                 "validity": r[3], "crs_status": r[4], "source_crs": r[5],
                 "axis_order": r[6], "licence_domains": list(r[7] or []),
-                "wkb_sha256": _sha(bytes(r[8])) if r[8] else None})
+                "valid_from": r[8].isoformat() if r[8] else None,
+                "valid_to": r[9].isoformat() if r[9] else None,
+                "wkb_sha256": _sha(bytes(r[10])) if r[10] else None})
         return out
 
     def _entity_provenance(self, entity_ids: list[str]) -> dict:
@@ -147,6 +151,17 @@ class ReleaseService:
         all_domains = set()
         for e in entities:
             all_domains.update(e["licence_domains"])
+        # child-level domains must not smuggle restricted lineage into an
+        # 'open' entity (review 3, finding 3)
+        for eid, st in state.items():
+            for a in st["assertions"]:
+                all_domains.update(a.get("licence_domains") or [])
+            for g in st["geometry_versions"]:
+                all_domains.update(g.get("licence_domains") or [])
+        for v in srcs.values():
+            for s in v:
+                if s.get("licence_domain"):
+                    all_domains.add(s["licence_domain"])
         for d in sorted(all_domains):
             if d not in _ALLOWED_DOMAINS:
                 errs.append(f"unknown licence_domain {d!r} in scope")
@@ -161,10 +176,29 @@ class ReleaseService:
         if has_osm and has_non_osm:
             errs.append("OSM-derived data cannot mix with other licence "
                         "domains in one release (ADR-0008 isolation)")
-        # provenance completeness
+        # provenance completeness: every entity needs lineage to at least
+        # one source_record — proposal-only links are not publication
+        # provenance (review 3, finding 5)
         for e in entities:
-            if not prov.get(e["entity_id"]):
-                errs.append(f"entity {e['entity_id']} has no provenance links")
+            eid = e["entity_id"]
+            has_sr = any(l["relation"] == "derived_from"
+                         and l["from"].startswith("source_record:")
+                         for l in prov.get(eid, []))
+            if not has_sr and not srcs.get(eid):
+                errs.append(f"entity {eid} has no source-record lineage")
+        # quality gate: source records in scope with fail/quarantined
+        # assessments must not ship (review 3, finding 3)
+        sr_ids = [s["source_record_id"] for v in srcs.values() for s in v]
+        if sr_ids:
+            bad_q = self.conn.execute(
+                "SELECT count(*) FROM quality_assessments"
+                " WHERE subject_type='source_record'"
+                "   AND subject_id = ANY(%s)"
+                "   AND result IN ('fail','quarantined')",
+                (sr_ids,)).fetchone()[0]
+            if bad_q:
+                errs.append(f"{bad_q} quality assessment(s) failed/"
+                            "quarantined on in-scope source records")
         # quality gate: entities whose source records failed mandatory
         # quality checks are excluded upstream; here we verify no
         # 'quarantined' geometry versions are current
@@ -228,17 +262,15 @@ class ReleaseService:
                 data = _canonical_json(
                     {"type": "FeatureCollection", "features": features})
                 artifacts.append(self._write_artifact(
-                    out_dir, "geojson", "release.geojson", data,
-                    len(features)))
+                    out_dir, "geojson", "geojson", data, len(features)))
             elif fmt == "geoparquet":
                 data = self._export_parquet(features)
                 artifacts.append(self._write_artifact(
-                    out_dir, "geoparquet", "release.parquet", data,
-                    len(features)))
+                    out_dir, "geoparquet", "parquet", data, len(features)))
             elif fmt == "gpkg":
                 data = self._export_gpkg(features)
                 artifacts.append(self._write_artifact(
-                    out_dir, "gpkg", "release.gpkg", data, len(features)))
+                    out_dir, "gpkg", "gpkg", data, len(features)))
             else:
                 raise ReleaseError(f"unknown export format {fmt!r}")
 
@@ -340,10 +372,23 @@ class ReleaseService:
             for a in st["assertions"]:
                 props[f"attr:{a['predicate']}"] = a["value"]
             geom = None
-            for g in st["geometry_versions"]:
-                if g["validity"] == "valid":
-                    geom = self._geom_geojson(eid, g["geometry_version_id"])
+            today = date.today().isoformat()
+            # pick the valid geometry version covering 'now' (review 2,
+            # finding 6): valid_from <= today < valid_to, falling back to
+            # the newest 'valid' row when no window covers today
+            candidates = [g for g in st["geometry_versions"]
+                          if g["validity"] == "valid"]
+            chosen = None
+            for g in sorted(candidates, key=lambda x: x["valid_from"]
+                            or "", reverse=True):
+                vf, vt = g["valid_from"], g["valid_to"]
+                if (vf is None or vf <= today) and (vt is None or vt > today):
+                    chosen = g
                     break
+            if chosen is None and candidates:
+                chosen = max(candidates, key=lambda x: x["valid_from"] or "")
+            if chosen is not None:
+                geom = self._geom_geojson(eid, chosen["geometry_version_id"])
             feats.append({"type": "Feature", "geometry": geom,
                           "properties": props})
         return feats
@@ -354,32 +399,60 @@ class ReleaseService:
             " WHERE geometry_version_id=%s", (gvid,)).fetchone()
         return row[0] if row else None
 
-    def _write_artifact(self, out_dir, kind, name, data, count):
+    def _write_artifact(self, out_dir, kind, ext, data, count):
+        # content-addressed filename: same content → same name (idempotent
+        # rebuilds), different content → no overwrite of a prior release's
+        # artifact (review 3, finding 2)
+        digest = _sha(data)
+        name = f"{kind}-{digest[:16]}.{ext}"
         p = out_dir / name
         p.write_bytes(data)
-        return {"kind": kind, "locator": str(p), "sha256": _sha(data),
+        return {"kind": kind, "locator": str(p), "sha256": digest,
                 "size_bytes": len(data), "record_count": count}
 
     def _export_parquet(self, features) -> bytes:
+        """GeoParquet 1.0.0: WKB 'geometry' column + geo metadata so the
+        file round-trips through our own extract_geoparquet adapter."""
         import io
         import pyarrow as pa
         import pyarrow.parquet as pq
         rows = []
+        geom_types = set()
         for f in features:
             props = dict(f["properties"])
             geom = f.get("geometry")
+            wkb = None
+            if geom:
+                from shapely import wkb as shapely_wkb
+                from shapely.geometry import shape as shp_shape
+                wkb = shapely_wkb.dumps(shp_shape(geom))
+                gt = geom.get("type")
+                if gt:
+                    geom_types.add(gt)
             rows.append({
                 "entity_id": props.pop("entity_id"),
                 "entity_class": props.pop("entity_class"),
                 "public_id": props.pop("public_id"),
                 "licence_domains": ",".join(props.pop("licence_domains")),
-                "geometry_geojson": json.dumps(geom) if geom else None,
+                "geometry": wkb,
                 "attributes": json.dumps(props, sort_keys=True,
                                          default=str),
             })
         table = pa.Table.from_pylist(rows)
+        geo_meta = {
+            "version": "1.0.0",
+            "primary_column": "geometry",
+            "columns": {"geometry": {
+                "encoding": "WKB",
+                "crs": "OGC:CRS84",
+                "geometry_types": sorted(geom_types) or ["Geometry"],
+            }},
+        }
+        import pyarrow.parquet as _pq
+        schema = table.schema.with_metadata({
+            b"geo": json.dumps(geo_meta).encode("utf-8")})
         buf = io.BytesIO()
-        pq.write_table(table, buf)
+        _pq.write_table(table.cast(schema), buf)
         return buf.getvalue()
 
     def _export_gpkg(self, features) -> bytes:
@@ -460,10 +533,43 @@ class ReleaseService:
             "SELECT COALESCE(max(version),0)+1 FROM releases").fetchone()
         return int(r[0])
 
+    def _manifest_gates(self, manifest: dict) -> None:
+        """Licence gates re-checked against a stored manifest — used by
+        both activate() and rollback() so neither path can activate a
+        release that would fail build-time gates (review 3, finding 4)."""
+        lic = manifest.get("licence", {})
+        mdomains = set(lic.get("entity_domains", []))
+        mdomains.update(lic.get("source_record_domains", []))
+        bad = [d for d in mdomains
+               if d not in _ALLOWED_DOMAINS or d == "unclassified"]
+        if bad:
+            raise ReleaseError(f"manifest licence gate failed: {bad}")
+        if "osm" in mdomains and mdomains - {"osm"}:
+            raise ReleaseError("OSM isolation violated in manifest")
+        if "restricted" in mdomains:
+            raise ReleaseError("restricted domain requires explicit handling")
+
+    def _verify_artifacts(self, release_id: str) -> None:
+        """Re-hash every stored artifact file and the manifest file at
+        activation/rollback time — a tampered or missing file must not
+        activate silently (review 3, finding 2)."""
+        rows = self.conn.execute(
+            "SELECT kind, locator, sha256 FROM release_artifacts"
+            " WHERE release_id=%s", (release_id,)).fetchall()
+        if not rows:
+            raise ReleaseError(f"release {release_id} has no artifacts")
+        for kind, locator, sha in rows:
+            p = Path(locator)
+            if not p.is_file():
+                raise ReleaseError(f"artifact missing: {locator}")
+            if _sha(p.read_bytes()) != sha:
+                raise ReleaseError(f"artifact checksum mismatch: {locator}")
+
     def activate(self, release_id: str, reason: str | None = None) -> dict:
-        """Policy-controlled activation: validates gates again against the
-        stored manifest, retires the current active release, marks this
-        one active, and appends an activation event."""
+        """Policy-controlled activation: verifies stored artifacts and
+        re-runs licence gates on the stored manifest, retires the current
+        active release, marks this one active, and appends an activation
+        event."""
         row = self.conn.execute(
             "SELECT release_id, status, manifest, licence_domains"
             " FROM releases WHERE release_id=%s", (release_id,)).fetchone()
@@ -476,16 +582,8 @@ class ReleaseService:
         if status != "built":
             raise ReleaseError(f"release {rid} status={status}; only "
                                "'built' releases can activate")
-        # re-run licence gates on stored manifest
-        mdomains = set(manifest.get("licence", {}).get("entity_domains", []))
-        bad = [d for d in mdomains
-               if d not in _ALLOWED_DOMAINS or d == "unclassified"]
-        if bad:
-            raise ReleaseError(f"manifest licence gate failed: {bad}")
-        if "osm" in mdomains and mdomains - {"osm"}:
-            raise ReleaseError("OSM isolation violated in manifest")
-        if "restricted" in mdomains:
-            raise ReleaseError("restricted domain requires explicit handling")
+        self._verify_artifacts(str(rid))
+        self._manifest_gates(manifest)
 
         prev = self.conn.execute(
             "SELECT release_id FROM releases WHERE status='active'"
@@ -510,16 +608,22 @@ class ReleaseService:
         """Rollback = new activation event pointing at a previous release.
         The rolled-back-from release is retired; nothing is rewritten."""
         row = self.conn.execute(
-            "SELECT release_id, status FROM releases WHERE release_id=%s",
-            (target_release_id,)).fetchone()
+            "SELECT release_id, status, manifest FROM releases"
+            " WHERE release_id=%s", (target_release_id,)).fetchone()
         if not row:
             raise ReleaseError(f"release {target_release_id} not found")
-        rid, status = row
+        rid, status, manifest = row
         if status == "active":
             return {"release_id": str(rid), "status": "active",
                     "idempotent_replay": True}
-        if status == "retired":
-            pass  # retired releases may be re-activated via rollback
+        if status != "retired":
+            # rollback may only reactivate a previously-active release —
+            # never a 'built' one that skipped gates (review 3, finding 4)
+            raise ReleaseError(
+                f"release {rid} status={status}; rollback targets must be "
+                "'retired' (previously activated) releases")
+        self._verify_artifacts(str(rid))
+        self._manifest_gates(manifest)
         current = self.conn.execute(
             "SELECT release_id FROM releases WHERE status='active'"
         ).fetchone()

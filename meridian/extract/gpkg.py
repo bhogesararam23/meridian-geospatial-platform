@@ -30,6 +30,10 @@ _SRS_NAMES = {
     4979: "OGC:CRS84h",
 }
 
+# CRS labels that unambiguously mean lon/lat geographic coordinates.
+# Anything else gets axis_order='unknown' — never guessed (r2-8).
+_LONLAT_CRS_LABELS = {"OGC:CRS84", "CRS84", "OGC:CRS84h"}
+
 
 def _gpkg_binary_to_wkb(blob: bytes) -> tuple[bytes, int | None]:
     """Parse GeoPackageBinary header, return (wkb, srs_id)."""
@@ -158,11 +162,25 @@ def extract_gpkg(data: bytes, *, layers: list[str] | None = None,
                         from shapely import wkb as _wkb
                         from shapely.geometry import mapping
                         shp = _wkb.loads(wkb)
+                        # blob srs_id is authoritative per-geometry; the
+                        # table-level srs is only a default (GEO-0005 r2-8)
+                        blob_label = _srs_label(blob_srs, conn)
+                        eff_label = srs_label
+                        if blob_label and srs_label and blob_label != srs_label:
+                            warnings.append(
+                                f"{table} row {i}: blob srs {blob_label} "
+                                f"differs from table srs {srs_label}; "
+                                "using blob")
+                        if blob_label:
+                            eff_label = blob_label
                         geometry = {
                             "payload": mapping(shp),
                             "payload_format": "geojson",
-                            "source_crs": srs_label or _srs_label(blob_srs, conn),
-                            "axis_order": "lon_lat",
+                            "source_crs": eff_label,
+                            # lon/lat only for known geographic CRS;
+                            # anything else is 'unknown', never guessed
+                            "axis_order": ("lon_lat" if eff_label in
+                                           _LONLAT_CRS_LABELS else "unknown"),
                             "height_type": "unknown",
                         }
                     except Exception as exc:  # noqa: BLE001

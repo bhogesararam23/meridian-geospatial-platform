@@ -51,6 +51,7 @@ class ClaimedStage:
     seq: int
     attempt: int
     max_attempts: int
+    retry_epoch: int
     input: dict
     worker_id: str
 
@@ -96,8 +97,16 @@ class Engine:
         row = cur.fetchone()
         if not row:
             existing = self.conn.execute(
-                "SELECT workflow_id, status FROM workflows"
+                "SELECT workflow_id, status, kind, input FROM workflows"
                 " WHERE idempotency_key=%s", (idempotency_key,)).fetchone()
+            # Same key must mean same request — silently replaying a
+            # different kind/input would lose the new work.
+            if (existing[2] != kind
+                    or _j(existing[3] or {}) != _j(input_data or {})):
+                self.conn.rollback()
+                raise WorkflowError(
+                    f"idempotency_key {idempotency_key!r} already used for "
+                    f"a different workflow (kind={existing[2]!r})")
             return {"workflow_id": str(existing[0]), "status": existing[1],
                     "idempotent_replay": True}
         for i, sd in enumerate(stages):
@@ -117,15 +126,17 @@ class Engine:
     def _log_expired_leases(self) -> int:
         """Record lease_expired attempt rows for stages whose lease died."""
         cur = self.conn.execute(
-            "INSERT INTO stage_attempts (stage_id, attempt_no, worker_id,"
-            " outcome, error, finished_at)"
-            " SELECT stage_id, attempt, lease_owner, 'lease_expired',"
+            "INSERT INTO stage_attempts (stage_id, retry_epoch, attempt_no,"
+            " worker_id, outcome, error, finished_at)"
+            " SELECT stage_id, retry_epoch, attempt, lease_owner,"
+            "        'lease_expired',"
             "        jsonb_build_object('reason','lease expired uncaught'),"
             "        clock_timestamp()"
             " FROM workflow_stages"
             " WHERE status='claimed' AND lease_expires_at < clock_timestamp()"
             "   AND lease_owner IS NOT NULL"
-            " ON CONFLICT (stage_id, attempt_no, worker_id) DO NOTHING")
+            " ON CONFLICT (stage_id, retry_epoch, attempt_no, worker_id)"
+            " DO NOTHING")
         return cur.rowcount or 0
 
     def claim(self, worker_id: str,
@@ -156,7 +167,7 @@ class Engine:
             " ) q"
             " WHERE s.stage_id=q.stage_id"
             " RETURNING s.stage_id, s.workflow_id, s.stage, s.seq, s.attempt,"
-            "           s.max_attempts, s.input",
+            "           s.max_attempts, s.retry_epoch, s.input",
             (worker_id, lease_ttl))
         row = cur.fetchone()
         if not row:
@@ -173,7 +184,7 @@ class Engine:
         return ClaimedStage(
             stage_id=str(row[0]), workflow_id=str(row[1]), kind=kind,
             stage=row[2], seq=row[3], attempt=row[4], max_attempts=row[5],
-            input=row[6] or {}, worker_id=worker_id)
+            retry_epoch=row[6], input=row[7] or {}, worker_id=worker_id)
 
     def heartbeat(self, stage_id: str, worker_id: str,
                   lease_ttl: float = DEFAULT_LEASE_TTL) -> bool:
@@ -187,12 +198,15 @@ class Engine:
 
     # ---------------- completion / failure ----------------
 
-    def _log_attempt(self, stage_id, attempt_no, worker_id, outcome, error):
+    def _log_attempt(self, stage_id, retry_epoch, attempt_no, worker_id,
+                     outcome, error):
         self.conn.execute(
-            "INSERT INTO stage_attempts (stage_id, attempt_no, worker_id,"
-            " outcome, error, finished_at) VALUES (%s,%s,%s,%s,%s,clock_timestamp())"
-            " ON CONFLICT (stage_id, attempt_no, worker_id) DO NOTHING",
-            (stage_id, attempt_no, worker_id, outcome,
+            "INSERT INTO stage_attempts (stage_id, retry_epoch, attempt_no,"
+            " worker_id, outcome, error, finished_at)"
+            " VALUES (%s,%s,%s,%s,%s,%s,clock_timestamp())"
+            " ON CONFLICT (stage_id, retry_epoch, attempt_no, worker_id)"
+            " DO NOTHING",
+            (stage_id, retry_epoch, attempt_no, worker_id, outcome,
              Jsonb(error) if error else None))
 
     def _refresh_workflow_status(self, workflow_id: str) -> None:
@@ -228,6 +242,7 @@ class Engine:
             " completed_at=clock_timestamp(), lease_owner=NULL,"
             " lease_expires_at=NULL"
             " WHERE stage_id=%s AND status='claimed' AND lease_owner=%s"
+            "   AND lease_expires_at > clock_timestamp()"
             " RETURNING workflow_id, attempt",
             (Jsonb(output or {}), stage_id, worker_id))
         row = cur.fetchone()
@@ -236,7 +251,8 @@ class Engine:
             raise WorkflowError(
                 f"stage {stage_id} not claimed by {worker_id} — lease lost?")
         wf_id, attempt = str(row[0]), row[1]
-        self._log_attempt(stage_id, attempt, worker_id, "success", None)
+        self._log_attempt(stage_id, self._epoch_of(stage_id), attempt,
+                          worker_id, "success", None)
         self._refresh_workflow_status(wf_id)
         self.conn.commit()
         incr("workflow.stage_completed")
@@ -256,8 +272,9 @@ class Engine:
             raise WorkflowError(
                 f"stage {stage_id} not claimed by {worker_id} — lease lost?")
         wf_id, attempt, max_attempts = str(row[0]), row[1], row[2]
+        epoch = self._epoch_of(stage_id)
         outcome = "retryable_error" if retryable else "permanent_error"
-        self._log_attempt(stage_id, attempt, worker_id, outcome, error)
+        self._log_attempt(stage_id, epoch, attempt, worker_id, outcome, error)
         if retryable and attempt < max_attempts:
             delay = min(BACKOFF_BASE_S * (2 ** (attempt - 1)), BACKOFF_CAP_S)
             delay += random.uniform(0, delay * 0.25)  # jitter
@@ -280,10 +297,18 @@ class Engine:
         return {"stage_id": stage_id, "status": res_status,
                 "attempt": attempt, "max_attempts": max_attempts}
 
+    def _epoch_of(self, stage_id: str) -> int:
+        return self.conn.execute(
+            "SELECT retry_epoch FROM workflow_stages WHERE stage_id=%s",
+            (stage_id,)).fetchone()[0]
+
     def retry_stage(self, stage_id: str) -> dict:
-        """Operator retry: reset a dead/failed stage (and revive workflow)."""
+        """Operator retry: reset a dead/failed stage (and revive workflow).
+        retry_epoch increments so the attempt audit trail stays complete —
+        attempt numbers restart at 1 within the new epoch."""
         cur = self.conn.execute(
             "UPDATE workflow_stages SET status='pending', attempt=0,"
+            " retry_epoch=retry_epoch+1,"
             " next_attempt_at=NULL, error=NULL, lease_owner=NULL,"
             " lease_expires_at=NULL WHERE stage_id=%s"
             " AND status IN ('dead','failed') RETURNING workflow_id",

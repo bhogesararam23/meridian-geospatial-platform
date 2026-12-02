@@ -40,13 +40,23 @@ def acquire(ctx) -> dict:
     svc.upsert_dataset(inp["dataset_id"], card.get("provider_id", "unknown"),
                        card)
     ctx.engine.conn.commit()
+    url_override = inp.get("url")
+    if url_override:
+        # licence identity comes from the card — an override must not let
+        # arbitrary bytes inherit it (review 3, finding 6)
+        declared = {u.get("url") for u in
+                    (card.get("access", {}).get("download_urls") or [])}
+        if url_override not in declared:
+            raise PermanentError(
+                f"url override {url_override!r} is not declared in the "
+                f"dataset card's download_urls")
     try:
         result = do_acquire(
             inp["dataset_id"], store,
             datasets_dir=inp.get("datasets_dir", "source-manifests/datasets"),
             allow_http=bool(inp.get("allow_http", False)),
             allow_file=bool(inp.get("allow_file", False)),
-            url_override=inp.get("url"),
+            url_override=url_override,
             max_bytes=int(inp.get("max_bytes", 2 * 1024 ** 3)),
             timeout=float(inp.get("timeout", 60.0)))
     except Exception as exc:  # policy denial / network / safety → retryable?
@@ -71,10 +81,24 @@ def extract(ctx) -> dict:
     """Extract SourceRecords from the archived snapshot.
 
     Input: acquire output (snapshot_sha256, archive_path) + dataset_id,
-    licence_domain, adapter (+ adapter kwargs)."""
+    licence_domain, adapter (+ adapter kwargs). licence_domain is bound
+    to the dataset card — caller input may not relabel rights."""
     prior = ctx.prior_outputs or {}
     acq = prior.get("acquire") or {}
     _require(ctx, "dataset_id", "licence_domain", "adapter")
+    from ..acquire.engine import load_card
+    from ..canonical.policy import KNOWN_LICENCE_DOMAINS
+    inp = ctx.input
+    card = load_card(inp.get("datasets_dir", "source-manifests/datasets"),
+                     inp["dataset_id"])
+    card_domain = card.get("licence_domain")
+    if inp["licence_domain"] != card_domain:
+        raise PermanentError(
+            f"licence_domain {inp['licence_domain']!r} does not match "
+            f"dataset card {card_domain!r} for {inp['dataset_id']}")
+    if inp["licence_domain"] not in KNOWN_LICENCE_DOMAINS:
+        raise PermanentError(
+            f"unknown licence_domain {inp['licence_domain']!r}")
     if not acq.get("archive_path") and not acq.get("snapshot_sha256"):
         raise PermanentError("extract requires acquire output")
     from ..archive.store import ArchiveStore
@@ -118,6 +142,8 @@ def extract(ctx) -> dict:
         raise RetryableError(f"extraction failed: {exc}") from exc
     ctx.engine.conn.commit()
     return {"run_id": res["run_id"], "snapshot_sha256": res["snapshot_sha256"],
+            "dataset_id": inp["dataset_id"], "adapter": adapter,
+            "adapter_version": res.get("adapter_version"),
             "records_accepted": res["records_accepted"],
             "records_rejected": res["records_rejected"],
             "warnings": res["warnings"][:50]}
@@ -129,12 +155,10 @@ def map_records(ctx) -> dict:
     """Apply the versioned schema mapping to staged SourceRecords and
     submit entity_create proposals (never decides them).
 
-    Input: mapping (dict) or mapping_path (JSON file), plus extract
-    output run_id. Idempotent via deterministic idempotency keys."""
-    prior = ctx.prior_outputs or {}
-    run_id = (prior.get("extract") or {}).get("run_id")
-    if not run_id:
-        raise PermanentError("map requires extract output run_id")
+    Input: mapping (dict) or mapping_path (JSON file). Idempotent via
+    deterministic idempotency keys. Records are scoped by extraction
+    identity (dataset+snapshot+adapter), not run_id — a retried extract
+    mints a new run_id that owns zero rows (dedup keeps the first run's)."""
     inp = ctx.input
     mapping = inp.get("mapping")
     if mapping is None:
@@ -145,13 +169,9 @@ def map_records(ctx) -> dict:
     from ..extract.mapping import load_mapping, apply_mapping
     spec = load_mapping(mapping)
 
-    rows = ctx.conn.execute(
-        "SELECT source_record_id, dataset_id, source_native_id, attributes,"
-        " geometry_wkb, source_crs, axis_order, licence_domain"
-        " FROM source_records WHERE run_id=%s ORDER BY source_record_id",
-        (run_id,)).fetchall()
+    rows = _scope_records(ctx)
     if not rows:
-        raise PermanentError(f"no source_records for run {run_id}")
+        raise PermanentError("no source_records for extraction scope")
 
     mapped_count = skipped = 0
     warnings = []
@@ -164,7 +184,7 @@ def map_records(ctx) -> dict:
         except ValueError as exc:
             skipped += 1
             warnings.append(f"{r[2]}: {exc}")
-    return {"run_id": run_id, "mapping_version": spec["mapping_version"],
+    return {"mapping_version": spec["mapping_version"],
             "records_mapped": mapped_count, "records_unmappable": skipped,
             "warnings": warnings[:50]}
 
@@ -197,44 +217,104 @@ def _run_records(ctx, run_id: str):
         (run_id,)).fetchall()
 
 
+def _extraction_scope(ctx) -> dict:
+    """Identity of 'the records this extraction produced'.
+
+    source_records dedup keeps the FIRST run's run_id, so a retried
+    extract stage mints a fresh run_id that owns zero rows. Downstream
+    stages must therefore scope by (dataset, snapshot, adapter,
+    adapter_version) — not by the run_id of the latest attempt."""
+    inp = ctx.input
+    ex = (ctx.prior_outputs or {}).get("extract") or {}
+    return {"dataset_id": inp.get("dataset_id") or ex.get("dataset_id"),
+            "snapshot_sha256": ex.get("snapshot_sha256"),
+            "adapter": inp.get("adapter") or ex.get("adapter"),
+            "adapter_version": ex.get("adapter_version")}
+
+
+def _scope_records(ctx) -> list:
+    scope = _extraction_scope(ctx)
+    if not all(scope.values()):
+        raise PermanentError(
+            "cannot resolve extraction scope (need dataset_id, "
+            "snapshot_sha256, adapter, adapter_version from extract output)")
+    return ctx.conn.execute(
+        "SELECT source_record_id, dataset_id, source_native_id, attributes,"
+        " geometry_wkb, source_crs, axis_order, licence_domain"
+        " FROM source_records WHERE dataset_id=%s AND snapshot_sha256=%s"
+        "   AND adapter=%s AND adapter_version=%s"
+        " ORDER BY source_record_id",
+        (scope["dataset_id"], scope["snapshot_sha256"], scope["adapter"],
+         scope["adapter_version"])).fetchall()
+
+
+def _scope_run_ids(ctx) -> list[str]:
+    scope = _extraction_scope(ctx)
+    if not all(scope.values()):
+        raise PermanentError("cannot resolve extraction scope")
+    return [str(r[0]) for r in ctx.conn.execute(
+        "SELECT DISTINCT run_id FROM source_records WHERE dataset_id=%s"
+        " AND snapshot_sha256=%s AND adapter=%s AND adapter_version=%s",
+        (scope["dataset_id"], scope["snapshot_sha256"], scope["adapter"],
+         scope["adapter_version"])).fetchall()]
+
+
 # ---------------- stage: match ----------------
 
 def match_entities(ctx) -> dict:
-    """Generate persisted candidate matches for the extraction run.
+    """Generate persisted candidate matches for the extraction scope.
 
-    Input: extract output run_id + optional match_config overrides.
-    Never merges — writes candidate_matches rows only."""
-    prior = ctx.prior_outputs or {}
-    run_id = (prior.get("extract") or {}).get("run_id")
-    if not run_id:
-        raise PermanentError("match requires extract output run_id")
+    Records may span multiple run_ids (a crashed run leaves partial rows
+    owned by it; the retry owns the rest) — match each owning run and
+    merge stats. Never merges entities — candidate_matches rows only."""
+    run_ids = _scope_run_ids(ctx)
+    if not run_ids:
+        raise PermanentError("match: no source_records for extraction scope")
     from ..match.engine import MatchEngine
     eng = MatchEngine(ctx.conn, actor=f"pipeline/{ctx.workflow_id}")
-    stats = eng.match_run(run_id, ctx.input.get("match_config"))
+    merged: dict = {"run_ids": run_ids, "records": 0,
+                    "candidates_written": 0, "skipped_existing": 0,
+                    "possible": 0, "strong": 0, "no_match": 0}
+    for rid in run_ids:
+        stats = eng.match_run(rid, ctx.input.get("match_config"))
+        for k in ("records", "candidates_written", "skipped_existing",
+                  "possible", "strong", "no_match"):
+            merged[k] += stats.get(k, 0)
     ctx.engine.conn.commit()
-    return {"run_id": run_id, **stats}
+    return merged
 
 
 # ---------------- stage: quality ----------------
 
 def assess_quality(ctx) -> dict:
-    """Run deterministic quality rules over the extraction run and persist
-    quality_assessments. Input: extract run_id + quality_profile,
-    entity_class."""
-    prior = ctx.prior_outputs or {}
-    run_id = (prior.get("extract") or {}).get("run_id")
-    if not run_id:
-        raise PermanentError("quality requires extract output run_id")
+    """Run deterministic quality rules over the extraction scope and
+    persist quality_assessments. quality_profile, entity_class from input.
+    Per-run rules (e.g. duplicate_detection) run once per owning run."""
+    run_ids = _scope_run_ids(ctx)
+    if not run_ids:
+        raise PermanentError("quality: no source_records for scope")
     from ..quality.engine import QualityEngine
     eng = QualityEngine(ctx.conn, actor=f"pipeline/{ctx.workflow_id}")
-    summary = eng.assess_run(
-        run_id,
-        profile_name=ctx.input.get("quality_profile", "default"),
-        entity_class=ctx.input.get("entity_class"))
+    merged = {"run_ids": run_ids, "records": 0,
+              "outcomes": {"pass": 0, "warning": 0, "reject": 0,
+                           "quarantine": 0},
+              "per_rule": {}}
+    for rid in run_ids:
+        summary = eng.assess_run(
+            rid,
+            profile_name=ctx.input.get("quality_profile", "default"),
+            entity_class=ctx.input.get("entity_class"))
+        merged["records"] += summary.get("records", 0)
+        for k, v in (summary.get("outcomes") or {}).items():
+            merged["outcomes"][k] = merged["outcomes"].get(k, 0) + v
+        for rule, counts in (summary.get("per_rule") or {}).items():
+            slot = merged["per_rule"].setdefault(
+                rule, {"pass": 0, "warning": 0, "reject": 0,
+                       "quarantine": 0})
+            for k, v in counts.items():
+                slot[k] = slot.get(k, 0) + v
     ctx.engine.conn.commit()
-    return {"run_id": run_id, **{k: v for k, v in summary.items()
-                                 if k != "per_rule"},
-            "rejects": summary["per_rule"]}
+    return {**merged, "rejects": merged["per_rule"]}
 
 
 # ---------------- stage: propose ----------------
@@ -255,11 +335,11 @@ def submit_proposals(ctx) -> dict:
     """Map source records and submit entity_create proposals.
 
     Idempotent: deterministic idempotency keys mean re-runs replay
-    existing proposals. agent_id ties proposals to this workflow."""
-    prior = ctx.prior_outputs or {}
-    run_id = (prior.get("extract") or {}).get("run_id")
-    if not run_id:
-        raise PermanentError("propose requires extract output run_id")
+    existing proposals. agent_id ties proposals to this workflow.
+    Deterministic per-record errors (DomainError/Conflict) skip the
+    record; anything else is transient and fails the stage for retry —
+    a stage must not 'succeed' having submitted nothing."""
+    from ..canonical.service import Conflict, DomainError
     from ..extract.mapping import apply_mapping, proposals_for_record
     from ..canonical.proposals import ProposalService
     spec = _load_mapping(ctx)
@@ -267,7 +347,7 @@ def submit_proposals(ctx) -> dict:
     agent_id = f"pipeline/{ctx.workflow_id}"
     submitted = replayed = skipped = 0
     warnings = []
-    for r in _run_records(ctx, run_id):
+    for r in _scope_records(ctx):
         rec = _record_dict(r)
         try:
             mapped = apply_mapping(rec, spec)
@@ -284,11 +364,18 @@ def submit_proposals(ctx) -> dict:
                     replayed += 1
                 else:
                     submitted += 1
-            except Exception as exc:  # noqa: BLE001
+            except (DomainError, Conflict) as exc:
                 skipped += 1
-                warnings.append(f"{r[2]}: submit failed: {exc}")
+                warnings.append(f"{r[2]}: submit rejected: {exc}")
+            except Exception as exc:  # noqa: BLE001 — transient → retry
+                raise RetryableError(
+                    f"proposal submit failed transiently for {r[2]}: "
+                    f"{exc}") from exc
     ctx.engine.conn.commit()
-    return {"run_id": run_id, "mapping_version": spec["mapping_version"],
+    if not submitted and not replayed and skipped:
+        raise PermanentError(
+            f"propose submitted 0 proposals ({skipped} records skipped)")
+    return {"mapping_version": spec["mapping_version"],
             "proposals_submitted": submitted, "idempotent_replays": replayed,
             "records_skipped": skipped, "warnings": warnings[:50]}
 
@@ -346,9 +433,11 @@ def decide_proposals(ctx) -> dict:
         "SELECT proposal_id, status FROM proposals WHERE agent_id=%s",
         (agent_id,)).fetchall()
     from ..canonical.proposals import ProposalService
+    from ..canonical.service import Conflict, DomainError
     ps = ProposalService(ctx.conn)
     counts = {"accepted": 0, "rejected": 0, "quarantined": 0,
               "already_decided": 0, "failed": 0}
+    warnings = []
     for pid, status in rows:
         if status in ("accepted", "rejected", "quarantined"):
             counts["already_decided"] += 1
@@ -358,8 +447,17 @@ def decide_proposals(ctx) -> dict:
             prop = ps.get_proposal(str(pid))
             st = prop["status"]
             counts[st] = counts.get(st, 0) + 1
-        except Exception as exc:  # noqa: BLE001
+        except (DomainError, Conflict) as exc:
+            # deterministic per-proposal failure — record and continue;
+            # earlier proposals already committed independently
             counts["failed"] += 1
-            raise RetryableError(f"decide failed for {pid}: {exc}") from exc
+            warnings.append(f"{pid}: {exc}")
+        except Exception as exc:  # noqa: BLE001 — transient → retry stage
+            raise RetryableError(
+                f"decide failed transiently for {pid}: {exc}") from exc
     ctx.engine.conn.commit()
-    return {"agent_id": agent_id, **counts}
+    if counts["failed"] and not any(
+            counts.get(s) for s in ("accepted", "rejected", "quarantined")):
+        raise PermanentError(
+            f"decide failed for all proposals: {warnings[:3]}")
+    return {"agent_id": agent_id, **counts, "warnings": warnings[:20]}

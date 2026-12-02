@@ -111,6 +111,22 @@ def extract_shapefile(data: bytes, *, id_column: int | str | None = None
                         "geometry boundary if canonical use requires it)")
 
     fields = [f[0] for f in (reader.fields[1:] if reader.fields else [])]
+    # DBF text is NOT reliably utf-8 — real-world files are mostly cp1252.
+    # Try strict utf-8 first; on decode failure restart as cp1252 with
+    # replacement chars + warning rather than crashing the whole run
+    # (review 2, finding 2). pyshp has no LDID handling.
+    try:
+        shape_records = list(reader.iterShapeRecords())
+    except UnicodeDecodeError:
+        warnings.append("DBF is not valid utf-8; re-read as cp1252 with "
+                        "replacement characters")
+        reader.close()
+        kwargs_enc = dict(kwargs)
+        kwargs_enc["encoding"] = "cp1252"
+        kwargs_enc["encodingErrors"] = "replace"
+        reader = shp_mod.Reader(**kwargs_enc)
+        shape_records = list(reader.iterShapeRecords())
+        fields = [f[0] for f in (reader.fields[1:] if reader.fields else [])]
     id_idx = None
     if id_column is not None:
         if isinstance(id_column, int):
@@ -121,7 +137,7 @@ def extract_shapefile(data: bytes, *, id_column: int | str | None = None
             warnings.append(f"id_column {id_column!r} not in dbf fields")
 
     records: list[ExtractedRecord] = []
-    for i, sr in enumerate(reader.iterShapeRecords()):
+    for i, sr in enumerate(shape_records):
         attrs = {}
         if sr.record:
             for j, fname in enumerate(fields):

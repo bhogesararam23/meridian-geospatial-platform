@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+import uuid
 
 from psycopg.types.json import Jsonb
 
@@ -100,6 +101,12 @@ class QualityEngine:
         if not crs:
             return "quarantine", {"reason": "geometry present but CRS undeclared"}
         if crs in _KNOWN_CRS or crs.upper().startswith("EPSG:4326"):
+            # axis evidence must accompany the CRS — an 'unknown' axis
+            # order is quarantined by the geometry boundary and must not
+            # be reported as a clean pass here either (review 2)
+            if rec.get("axis_order") == "unknown":
+                return "quarantine", {"crs": crs,
+                                      "reason": "axis_order unknown"}
             return "pass", {"crs": crs}
         # declared but non-4326: cannot verify axis order without proj —
         # honest warning, not silent acceptance
@@ -231,13 +238,20 @@ class QualityEngine:
 
         def _record(subject_type, subject_id, dimension, outcome, evidence,
                     feature_class=None):
+            # deterministic id → stage retries/reclaims dedup instead of
+            # duplicating the whole assessment set (review 1, finding 3)
+            aid = uuid.uuid5(
+                uuid.NAMESPACE_URL,
+                f"meridian-qa|{subject_type}|{subject_id}|{dimension}|"
+                f"{RULES_VERSION}|{self.actor}")
             self.conn.execute(
                 "INSERT INTO quality_assessments (assessment_id, subject_type,"
                 " subject_id, dimension, score, rubric_version, assessor, method,"
                 " evidence, feature_class, rule_id, result, severity, details)"
-                " VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, %s,"
-                " %s, %s, %s, %s)",
-                (subject_type, subject_id, dimension,
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
+                " %s, %s, %s, %s)"
+                " ON CONFLICT (assessment_id) DO NOTHING",
+                (str(aid), subject_type, subject_id, dimension,
                  1.0 if outcome == "pass" else (0.5 if outcome == "warning"
                                               else 0.0),
                  RULES_VERSION, self.actor, "deterministic",

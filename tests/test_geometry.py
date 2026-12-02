@@ -149,6 +149,17 @@ class TestValidity(unittest.TestCase):
         # extent check: shapely sees it as ~358° wide -> note recorded
         self.assertTrue(out.notes or out.warnings)
 
+    def test_antimeridian_edge_jump_flagged(self):
+        # 340° span misses the >350° bbox check, but the 170->-170 edge
+        # jump is still an uncut antimeridian crossing (review 2)
+        out = normalize_geometry(GeometryInput(
+            payload={"type": "LineString",
+                     "coordinates": [[170, 0], [-170, 0]]},
+            payload_format="geojson",
+            source_crs="OGC:CRS84", axis_order="lon_lat"))
+        self.assertEqual(out.validity, "valid")
+        self.assertTrue(any("antimeridian" in w for w in out.warnings))
+
     def test_cut_antimeridian_produces_world_clipped(self):
         poly = shp_shape({"type": "Polygon", "coordinates": [[
             [179, -10], [190, -10], [190, 10], [179, 10], [179, -10]]]})

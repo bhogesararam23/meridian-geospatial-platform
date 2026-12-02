@@ -76,6 +76,21 @@ class TestReviewRegressions(unittest.TestCase):
         self.assertEqual(d["decision"], "quarantine")
         self.assertTrue(any("domain" in x for x in d["reasons"]))
 
+    def test_overclaimed_domain_quarantined(self):
+        # osm-derived entity; proposal additionally claims 'open' — a
+        # domain no evidence supports. Under-claiming unions at apply,
+        # but over-claiming is laundering (GEO-0005 review 3).
+        e = _entity(self.ps, domains=("osm",))
+        r = self.ps.submit(
+            "assertion_add",
+            {"subject_type": "entity", "subject_id": e,
+             "predicate": "name", "value": "laundered"},
+            ["osm", "open"], agent_id="a", idempotency_key="rev-overclaim")
+        self.ps.record_verdict(r["proposal_id"], "v", "1", "pass")
+        d = self.ps.decide(r["proposal_id"])
+        self.assertIn(d["decision"], ("quarantine", "reject"), d)
+        self.assertTrue(any("domain" in x for x in d["reasons"]))
+
     def test_assertion_add_unions_subject_domains(self):
         e = _entity(self.ps, domains=("osm",))
         r = self.ps.submit(

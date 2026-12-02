@@ -1,0 +1,3 @@
+# Optional: only needed for benchmarks/bench_blocking.py (H3 vs S2)
+h3==4.2.1
+s2sphere==0.2.5

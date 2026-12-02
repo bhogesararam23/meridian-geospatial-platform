@@ -31,7 +31,8 @@ def _read_geo_metadata(schema) -> dict | None:
 def _crs_label(col_meta: dict) -> str | None:
     crs = col_meta.get("crs")
     if crs is None:
-        return None
+        # GeoParquet spec: absent crs means OGC:CRS84 (lon/lat)
+        return "OGC:CRS84"
     if isinstance(crs, str):
         return crs
     if isinstance(crs, dict):
@@ -41,6 +42,13 @@ def _crs_label(col_meta: dict) -> str | None:
             return f"{ids['authority']}:{ids['code']}"
         return crs.get("name")
     return None
+
+
+# CRS labels that unambiguously mean lon/lat. "EPSG:4326" is deliberately
+# NOT here: official axis order is lat/lon and PROJJSON/WKT producers vary
+# — axis_order='unknown' lets the geometry boundary quarantine rather than
+# silently accept possibly-swapped coordinates (r2-9).
+_LONLAT_CRS_LABELS = {"OGC:CRS84", "CRS84", "urn:ogc:def:crs:OGC:1.3:CRS84"}
 
 
 def extract_geoparquet(data: bytes, *, id_column: str | None = None,
@@ -65,6 +73,8 @@ def extract_geoparquet(data: bytes, *, id_column: str | None = None,
     col_meta = (geo.get("columns") or {}).get(primary) or {}
     encoding = col_meta.get("encoding", "WKB")
     crs_label = _crs_label(col_meta)
+    axis_label = ("lon_lat" if crs_label in _LONLAT_CRS_LABELS
+                  else "unknown")
     geom_types = col_meta.get("geometry_types") or []
 
     schema_names = pf.schema_arrow.names
@@ -100,7 +110,7 @@ def extract_geoparquet(data: bytes, *, id_column: str | None = None,
                         "payload": mapping(shp),
                         "payload_format": "geojson",
                         "source_crs": crs_label,
-                        "axis_order": "lon_lat",
+                        "axis_order": axis_label,
                         "height_type": "unknown",
                     }
                 except Exception as exc:  # noqa: BLE001

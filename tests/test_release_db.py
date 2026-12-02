@@ -12,6 +12,30 @@ sys.path.insert(0, str(ROOT))
 from tests.db_util import requires_pg, fresh_conn, truncate_canonical  # noqa: E402
 
 
+def _seed_source_record(conn):
+    """Minimal real lineage: source → dataset → extraction_run →
+    source_record, for release-gate provenance checks."""
+    import uuid
+    conn.execute(
+        "INSERT INTO sources (source_id, record) VALUES ('testsrc','{}')"
+        " ON CONFLICT DO NOTHING")
+    conn.execute(
+        "INSERT INTO datasets (dataset_id, provider_id, record)"
+        " VALUES ('testds','testsrc','{}') ON CONFLICT DO NOTHING")
+    run_id = conn.execute(
+        "INSERT INTO extraction_runs (snapshot_sha256, dataset_id, adapter,"
+        " adapter_version, schema_map_version, status)"
+        " VALUES ('snaptest','testds','geojson','1.0','1.0','completed')"
+        " RETURNING run_id").fetchone()[0]
+    srid = conn.execute(
+        "INSERT INTO source_records (run_id, dataset_id, snapshot_sha256,"
+        " source_native_id, licence_domain, adapter, adapter_version)"
+        " VALUES (%s,'testds','snaptest',%s,'open','geojson','1.0')"
+        " RETURNING source_record_id",
+        (run_id, f"native-{uuid.uuid4()}")).fetchone()[0]
+    return str(srid)
+
+
 def _seed_entity(conn, svc, name="Testville", point=(10.0, 50.0)):
     import uuid
     from meridian.canonical import ids
@@ -23,12 +47,12 @@ def _seed_entity(conn, svc, name="Testville", point=(10.0, 50.0)):
         (eid, ids.public_id(eid)))
     svc.record_assertion("entity", eid, "name", value=name,
                          licence_domains=["open"])
-    # provenance so release gate passes
-    srid = "11111111-1111-1111-1111-111111111111"
+    # provenance so release gate passes: real source_record lineage
+    srid = _seed_source_record(conn)
     conn.execute(
         "INSERT INTO provenance_links (from_type, from_id, to_type, to_id,"
-        " relation) VALUES ('proposal', gen_random_uuid(), 'entity', %s,"
-        " 'accepted_via') ON CONFLICT DO NOTHING", (eid,))
+        " relation) VALUES ('source_record', %s, 'entity', %s,"
+        " 'derived_from') ON CONFLICT DO NOTHING", (srid, eid))
     if point:
         svc.add_geometry_version(
             eid, GeometryInput(
@@ -95,7 +119,7 @@ class ReleaseTest(unittest.TestCase):
             (eid, ids.public_id(eid)))
         with self.assertRaises(Exception) as cm:
             self._rs().build({}, self.out)
-        self.assertIn("provenance", str(cm.exception))
+        self.assertIn("lineage", str(cm.exception))
 
     def test_activation_and_rollback(self):
         _seed_entity(self.conn, self.svc, name="A", point=(1, 1))
@@ -138,6 +162,35 @@ class ReleaseTest(unittest.TestCase):
     def test_empty_scope_rejected(self):
         with self.assertRaises(Exception):
             self._rs().build({}, self.out)
+
+    def test_rollback_rejects_never_activated(self):
+        """Review 3: rollback may only reactivate a previously-active
+        ('retired') release — never a 'built' one that skipped gates."""
+        from meridian.release.engine import ReleaseError
+        _seed_entity(self.conn, self.svc)
+        rs = self._rs()
+        r1 = rs.build({}, self.out / "r1", formats=["geojson"])
+        rs.activate(r1["release_id"])
+        _seed_entity(self.conn, self.svc, name="B", point=(2, 2))
+        r2 = rs.build({}, self.out / "r2", formats=["geojson"])
+        rs.activate(r2["release_id"])
+        # r1 is retired -> rollback OK; a fresh 'built' release is not
+        _seed_entity(self.conn, self.svc, name="C", point=(3, 3))
+        r3 = rs.build({}, self.out / "r3", formats=["geojson"])
+        with self.assertRaises(ReleaseError):
+            rs.rollback(r3["release_id"])
+
+    def test_activate_detects_tampered_artifact(self):
+        """Review 3: activation re-hashes stored artifacts — a modified
+        file must fail, not activate silently."""
+        from meridian.release.engine import ReleaseError
+        _seed_entity(self.conn, self.svc)
+        rs = self._rs()
+        r1 = rs.build({}, self.out / "r1", formats=["geojson"])
+        art = [a for a in r1["artifacts"] if a["kind"] == "geojson"][0]
+        Path(art["locator"]).write_bytes(b'{"tampered": true}')
+        with self.assertRaises(ReleaseError):
+            rs.activate(r1["release_id"])
 
 
 if __name__ == "__main__":

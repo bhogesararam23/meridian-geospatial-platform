@@ -509,4 +509,14 @@ def _check_domain_evidence(conn, ptype, payload, proposal_domains: set) -> list[
     if evidence_domains.isdisjoint(proposal_domains):
         return [f"evidence domains {sorted(evidence_domains)} disjoint from "
                 f"proposal domains {sorted(proposal_domains)}"]
+    # over-claim: a proposal may not assert a substantive licence domain
+    # that none of its evidence carries (e.g. adding 'open' to an
+    # osm-derived record). 'unclassified' asserts nothing and is exempt;
+    # under-claiming is safe because apply() unions evidence domains.
+    unsupported = (proposal_domains - evidence_domains
+                   - {"unclassified"})
+    if unsupported:
+        return [f"proposal claims domains {sorted(unsupported)} with no "
+                f"supporting evidence (evidence: "
+                f"{sorted(evidence_domains)})"]
     return []
