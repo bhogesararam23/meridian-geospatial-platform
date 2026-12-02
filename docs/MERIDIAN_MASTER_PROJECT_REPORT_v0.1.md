@@ -8,6 +8,8 @@
 **Stage:** Foundation research and architecture  
 **Status:** Proposed baseline; proposals are not frozen decisions
 
+> **Revision note (2026-12-02, GEO-0001):** the architecture foundation documents referenced throughout this report now exist: `docs/architecture/CANONICAL_GEOGRAPHIC_DATA_MODEL.md`, `docs/architecture/GLOBAL_GEOMETRY_AND_CRS.md`, expanded `docs/architecture/SYSTEM_ARCHITECTURE.md`, `docs/data/DATA_AND_LICENSING_POLICY.md`, `docs/agent-protocol/AUTONOMOUS_DATA_OPERATIONS.md`, `docs/quality/QUALITY_AND_TESTING.md`, `docs/research/COMPETITOR_AND_OPEN_SOURCE_RESEARCH.md` (+ `docs/research/memos/`), and ADR-0001…0010 under `decisions/adr/`. This report's text is unchanged; where it says "candidate" or "open decision", consult the ADRs for current status.
+
 ---
 
 # 1. Executive summary

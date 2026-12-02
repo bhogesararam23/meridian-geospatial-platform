@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Deterministic documentation checks for the Meridian repo.
+
+Local, stdlib-only. Run: python scripts/check_docs.py
+Exit 0 = pass, 1 = failures. Does NOT check external URLs (network checks are CI-only if ever added).
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+errors: list[str] = []
+warnings: list[str] = []
+
+MD_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)[^)]*\)")
+ADR_REF = re.compile(r"\bADR-(\d{4})\b")
+ADR_FILE = re.compile(r"ADR-(\d{4})-[a-z0-9-]+\.md")
+
+REQUIRED_FILES = [
+    "README.md", "AGENTS.md", "PROJECT_STATUS.md", "CONTRIBUTING.md",
+    "SECURITY.md", "docs/roadmap/ROADMAP.md",
+    "decisions/adr/README.md",
+    "docs/templates/HANDOFF_TEMPLATE.md",
+    "docs/templates/DATASET_CARD_TEMPLATE.md",
+]
+
+VALID_TASK_STATUSES = {
+    "proposed", "in_progress", "implemented", "verified", "merged",
+    "blocked", "deferred", "cancelled",
+}
+
+
+def rel(p: Path) -> str:
+    return p.relative_to(ROOT).as_posix()
+
+
+def all_markdown():
+    for p in sorted(ROOT.rglob("*.md")):
+        if ".git" in p.parts or "node_modules" in p.parts:
+            continue
+        yield p
+
+
+def check_required():
+    for f in REQUIRED_FILES:
+        if not (ROOT / f).exists():
+            errors.append(f"required file missing: {f}")
+
+
+def check_links():
+    for md in all_markdown():
+        text = md.read_text(encoding="utf-8", errors="replace")
+        for m in MD_LINK.finditer(text):
+            target = m.group(1).strip("<>")
+            if target.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            path_part = target.split("#", 1)[0]
+            if not path_part:
+                continue
+            resolved = (md.parent / path_part).resolve()
+            try:
+                resolved.relative_to(ROOT)
+            except ValueError:
+                continue  # link escapes repo — flag separately? just warn
+                warnings.append(f"{rel(md)}: link escapes repo root: {target}")
+                continue
+            if not resolved.exists():
+                errors.append(f"{rel(md)}: broken relative link -> {target}")
+
+
+def check_adr_refs():
+    adr_dir = ROOT / "decisions" / "adr"
+    existing = set()
+    for f in adr_dir.glob("ADR-*.md"):
+        m = ADR_FILE.match(f.name)
+        if m:
+            existing.add(m.group(1))
+    if not existing:
+        return
+    for md in all_markdown():
+        if md.parent == adr_dir:
+            continue
+        text = md.read_text(encoding="utf-8", errors="replace")
+        for m in ADR_REF.finditer(text):
+            if m.group(1) not in existing:
+                errors.append(f"{rel(md)}: references {m.group(0)} but no such ADR file")
+
+
+def check_task_statuses():
+    for task_md in (ROOT / "tasks").rglob("TASK.md") if (ROOT / "tasks").exists() else []:
+        text = task_md.read_text(encoding="utf-8", errors="replace")
+        m = re.search(r"^\s*(?:\*\*)?Status(?:\*\*)?\s*[:|]\s*`?([a-z_]+)`?", text, re.M)
+        if m and m.group(1) not in VALID_TASK_STATUSES:
+            errors.append(f"{rel(task_md)}: status '{m.group(1)}' not in {sorted(VALID_TASK_STATUSES)}")
+
+
+def check_handoff_fields():
+    tmpl = ROOT / "docs" / "templates" / "HANDOFF_TEMPLATE.md"
+    if not tmpl.exists():
+        return
+    text = tmpl.read_text(encoding="utf-8", errors="replace")
+    for field in ["HEAD", "SHA", "branch", "Files changed", "next"]:
+        if field.lower() not in text.lower():
+            errors.append(f"handoff template missing expected field '{field}'")
+
+
+def check_placeholders():
+    for md in all_markdown():
+        if "templates" in md.parts:
+            continue
+        text = md.read_text(encoding="utf-8", errors="replace")
+        for i, line in enumerate(text.splitlines(), 1):
+            if "TBD" in line or "TODO" in line or "FIXME" in line:
+                warnings.append(f"{rel(md)}:{i}: unresolved marker: {line.strip()[:80]}")
+
+
+def main():
+    check_required()
+    check_links()
+    check_adr_refs()
+    check_task_statuses()
+    check_handoff_fields()
+    check_placeholders()
+    for w in warnings:
+        print(f"WARN  {w}")
+    for e in errors:
+        print(f"FAIL  {e}")
+    print(f"\n{len(errors)} error(s), {len(warnings)} warning(s)")
+    sys.exit(1 if errors else 0)
+
+
+if __name__ == "__main__":
+    main()
