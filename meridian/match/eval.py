@@ -9,7 +9,7 @@ Metrics:
   precision      = correct candidates / all candidates written
   recall         = positive records with >=1 correct candidate / positives
   false_merges   = candidates linking a record to a WRONG entity that
-                   scored 'strong_candidate' (worst case)
+                   scored 'strong' (worst case)
   candidate_reduction = 1 - candidates_written / (records x entities)
 """
 from __future__ import annotations
@@ -122,14 +122,14 @@ def evaluate(conn, run_id: str, labels: dict, config: dict | None = None
         if exp is not None and not correct:
             fn += 1
         strong_fp += sum(1 for c in wrong
-                         if c["decision"] == "strong_candidate")
+                         if c["decision"] == "strong")
         detail.append({"native": lab["native"], "note": lab["note"],
                        "expected": (exp or "")[:8],
                        "candidates": len(cands),
                        "correct": bool(correct),
                        "wrong_strong": sum(
                            1 for c in wrong
-                           if c["decision"] == "strong_candidate")})
+                           if c["decision"] == "strong")})
 
     positives = sum(1 for l in labels.values() if l["expected"])
     n_entities = conn.execute(

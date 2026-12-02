@@ -224,20 +224,27 @@ class QualityEngine:
         per_rule_stats = {rid: {o: 0 for o in OUTCOMES}
                           for rid, _, _ in self._RULES}
 
+        _RESULT = {"pass": "pass", "warning": "warning",
+                   "reject": "fail", "quarantine": "quarantined"}
+        _SEV = {"pass": "info", "warning": "low",
+                "reject": "high", "quarantine": "critical"}
+
         def _record(subject_type, subject_id, dimension, outcome, evidence,
                     feature_class=None):
             self.conn.execute(
                 "INSERT INTO quality_assessments (assessment_id, subject_type,"
                 " subject_id, dimension, score, rubric_version, assessor, method,"
-                " evidence, feature_class)"
-                " VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                " evidence, feature_class, rule_id, result, severity, details)"
+                " VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, %s,"
+                " %s, %s, %s, %s)",
                 (subject_type, subject_id, dimension,
                  1.0 if outcome == "pass" else (0.5 if outcome == "warning"
                                               else 0.0),
                  RULES_VERSION, self.actor, "deterministic",
                  Jsonb({"outcome": outcome, "rule_version": RULES_VERSION,
                         "evidence": evidence}),
-                 feature_class))
+                 feature_class, dimension, _RESULT[outcome],
+                 _SEV[outcome], Jsonb(evidence)))
             summary["outcomes"][outcome] += 1
             per_rule_stats[dimension][outcome] += 1
 

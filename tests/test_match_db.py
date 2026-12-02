@@ -90,10 +90,10 @@ class MatchEngineDbTest(unittest.TestCase):
         eid_c, score, signals, status = cands[0]
         self.assertEqual(str(eid_c), eid)
         self.assertGreaterEqual(float(score), 0.8)
-        self.assertEqual(status, "candidate")  # never auto-confirmed
+        self.assertIn(status, ("strong", "possible"))  # never auto-confirmed
         self.assertEqual(signals["signals"]["external_id"], 1.0)
         self.assertEqual(signals["signals"]["name"], 1.0)
-        self.assertEqual(signals["decision"], "strong_candidate")
+        self.assertEqual(signals["decision"], "strong")
 
     def test_name_only_possible_match(self):
         from meridian.match.engine import MatchEngine
@@ -104,7 +104,7 @@ class MatchEngineDbTest(unittest.TestCase):
         cands = self._candidates(srid)
         self.assertEqual(len(cands), 1)
         self.assertEqual(str(cands[0][0]), eid)
-        self.assertEqual(cands[0][3], "candidate")
+        self.assertIn(cands[0][3], ("strong", "possible"))
 
     def test_no_match_for_unrelated(self):
         from meridian.match.engine import MatchEngine

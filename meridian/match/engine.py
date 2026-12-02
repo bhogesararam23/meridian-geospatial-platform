@@ -43,8 +43,8 @@ DEFAULT_CONFIG = {
     "near_m": 500.0,               # distance at which geometry signal ~1
     "weights": {"external_id": 0.45, "name": 0.25,
                 "feature_class": 0.10, "geometry": 0.20},
-    "strong": 0.80,                # score >= strong -> 'strong_candidate'
-    "possible": 0.50,              # score >= possible -> 'possible_match'
+    "strong": 0.80,                # score >= strong -> 'strong'
+    "possible": 0.50,              # score >= possible -> 'possible'
     "name_block_prefix": 4,
 }
 
@@ -318,8 +318,8 @@ class MatchEngine:
                 score = self._score(sig, cfg)
                 if score < float(cfg["possible"]):
                     continue
-                decision = ("strong_candidate" if score >= float(cfg["strong"])
-                            else "possible_match")
+                decision = ("strong" if score >= float(cfg["strong"])
+                            else "possible")
                 exists = self.conn.execute(
                     "SELECT 1 FROM candidate_matches"
                     " WHERE source_record_id=%s AND entity_id=%s"
@@ -330,14 +330,18 @@ class MatchEngine:
                     continue
                 self.conn.execute(
                     "INSERT INTO candidate_matches (match_id, source_record_id,"
-                    " entity_id, score, signals, status, created_by)"
-                    " VALUES (gen_random_uuid(), %s, %s, %s, %s, 'candidate', %s)",
+                    " entity_id, score, signals, status, created_by,"
+                    " algorithm_version, threshold, decision, rationale)"
+                    " VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, %s,"
+                    " %s, %s, %s, %s)",
                     (sr["source_record_id"], eid, score,
                      Jsonb({"matcher": MATCHER_VERSION,
                             "decision": decision, "config": cfg,
                             "signals": sig}),
-                     self.actor))
+                     decision, self.actor, MATCHER_VERSION,
+                     float(cfg["strong"]), decision,
+                     f"score={score:.3f} thresholds strong>={cfg['strong']} "
+                     f"possible>={cfg['possible']}"))
                 stats["candidates_written"] += 1
-                stats["strong" if decision == "strong_candidate"
-                      else "possible"] += 1
+                stats["strong" if decision == "strong" else "possible"] += 1
         return stats
