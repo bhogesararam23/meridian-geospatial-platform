@@ -38,7 +38,8 @@ class JsonFormatter(logging.Formatter):
             "correlation_id": correlation_id.get() or None,
             "transaction_id": transaction_id.get() or None,
         }
-        for k in ("proposal_id", "run_id", "entity_id", "error_category"):
+        for k in ("proposal_id", "run_id", "entity_id", "error_category",
+                  "workflow_id", "stage", "attempt", "worker_id"):
             v = getattr(record, k, None)
             if v is not None:
                 payload[k] = v

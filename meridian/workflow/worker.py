@@ -14,6 +14,7 @@ import uuid
 from types import SimpleNamespace
 from typing import Callable
 
+from ..observability import get_logger as _obs_logger, timed as _timed
 from .engine import Engine
 from .errors import PermanentError, RetryableError, WorkflowError
 
@@ -22,7 +23,7 @@ def _utcnow():
     from datetime import datetime, timezone
     return datetime.now(timezone.utc)
 
-log = logging.getLogger("meridian.workflow.worker")
+log = _obs_logger("meridian.workflow.worker")
 
 
 class _Heartbeat:
@@ -88,10 +89,16 @@ class Worker:
             input=claimed.input,
             prior_outputs=self.engine.prior_outputs(claimed.workflow_id),
             worker_id=self.worker_id)
+        metric = f"workflow.stage.{claimed.stage}"
         try:
             with _Heartbeat(self.engine, claimed.stage_id, self.worker_id,
                             self.lease_ttl) as hb:
-                output = fn(ctx) or {}
+                with _timed(metric):
+                    output = fn(ctx) or {}
+            log.info("stage completed",
+                     extra={"workflow_id": claimed.workflow_id,
+                            "stage": claimed.stage,
+                            "attempt": claimed.attempt})
             if hb.lost.is_set():
                 # lease was lost mid-run; do not complete — another worker
                 # owns the stage now. Report as retryable failure attempt.
@@ -103,12 +110,22 @@ class Worker:
             return {"stage_id": claimed.stage_id, "status": "completed",
                     "output": output}
         except PermanentError as exc:
+            log.warning("stage dead (permanent)",
+                        extra={"workflow_id": claimed.workflow_id,
+                               "stage": claimed.stage,
+                               "attempt": claimed.attempt,
+                               "error_category": "permanent"})
             self.engine.fail(claimed.stage_id, self.worker_id,
                              {"error": str(exc), "category": "permanent",
                               "trace": traceback.format_exc()[-2000:]},
                              retryable=False)
             return {"stage_id": claimed.stage_id, "status": "dead"}
         except RetryableError as exc:
+            log.warning("stage retry scheduled",
+                        extra={"workflow_id": claimed.workflow_id,
+                               "stage": claimed.stage,
+                               "attempt": claimed.attempt,
+                               "error_category": "retryable"})
             self.engine.fail(claimed.stage_id, self.worker_id,
                              {"error": str(exc), "category": "retryable",
                               "trace": traceback.format_exc()[-2000:]},

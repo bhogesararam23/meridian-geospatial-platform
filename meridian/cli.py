@@ -161,6 +161,8 @@ def cmd_extract(args) -> int:
         if args.adapter == "csv":
             kwargs = {"lon_column": args.lon_column, "lat_column": args.lat_column,
                       "id_column": args.id_column}
+        elif args.adapter == "shapefile" and args.id_column:
+            kwargs = {"id_column": args.id_column}
         res = run_extraction(
             conn, Path(args.file).read_bytes(), dataset_id=args.dataset_id,
             adapter=args.adapter, licence_domain=args.licence_domain,
@@ -265,6 +267,30 @@ def cmd_wf_attempts(args) -> int:
         conn.close()
 
 
+def cmd_status(args) -> int:
+    from . import ops
+    conn = _pg()
+    try:
+        print(json.dumps(ops.summarize(conn), indent=2, default=str))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_wf_explain(args) -> int:
+    from . import ops
+    conn = _pg()
+    try:
+        res = ops.explain_workflow(conn, args.workflow_id)
+        if res is None:
+            print(json.dumps({"error": "not found"}))
+            return 1
+        print(json.dumps(res, indent=2, default=str))
+        return 0
+    finally:
+        conn.close()
+
+
 def cmd_wf_retry(args) -> int:
     conn, engine = _engine()
     try:
@@ -335,7 +361,9 @@ def main(argv=None) -> int:
     p = sub.add_parser("extract", help="run a staging extraction")
     p.add_argument("file")
     p.add_argument("--dataset-id", required=True)
-    p.add_argument("--adapter", default="geojson", choices=["geojson", "csv"])
+    p.add_argument("--adapter", default="geojson",
+                   choices=["geojson", "csv", "gpkg", "geoparquet",
+                            "shapefile"])
     p.add_argument("--licence-domain", required=True)
     p.add_argument("--release-id", default=None)
     p.add_argument("--asset-id", default=None)
@@ -353,6 +381,10 @@ def main(argv=None) -> int:
     p = sub.add_parser("decide", help="run policy decision on a proposal")
     p.add_argument("proposal_id")
     p.set_defaults(fn=cmd_decide)
+
+    p = sub.add_parser("status",
+                       help="platform health + pipeline summary (M3)")
+    p.set_defaults(fn=cmd_status)
 
     # ---- M3 workflow commands ----
     p = sub.add_parser("workflow", help="durable workflow operations")
@@ -374,6 +406,9 @@ def main(argv=None) -> int:
     pa = wsub.add_parser("attempts", help="show stage attempt history")
     pa.add_argument("workflow_id")
     pa.set_defaults(fn=cmd_wf_attempts)
+    pe = wsub.add_parser("explain", help="diagnose a workflow's state")
+    pe.add_argument("workflow_id")
+    pe.set_defaults(fn=cmd_wf_explain)
     pr = wsub.add_parser("retry", help="retry a dead/failed stage")
     pr.add_argument("stage_id")
     pr.set_defaults(fn=cmd_wf_retry)
