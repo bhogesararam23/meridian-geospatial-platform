@@ -259,9 +259,26 @@ class ShapefileAdapterTest(unittest.TestCase):
         self.assertAlmostEqual(coords[0], 5.0)
         self.assertAlmostEqual(coords[1], 6.0)
 
-    def test_prj_passed_as_crs(self):
+    def test_prj_wgs84_recognized_as_epsg4326(self):
         recs, _ = shapefile.extract_shapefile(self.data)
-        self.assertIn("WGS 84", recs[0].geometry["source_crs"])
+        self.assertEqual(recs[0].geometry["source_crs"], "EPSG:4326")
+        self.assertEqual(recs[0].geometry["axis_order"], "lon_lat")
+
+    def test_unknown_prj_passed_through_unlabeled_axis(self):
+        import io, zipfile
+        buf = io.BytesIO()
+        # reuse fixture but swap prj for an unrecognized projected CRS
+        with zipfile.ZipFile(io.BytesIO(self.data), "r") as zin, \
+                zipfile.ZipFile(buf, "w") as zout:
+            for item in zin.infolist():
+                data = zin.read(item.filename)
+                if item.filename.endswith(".prj"):
+                    data = (b'PROJCS["Unknown_Grid",GEOGCS["GCS_Custom",'
+                            b'DATUM["D",SPHEROID["S",6378137,298.257]]]]')
+                zout.writestr(item, data)
+        recs, _ = shapefile.extract_shapefile(buf.getvalue())
+        self.assertIn("Unknown_Grid", recs[0].geometry["source_crs"])
+        self.assertEqual(recs[0].geometry["axis_order"], "unknown")
 
     def test_path_traversal_rejected(self):
         buf = io.BytesIO()

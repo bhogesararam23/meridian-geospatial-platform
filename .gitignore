@@ -12,6 +12,7 @@ data/cache/
 data/local/
 data/staging/
 data/derived/
+data/archive/
 *.pbf
 *.osm.pbf
 *.mbtiles

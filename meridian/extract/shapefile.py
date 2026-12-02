@@ -60,10 +60,25 @@ def _find_shp_set(files: dict[str, bytes]) -> tuple[str, bytes, bytes | None,
     return base, files[shp], shx, dbf, prj
 
 
+# Well-known .prj WKT signatures -> EPSG labels. Only applied when the
+# datum/spheroid text unambiguously identifies the CRS; anything else is
+# passed through verbatim for the geometry boundary to resolve or
+# quarantine. This is recognition, not guessing.
+_KNOWN_PRJ = [
+    ('GEOGCS["WGS 84"', "EPSG:4326"),
+    ('GEOGCS["GCS_WGS_1984"', "EPSG:4326"),
+    ('GEOGCS["WGS_1984"', "EPSG:4326"),
+    ('PROJCS["OSGB36', "EPSG:27700"),
+]
+
+
 def _wkt_to_crs_label(wkt: str | None) -> str | None:
     if not wkt:
         return None
     wkt = wkt.strip()
+    for sig, epsg in _KNOWN_PRJ:
+        if sig in wkt:
+            return epsg
     # keep it honest: pass the WKT through; the geometry boundary decides
     # whether it can resolve. Truncate absurdly long WKT.
     return wkt[:4000] if len(wkt) > 4000 else wkt
@@ -126,7 +141,11 @@ def extract_shapefile(data: bytes, *, id_column: int | str | None = None
                 "payload": mapping(geo),
                 "payload_format": "geojson",
                 "source_crs": crs_label,
-                "axis_order": "lon_lat",
+                # shapefile coords are always (x, y); only claim lon/lat
+                # when the CRS is geographic WGS84 — otherwise "unknown"
+                # so the geometry boundary quarantines rather than guesses
+                "axis_order": ("lon_lat" if crs_label == "EPSG:4326"
+                               else "unknown"),
                 "height_type": "unknown",
             }
         except Exception as exc:  # noqa: BLE001

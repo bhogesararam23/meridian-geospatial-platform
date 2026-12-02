@@ -224,6 +224,20 @@ class DownloaderTest(unittest.TestCase):
         self.assertEqual(r["size_bytes"], len(data))
         self.assertTrue(self.store.has(r["sha256"]))
 
+    def test_default_resolver_when_none(self):
+        # regression (GEO-0005 pilot): resolver=None must fall back to the
+        # real DNS resolver instead of crashing inside validate_url
+        data = b"default resolver bytes"
+        opener = fake_opener(data)
+        orig = downloader.resolve_host_ips
+        downloader.resolve_host_ips = PUBLIC_RESOLVER
+        try:
+            r = downloader.download("https://example.com/f.bin", self.store,
+                                    opener=opener, resolver=None)
+        finally:
+            downloader.resolve_host_ips = orig
+        self.assertEqual(r["size_bytes"], len(data))
+
     def test_dedup_second_download(self):
         data = b"same bytes"
         opener = fake_opener(data)

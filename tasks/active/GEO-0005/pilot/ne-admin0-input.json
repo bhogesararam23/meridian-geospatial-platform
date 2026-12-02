@@ -1,0 +1,26 @@
+{
+  "dataset_id": "natural-earth-10m-cultural",
+  "licence_domain": "open",
+  "adapter": "shapefile",
+  "adapter_kwargs": {"id_column": "ne_id"},
+  "archive_root": "data/archive",
+  "allow_http": true,
+  "timeout": 120,
+  "entity_class": "country",
+  "quality_profile": "default",
+  "mapping": {
+    "mapping_version": "1.0",
+    "entity_class": "country",
+    "attributes": {
+      "name": "NAME",
+      "name_long": {"field": "NAME_LONG", "type": "string"},
+      "featurecla": "featurecla",
+      "scalerank": {"field": "scalerank", "type": "number"},
+      "sov_a3": "SOV_A3",
+      "adm0_a3": "ADM0_A3"
+    },
+    "geometry": {"required": true},
+    "external_ids": [{"namespace": "natural-earth", "field": "ne_id"}]
+  },
+  "match_config": {"entity_class": "country"}
+}

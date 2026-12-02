@@ -24,7 +24,8 @@ from pathlib import Path
 from typing import BinaryIO
 
 from ..archive.store import IntegrityError
-from .urlsafety import UrlSafetyError, validate_redirect, validate_url
+from .urlsafety import (UrlSafetyError, resolve_host_ips, validate_redirect,
+                        validate_url)
 
 DEFAULT_MAX_BYTES = 2 * 1024 ** 3  # 2 GiB hard cap
 DEFAULT_TIMEOUT = 60.0
@@ -189,6 +190,8 @@ def download(url: str, archive, *, allow_http: bool = False, allow_file: bool = 
     Every redirect hop is re-validated; the default transport pins the
     connection to a pre-validated IP.
     """
+    if resolver is None:
+        resolver = resolve_host_ips
     if allow_file:
         return _download_file(url, archive, meta=meta, max_bytes=max_bytes)
 
