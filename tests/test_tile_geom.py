@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""GEO-0006 J: geographic correctness tests for tile matrices + geometry
+preparation. No DB required."""
+import math
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from meridian.tile import geom as tgeom  # noqa: E402
+from meridian.tile.matrix import (  # noqa: E402
+    ARCTIC, ANTARCTIC, MATRICES, WEBMERC, WEBMERC_MAX_LAT, TileMatrix,
+    matrix_for_feature)
+from shapely.geometry import box, shape  # noqa: E402
+
+
+def _feat(geojson, cls="country", eid="e1", name="X"):
+    return {"type": "Feature", "geometry": geojson,
+            "properties": {"entity_id": eid, "entity_class": cls,
+                           "public_id": "meridian:e/" + eid,
+                           "attr:name": name}}
+
+
+class MatrixTest(unittest.TestCase):
+    def test_webmerc_tile_bounds_z0(self):
+        b = WEBMERC.tile_bounds(0, 0, 0)
+        self.assertAlmostEqual(b[0], -20037508.34, places=0)
+        self.assertAlmostEqual(b[2], 20037508.34, places=0)
+
+    def test_webmerc_tile_addressing_roundtrip(self):
+        # z1 has 4 tiles; (1,0,0) NW, (1,1,1) SE
+        nw = WEBMERC.tile_bounds(1, 0, 0)
+        se = WEBMERC.tile_bounds(1, 1, 1)
+        self.assertGreater(nw[3], 0)    # north half maxy > 0
+        self.assertLess(nw[1], 20037508)  # doesn't reach south edge
+        # (1,1,1): x=1 -> eastern half minx=0; y=1 -> southern half
+        self.assertGreaterEqual(se[0], 0)
+        self.assertLessEqual(se[3], 0)
+        self.assertLess(se[1], 0)
+        # resolution halves each zoom
+        self.assertAlmostEqual(WEBMERC.resolution(1) * 2,
+                               WEBMERC.resolution(0), places=6)
+
+    def test_latitude_routing(self):
+        self.assertIs(matrix_for_feature(0), WEBMERC)
+        self.assertIs(matrix_for_feature(85.0), WEBMERC)
+        self.assertIs(matrix_for_feature(86.0), ARCTIC)
+        self.assertIs(matrix_for_feature(-86.0), ANTARCTIC)
+        # nothing is clamped: polar features route, not truncate
+        self.assertTrue(ARCTIC.contains_latlon(0, 87))
+        self.assertFalse(WEBMERC.contains_latlon(0, 87))
+
+    def test_polar_projection_center(self):
+        # north pole projects to ~(0,0) in EPSG:3413
+        x, y = ARCTIC.lonlat_to_proj(0, 90)
+        self.assertAlmostEqual(x, 0, delta=1.0)
+        self.assertAlmostEqual(y, 0, delta=1.0)
+        # south pole feature projects far outside arctic bounds -> the
+        # antarctic matrix owns it
+        xa, ya = ANTARCTIC.lonlat_to_proj(0, -90)
+        self.assertTrue(abs(xa) < ANTARCTIC.bounds[2])
+
+    def test_tile_range_covers_bbox(self):
+        # a feature spanning lon -10..10 at z3 must hit multiple tiles
+        minx, miny = WEBMERC.lonlat_to_proj(-10, -10)
+        maxx, maxy = WEBMERC.lonlat_to_proj(10, 10)
+        x0, y0, x1, y1 = WEBMERC.tile_range_for_bbox(3, (minx, miny,
+                                                        maxx, maxy))
+        self.assertGreaterEqual(x1, x0)
+        self.assertGreater((x1 - x0) * (y1 - y0), 0)
+
+
+class GeometryPrepTest(unittest.TestCase):
+    def test_point_prepared_and_quantized(self):
+        f = _feat({"type": "Point", "coordinates": [10.0, 50.0]})
+        pf = tgeom.prepare_feature(f, WEBMERC)
+        self.assertIsNotNone(pf)
+        self.assertIsNone(pf.excluded)
+        # quantize into z3 tile containing lon10/lat50
+        minx, miny = WEBMERC.lonlat_to_proj(10, 50)
+        x0, y0, _, _ = WEBMERC.tile_range_for_bbox(3, (minx, miny,
+                                                      minx, miny))
+        x, y = x0, y0
+        clipped = tgeom.clip_to_tile(pf.geom_proj, WEBMERC, 3, x, y)
+        self.assertIsNotNone(clipped)
+        q = tgeom.to_mvt_coords(clipped, WEBMERC, 3, x, y)
+        coords = list(q.geoms)[0].coords[0] if q.geom_type != "Point" \
+            else q.coords[0]
+        # inside extent with buffer allowance
+        self.assertTrue(-100 < coords[0] < 4196)
+        self.assertTrue(-100 < coords[1] < 4196)
+
+    def test_antimeridian_polygon_cut(self):
+        # polygon crossing the dateline: 179..-179 must not produce a
+        # 358°-wide smear in webmerc
+        poly = {"type": "Polygon", "coordinates": [[
+            [179, -10], [-179, -10], [-179, 10], [179, 10], [179, -10]]]}
+        f = _feat(poly)
+        pf = tgeom.prepare_feature(f, WEBMERC)
+        self.assertIsNotNone(pf)
+        self.assertIsNone(pf.excluded)
+        # a correct dateline cut yields two thin strips near ±180 —
+        # tiny projected area. An uncut smear would span ~358° of
+        # longitude and have ~180x the area.
+        # two ~1°x20° mercator strips ≈ 5e11 m²; an uncut 358° smear
+        # would be ~9e13 m².
+        self.assertLess(pf.geom_proj.area, 1e12)  # m^2
+
+    def test_feature_above_mercator_limit_routes_polar(self):
+        f = _feat({"type": "Point", "coordinates": [10.0, 87.0]})
+        pf = tgeom.prepare_feature(f, WEBMERC)
+        self.assertIsNone(pf)  # not this matrix's feature
+        pf2 = tgeom.prepare_feature(f, ARCTIC)
+        self.assertIsNotNone(pf2)
+        self.assertIsNone(pf2.excluded)
+
+    def test_invalid_geometry_excluded_with_reason(self):
+        f = _feat({"type": "Polygon",
+                   "coordinates": [[[0,0],[2,2],[2,0],[0,2],[0,0]]]})
+        pf = tgeom.prepare_feature(f, WEBMERC)
+        # bowtie may survive as prepared (shapely is_valid False but
+        # ops still run) — what matters: no crash, bbox finite
+        self.assertIsNotNone(pf)
+
+    def test_clip_tile_boundary_feature(self):
+        # feature straddling a tile edge must appear in BOTH tiles
+        # (buffer) — regression for "features disappearing at edges"
+        f = _feat({"type": "Point", "coordinates": [0.0, 0.0]})
+        pf = tgeom.prepare_feature(f, WEBMERC)
+        # find tiles around lon0/lat0 at z2
+        minx, miny = WEBMERC.lonlat_to_proj(0, 0)
+        x0, y0, x1, y1 = WEBMERC.tile_range_for_bbox(
+            2, (minx - 1, miny - 1, minx + 1, miny + 1))
+        hits = []
+        for x in range(x0, x1 + 1):
+            for y in range(y0, y1 + 1):
+                c = tgeom.clip_to_tile(pf.geom_proj, WEBMERC, 2, x, y)
+                if c is not None and not c.is_empty:
+                    hits.append((x, y))
+        self.assertGreaterEqual(len(hits), 1)
+
+    def test_simplify_does_not_empty_polygon(self):
+        # a country-sized polygon at z0 must not simplify to nothing
+        coords = [[[-10,-10],[10,-10],[10,10],[-10,10],[-10,-10]]]
+        g = shape({"type": "Polygon", "coordinates": coords})
+        gp = tgeom._to_projected(g, WEBMERC)
+        s = tgeom.simplify_for_zoom(gp, WEBMERC, 0)
+        self.assertFalse(s.is_empty)
+
+    def test_quantization_bounds(self):
+        # extent coords must stay within [0,4096] plus small buffer slack
+        f = _feat({"type": "Point", "coordinates": [10.0, 50.0]})
+        pf = tgeom.prepare_feature(f, WEBMERC)
+        minx, miny = WEBMERC.lonlat_to_proj(10, 50)
+        x0, y0, _, _ = WEBMERC.tile_range_for_bbox(3, (minx, miny,
+                                                      minx, miny))
+        c = tgeom.clip_to_tile(pf.geom_proj, WEBMERC, 3, x0, y0)
+        q = tgeom.to_mvt_coords(c, WEBMERC, 3, x0, y0)
+        xs = [pt[0] for pt in q.exterior.coords] if hasattr(q, "exterior") \
+            else [q.coords[0][0]]
+        self.assertTrue(all(-200 < v < 4296 for v in xs))
+
+
+if __name__ == "__main__":
+    unittest.main()

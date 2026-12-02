@@ -4,3 +4,10 @@ shapely==2.1.2
 # M3 extraction adapters (lazy-imported; geojson/csv work without these)
 pyarrow==24.0.0      # GeoParquet adapter
 pyshp==2.3.1         # Shapefile adapter
+# M4 tile infrastructure
+pyproj==3.8.0        # CRS transforms (Web Mercator, polar stereographic)
+mapbox-vector-tile==2.2.0  # MVT encoding
+pmtiles==3.8.1       # PMTiles archive read/write
+fastapi==0.135.1     # tile server
+uvicorn==0.43.0      # tile server ASGI
+httpx==0.28.1        # TestClient / HTTP range tests

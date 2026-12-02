@@ -31,6 +31,7 @@ from ..canonical.policy import POLICY_VERSION
 from ..quality.engine import RULES_VERSION
 from ..match.engine import MATCHER_VERSION
 from ..extract.mapping import MAPPING_SCHEMA_VERSION
+from ..storage import LocalStore, ObjectStore, content_key, open_store, read_ref
 
 RELEASE_SCHEMA_VERSION = "1.0"
 
@@ -52,9 +53,11 @@ class ReleaseError(Exception):
 
 
 class ReleaseService:
-    def __init__(self, conn, actor: str = "meridian/release"):
+    def __init__(self, conn, actor: str = "meridian/release",
+                 store: ObjectStore | None = None):
         self.conn = conn
         self.actor = actor
+        self._store = store  # None -> resolved per build() call
 
     # ---------------- scope gathering ----------------
 
@@ -213,19 +216,33 @@ class ReleaseService:
 
     # ---------------- build ----------------
 
-    def build(self, scope: dict, out_dir: str | Path,
+    def _store_for(self, out_dir, store) -> ObjectStore:
+        """Resolve the artifact store: explicit arg > service default >
+        out_dir as a local store (back-compat) > env/default store."""
+        if store is not None:
+            return store
+        if self._store is not None:
+            return self._store
+        if out_dir is not None:
+            return LocalStore(out_dir)
+        return open_store()
+
+    def build(self, scope: dict, out_dir: str | Path | None = None,
               formats: list[str] | None = None,
               allow_restricted: bool = False,
-              release_key: str | None = None) -> dict:
-        """Build a release: manifest + exported artifacts.
+              release_key: str | None = None,
+              store: ObjectStore | None = None) -> dict:
+        """Build a release: manifest + exported artifacts in object store.
 
         scope: {"entity_class": optional, "dataset_ids": optional}
         formats: subset of {"geojson","geoparquet","gpkg"}
+        out_dir: legacy convenience — treated as a LocalStore root when
+            no explicit store is given (keeps M3 call sites working).
         Returns {release_id, release_key, manifest_sha256, artifacts}.
         """
         formats = formats or ["geojson"]
-        out_dir = Path(out_dir)
-        out_dir.mkdir(parents=True, exist_ok=True)
+        store = self._store_for(out_dir, store)
+        rkey = release_key or self._next_key()
 
         entities = self._scope_entities(scope)
         if not entities:
@@ -254,7 +271,8 @@ class ReleaseService:
                                for v in srcs.values() for s in v
                                if s.get("schema_map_version")})
 
-        # export artifacts (deterministic order)
+        # export artifacts (deterministic order) — content-addressed
+        # keys under releases/<key>/ in the configured object store
         artifacts = []
         features = self._features(entities, state)
         for fmt in formats:
@@ -262,21 +280,22 @@ class ReleaseService:
                 data = _canonical_json(
                     {"type": "FeatureCollection", "features": features})
                 artifacts.append(self._write_artifact(
-                    out_dir, "geojson", "geojson", data, len(features)))
+                    store, rkey, "geojson", "geojson", data, len(features)))
             elif fmt == "geoparquet":
                 data = self._export_parquet(features)
                 artifacts.append(self._write_artifact(
-                    out_dir, "geoparquet", "parquet", data, len(features)))
+                    store, rkey, "geoparquet", "parquet", data,
+                    len(features)))
             elif fmt == "gpkg":
                 data = self._export_gpkg(features)
                 artifacts.append(self._write_artifact(
-                    out_dir, "gpkg", "gpkg", data, len(features)))
+                    store, rkey, "gpkg", "gpkg", data, len(features)))
             else:
                 raise ReleaseError(f"unknown export format {fmt!r}")
 
         manifest = {
             "schema_version": RELEASE_SCHEMA_VERSION,
-            "release_key": release_key or self._next_key(),
+            "release_key": rkey,
             "scope": scope,
             "feature_count": len(features),
             "entities": [{"entity_id": e["entity_id"],
@@ -318,13 +337,16 @@ class ReleaseService:
                                    "artifact sha256 verified post-write",
             },
         }
+        # manifest artifact itself — content-addressed in the same store
         manifest_bytes = _canonical_json(manifest)
         manifest_sha = _sha(manifest_bytes)
+        mref = store.put(content_key("manifests", manifest_bytes, "json"),
+                         manifest_bytes, content_type="application/json")
+        mlocator = str(mref)
 
-        # verify artifact checksums independently
+        # verify artifact checksums independently (store read-back)
         for a in artifacts:
-            p = Path(a["locator"])
-            if _sha(p.read_bytes()) != a["sha256"]:
+            if _sha(read_ref(a["locator"])) != a["sha256"]:
                 raise ReleaseError(
                     f"artifact checksum mismatch for {a['locator']}")
 
@@ -346,13 +368,11 @@ class ReleaseService:
                 " VALUES (%s,%s,%s,%s,%s,%s)",
                 (rid, a["kind"], a["locator"], a["sha256"], a["size_bytes"],
                  a["record_count"]))
-        # manifest artifact itself
-        mpath = out_dir / f"{rkey}.manifest.json"
-        mpath.write_bytes(manifest_bytes)
+        # manifest artifact itself (already stored content-addressed)
         self.conn.execute(
             "INSERT INTO release_artifacts (release_id, kind, locator, sha256,"
             " size_bytes, record_count) VALUES (%s,'manifest',%s,%s,%s,%s)",
-            (rid, str(mpath), manifest_sha, len(manifest_bytes),
+            (rid, mlocator, manifest_sha, len(manifest_bytes),
              len(entities)))
         return {"release_id": rid, "release_key": rkey, "version": version,
                 "manifest_sha256": manifest_sha, "artifacts": artifacts,
@@ -399,16 +419,13 @@ class ReleaseService:
             " WHERE geometry_version_id=%s", (gvid,)).fetchone()
         return row[0] if row else None
 
-    def _write_artifact(self, out_dir, kind, ext, data, count):
-        # content-addressed filename: same content → same name (idempotent
-        # rebuilds), different content → no overwrite of a prior release's
-        # artifact (review 3, finding 2)
-        digest = _sha(data)
-        name = f"{kind}-{digest[:16]}.{ext}"
-        p = out_dir / name
-        p.write_bytes(data)
-        return {"kind": kind, "locator": str(p), "sha256": digest,
-                "size_bytes": len(data), "record_count": count}
+    def _write_artifact(self, store: ObjectStore, rkey: str, kind: str,
+                        ext: str, data: bytes, count: int) -> dict:
+        # content-addressed key + store ref — no absolute local paths
+        key = f"releases/{rkey}/{kind}-{content_key(kind, data, ext).split('/')[-1]}"
+        ref = store.put(key, data)
+        return {"kind": kind, "locator": str(ref), "sha256": ref.sha256,
+                "size_bytes": ref.size_bytes, "record_count": count}
 
     def _export_parquet(self, features) -> bytes:
         """GeoParquet 1.0.0: WKB 'geometry' column + geo metadata so the
@@ -559,10 +576,12 @@ class ReleaseService:
         if not rows:
             raise ReleaseError(f"release {release_id} has no artifacts")
         for kind, locator, sha in rows:
-            p = Path(locator)
-            if not p.is_file():
-                raise ReleaseError(f"artifact missing: {locator}")
-            if _sha(p.read_bytes()) != sha:
+            try:
+                data = read_ref(locator)
+            except Exception as exc:
+                raise ReleaseError(
+                    f"artifact unreadable: {locator} ({exc})") from exc
+            if _sha(data) != sha:
                 raise ReleaseError(f"artifact checksum mismatch: {locator}")
 
     def activate(self, release_id: str, reason: str | None = None) -> dict:

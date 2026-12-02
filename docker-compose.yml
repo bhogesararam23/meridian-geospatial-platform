@@ -1,4 +1,4 @@
-# Meridian M2 dev environment — pinned PostGIS. No credentials committed;
+# Meridian M2 dev environment - pinned PostGIS. No credentials committed;
 # copy .env.example -> .env or export MERIDIAN_PG_* vars.
 services:
   postgis:
@@ -17,5 +17,19 @@ services:
       timeout: 3s
       retries: 20
 
+  # S3-compatible object store for artifact/tile tests (adobe/s3mock -
+  # MinIO images are no longer publicly pullable; s3mock implements the
+  # S3 REST API incl. range GETs, no AWS creds needed)
+  s3mock:
+    image: adobe/s3mock:latest
+    environment:
+      initialBuckets: ${MERIDIAN_S3_BUCKET:-meridian-test}
+      root: /s3mockroot
+    ports:
+      - "127.0.0.1:${MERIDIAN_S3_PORT:-59000}:9090"
+    volumes:
+      - s3mockdata:/s3mockroot
+
 volumes:
   pgdata:
+  s3mockdata:

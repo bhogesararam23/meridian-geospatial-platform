@@ -188,7 +188,9 @@ class ReleaseTest(unittest.TestCase):
         rs = self._rs()
         r1 = rs.build({}, self.out / "r1", formats=["geojson"])
         art = [a for a in r1["artifacts"] if a["kind"] == "geojson"][0]
-        Path(art["locator"]).write_bytes(b'{"tampered": true}')
+        loc = art["locator"]
+        from meridian.storage import _local_path
+        _local_path(loc).write_bytes(b'{"tampered": true}')
         with self.assertRaises(ReleaseError):
             rs.activate(r1["release_id"])
 

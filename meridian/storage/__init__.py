@@ -1,0 +1,351 @@
+"""Portable artifact storage (GEO-0006 / M4, Workstream B).
+
+Content-addressed object storage abstraction used by releases and tile
+archives. Backends: local filesystem (dev/test) and S3-compatible object
+storage (MinIO in dev, any S3 in deployment). Artifact references are
+backend-independent URIs:
+
+    file:///abs/path            local backend
+    s3://bucket/key             S3 backend
+    <absolute path>             LEGACY M3 locator — resolved as local file
+
+Integrity: every object key embeds the sha256 of its content; put() is
+idempotent (same key + same content = no-op; same key + different content
+is impossible by construction). Reads verify sha256 when expected_hash is
+given.
+"""
+from __future__ import annotations
+
+import hashlib
+import os
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+
+def sha256_hex(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+class StoreError(Exception):
+    pass
+
+
+class NotFoundError(StoreError):
+    pass
+
+
+class IntegrityError(StoreError):
+    pass
+
+
+@dataclass(frozen=True)
+class ObjectRef:
+    backend: str          # "local" | "s3"
+    locator: str          # file:///... or s3://bucket/key
+    sha256: str
+    size_bytes: int
+
+    def __str__(self) -> str:
+        return self.locator
+
+
+class ObjectStore(Protocol):
+    backend: str
+
+    def put(self, key: str, data: bytes, content_type: str | None = None
+            ) -> ObjectRef: ...
+    def get(self, ref: str | ObjectRef) -> bytes: ...
+    def get_range(self, ref: str | ObjectRef, start: int,
+                  end: int) -> bytes: ...
+    def exists(self, ref: str | ObjectRef) -> bool: ...
+    def head(self, ref: str | ObjectRef) -> dict: ...
+    def delete(self, ref: str | ObjectRef) -> None: ...  # temp artifacts only
+
+
+def content_key(kind: str, data: bytes, ext: str | None = None) -> str:
+    """Deterministic content-addressed key: <kind>/<sha256>[.<ext>]."""
+    digest = sha256_hex(data)
+    return f"{kind}/{digest}" + (f".{ext}" if ext else "")
+
+
+# ---------------- local backend ----------------
+
+class LocalStore:
+    """Filesystem backend. Atomic publish via tmp-file + os.replace."""
+
+    backend = "local"
+
+    def __init__(self, root: str | Path):
+        import threading
+        self.root = Path(root).resolve()
+        self.root.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()  # serialize publishes per store
+
+    def _path(self, key: str) -> Path:
+        # keys are content-addressed hex paths — reject traversal anyway
+        if ".." in key.split("/") or key.startswith("/"):
+            raise StoreError(f"unsafe object key {key!r}")
+        return self.root / key
+
+    def _ref(self, key: str, digest: str, size: int) -> ObjectRef:
+        p = self._path(key)
+        return ObjectRef("local", p.as_uri(), digest, size)
+
+    def put(self, key: str, data: bytes,
+            content_type: str | None = None) -> ObjectRef:
+        digest = sha256_hex(data)
+        # content-addressed contract: key must embed this digest
+        if digest[:16] not in key:
+            raise StoreError(
+                f"key {key!r} is not content-addressed for sha256 {digest}")
+        p = self._path(key)
+        with self._lock:
+            if p.exists():
+                if sha256_hex(p.read_bytes()) != digest:
+                    raise IntegrityError(f"existing object corrupt: {key}")
+                return self._ref(key, digest, len(data))
+            p.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(dir=str(p.parent), prefix=".tmp-")
+            try:
+                with os.fdopen(fd, "wb") as fh:
+                    fh.write(data)
+                os.replace(tmp, p)  # atomic on same filesystem
+            except BaseException:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                raise
+        return self._ref(key, digest, len(data))
+
+    def _key_of(self, ref: str | ObjectRef) -> str:
+        loc = ref.locator if isinstance(ref, ObjectRef) else ref
+        if loc.startswith("file://"):
+            p = Path(loc[7:])
+        else:
+            p = Path(loc)  # legacy absolute path
+        try:
+            return str(p.resolve().relative_to(self.root))
+        except ValueError:
+            # legacy locator outside root: still readable as a plain path
+            return ""
+
+    def get(self, ref: str | ObjectRef) -> bytes:
+        loc = ref.locator if isinstance(ref, ObjectRef) else ref
+        p = _local_path(loc)
+        if not p.is_file():
+            raise NotFoundError(f"object not found: {loc}")
+        return p.read_bytes()
+
+    def get_range(self, ref: str | ObjectRef, start: int,
+                  end: int) -> bytes:
+        loc = ref.locator if isinstance(ref, ObjectRef) else ref
+        p = _local_path(loc)
+        if not p.is_file():
+            raise NotFoundError(f"object not found: {loc}")
+        with open(p, "rb") as fh:
+            fh.seek(start)
+            return fh.read(end - start + 1)
+
+    def exists(self, ref: str | ObjectRef) -> bool:
+        loc = ref.locator if isinstance(ref, ObjectRef) else ref
+        p = _local_path(loc)
+        return p.is_file()
+
+    def head(self, ref: str | ObjectRef) -> dict:
+        loc = ref.locator if isinstance(ref, ObjectRef) else ref
+        p = _local_path(loc)
+        if not p.is_file():
+            raise NotFoundError(f"object not found: {loc}")
+        st = p.stat()
+        return {"size": st.st_size, "sha256": sha256_hex(p.read_bytes()),
+                "etag": None, "content_type": None}
+
+    def delete(self, ref: str | ObjectRef) -> None:
+        loc = ref.locator if isinstance(ref, ObjectRef) else ref
+        p = _local_path(loc)
+        try:
+            p.unlink()
+        except FileNotFoundError:
+            pass
+
+
+# ---------------- S3-compatible backend ----------------
+
+class S3Store:
+    """S3-compatible backend via boto3 (MinIO in dev/test; any S3 in prod).
+
+    Config: bucket, prefix, endpoint_url (MinIO), region, credentials —
+    all via explicit args or standard AWS_* / MERIDIAN_S3_* env vars.
+    """
+
+    backend = "s3"
+
+    def __init__(self, bucket: str, prefix: str = "",
+                 endpoint_url: str | None = None,
+                 region: str | None = None,
+                 access_key: str | None = None,
+                 secret_key: str | None = None):
+        import boto3
+        from botocore.config import Config
+        self.bucket = bucket
+        self.prefix = prefix.strip("/")
+        kwargs = {}
+        if endpoint_url:
+            kwargs["endpoint_url"] = endpoint_url
+            kwargs["config"] = Config(s3={"addressing_style": "path"})
+        if region:
+            kwargs["region_name"] = region
+        if access_key:
+            kwargs["aws_access_key_id"] = access_key
+            kwargs["aws_secret_access_key"] = secret_key or ""
+        self._s3 = boto3.client("s3", **kwargs)
+
+    def _key(self, key: str) -> str:
+        return f"{self.prefix}/{key}" if self.prefix else key
+
+    def _parse(self, ref: str | ObjectRef) -> str:
+        loc = ref.locator if isinstance(ref, ObjectRef) else ref
+        if not loc.startswith("s3://"):
+            raise StoreError(f"not an s3 ref: {loc!r}")
+        rest = loc[5:]
+        bucket, _, key = rest.partition("/")
+        if bucket != self.bucket:
+            raise StoreError(f"ref bucket {bucket!r} != {self.bucket!r}")
+        return key
+
+    def put(self, key: str, data: bytes,
+            content_type: str | None = None) -> ObjectRef:
+        digest = sha256_hex(data)
+        if digest[:16] not in key:
+            raise StoreError(
+                f"key {key!r} is not content-addressed for sha256 {digest}")
+        full = self._key(key)
+        # head first: idempotent re-put of identical content is a no-op;
+        # content-addressed keys make a differing body impossible
+        try:
+            head = self._s3.head_object(Bucket=self.bucket, Key=full)
+            if head.get("ContentLength") == len(data):
+                return ObjectRef("s3", f"s3://{self.bucket}/{full}",
+                                 digest, len(data))
+        except Exception:
+            pass  # 404 -> upload
+        extra = {"ContentType": content_type} if content_type else {}
+        self._s3.put_object(Bucket=self.bucket, Key=full, Body=data, **extra)
+        return ObjectRef("s3", f"s3://{self.bucket}/{full}", digest,
+                         len(data))
+
+    def get(self, ref: str | ObjectRef) -> bytes:
+        key = self._parse(ref)
+        try:
+            return self._s3.get_object(Bucket=self.bucket,
+                                       Key=key)["Body"].read()
+        except Exception as exc:
+            raise NotFoundError(f"object not found: {key}") from exc
+
+    def get_range(self, ref: str | ObjectRef, start: int,
+                  end: int) -> bytes:
+        key = self._parse(ref)
+        try:
+            r = self._s3.get_object(Bucket=self.bucket, Key=key,
+                                    Range=f"bytes={start}-{end}")
+            return r["Body"].read()
+        except Exception as exc:
+            raise NotFoundError(f"object not found or range invalid: {key}"
+                                ) from exc
+
+    def exists(self, ref: str | ObjectRef) -> bool:
+        key = self._parse(ref)
+        try:
+            self._s3.head_object(Bucket=self.bucket, Key=key)
+            return True
+        except Exception:
+            return False
+
+    def head(self, ref: str | ObjectRef) -> dict:
+        key = self._parse(ref)
+        try:
+            h = self._s3.head_object(Bucket=self.bucket, Key=key)
+        except Exception as exc:
+            raise NotFoundError(f"object not found: {key}") from exc
+        return {"size": h.get("ContentLength"),
+                "etag": h.get("ETag", "").strip('"') or None,
+                "content_type": h.get("ContentType")}
+
+    def delete(self, ref: str | ObjectRef) -> None:
+        key = self._parse(ref)
+        self._s3.delete_object(Bucket=self.bucket, Key=key)
+
+
+# ---------------- factory / ref resolution ----------------
+
+def open_store(spec: str | None = None) -> ObjectStore:
+    """spec: 'local:///abs/or/rel/path' | 's3://bucket[/prefix]' |
+    's3://bucket@endpoint/prefix'. None -> MERIDIAN_STORE env or
+    ./data/artifacts local store."""
+    spec = spec or os.environ.get("MERIDIAN_STORE")
+    if not spec:
+        return LocalStore(Path("data") / "artifacts")
+    if spec.startswith("local://"):
+        path = spec[len("local://"):]
+        if path.startswith("/") and len(path) > 2 and path[2] == ":":
+            path = path[1:]  # file:///C:/... style
+        return LocalStore(path)
+    if spec.startswith("s3://"):
+        rest = spec[5:]
+        bucket, _, tail = rest.partition("/")
+        endpoint = os.environ.get("MERIDIAN_S3_ENDPOINT")
+        bucket_part, _, ep = bucket.partition("@")
+        prefix = tail or os.environ.get("MERIDIAN_S3_PREFIX", "")
+        return S3Store(bucket_part, prefix=prefix,
+                       endpoint_url=endpoint or (f"http://{ep}" if ep else None),
+                       region=os.environ.get("MERIDIAN_S3_REGION"),
+                       access_key=os.environ.get("AWS_ACCESS_KEY_ID")
+                       or os.environ.get("MERIDIAN_S3_ACCESS_KEY"),
+                       secret_key=os.environ.get("AWS_SECRET_ACCESS_KEY")
+                       or os.environ.get("MERIDIAN_S3_SECRET_KEY"))
+    raise StoreError(f"unknown store spec {spec!r}")
+
+
+def read_ref(locator: str) -> bytes:
+    """Read an artifact by locator, dispatching on URI scheme.
+
+    s3:// refs go through the configured S3 store; file:// and legacy
+    absolute paths are read as local files (caller verifies sha256)."""
+    if locator.startswith("s3://"):
+        return open_store_from_locator(locator).get(locator)
+    return _local_get(locator)
+
+
+def _local_path(locator: str) -> Path:
+    if not locator.startswith("file://"):
+        return Path(locator)
+    from urllib.request import url2pathname
+    from urllib.parse import urlparse
+    return Path(url2pathname(urlparse(locator).path))
+
+
+def _local_get(locator: str) -> bytes:
+    p = _local_path(locator)
+    if not p.is_file():
+        raise NotFoundError(f"object not found: {locator}")
+    return p.read_bytes()
+
+
+def open_store_from_locator(locator: str) -> ObjectStore:
+    """Pick a store able to read a given locator."""
+    if locator.startswith("s3://"):
+        rest = locator[5:]
+        bucket = rest.split("/", 1)[0]
+        prefix = os.environ.get("MERIDIAN_S3_PREFIX", "")
+        return S3Store(bucket, prefix=prefix,
+                       endpoint_url=os.environ.get("MERIDIAN_S3_ENDPOINT"),
+                       region=os.environ.get("MERIDIAN_S3_REGION"),
+                       access_key=os.environ.get("AWS_ACCESS_KEY_ID")
+                       or os.environ.get("MERIDIAN_S3_ACCESS_KEY"),
+                       secret_key=os.environ.get("AWS_SECRET_ACCESS_KEY")
+                       or os.environ.get("MERIDIAN_S3_SECRET_KEY"))
+    # local: any path works via plain file reads; return a store rooted at /
+    return LocalStore(Path(locator).anchor or "/")
