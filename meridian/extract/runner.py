@@ -15,6 +15,7 @@ def run_extraction(conn, data: bytes, *, dataset_id: str, adapter: str = "geojso
                    **adapter_kwargs) -> dict:
     """Execute one extraction run. Idempotent per (dataset, snapshot, native id,
     adapter, adapter_version): re-running yields zero new source_records."""
+    from ..observability import incr
     if adapter not in adapters.ADAPTERS:
         raise ValueError(f"unknown adapter {adapter!r}; available: {sorted(adapters.ADAPTERS)}")
     meta = adapters.ADAPTERS[adapter]
@@ -55,9 +56,13 @@ def run_extraction(conn, data: bytes, *, dataset_id: str, adapter: str = "geojso
                 warnings.append(f"record {rec.source_native_id}: {exc}")
         svc.finish_extraction(run_id, "completed", seen, accepted, rejected,
                               warnings=warnings)
+        incr("extraction.records_accepted", accepted)
+        incr("extraction.records_rejected", rejected)
+        incr("extraction.runs.completed")
     except Exception as exc:
         svc.finish_extraction(run_id, "failed", seen, accepted, rejected,
                               warnings=warnings, error=str(exc))
+        incr("extraction.runs.failed")
         raise
     return {"run_id": run_id, "snapshot_sha256": snap, "adapter": adapter,
             "adapter_version": meta["version"], "records_seen": seen,

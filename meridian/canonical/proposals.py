@@ -201,6 +201,10 @@ class ProposalService:
             raise DomainError(
                 f"illegal transition {fresh['status']} -> {new_status}")
 
+        from ..observability import incr
+        incr(f"proposal.{decision.decision}")
+        incr(f"proposal.{fresh['proposal_type']}.{decision.decision}")
+
         # record decision + transition + (maybe) apply, atomically
         try:
             with self.conn.transaction():

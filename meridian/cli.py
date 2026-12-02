@@ -121,6 +121,89 @@ def cmd_eligibility(args) -> int:
     return 0
 
 
+# ---------------- M2 canonical commands ----------------
+
+def _pg():
+    from . import db as meridian_db
+    conn = meridian_db.connect()
+    meridian_db.migrate(conn)
+    conn.commit()
+    return conn
+
+
+def cmd_db_migrate(args) -> int:
+    from . import db as meridian_db
+    conn = meridian_db.connect()
+    applied = meridian_db.migrate(conn)
+    conn.commit()
+    print(json.dumps({"applied": applied}, indent=2))
+    conn.close()
+    return 0
+
+
+def cmd_db_status(args) -> int:
+    from . import db as meridian_db
+    conn = meridian_db.connect()
+    status = meridian_db.migration_status(conn)
+    health = conn.execute("SELECT postgis_version()").fetchone()
+    conn.close()
+    print(json.dumps({"migrations": status,
+                      "postgis": health[0] if health else None}, indent=2))
+    return 0
+
+
+def cmd_extract(args) -> int:
+    from .canonical.service import CanonicalService
+    from .extract.runner import run_extraction
+    conn = _pg()
+    try:
+        kwargs = {}
+        if args.adapter == "csv":
+            kwargs = {"lon_column": args.lon_column, "lat_column": args.lat_column,
+                      "id_column": args.id_column}
+        res = run_extraction(
+            conn, Path(args.file).read_bytes(), dataset_id=args.dataset_id,
+            adapter=args.adapter, licence_domain=args.licence_domain,
+            release_id=args.release_id, asset_id=args.asset_id, **kwargs)
+        conn.commit()
+        print(json.dumps(res, indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_propose(args) -> int:
+    from .canonical.proposals import ProposalService
+    spec = json.loads(Path(args.proposal_json).read_text())
+    conn = _pg()
+    try:
+        ps = ProposalService(conn)
+        res = ps.submit(
+            spec["proposal_type"], spec.get("payload", {}),
+            spec.get("licence_domains", []), agent_id=args.agent_id,
+            idempotency_key=args.idempotency_key,
+            subject_refs=spec.get("subject_refs"),
+            confidence=spec.get("confidence"),
+            agent_version=spec.get("agent_version"))
+        conn.commit()
+        print(json.dumps(res, indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_decide(args) -> int:
+    from .canonical.proposals import ProposalService
+    conn = _pg()
+    try:
+        ps = ProposalService(conn)
+        res = ps.decide(args.proposal_id)
+        print(json.dumps(res, indent=2, default=str))
+        return 0 if res["decision"] == "accept" else 1
+    finally:
+        conn.close()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="meridian", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -154,6 +237,36 @@ def main(argv=None) -> int:
     p = sub.add_parser("eligibility", help="show acquisition eligibility")
     p.add_argument("--dataset-id", default=None)
     p.set_defaults(fn=cmd_eligibility)
+
+    # ---- M2 canonical commands ----
+    p = sub.add_parser("db", help="canonical database operations")
+    dsub = p.add_subparsers(dest="sub", required=True)
+    pm = dsub.add_parser("migrate", help="apply pending migrations")
+    pm.set_defaults(fn=cmd_db_migrate)
+    ps = dsub.add_parser("status", help="migration status + health")
+    ps.set_defaults(fn=cmd_db_status)
+
+    p = sub.add_parser("extract", help="run a staging extraction")
+    p.add_argument("file")
+    p.add_argument("--dataset-id", required=True)
+    p.add_argument("--adapter", default="geojson", choices=["geojson", "csv"])
+    p.add_argument("--licence-domain", required=True)
+    p.add_argument("--release-id", default=None)
+    p.add_argument("--asset-id", default=None)
+    p.add_argument("--lon-column", default="lon")
+    p.add_argument("--lat-column", default="lat")
+    p.add_argument("--id-column", default=None)
+    p.set_defaults(fn=cmd_extract)
+
+    p = sub.add_parser("propose", help="submit a canonical proposal (JSON file)")
+    p.add_argument("proposal_json")
+    p.add_argument("--idempotency-key", required=True)
+    p.add_argument("--agent-id", default="cli/1.0")
+    p.set_defaults(fn=cmd_propose)
+
+    p = sub.add_parser("decide", help="run policy decision on a proposal")
+    p.add_argument("proposal_id")
+    p.set_defaults(fn=cmd_decide)
 
     args = ap.parse_args(argv)
     return args.fn(args)
