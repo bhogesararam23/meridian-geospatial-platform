@@ -71,3 +71,35 @@
   fallback disclosure UI. Canvas path is dev-grade: one texture per
   unique label string (cache-bounded); very label-dense styles may
   churn the cache.
+
+## 2026-12-03 — workstreams H–M (raster subsystem + pilots + app wiring)
+
+- migration 0012: raster_assets + raster_tilesets (built->active->
+  retired, immutable versioned assets, sha256 pins, licence_domains).
+- meridian/raster/: model.py (jsonschema-validated STAC-shaped
+  metadata), cog.py (inspect/validate_cog/convert_to_cog/window reads),
+  stac.py (Item/Collection), service.py (ingest/register/activate/
+  publish; /vsicurl range reads; SSRF boundary = registered locators
+  only), jobs.py (raster_ingest workflow), server.py (FastAPI :8792 —
+  assets/collections/STAC/tilesets + on-demand PNG/WebP/Terrarium
+  tiles, ETag/304, bounds+zoom guards).
+- pipeline: raster_ingest registered in build_engine.
+- Tests: tests/test_raster.py 15 tests green on meridian_test
+  (cog/metadata/stac/paths/DB lifecycle/render/HTTP routes).
+- Commits: 95f0ade (subsystem), 57cba97 (route tests).
+- Pilots (benchmarks/pilot_raster.py, 66 s):
+  * J: Cop DEM GLO-30 (new manifest, licence verified) ->
+    Copernicus_DSM_COG_10_N46_00_E008_00_DEM window -> terrarium
+    tileset; rendered tile decodes to 1951.6 m (Bernese Alps).
+  * K: Sentinel-2 L2A TCI (S2A_32TMS_20261201_2_L2A, 0.12% cloud) ->
+    RGB png tileset; tile renders 200.
+  * result: benchmarks/pilot_raster_result.json. Commit 537118f.
+- App: main.js fetches active raster tilesets (:8792) and injects
+  raster/hillshade sources beneath vector layers; ?raster=<keys|all>.
+  Commit 2cc8149. Renderer 42/42 tests green.
+- KNOWN LIMITS: tile render is uncached windowed read per request
+  (fine at pilot scale; needs tile cache/CDN before production);
+  hillshade computed client-side from terrarium DEM (renderer E);
+  no raster overview pyramid serving yet (GDAL picks overviews);
+  multi-band >3 visual composites not exposed; colormap ramps are a
+  small built-in set.

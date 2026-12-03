@@ -396,7 +396,8 @@ class RasterService:
         if generation is not None:
             q += " AND t.generation=%s"
             params.append(generation)
-        q += " ORDER BY t.generation DESC LIMIT 1"
+        q += " ORDER BY (t.status='active') DESC, t.generation DESC" \
+             " LIMIT 1"
         r = self.conn.execute(q, params).fetchone()
         if not r:
             raise RasterError(f"tileset {tileset_key} not found")
@@ -410,7 +411,21 @@ class RasterService:
 
 
 def _remote_size(gpath: str) -> int | None:
-    """Best-effort size for /vsicurl paths; None when unknown."""
+    """Best-effort FILE size for /vsicurl/https paths via HTTP HEAD;
+    falls back to uncompressed pixel estimate only when HEAD fails.
+    The pixel estimate undercounts compressed sources, so it is a
+    last resort — callers must treat None as 'unknown, proceed'."""
+    if gpath.startswith("/vsicurl/http"):
+        url = gpath[len("/vsicurl/"):]
+        try:
+            import urllib.request
+            req = urllib.request.Request(url, method="HEAD")
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                cl = resp.headers.get("Content-Length")
+                if cl and cl.isdigit():
+                    return int(cl)
+        except Exception:
+            pass
     try:
         import rasterio
         with rasterio.open(gpath) as ds:
