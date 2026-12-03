@@ -33,3 +33,23 @@
   no new ADR needed.
 - Benchmarks (RESULTS_M6): route 45km 1.43s warm; matrix 5x5 7.9s;
   isochrone 15min 0.64s; map-match 20pt 8.0s; offline load 8.1s.
+
+## 2026-12-03 — workstreams E + F (M7 renderer spec v2; M4 tile defects)
+
+- E (partial): Style Spec v2 — raster/dem source types, raster/hillshade
+  layer types, v1 still accepted; pure hillshade.js module; engine.js
+  textured-tile shader/VAO + raster/dem tile pipeline + ordered imagery
+  pass; main.js v2 style; 36 renderer tests green. Commit a7f17ed.
+- F: all four M4 defects remediated —
+  * capped large features emit marked centroid-point fallback
+    (_degraded) instead of vanishing (engine.build_tileset +
+    jobs.tile_partition_encode; degraded_features stat);
+  * dynamic /dynamic endpoint now mirrors static tileset: layer per
+    sanitized entity_class, public_id+name allowlist, stable feature
+    ids, mvt.encode — entity_id no longer leaks;
+  * polar matrices apply input-space antimeridian split (polar stereo
+    is continuous across ±180); GEOM_PREP_VERSION 1.1;
+  * PMTiles s3 full-GET re-verifies sha256; range requests rely on
+    activation checksum + TLS (documented in code).
+  Tests: 20 geom + 11 server (incl. new parity test) + 3 jobs DB green
+  on meridian_test. Commit 4c5b1f6, pushed.
