@@ -143,10 +143,28 @@ def routing_extract(ctx) -> dict:
     features: list[dict] = []
     metas = []
     checksums = {}
+    from ..archive.store import ArchiveStore
+    store = ArchiveStore(inp.get("archive_root", "data/archive"))
     for src in prior["routing_acquire"]["acquired"]:
-        path = Path(src["archive_path"])
-        data = path.read_bytes()
-        checksums[src["url"]] = src["sha256"]
+        sha = src["sha256"]
+        checksums[src["url"]] = sha
+        data = None
+        try:
+            blob = store.blob_path(sha)
+            if blob.is_file():
+                data = blob.read_bytes()
+        except Exception:  # noqa: BLE001
+            data = None
+        if data is None:
+            for p in Path(inp.get("archive_root", "data/archive")
+                          ).rglob("*"):
+                if p.is_file() and _sha256_file(p) == sha:
+                    data = p.read_bytes()
+                    break
+        if data is None:
+            raise PermanentError(
+                f"archived snapshot not found for {src['url']!r} "
+                f"(sha256={sha})")
         # TIGER roads zips contain a .shp member; detect by member names
         is_tiger = _looks_like_tiger(data)
         if is_tiger:
@@ -159,11 +177,22 @@ def routing_extract(ctx) -> dict:
         features.extend(feats)
         metas.append({"url": src["url"], **meta})
     payload = json.dumps({"features": features}, separators=(",", ":"))
-    ref = _store().put("routing/roads", payload.encode(),
+    from ..storage import content_key
+    key = content_key("routing/roads", payload.encode(), "json")
+    ref = _store().put(key, payload.encode(),
                        content_type="application/json")
     return {"generation_id": gid, "features_artifact": str(ref),
             "feature_count": len(features), "metas": metas,
             "source_checksums": checksums}
+
+
+def _sha256_file(p: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def _looks_like_tiger(data: bytes) -> bool:
@@ -269,21 +298,9 @@ def routing_validate(ctx) -> dict:
         (gid,)).fetchone()[0]
     if no_lic:
         problems.append(f"{no_lic} edges without licence_domain")
-    # connectivity: largest weakly-connected component share
-    comp = ctx.conn.execute(
-        "WITH RECURSIVE adj AS ("
-        " SELECT from_node AS a, to_node AS b FROM routing_edges"
-        "  WHERE generation_id=%s"
-        "  UNION SELECT to_node, from_node FROM routing_edges"
-        "  WHERE generation_id=%s),"
-        " seen AS ("
-        "  SELECT node_id AS n FROM routing_nodes WHERE generation_id=%s"
-        "   AND node_id = (SELECT min(node_id) FROM routing_nodes"
-        "    WHERE generation_id=%s)"
-        "  UNION"
-        "  SELECT adj.b FROM adj JOIN seen ON adj.a=seen.n)"
-        " SELECT count(*) FROM seen", (gid, gid, gid, gid)).fetchone()[0]
-    pct = (comp / n_nodes * 100) if n_nodes else 0
+    # connectivity comes from the union-find stats computed during
+    # topology build (recursive SQL CTE timed out on real graphs)
+    pct = float(stats.get("largest_component_pct") or 0.0)
     licence_domains = ctx.conn.execute(
         "SELECT array_agg(DISTINCT licence_domain) FROM routing_edges"
         " WHERE generation_id=%s", (gid,)).fetchone()[0] or []

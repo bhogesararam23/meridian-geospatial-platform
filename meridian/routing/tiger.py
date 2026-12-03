@@ -61,7 +61,8 @@ def read_tiger_roads(zip_bytes: bytes, *, licence_domain: str = "open",
         rec = dict(zip(fields, sr.record)) if fields else {}
         shape = sr.shape
         parts = []
-        if shape.shapeType == shp_mod.SHPT_ARC:
+        if shape.shapeType in (shp_mod.POLYLINE, shp_mod.POLYLINEZ,
+                               shp_mod.POLYLINEM):
             pts = [(p[0], p[1]) for p in shape.points]
             # pyshp arcs: parts indices split the point list
             idx = list(shape.parts) + [len(pts)]

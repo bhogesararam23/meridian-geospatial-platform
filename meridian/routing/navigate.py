@@ -29,7 +29,7 @@ def _classify(delta):
         return "turn", "uturn"
     if a <= 30:
         return "continue", "straight"
-    side = "left" if delta > 0 else "right"
+    side = "right" if delta > 0 else "left"  # bearings clockwise from N
     if a <= 75:
         return "turn", f"slight_{side}"
     if a <= 150:

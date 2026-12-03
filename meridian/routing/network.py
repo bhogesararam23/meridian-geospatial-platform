@@ -130,6 +130,34 @@ def build_topology(features: list[dict]) -> dict:
     stats["max_node_degree"] = max(degree.values(), default=0)
     stats["dangling_endpoints"] = sum(
         1 for i in range(len(node_list)) if degree.get(i, 0) == 1)
+
+    # largest weakly-connected component via union-find (cheap; the SQL
+    # recursive equivalent timed out on real graphs)
+    parent = list(range(len(node_list)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+
+    for e in edges:
+        union(e["from_node"], e["to_node"])
+    comp_sizes: dict[int, int] = defaultdict(int)
+    for i in range(len(node_list)):
+        if degree.get(i, 0) > 0:
+            comp_sizes[find(i)] += 1
+    largest = max(comp_sizes.values(), default=0)
+    used = sum(comp_sizes.values())
+    stats["largest_component_nodes"] = largest
+    stats["connected_nodes"] = used
+    stats["largest_component_pct"] = round(
+        largest / used * 100, 2) if used else 0.0
     return {
         "nodes": [(i, node_list[i]) for i in range(len(node_list))],
         "edges": edges,

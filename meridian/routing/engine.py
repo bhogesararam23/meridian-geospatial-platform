@@ -38,7 +38,7 @@ def turn_kind(delta_deg: float) -> str:
     a = abs(delta_deg)
     if a > 150:
         return "uturn" if delta_deg > 0 else "uturn"  # sign handled by caller
-    side = "left" if delta_deg > 0 else "right"
+    side = "right" if delta_deg > 0 else "left"  # bearings clockwise from N
     if a <= 30:
         return "straight"
     if a <= 75:
@@ -126,7 +126,7 @@ class RoutingGraph:
             " licence_domain"
             " FROM routing_edges WHERE generation_id=%s"
             " ORDER BY edge_id", (generation_id,)).fetchall()
-        for i, r in enumerate(rows):
+        for r in rows:
             import json as _json
             coords = [tuple(p) for p in _json.loads(r[3])]
             edge = {
@@ -145,6 +145,7 @@ class RoutingGraph:
                     edge["access"][costing.PROFILES[profile]["access"]]}):
                 continue
             g.edges.append(edge)
+            ei = len(g.edges) - 1
             g._cum.append(_cumulative(coords))
             speed = costing.edge_speed_kmh(
                 profile, edge["road_class"], edge["maxspeed_kmh"])
@@ -154,13 +155,48 @@ class RoutingGraph:
             for d in _edge_dirs(edge):
                 a, b = (edge["from_node"], edge["to_node"]) \
                     if d == "f" else (edge["to_node"], edge["from_node"])
-                g.adj[a].append((i, b, d, cost_full, edge["length_m"]))
+                g.adj[a].append((ei, b, d, cost_full, edge["length_m"]))
         # turn restrictions
         for via, ein, eout, kind in conn.execute(
                 "SELECT via_node, in_edge, out_edge, kind"
                 " FROM routing_turn_restrictions WHERE generation_id=%s",
                 (generation_id,)):
             g.restrictions[(via, ein, eout)].append(kind)
+        return g
+
+    @classmethod
+    def from_topology(cls, topo: dict, profile: str,
+                      objective: str = "fastest",
+                      restrictions=None) -> "RoutingGraph":
+        """Build a query-ready graph directly from network.build_topology
+        output — used by tests and offline tooling (no DB)."""
+        g = cls("synthetic", profile, objective)
+        g.nodes = {nid: coord for nid, coord in topo["nodes"]}
+        for e0 in topo["edges"]:
+            edge = dict(e0)
+            edge["edge_id"] = e0.get("edge_id", len(g.edges))
+            edge["access"] = {
+                "access_vehicle": e0.get("access_vehicle", "unknown"),
+                "access_bicycle": e0.get("access_bicycle", "unknown"),
+                "access_foot": e0.get("access_foot", "unknown")}
+            if not costing.traversable(
+                    profile, {costing.PROFILES[profile]["access"]:
+                              edge["access"][costing.PROFILES[profile]
+                                             ["access"]]}):
+                continue
+            g.edges.append(edge)
+            ei = len(g.edges) - 1
+            g._cum.append(_cumulative(edge["coords"]))
+            speed = costing.edge_speed_kmh(profile, edge["road_class"],
+                                           edge.get("maxspeed_kmh"))
+            cost_full = (edge["length_m"] / (speed / 3.6)
+                         if objective == "fastest" else edge["length_m"])
+            for d in _edge_dirs(edge):
+                a, b = ((edge["from_node"], edge["to_node"]) if d == "f"
+                        else (edge["to_node"], edge["from_node"]))
+                g.adj[a].append((ei, b, d, cost_full, edge["length_m"]))
+        for (via, ein, eout), kinds in (restrictions or {}).items():
+            g.restrictions[(via, ein, eout)] = kinds
         return g
 
     # ---------------------------------------------------------- queries
