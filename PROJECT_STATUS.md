@@ -1,8 +1,8 @@
 # Project Status
 
 **Project:** Meridian — Global Geospatial Platform (working codename)  
-**Stage:** M1–M6 implemented (M6 closed out under GEO-0009); M7 visual/raster engine in progress (GEO-0009).  
-**Current milestone:** M7 — visual geographic engine: vector + raster + terrain + imagery + multilingual labels + routing overlays + interactive app (GEO-0009, active).
+**Stage:** M1–M6 implemented (M6 closed under GEO-0009); M7 visual/raster engine substantially implemented (GEO-0009); M8 public API gateway implemented dev-grade (GEO-0010).  
+**Current milestone:** GEO-0010 — unified public `/v1` gateway with API-key auth, scopes, Postgres rate limiting, usage metering, data catalogue, Python SDK (active). GEO-0009 (M7) is in closeout: raster/COG pipeline, raster tile serving, DEM + Sentinel-2 pilots, renderer raster/hillshade/typography done; reviews R1–R3 dispositioned; residual gaps are tile caching, browser E2E, and style-spec polish.
 
 ## Agreed direction
 

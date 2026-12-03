@@ -103,3 +103,27 @@
   no raster overview pyramid serving yet (GDAL picks overviews);
   multi-band >3 visual composites not exposed; colormap ramps are a
   small built-in set.
+
+## 2026-12-03 — session 2: audit fixes + closeout docs
+
+- Raster tile cache spike: bounded LRU tile cache added to raster
+  service (explicit max_bytes bug fixed — MiB multiplier removed).
+- Hillshade/terrain audit (§7): three real defects fixed in
+  `accf8c4` — latitude-blind cellDeg resolution (cos(lat) error ~31%
+  at 46°N), nodata alpha poisoning (-32768 m fake cliffs), Web-Mercator
+  pixel-size formula. Golden tests added; renderer 42/42 green.
+- Raster audit (§8): explicit colormap contract + predictable band
+  errors (`ce55f4f`).
+- Typography G: 6/6 previously-failing tests now pass (`3df3106`);
+  canvas-rasterized labels done; line labels/rotation remain optional.
+- R2 review: raster tileset listing lacked attribution -> fixed
+  (`9f84c5e`, join raster_assets.attribution; 16/16 raster tests).
+- R3 integrated pass incl. GEO-0010 gateway: findings + dispositions
+  recorded in REVIEWS.md (type-join bug, httpx timeout kwarg, scope
+  gap on /v1/indexes, cache/retention/JS-SDK gaps honestly listed).
+- RESULTS_M7.md updated with H–M evidence; remaining gaps: uncached
+  raster tiles, no server-side hillshade, browser E2E pending.
+- NOTE: meridian_test tile_build workflow state was wiped by
+  truncate_canonical during gateway test runs (scratch DB by design);
+  pilot DB (meridian) unaffected — 51,246 entities, rel-m5-pilot-01
+  active, both raster tilesets active.
