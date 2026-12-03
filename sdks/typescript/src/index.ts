@@ -1,0 +1,465 @@
+/**
+ * MeridianClient — typed TypeScript client for the Meridian public API
+ * gateway (GEO-0010 / M8). Works in Node 18+ and browsers via the
+ * global fetch (injectable for tests/runtimes without it).
+ *
+ * The API key is sent as `Authorization: Bearer mrk_...` — never in
+ * URLs. Only safe (idempotent) requests are retried.
+ */
+
+export interface MeridianClientOptions {
+  /** Gateway base URL, e.g. "https://maps.example.com" (no /v1 suffix needed). */
+  baseUrl: string;
+  /** mrk_... API key. Required for all /v1 endpoints. */
+  apiKey: string;
+  /** Per-request timeout in ms (default 30000). */
+  timeoutMs?: number;
+  /** Custom fetch implementation (defaults to globalThis.fetch). */
+  fetch?: typeof fetch;
+  /** Extra headers merged into every request. */
+  headers?: Record<string, string>;
+  /** Retries for idempotent (GET/HEAD) requests on 429/503 (default 2). */
+  retries?: number;
+  /** Base delay for exponential backoff in ms (default 250). */
+  retryDelayMs?: number;
+}
+
+export class MeridianError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly requestId?: string;
+  constructor(status: number, code: string, message: string,
+              requestId?: string) {
+    super(`${status} ${code}: ${message}`);
+    this.name = "MeridianError";
+    this.status = status;
+    this.code = code;
+    this.requestId = requestId;
+  }
+}
+
+export class MeridianTimeoutError extends MeridianError {
+  constructor(timeoutMs: number) {
+    super(0, "timeout", `request timed out after ${timeoutMs}ms`);
+    this.name = "MeridianTimeoutError";
+  }
+}
+
+// ---------------- response types (mirror gateway contracts) ----------
+
+export interface MeridianErrorBody {
+  error: { code: string; message: string; request_id?: string };
+}
+
+export interface SearchResult {
+  entity_id: string;
+  public_id: string;
+  name: string;
+  [k: string]: unknown;
+}
+
+export interface SearchResponse {
+  generation_id?: string;
+  query?: string;
+  results: SearchResult[];
+  [k: string]: unknown;
+}
+
+export interface SystemCapabilities {
+  version: string;
+  families: Record<string, { scope?: string; description?: string }>;
+  scopes: string[];
+  auth: string;
+  [k: string]: unknown;
+}
+
+export interface TilesetInfo {
+  tileset_key: string;
+  release_id?: string;
+  matrix?: string;
+  min_zoom?: number;
+  max_zoom?: number;
+  status?: string;
+  tile_count?: number;
+  [k: string]: unknown;
+}
+
+export interface RasterTilesetInfo {
+  tileset_key: string;
+  generation: number;
+  asset_id: string;
+  status: string;
+  min_zoom: number;
+  max_zoom: number;
+  config: {
+    bands?: number[];
+    format?: string;
+    tile_size?: number;
+    resampling?: string;
+    colormap?: string;
+    [k: string]: unknown;
+  };
+  attribution?: string;
+  manifest?: Record<string, unknown>;
+  [k: string]: unknown;
+}
+
+export interface DatasetInfo {
+  dataset_id: string;
+  provider_id?: string;
+  title?: string;
+  category?: string;
+  admission_status?: string;
+  licence_domain?: string;
+  active_releases?: number;
+  [k: string]: unknown;
+}
+
+export interface ReleaseInfo {
+  release_id: string;
+  release_key: string;
+  status: string;
+  created_at?: string;
+  manifest_sha256?: string;
+  artifact_count?: number;
+  artifacts?: Array<{
+    artifact_id: string;
+    kind: string;
+    sha256: string;
+    size_bytes: number;
+    record_count?: number;
+    download_url: string;
+  }>;
+  [k: string]: unknown;
+}
+
+export interface StyleInfo {
+  id: string;
+  name: string;
+  url: string;
+  tileset?: string;
+  [k: string]: unknown;
+}
+
+export type LonLat = [number, number];
+
+export interface RouteRequest {
+  /** [[lon,lat],...] CRS84 order, 2..25 points */
+  coordinates: LonLat[];
+  profile?: string;            // car | bicycle | pedestrian
+  objective?: "fastest" | "shortest";
+  alternatives?: number;       // 0..3
+}
+
+export interface MatrixRequest {
+  sources: LonLat[];
+  targets: LonLat[];
+  profile?: string;
+}
+
+export interface IsochroneRequest {
+  coordinate: LonLat;
+  profile?: string;
+  cost_s?: number;
+}
+
+export interface MapMatchRequest {
+  points: Array<LonLat | { lon: number; lat: number }>;
+  profile?: string;
+  radius_m?: number;
+}
+
+const IDEMPOTENT = new Set(["GET", "HEAD"]);
+
+export class MeridianClient {
+  private readonly baseUrl: string;
+  private readonly apiKey: string;
+  private readonly timeoutMs: number;
+  private readonly fetchImpl: typeof fetch;
+  private readonly extraHeaders: Record<string, string>;
+  private readonly retries: number;
+  private readonly retryDelayMs: number;
+
+  constructor(opts: MeridianClientOptions) {
+    if (!opts.baseUrl) throw new Error("baseUrl is required");
+    if (!opts.apiKey || !opts.apiKey.startsWith("mrk_")) {
+      throw new Error("apiKey must be a mrk_... gateway key");
+    }
+    const f = opts.fetch ?? globalThis.fetch;
+    if (typeof f !== "function") {
+      throw new Error("no fetch implementation available — pass opts.fetch");
+    }
+    this.baseUrl = opts.baseUrl.replace(/\/+$/, "");
+    this.apiKey = opts.apiKey;
+    this.timeoutMs = opts.timeoutMs ?? 30_000;
+    this.fetchImpl = f.bind(globalThis);
+    this.extraHeaders = opts.headers ?? {};
+    this.retries = opts.retries ?? 2;
+    this.retryDelayMs = opts.retryDelayMs ?? 250;
+  }
+
+  // ---------------- internals ----------------
+
+  private async request<T = unknown>(
+    method: string, path: string,
+    opts: { params?: Record<string, unknown>;
+            body?: unknown; signal?: AbortSignal } = {},
+  ): Promise<T> {
+    const url = new URL(this.baseUrl + path);
+    for (const [k, v] of Object.entries(opts.params ?? {})) {
+      if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
+    }
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${this.apiKey}`,
+      Accept: "application/json",
+      ...this.extraHeaders,
+    };
+    if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+
+    const attempts = IDEMPOTENT.has(method) ? this.retries + 1 : 1;
+    let lastErr: unknown;
+    for (let i = 0; i < attempts; i++) {
+      if (i > 0) {
+        await new Promise(r =>
+          setTimeout(r, this.retryDelayMs * 2 ** (i - 1)));
+      }
+      try {
+        return await this._once<T>(method, url, headers, opts);
+      } catch (e) {
+        lastErr = e;
+        const retryable = e instanceof MeridianError &&
+          (e.status === 429 || e.status === 503);
+        if (!retryable || i === attempts - 1) throw e;
+      }
+    }
+    throw lastErr;
+  }
+
+  private async _once<T>(
+    method: string, url: URL, headers: Record<string, string>,
+    opts: { body?: unknown; signal?: AbortSignal },
+  ): Promise<T> {
+    // combine caller signal + timeout
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort("timeout"), this.timeoutMs);
+    const onAbort = () => ctrl.abort(opts.signal?.reason);
+    if (opts.signal) {
+      if (opts.signal.aborted) ctrl.abort(opts.signal.reason);
+      else opts.signal.addEventListener("abort", onAbort, { once: true });
+    }
+    let resp: Response;
+    try {
+      resp = await this.fetchImpl(url, {
+        method, headers,
+        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+        signal: ctrl.signal,
+      });
+    } catch (e) {
+      if (ctrl.signal.aborted && opts.signal?.aborted !== true) {
+        throw new MeridianTimeoutError(this.timeoutMs);
+      }
+      throw e;
+    } finally {
+      clearTimeout(timer);
+      opts.signal?.removeEventListener("abort", onAbort);
+    }
+    const text = await resp.text();
+    let data: unknown = null;
+    if (text) {
+      try { data = JSON.parse(text); }
+      catch { data = text; }
+    }
+    if (!resp.ok) {
+      const errBody = data as MeridianErrorBody | null;
+      const code = errBody?.error?.code ?? "http_error";
+      const msg = errBody?.error?.message ?? resp.statusText;
+      throw new MeridianError(resp.status, code, msg,
+                              errBody?.error?.request_id ??
+                              resp.headers.get("x-request-id") ?? undefined);
+    }
+    return data as T;
+  }
+
+  /** Raw fetch for binary endpoints (artifact downloads, tiles). */
+  async fetchBinary(path: string,
+                    opts: { signal?: AbortSignal;
+                            headers?: Record<string, string> } = {}
+                   ): Promise<Response> {
+    const url = this.baseUrl + path;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort("timeout"), this.timeoutMs);
+    const onAbort = () => ctrl.abort(opts.signal?.reason);
+    if (opts.signal) {
+      if (opts.signal.aborted) ctrl.abort(opts.signal.reason);
+      else opts.signal.addEventListener("abort", onAbort, { once: true });
+    }
+    try {
+      return await this.fetchImpl(url, {
+        headers: { Authorization: `Bearer ${this.apiKey}`,
+                   ...this.extraHeaders, ...opts.headers },
+        signal: ctrl.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+      opts.signal?.removeEventListener("abort", onAbort);
+    }
+  }
+
+  private get<T>(path: string,
+                 params?: Record<string, unknown>,
+                 signal?: AbortSignal): Promise<T> {
+    return this.request<T>("GET", path, { params, signal });
+  }
+
+  private post<T>(path: string, body: unknown,
+                  signal?: AbortSignal): Promise<T> {
+    return this.request<T>("POST", path, { body, signal });
+  }
+
+  // ---------------- system ----------------
+
+  systemHealth(): Promise<{ ok: boolean; service?: string;
+                           version?: string }> {
+    return this.get("/health");
+  }
+
+  systemCapabilities(): Promise<SystemCapabilities> {
+    return this.get("/v1/system/capabilities");
+  }
+
+  // ---------------- search / geocode ----------------
+
+  search(q: string, params: {
+    lang?: string; country?: string; type?: string;
+    category?: string; limit?: number;
+    bbox?: string; proximity?: string; viewbox?: string;
+  } = {}, signal?: AbortSignal): Promise<SearchResponse> {
+    return this.get("/v1/search", { q, ...params }, signal);
+  }
+
+  autocomplete(q: string, params: {
+    lang?: string; limit?: number;
+  } = {}, signal?: AbortSignal): Promise<SearchResponse> {
+    return this.get("/v1/autocomplete", { q, ...params }, signal);
+  }
+
+  geocodeForward(q: string, params: {
+    lang?: string; country?: string; type?: string;
+    category?: string; limit?: number; bbox?: string;
+    proximity?: string;
+  } = {}, signal?: AbortSignal): Promise<SearchResponse> {
+    return this.get("/v1/geocode/forward", { q, ...params }, signal);
+  }
+
+  geocodeStructured(fields: {
+    country?: string; region?: string; locality?: string;
+    neighbourhood?: string; street?: string;
+    house_number?: string; postal_code?: string;
+    q?: string; category?: string; limit?: number;
+  }, signal?: AbortSignal): Promise<SearchResponse> {
+    return this.get("/v1/geocode/structured", fields, signal);
+  }
+
+  geocodeReverse(lat: number, lon: number,
+                 params: { limit?: number } = {},
+                 signal?: AbortSignal): Promise<SearchResponse> {
+    return this.get("/v1/geocode/reverse",
+                    { lat, lon, ...params }, signal);
+  }
+
+  // ---------------- routing ----------------
+
+  route(req: RouteRequest, signal?: AbortSignal): Promise<unknown> {
+    return this.post("/v1/routing/route", req, signal);
+  }
+
+  matrix(req: MatrixRequest, signal?: AbortSignal): Promise<unknown> {
+    return this.post("/v1/routing/matrix", req, signal);
+  }
+
+  nearest(lon: number, lat: number,
+          params: { max_m?: number; limit?: number } = {},
+          signal?: AbortSignal): Promise<unknown> {
+    return this.get("/v1/routing/nearest",
+                    { lon, lat, ...params }, signal);
+  }
+
+  isochrone(req: IsochroneRequest,
+            signal?: AbortSignal): Promise<unknown> {
+    return this.post("/v1/routing/isochrone", req, signal);
+  }
+
+  mapMatch(req: MapMatchRequest,
+           signal?: AbortSignal): Promise<unknown> {
+    return this.post("/v1/routing/map-match", req, signal);
+  }
+
+  // ---------------- tiles / raster / styles ----------------
+
+  tilesets(signal?: AbortSignal): Promise<{ tilesets: TilesetInfo[] }> {
+    return this.get("/v1/tiles", undefined, signal);
+  }
+
+  rasterAssets(signal?: AbortSignal): Promise<{
+    assets: Array<Record<string, unknown>>;
+  }> {
+    return this.get("/v1/raster/assets", undefined, signal);
+  }
+
+  rasterTilesets(signal?: AbortSignal): Promise<{
+    tilesets: RasterTilesetInfo[];
+  }> {
+    return this.get("/v1/raster/tilesets", { status: "active" }, signal);
+  }
+
+  /** URL for a raster tile — use with fetchBinary or as a style source. */
+  rasterTileUrl(tilesetKey: string, z: number, x: number, y: number,
+                fmt: "png" | "webp" | "terrarium" = "png"): string {
+    return `${this.baseUrl}/v1/raster/tilesets/${tilesetKey}` +
+      `/${z}/${x}/${y}.${fmt}`;
+  }
+
+  styles(signal?: AbortSignal): Promise<{ styles: StyleInfo[] }> {
+    return this.get("/v1/styles", undefined, signal);
+  }
+
+  style(name: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return this.get(`/v1/styles/${encodeURIComponent(name)}`,
+                    undefined, signal);
+  }
+
+  // ---------------- data catalogue ----------------
+
+  datasets(signal?: AbortSignal): Promise<{ datasets: DatasetInfo[] }> {
+    return this.get("/v1/data/datasets", undefined, signal);
+  }
+
+  releases(datasetId?: string,
+           signal?: AbortSignal): Promise<{ releases: ReleaseInfo[] }> {
+    return this.get("/v1/data/releases",
+                    datasetId ? { dataset_id: datasetId } : undefined,
+                    signal);
+  }
+
+  release(releaseKey: string,
+           signal?: AbortSignal): Promise<ReleaseInfo> {
+    return this.get(`/v1/data/releases/${encodeURIComponent(releaseKey)}`,
+                    undefined, signal);
+  }
+
+  /** Download URL path for an artifact (fetch via fetchBinary). */
+  artifactPath(artifactId: string): string {
+    return `/v1/data/artifacts/${artifactId}`;
+  }
+
+  artifactBytes(artifactId: string,
+                signal?: AbortSignal): Promise<ArrayBuffer> {
+    return this.fetchBinary(this.artifactPath(artifactId),
+                            { signal })
+      .then(r => {
+        if (!r.ok) throw new MeridianError(
+          r.status, "http_error", r.statusText);
+        return r.arrayBuffer();
+      });
+  }
+}

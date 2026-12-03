@@ -1,0 +1,203 @@
+// Node test-runner tests for @meridian/sdk — mock fetch, no network.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { MeridianClient, MeridianError,
+         MeridianTimeoutError } from "../dist/index.js";
+
+const KEY = "mrk_d_testkey0123456789abcdef";
+
+function jsonResponse(status, body, headers = {}) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { "content-type": "application/json", ...headers },
+  });
+}
+
+function makeFetch(impl) {
+  const calls = [];
+  const f = async (url, init) => {
+    calls.push({ url: String(url), init });
+    return impl(url, init, calls.length);
+  };
+  f.calls = calls;
+  return f;
+}
+
+function client(fetchImpl, opts = {}) {
+  return new MeridianClient({
+    baseUrl: "http://gw.test", apiKey: KEY,
+    fetch: fetchImpl, retries: 0, ...opts,
+  });
+}
+
+test("constructor validates baseUrl and key", () => {
+  assert.throws(() => new MeridianClient({ baseUrl: "", apiKey: KEY }));
+  assert.throws(() => new MeridianClient(
+    { baseUrl: "http://x", apiKey: "bad" }));
+});
+
+test("search sends auth header and query params", async () => {
+  const f = makeFetch(() => jsonResponse(200, { results: [{ name: "Bern" }] }));
+  const mc = client(f);
+  const r = await mc.search("bern", { limit: 3, country: "CH" });
+  assert.equal(r.results[0].name, "Bern");
+  const { url, init } = f.calls[0];
+  assert.ok(url.includes("/v1/search"));
+  assert.ok(url.includes("q=bern") && url.includes("limit=3"));
+  assert.equal(init.headers.Authorization, `Bearer ${KEY}`);
+});
+
+test("error responses map to MeridianError with code+requestId", async () => {
+  const f = makeFetch(() => jsonResponse(403, {
+    error: { code: "forbidden", message: "nope", request_id: "r1" },
+  }));
+  const mc = client(f);
+  await assert.rejects(mc.search("x"), (e) => {
+    assert.ok(e instanceof MeridianError);
+    assert.equal(e.status, 403);
+    assert.equal(e.code, "forbidden");
+    assert.equal(e.requestId, "r1");
+    return true;
+  });
+});
+
+test("400/401/429/503 statuses surface correctly", async () => {
+  for (const [status, code] of [[400, "bad_request"], [401, "unauthorized"],
+                                [429, "rate_limited"], [503, "upstream_unavailable"]]) {
+    const f = makeFetch(() => jsonResponse(status, {
+      error: { code, message: "m" } }));
+    await assert.rejects(client(f).search("x"),
+      (e) => e instanceof MeridianError && e.status === status);
+  }
+});
+
+test("non-JSON 200 body is returned as text", async () => {
+  const f = makeFetch(() => new Response("plain", { status: 200 }));
+  const mc = client(f);
+  assert.equal(await mc.systemHealth(), "plain");
+});
+
+test("malformed JSON falls back to text", async () => {
+  const f = makeFetch(() => new Response("{not json", { status: 200 }));
+  assert.equal(await client(f).systemHealth(), "{not json");
+});
+
+test("timeout aborts slow requests", async () => {
+  const f = makeFetch((_u, init) => new Promise((_res, rej) => {
+    init.signal.addEventListener("abort", () =>
+      rej(new DOMException("aborted", "AbortError")));
+  }));
+  const mc = client(f, { timeoutMs: 30 });
+  await assert.rejects(mc.search("x"), MeridianTimeoutError);
+});
+
+test("caller AbortSignal cancels request", async () => {
+  const f = makeFetch((_u, init) => new Promise((_res, rej) => {
+    init.signal.addEventListener("abort", () =>
+      rej(new DOMException("aborted", "AbortError")));
+  }));
+  const mc = client(f, { timeoutMs: 5000 });
+  const ctl = new AbortController();
+  const p = mc.search("x", {}, ctl.signal);
+  ctl.abort();
+  await assert.rejects(p);
+});
+
+test("GET retries on 429/503, POST never retries", async () => {
+  let n = 0;
+  const f = makeFetch(() => {
+    n++;
+    return jsonResponse(n < 3 ? 503 : 200, n < 3
+      ? { error: { code: "upstream_unavailable", message: "x" } }
+      : { ok: true });
+  });
+  const mc = client(f, { retries: 3, retryDelayMs: 1 });
+  assert.deepEqual(await mc.search("x"), { ok: true });
+  assert.equal(n, 3);
+
+  let m = 0;
+  const f2 = makeFetch(() => {
+    m++;
+    return jsonResponse(503, { error: { code: "x", message: "y" } });
+  });
+  const mc2 = client(f2, { retries: 3, retryDelayMs: 1 });
+  await assert.rejects(mc2.route({ coordinates: [[7, 46], [8, 47]] }));
+  assert.equal(m, 1);   // unsafe method: single attempt
+});
+
+test("routing methods post correct payloads", async () => {
+  const f = makeFetch(() => jsonResponse(200, { route: true }));
+  const mc = client(f);
+  await mc.route({ coordinates: [[7.4, 46.9], [7.5, 47.0]],
+                   profile: "car" });
+  assert.equal(f.calls[0].init.method, "POST");
+  assert.deepEqual(JSON.parse(f.calls[0].init.body).profile, "car");
+
+  await mc.matrix({ sources: [[7, 46]], targets: [[8, 47]] });
+  assert.ok(String(f.calls[1].url).includes("/v1/routing/matrix"));
+
+  await mc.nearest(7.4, 46.9, { max_m: 100 });
+  assert.ok(String(f.calls[2].url).includes("/v1/routing/nearest"));
+  assert.ok(String(f.calls[2].url).includes("max_m=100"));
+
+  await mc.isochrone({ coordinate: [7.4, 46.9], cost_s: 600 });
+  assert.ok(String(f.calls[3].url).includes("/v1/routing/isochrone"));
+
+  await mc.mapMatch({ points: [[7, 46], [7.1, 46.1]] });
+  assert.ok(String(f.calls[4].url).includes("/v1/routing/map-match"));
+});
+
+test("catalogue + styles + system methods hit right paths", async () => {
+  const f = makeFetch(() => jsonResponse(200, {}));
+  const mc = client(f);
+  await mc.systemCapabilities();
+  await mc.tilesets();
+  await mc.rasterTilesets();
+  await mc.rasterAssets();
+  await mc.datasets();
+  await mc.releases("usgs-gnis");
+  await mc.release("rel-x");
+  await mc.styles();
+  await mc.style("meridian-dark");
+  const paths = f.calls.map(c => new URL(c.url).pathname);
+  assert.deepEqual(paths, [
+    "/v1/system/capabilities", "/v1/tiles", "/v1/raster/tilesets",
+    "/v1/raster/assets", "/v1/data/datasets", "/v1/data/releases",
+    "/v1/data/releases/rel-x", "/v1/styles", "/v1/styles/meridian-dark",
+  ]);
+  assert.ok(String(f.calls[5].url).includes("dataset_id=usgs-gnis"));
+});
+
+test("fetchBinary returns Response and forwards range header", async () => {
+  const f = makeFetch(() => new Response("bytes", { status: 206 }));
+  const mc = client(f);
+  const r = await mc.fetchBinary("/v1/data/artifacts/abc",
+                                { headers: { Range: "bytes=0-3" } });
+  assert.equal(r.status, 206);
+  const { url, init } = f.calls[0];
+  assert.ok(url.endsWith("/v1/data/artifacts/abc"));
+  assert.equal(init.headers.Range, "bytes=0-3");
+  assert.equal(init.headers.Authorization, `Bearer ${KEY}`);
+});
+
+test("artifactBytes returns ArrayBuffer", async () => {
+  const f = makeFetch(() => new Response(new Uint8Array([1, 2, 3])));
+  const mc = client(f);
+  const buf = await mc.artifactBytes("id1");
+  assert.ok(buf instanceof ArrayBuffer);
+  assert.equal(buf.byteLength, 3);
+});
+
+test("custom extra headers merged", async () => {
+  const f = makeFetch(() => jsonResponse(200, {}));
+  const mc = client(f, { headers: { "X-Client": "test" } });
+  await mc.systemCapabilities();
+  assert.equal(f.calls[0].init.headers["X-Client"], "test");
+});
+
+test("rasterTileUrl builds public path", () => {
+  const mc = client(makeFetch(() => jsonResponse(200, {})));
+  assert.equal(
+    mc.rasterTileUrl("cop-dem-glo-30-pilot", 12, 2145, 1430, "terrarium"),
+    "http://gw.test/v1/raster/tilesets/cop-dem-glo-30-pilot" +
+    "/12/2145/1430.terrarium");
+});
