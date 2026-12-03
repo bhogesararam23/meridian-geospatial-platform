@@ -171,6 +171,22 @@ class TestRouting(unittest.TestCase):
         self.assertAlmostEqual(r["segments"][0]["f1"]
                                - r["segments"][0]["f0"], 0.5, places=3)
 
+    def test_same_edge_oneway_detour(self):
+        # start/goal on the SAME oneway edge but backward travel is
+        # required — engine must detour around the block, not report
+        # no_route (regression: same-edge shortcut used to return None)
+        feats = [
+            feat([(0, 0), (D, 0)], "One Way", oneway="yes"),   # edge 0
+            feat([(D, 0), (D, D)], "B"),                        # edge 1
+            feat([(D, D), (0, 0)], "C"),                        # edge 2
+        ]
+        topo = network.build_topology(feats)
+        g = engine.RoutingGraph.from_topology(topo, "car")
+        r = g.route(snap(g, 0, 0.8), snap(g, 0, 0.2))
+        self.assertIsNotNone(r)
+        # detour: ~0.2 + 1 + ~1.41 + 1 + 0.2 edge-lengths >> direct 0.6
+        self.assertGreater(len(r["segments"]), 1)
+
     def test_profile_costs_differ(self):
         g_car = engine.RoutingGraph.from_topology(self.topo, "car")
         g_walk = engine.RoutingGraph.from_topology(self.topo, "pedestrian")

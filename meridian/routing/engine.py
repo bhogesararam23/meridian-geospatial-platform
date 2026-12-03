@@ -297,7 +297,9 @@ class RoutingGraph:
                     continue
                 cost = self._edge_cost(s_ei, d) * span
                 return {"segments": [seg], "cost": cost, "expanded": 0}
-            return None  # edge is oneway against the needed direction
+            # no allowed direction covers the snap pair (e.g. oneway
+            # against travel) — do NOT return None here: a network
+            # detour may still exist, so fall through to A*.
 
         g_edge = self.edges[goal_ei]
         goal_nodes = {g_edge["from_node"], g_edge["to_node"]}

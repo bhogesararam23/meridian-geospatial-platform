@@ -151,7 +151,8 @@ def export(conn, generation_id: str, out_path: str,
     if edge_ids:
         for via, ein, eout, kind in conn.execute(
                 "SELECT via_node, in_edge, out_edge, kind"
-                " FROM routing_turn_restrictions WHERE generation_id=%s",
+                " FROM routing_turn_restrictions WHERE generation_id=%s"
+                " ORDER BY via_node, in_edge, out_edge, kind",
                 (gid,)):
             if int(ein) in edge_ids and int(eout) in edge_ids \
                     and int(via) in node_ids:
