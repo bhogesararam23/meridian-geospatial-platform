@@ -406,16 +406,20 @@ class RasterService:
         return [self._asset_row(str(r[0])) for r in rows]
 
     def list_tilesets(self, status: str | None = None) -> list[dict]:
-        q = ("SELECT tileset_key, generation, asset_id, config,"
-             " min_zoom, max_zoom, status, manifest FROM raster_tilesets"
-             + (" WHERE status=%s" if status else "")
-             + " ORDER BY created_at DESC")
+        q = ("SELECT t.tileset_key, t.generation, t.asset_id, t.config,"
+             " t.min_zoom, t.max_zoom, t.status, t.manifest,"
+             " a.attribution"
+             " FROM raster_tilesets t JOIN raster_assets a"
+             "  ON a.asset_id=t.asset_id"
+             + (" WHERE t.status=%s" if status else "")
+             + " ORDER BY t.created_at DESC")
         rows = self.conn.execute(
             q, (status,) if status else ()).fetchall()
         return [{"tileset_key": r[0], "generation": r[1],
                  "asset_id": str(r[2]), "config": r[3],
                  "min_zoom": r[4], "max_zoom": r[5], "status": r[6],
-                 "manifest": r[7]} for r in rows]
+                 "manifest": r[7], "attribution": r[8]}
+                for r in rows]
 
     def get_tileset(self, tileset_key: str,
                     generation: int | None = None) -> dict:
