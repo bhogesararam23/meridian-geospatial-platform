@@ -69,3 +69,16 @@ export function tileUnitBounds(z, x, y) {
 export function clampLat(lat) {
   return Math.max(-MAX_LAT, Math.min(MAX_LAT, lat));
 }
+
+// Zoom at which a unit-space rect [x0,y0,x1,y1] fits inside a css-px
+// viewport with `padCss` padding on each side. Pure helper so camera
+// fitting is unit-testable without WebGL.
+export function fitZoomForUnitRect(x0, y0, x1, y1, viewW, viewH,
+                                   padCss = 48) {
+  const w = Math.max(1e-6, x1 - x0), h = Math.max(1e-6, y1 - y0);
+  const aw = Math.max(64, viewW - 2 * padCss);
+  const ah = Math.max(64, viewH - 2 * padCss);
+  const z = Math.log2(Math.min(aw / (TILE_PX * w),
+                             ah / (TILE_PX * h)));
+  return Math.max(0, Math.min(18, z));
+}

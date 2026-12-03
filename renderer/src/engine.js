@@ -10,7 +10,7 @@
 import { decodeTile } from "./mvt.js";
 import { PMTilesReader, httpSource } from "./pmtiles.js";
 import { tileUnitBounds, coveringTiles, clampLat, lonLatToUnit,
-         unitToLonLat } from "./mercator.js";
+         unitToLonLat, fitZoomForUnitRect } from "./mercator.js";
 import { validateStyle, evalFilter, resolvePaint, resolveLayout }
   from "./style.js";
 import { polygonsToTriangles, linesToSegments, pointsToCoords,
@@ -143,6 +143,46 @@ export class Renderer {
     this.tiles = new Map();
     this._inflight = new Set();
     this._diag = { decodeMs: 0, decodeCount: 0, lastFrameMs: 0 };
+
+    // client-side overlays (routes, isochrones, markers): drawn above
+    // all tile layers, never persisted, keyed by caller-supplied id
+    this.overlays = new Map();
+    this._overlaySeq = 0;
+  }
+
+  // ---------------- overlays ----------------
+  // spec: {kind:"line", coordinates:[[lon,lat],...],
+  //        paint:{color,widthPx,opacity}}
+  //   | {kind:"circle", coordinate:[lon,lat],
+  //        paint:{color,radiusPx,strokeColor,strokeWidthPx}}
+  //   | {kind:"symbol", coordinate:[lon,lat], text,
+  //        paint:{color,sizePx}}
+  // Coordinates are CRS84 lon/lat; antimeridian-spanning lines are not
+  // supported (documented prototype limit).
+
+  addOverlay(spec) {
+    const id = spec.id || `ov-${++this._overlaySeq}`;
+    this.overlays.set(id, { ...spec });
+    return id;
+  }
+
+  removeOverlay(id) { return this.overlays.delete(id); }
+  clearOverlays() { this.overlays.clear(); }
+
+  // Fit the camera so all given [lon,lat] pairs are visible.
+  fitBounds(lonlats, padCss = 48) {
+    if (!lonlats || !lonlats.length) return;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const c of lonlats) {
+      const [x, y] = lonLatToUnit(c[0], clampLat(c[1]));
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    }
+    const [w, h] = this._cssW && this._cssH
+      ? [this._cssW, this._cssH]
+      : [this.canvas.width || 800, this.canvas.height || 600];
+    this.center = [(x0 + x1) / 2, (y0 + y1) / 2];
+    this.zoom = fitZoomForUnitRect(x0, y0, x1, y1, w, h, padCss);
   }
 
   _makeSource(name, src) {
@@ -335,6 +375,9 @@ export class Renderer {
       layerIdx++;
     }
 
+    // client overlays draw above every tile layer
+    this._emitOverlays(solidVerts, labels, ppu);
+
     // resolve label collisions in screen space, emit survivors
     this._emitLabels(labels, textVerts, ppu);
 
@@ -489,6 +532,80 @@ export class Renderer {
       for (const [ux, uy] of pts) {
         labels.push({ ux, uy, text, sizePx, color, halo, haloW,
                       allowOverlap, order: layerIdx });
+      }
+    }
+  }
+
+  _emitOverlays(solidVerts, labels, ppu) {
+    const dpr = this._dpr || 1;
+    for (const ov of this.overlays.values()) {
+      const paint = ov.paint || {};
+      if (ov.kind === "line" && ov.coordinates?.length > 1) {
+        const pts = ov.coordinates.map(
+          c => lonLatToUnit(c[0], clampLat(c[1])));
+        const wUnit = (paint.widthPx ?? 4) * dpr / ppu;
+        const c = parseColor(paint.color ?? "#e63946");
+        const color = [c[0], c[1], c[2], (c[3] ?? 1) *
+                       (paint.opacity ?? 1)];
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+          const dx = bx - ax, dy = by - ay;
+          const len = Math.hypot(dx, dy);
+          if (len === 0) continue;
+          const nx = -dy / len * wUnit / 2, ny = dx / len * wUnit / 2;
+          const v = [ax + nx, ay + ny, bx + nx, by + ny,
+                     ax - nx, ay - ny,
+                     bx + nx, by + ny, bx - nx, by - ny,
+                     ax - nx, ay - ny];
+          for (let j = 0; j < v.length; j += 2)
+            solidVerts.push(v[j], v[j + 1], ...color);
+        }
+      } else if (ov.kind === "circle" && ov.coordinate) {
+        const [ux, uy] = lonLatToUnit(ov.coordinate[0],
+                                      clampLat(ov.coordinate[1]));
+        const rUnit = (paint.radiusPx ?? 6) * dpr / ppu;
+        const c = parseColor(paint.color ?? "#e63946");
+        const fill = [c[0], c[1], c[2],
+                      (c[3] ?? 1) * (paint.opacity ?? 1)];
+        const N = 16;
+        const ring = [];
+        for (let i = 0; i < N; i++) {
+          const a = i / N * Math.PI * 2;
+          ring.push([ux + Math.cos(a) * rUnit,
+                     uy + Math.sin(a) * rUnit]);
+        }
+        for (let i = 0; i < N; i++) {
+          const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % N];
+          solidVerts.push(ux, uy, ...fill, x1, y1, ...fill,
+                          x2, y2, ...fill);
+        }
+        const sw = (paint.strokeWidthPx ?? 0) * dpr / ppu;
+        if (sw > 0 && rUnit > sw) {
+          const sc = parseColor(paint.strokeColor ?? "#ffffff");
+          const stroke = [sc[0], sc[1], sc[2], sc[3] ?? 1];
+          const ro = 1 + sw / rUnit, ri = 1 - sw / rUnit;
+          for (let i = 0; i < N; i++) {
+            const j = (i + 1) % N;
+            const [x1, y1] = ring[i], [x2, y2] = ring[j];
+            const o1x = ux + (x1 - ux) * ro, o1y = uy + (y1 - uy) * ro;
+            const o2x = ux + (x2 - ux) * ro, o2y = uy + (y2 - uy) * ro;
+            const i1x = ux + (x1 - ux) * ri, i1y = uy + (y1 - uy) * ri;
+            const i2x = ux + (x2 - ux) * ri, i2y = uy + (y2 - uy) * ri;
+            solidVerts.push(
+              i1x, i1y, ...stroke, o1x, o1y, ...stroke,
+              i2x, i2y, ...stroke,
+              o1x, o1y, ...stroke, o2x, o2y, ...stroke,
+              i2x, i2y, ...stroke);
+          }
+        }
+      } else if (ov.kind === "symbol" && ov.coordinate && ov.text) {
+        const [ux, uy] = lonLatToUnit(ov.coordinate[0],
+                                      clampLat(ov.coordinate[1]));
+        const c = parseColor(paint.color ?? "#ffffff");
+        labels.push({ ux, uy, text: String(ov.text),
+                      sizePx: paint.sizePx ?? 13,
+                      color: c, halo: [0, 0, 0, 1], haloW: 2,
+                      allowOverlap: true, order: 9999 });
       }
     }
   }

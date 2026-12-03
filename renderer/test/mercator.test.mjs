@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lonLatToUnit, unitToLonLat, coveringTiles,
-         tileUnitBounds, lonToWorldX, latToWorldY } from "../src/mercator.js";
+         tileUnitBounds, lonToWorldX, latToWorldY,
+         fitZoomForUnitRect } from "../src/mercator.js";
 
 test("unit roundtrip", () => {
   for (const [lon, lat] of [[0,0],[10,50],[-75,40],[179,-33]]) {
@@ -27,4 +28,24 @@ test("world pixel math: lon -180 -> 0, 180 -> 256*2^z", () => {
   assert.equal(lonToWorldX(-180, 0), 0);
   assert.equal(lonToWorldX(180, 0), 256);
   assert.ok(Math.abs(latToWorldY(0, 0) - 128) < 1e-9);
+});
+
+test("fitZoomForUnitRect: rect fills viewport at returned zoom", () => {
+  // 0.1 unit wide, 0.05 tall in a 800x600 css viewport, 48px pad
+  const z = fitZoomForUnitRect(0.4, 0.4, 0.5, 0.45, 800, 600, 48);
+  const pxW = 0.1 * 256 * 2 ** z, pxH = 0.05 * 256 * 2 ** z;
+  const availW = 800 - 96, availH = 600 - 96;
+  // limiting axis should just fit
+  assert.ok(Math.min(pxW / availW, pxH / availH) <= 1.0001);
+  assert.ok(Math.min(pxW / availW, pxH / availH) > 0.5);
+});
+
+test("fitZoomForUnitRect: clamps to [0,18] and survives degenerate rect", () => {
+  // viewport smaller than pad*2 leaves 64px min axis -> world cannot fit -> z=0
+  assert.equal(fitZoomForUnitRect(0, 0, 1, 1, 50, 50), 0);
+  // whole world in a large square viewport fits near z=4
+  const zWorld = fitZoomForUnitRect(0, 0, 1, 1, 4096, 4096);
+  assert.ok(zWorld > 3.9 && zWorld < 4.1);
+  const zPoint = fitZoomForUnitRect(0.5, 0.5, 0.5, 0.5, 800, 600);
+  assert.ok(zPoint > 10 && zPoint <= 18);
 });

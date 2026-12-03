@@ -7,11 +7,15 @@ import { lonLatToUnit, unitToLonLat } from "./mercator.js";
 
 const TILE_API = window.MERIDIAN_TILE_API || "http://localhost:8787";
 const SEARCH_API = window.MERIDIAN_SEARCH_API || "http://localhost:8790";
+const ROUTING_API = window.MERIDIAN_ROUTING_API || "http://localhost:8791";
 
 const state = {
   tileset: null,
   renderer: null,
   layerVisibility: {},
+  routeFrom: null,     // {lon, lat, name}
+  routeTo: null,
+  routeOverlayIds: [],
 };
 
 async function api(path) {
@@ -295,6 +299,25 @@ async function init() {
             renderer.setZoom(Math.max(renderer.zoom, 8));
           }
         };
+        if (h.coordinate) {
+          const mkBtn = (label, key) => {
+            const b = document.createElement("button");
+            b.textContent = label;
+            b.title = `set as ${key === "routeFrom" ? "origin" : "destination"}`;
+            b.style.cssText = "margin-left:6px;padding:1px 6px;" +
+              "font-size:10px;background:#22334d;color:#dbe4f0;" +
+              "border:1px solid #33465e;border-radius:4px;cursor:pointer";
+            b.onclick = ev => {
+              ev.stopPropagation();
+              state[key] = { lon: h.coordinate.lon,
+                             lat: h.coordinate.lat, name: h.name };
+              updateRoutePts();
+            };
+            return b;
+          };
+          row.appendChild(mkBtn("O", "routeFrom"));
+          row.appendChild(mkBtn("D", "routeTo"));
+        }
         resultsBox.appendChild(row);
       }
       const w = body.warnings || [];
@@ -313,6 +336,145 @@ async function init() {
   qInput.addEventListener("keydown", e => {
     if (e.key === "Enter") searchGo();
   });
+
+  // ---- routing (GEO-0008/0009 M6) ----
+  function updateRoutePts() {
+    const fmt = p => p ? `${p.name} (${p.lat.toFixed(4)},${p.lon.toFixed(4)})` : "—";
+    el("routepts").textContent =
+      `origin: ${fmt(state.routeFrom)} · dest: ${fmt(state.routeTo)}`;
+  }
+
+  function clearRouteOverlays() {
+    for (const id of state.routeOverlayIds) renderer.removeOverlay(id);
+    state.routeOverlayIds = [];
+  }
+
+  function fmtDur(s) {
+    const m = Math.round(s / 60);
+    return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  }
+
+  function drawRoute(res) {
+    const r = state.renderer;
+    const legs = res.legs || [];
+    // casing pass first so the colored line draws on top
+    for (const leg of legs) {
+      const c = leg.geometry?.coordinates;
+      if (c?.length > 1) {
+        state.routeOverlayIds.push(r.addOverlay({
+          kind: "line", coordinates: c,
+          paint: { color: "#ffffff", widthPx: 8, opacity: 0.85 } }));
+      }
+    }
+    for (const leg of legs) {
+      const c = leg.geometry?.coordinates;
+      if (c?.length > 1) {
+        state.routeOverlayIds.push(r.addOverlay({
+          kind: "line", coordinates: c,
+          paint: { color: "#e63946", widthPx: 4.5, opacity: 0.95 } }));
+      }
+    }
+    const wps = res.waypoints || [];
+    const mkMarker = (wp, color, glyph) => {
+      if (!wp?.position) return;
+      state.routeOverlayIds.push(r.addOverlay({
+        kind: "circle", coordinate: wp.position,
+        paint: { color, radiusPx: 8, strokeColor: "#ffffff",
+                 strokeWidthPx: 2.5 } }));
+      state.routeOverlayIds.push(r.addOverlay({
+        kind: "symbol", coordinate: wp.position, text: glyph,
+        paint: { color: "#ffffff", sizePx: 11 } }));
+    };
+    mkMarker(wps[0], "#2a9d5c", "A");
+    mkMarker(wps[wps.length - 1], "#e63946", "B");
+
+    const km = (res.distance_m / 1000).toFixed(1);
+    el("routeinfo").textContent =
+      `${km} km · ${fmtDur(res.duration_s)} · ` +
+      `${legs.length} leg(s) · profile ${res.profile}` +
+      (res.warnings?.length ? `\nwarnings: ${res.warnings.join("; ")}` : "");
+
+    const mv = el("routemaneuvers");
+    mv.textContent = "";
+    let mi = 0, shown = 0;
+    for (const leg of legs) {
+      for (const m of leg.maneuvers || []) {
+        mi++;
+        if (shown >= 300) continue;
+        shown++;
+        const row = document.createElement("div");
+        const md = m.distance_to_next_m ?? m.distance_m;
+        row.textContent =
+          `${mi}. ${m.instruction || m.type}` +
+          (md ? ` — ${(md / 1000).toFixed(2)} km` : "");
+        if (m.coordinate) {
+          row.onclick = () => {
+            r.setCenter(m.coordinate[0], m.coordinate[1]);
+            r.setZoom(Math.max(r.zoom, 13));
+          };
+        }
+        mv.appendChild(row);
+      }
+    }
+    if (mi > shown) {
+      const note = document.createElement("div");
+      note.style.color = "#5f7391";
+      note.textContent = `… ${mi - shown} more maneuvers not shown`;
+      mv.appendChild(note);
+    }
+
+    const all = legs.flatMap(l => l.geometry?.coordinates || []);
+    if (all.length) r.fitBounds(all, 80);
+  }
+
+  async function routeGo() {
+    const st = el("routestatus");
+    st.textContent = "";
+    const o = state.routeFrom, d = state.routeTo;
+    if (!o || !d) {
+      st.textContent = "set origin (O) and destination (D) via search results";
+      return;
+    }
+    clearRouteOverlays();
+    el("routeinfo").textContent = "";
+    el("routemaneuvers").textContent = "";
+    st.textContent = "routing…";
+    try {
+      const res = await fetch(`${ROUTING_API}/v1/routing/route`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          coordinates: [[o.lon, o.lat], [d.lon, d.lat]],
+          profile: el("rprofile").value,
+          objective: el("robjective").value,
+          alternatives: 0,
+        }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        const detail = typeof body.detail === "string"
+          ? body.detail : JSON.stringify(body.detail || body);
+        throw new Error(detail);
+      }
+      drawRoute(body);
+      st.textContent = "";
+    } catch (e) {
+      st.textContent = "route failed: " + e.message +
+        " (is the routing API on :8791?)";
+    }
+  }
+
+  el("routego").onclick = routeGo;
+  el("routeclear").onclick = () => {
+    clearRouteOverlays();
+    state.routeFrom = null;
+    state.routeTo = null;
+    updateRoutePts();
+    el("routeinfo").textContent = "";
+    el("routestatus").textContent = "";
+    el("routemaneuvers").textContent = "";
+  };
+  updateRoutePts();
 
   // render loop
   function frame() {
