@@ -18,6 +18,9 @@ data/releases/
 *.osm.pbf
 *.mbtiles
 *.pmtiles
+# tiny deterministic test fixture (560 B) — see
+# renderer/fixtures/make_sample_pmtiles.py; real archives stay ignored
+!renderer/fixtures/sample.pmtiles
 *.gpkg
 *.gdb/
 *.tif
