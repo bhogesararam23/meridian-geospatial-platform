@@ -1,6 +1,6 @@
 # GEO-0006 — M4: Global Tile Infrastructure, Release Distribution and Original Renderer Prototype
 
-**Status:** in_progress
+**Status:** complete
 **Branch:** `main` (direct-to-main policy)
 **Start SHA:** `2f46edf` (verified = origin/main at task start)
 

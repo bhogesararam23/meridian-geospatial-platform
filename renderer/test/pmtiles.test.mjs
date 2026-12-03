@@ -25,6 +25,13 @@ test("tileid <-> zxy roundtrip", () => {
   }
 });
 
+test("tileid conversion rejects zoom > 25 (safe-integer bound)", () => {
+  assert.throws(() => zxyToTileId(26, 0, 0), RangeError);
+  // a tileid beyond the z<=25 range must not silently decode wrong
+  const tooBig = ((2 ** (2 * 26)) - 1) / 3; // first z26 tileid
+  assert.throws(() => tileIdToZxy(tooBig), RangeError);
+});
+
 test("getTile returns decodable MVT for all 5 fixture tiles", async () => {
   const r = await PMTilesReader.open(bufferSource(buf));
   const meta = await r.metadata();

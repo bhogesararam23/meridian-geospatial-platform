@@ -11,7 +11,7 @@ import { polygonsToTriangles, linesToSegments, pointsToCoords,
 
 const ARCHIVE = process.env.MERIDIAN_NE_ARCHIVE ||
   "../../data/artifacts/tilesets/" +
-  "ac341a2c36e56524079fa1427688bb4ff9e699d65850f908bbc4537ea2aeba57" +
+  "effc7bf04af8713b1f8bb378f1beae46645987995dcb079d7db7f9dbe62a7898" +
   ".pmtiles";
 const HAVE = existsSync(new URL(ARCHIVE, import.meta.url));
 

@@ -381,6 +381,12 @@ export class Renderer {
   _emitFeature(layer, type, paint, layout, feat, toUnit, ppu,
                 solidVerts, textVerts, labels, layerIdx) {
     const geom = feat.geometry;
+    // geometry-type guard: a layer must only consume matching geometry.
+    // Without this, a line layer fed polygons silently draws ring
+    // outlines and circle/symbol on polygons emits garbage anchors.
+    const want = { fill: "POLYGON", line: "LINESTRING",
+                   circle: "POINT", symbol: "POINT" }[type];
+    if (want && feat.type !== want) return;
     const col = (c, aMul = 1) => {
       const c4 = parseColor(c ?? "#000");
       return [c4[0], c4[1], c4[2], (c4[3] ?? 1) * aMul];

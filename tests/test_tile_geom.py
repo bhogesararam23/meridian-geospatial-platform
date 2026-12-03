@@ -163,5 +163,80 @@ class GeometryPrepTest(unittest.TestCase):
         self.assertTrue(all(-200 < v < 4296 for v in xs))
 
 
+class PartFileTest(unittest.TestCase):
+    """_decode_part must fail loudly on malformed partition artifacts —
+    never silently truncate tile bytes into the archive."""
+
+    def _part(self, entries):
+        import struct
+        buf = bytearray(b"MERPT1\x00")
+        buf += struct.pack("<I", 1)
+        buf += struct.pack("<Q", len(entries))
+        for tid, data in entries:
+            buf += struct.pack("<Q", tid)
+            buf += struct.pack("<I", len(data))
+            buf += data
+        return bytes(buf)
+
+    def test_roundtrip(self):
+        from meridian.tile.jobs import _decode_part
+        part = self._part([(5, b"abc"), (9, b"defgh")])
+        self.assertEqual(_decode_part(part), {5: b"abc", 9: b"defgh"})
+
+    def test_truncated_entry_table(self):
+        from meridian.tile.jobs import _decode_part
+        from meridian.workflow.errors import PermanentError
+        part = self._part([(5, b"abc")])[:-6]  # cut inside entry payload
+        with self.assertRaises(PermanentError):
+            _decode_part(part)
+
+    def test_length_overrun(self):
+        from meridian.tile.jobs import _decode_part
+        from meridian.workflow.errors import PermanentError
+        import struct
+        buf = bytearray(b"MERPT1\x00")
+        buf += struct.pack("<I", 1) + struct.pack("<Q", 1)
+        buf += struct.pack("<Q", 5) + struct.pack("<I", 999)
+        buf += b"abc"
+        with self.assertRaises(PermanentError):
+            _decode_part(bytes(buf))
+
+    def test_wrong_magic_and_version(self):
+        from meridian.tile.jobs import _decode_part, PART_MAGIC
+        from meridian.workflow.errors import PermanentError
+        with self.assertRaises(PermanentError):
+            _decode_part(b"NOPE" + b"\x00" * 20)
+        buf = bytearray(PART_MAGIC)
+        buf += __import__("struct").pack("<I", 99)
+        buf += __import__("struct").pack("<Q", 0)
+        with self.assertRaises(PermanentError):
+            _decode_part(bytes(buf))
+
+    def test_trailing_bytes_rejected(self):
+        from meridian.tile.jobs import _decode_part
+        from meridian.workflow.errors import PermanentError
+        with self.assertRaises(PermanentError):
+            _decode_part(self._part([(1, b"x")]) + b"junk")
+
+
+class TileFanoutCapTest(unittest.TestCase):
+    def test_cap_returns_none_not_silent_skip(self):
+        """A feature spanning > max_tiles returns None so callers record
+        it as capped; normal features return the tile list."""
+        from meridian.tile.engine import TileBuildService
+        world = _feat({"type": "Polygon", "coordinates": [[
+            [-170, -60], [170, -60], [170, 60], [-170, 60], [-170, -60]]]})
+        pf = tgeom.prepare_feature(world, WEBMERC)
+        svc = TileBuildService.__new__(TileBuildService)
+        hits = svc._tiles_for_feature(pf, WEBMERC, 10,
+                                      max_tiles_per_feature=10)
+        self.assertIsNone(hits)
+        small = _feat({"type": "Point", "coordinates": [10.0, 50.0]})
+        pf2 = tgeom.prepare_feature(small, WEBMERC)
+        hits2 = svc._tiles_for_feature(pf2, WEBMERC, 3)
+        self.assertIsNotNone(hits2)
+        self.assertTrue(all(isinstance(t, tuple) for t in hits2))
+
+
 if __name__ == "__main__":
     unittest.main()

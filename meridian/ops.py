@@ -71,6 +71,23 @@ def summarize(conn, *, recent_failures: int = 10) -> dict:
                  " WHERE status='active'"),
     }
 
+    out["tilesets"] = {
+        "total": _count(conn, "SELECT count(*) FROM tile_tilesets"),
+        "by_status": _group(
+            conn, "SELECT status, count(*) FROM tile_tilesets"
+                 " GROUP BY status"),
+        "active": [
+            {"tileset_key": r[0], "release_key": r[1], "matrix": r[2],
+             "zooms": f"{r[3]}-{r[4]}", "tiles": r[5],
+             "sha256": (r[6] or "")[:16]}
+            for r in conn.execute(
+                "SELECT t.tileset_key, r.release_key, t.matrix_id,"
+                " t.min_zoom, t.max_zoom, t.tile_count, t.pmtiles_sha256"
+                " FROM tile_tilesets t JOIN releases r"
+                " USING (release_id) WHERE t.status='active'"
+                " ORDER BY t.matrix_id")],
+    }
+
     out["metrics"] = metrics_snapshot()
     return out
 

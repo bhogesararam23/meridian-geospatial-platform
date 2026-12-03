@@ -111,14 +111,16 @@ class TileBuildService:
 
     def _tiles_for_feature(self, pf, matrix: TileMatrix, z: int,
                            max_tiles_per_feature: int = 4096):
-        """Yield (x,y) tile coords the feature's projected bbox overlaps."""
+        """Return [(x,y), ...] tile coords the feature's projected bbox
+        overlaps, or None when the bbox spans more than
+        ``max_tiles_per_feature`` tiles (callers must record the feature
+        as capped — it is NOT silently dropped from stats)."""
         x0, y0, x1, y1 = matrix.tile_range_for_bbox(z, pf.bbox_proj)
         count = (x1 - x0 + 1) * (y1 - y0 + 1)
         if count > max_tiles_per_feature:
-            return  # world-spanning feature at low zoom handled at z>=? cap
-        for x in range(x0, x1 + 1):
-            for y in range(y0, y1 + 1):
-                yield x, y
+            return None
+        return [(x, y) for x in range(x0, x1 + 1)
+                for y in range(y0, y1 + 1)]
 
     # ---------------- MVT + PMTiles ----------------
 
@@ -240,11 +242,16 @@ class TileBuildService:
             all_tiles: dict[tuple[int, int, int], dict] = {}
             entity_classes = set()
             stats = {"features_prepared": len(prepared),
-                     "excluded": len(excluded), "tiles": 0}
+                     "excluded": len(excluded), "tiles": 0,
+                     "capped_features": 0}
             for z in zs:
                 tile_feats: dict[tuple[int, int, int], list] = {}
                 for pf in prepared:
-                    for x, y in self._tiles_for_feature(pf, matrix, z) or ():
+                    hit = self._tiles_for_feature(pf, matrix, z)
+                    if hit is None:
+                        stats["capped_features"] += 1
+                        continue
+                    for x, y in hit:
                         clipped = tgeom.clip_to_tile(pf.geom_proj, matrix,
                                                      z, x, y)
                         if clipped is None or clipped.is_empty:
@@ -292,6 +299,7 @@ class TileBuildService:
                             "zooms": zs, "layers": sorted(entity_classes),
                             "features_prepared":
                             stats["features_prepared"],
+                            "capped_features": stats["capped_features"],
                             "excluded": excluded[:50]}
         return {"release_id": rel["release_id"],
                 "release_key": rel["release_key"],

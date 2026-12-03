@@ -237,13 +237,31 @@ class S3Store:
         return ObjectRef("s3", f"s3://{self.bucket}/{full}", digest,
                          len(data))
 
+    @staticmethod
+    def _is_not_found(exc: Exception) -> bool:
+        """True only for genuine missing-object errors — auth, network,
+        and throttling errors must propagate for retry classification."""
+        try:
+            from botocore.exceptions import ClientError
+        except ImportError:
+            return False
+        if not isinstance(exc, ClientError):
+            return False
+        code = exc.response.get("Error", {}).get("Code", "")
+        status = exc.response.get("ResponseMetadata", {}).get(
+            "HTTPStatusCode")
+        return code in ("NoSuchKey", "NoSuchBucket", "404", "NotFound") \
+            or status == 404
+
     def get(self, ref: str | ObjectRef) -> bytes:
         key = self._parse(ref)
         try:
             return self._s3.get_object(Bucket=self.bucket,
                                        Key=key)["Body"].read()
         except Exception as exc:
-            raise NotFoundError(f"object not found: {key}") from exc
+            if self._is_not_found(exc):
+                raise NotFoundError(f"object not found: {key}") from exc
+            raise
 
     def get_range(self, ref: str | ObjectRef, start: int,
                   end: int) -> bytes:
@@ -253,8 +271,9 @@ class S3Store:
                                     Range=f"bytes={start}-{end}")
             return r["Body"].read()
         except Exception as exc:
-            raise NotFoundError(f"object not found or range invalid: {key}"
-                                ) from exc
+            if self._is_not_found(exc):
+                raise NotFoundError(f"object not found: {key}") from exc
+            raise
 
     def exists(self, ref: str | ObjectRef) -> bool:
         key = self._parse(ref)

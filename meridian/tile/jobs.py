@@ -198,12 +198,17 @@ def tile_partition_encode(ctx) -> dict:
     # prepare + clip + quantize for THIS zoom only
     tile_feats: dict[tuple[int, int], list] = {}
     excluded = 0
+    capped = 0
     for f in feats:
         pf = tgeom.prepare_feature(f, matrix)
         if pf is None or pf.excluded:
             excluded += pf is not None
             continue
-        for x, y in svc._tiles_for_feature(pf, matrix, z) or ():
+        hits = svc._tiles_for_feature(pf, matrix, z)
+        if hits is None:
+            capped += 1
+            continue
+        for x, y in hits:
             clipped = tgeom.clip_to_tile(pf.geom_proj, matrix, z, x, y)
             if clipped is None or clipped.is_empty:
                 continue
@@ -260,7 +265,38 @@ def tile_partition_encode(ctx) -> dict:
             "part_locator": str(ref), "part_sha256": ref.sha256,
             "tile_count": len(entries), "part_bytes": len(part),
             "features_seen": len(feats), "excluded": excluded,
+            "capped_features": capped,
             "release_id": release_id}
+
+
+def _decode_part(data: bytes) -> dict[int, bytes]:
+    """Decode a MERPT1 partition artifact -> {tile_id: mvt_bytes}.
+
+    Fully bounds-checked: a malformed part must fail loudly, never
+    silently truncate tile bytes into the archive."""
+    if not data.startswith(PART_MAGIC):
+        raise PermanentError("corrupt partition artifact")
+    if len(data) < len(PART_MAGIC) + 12:
+        raise PermanentError("truncated partition header")
+    ver, count = struct.unpack_from("<IQ", data, len(PART_MAGIC))
+    if ver != PART_VERSION:
+        raise PermanentError(f"unsupported partition version {ver}")
+    off = len(PART_MAGIC) + 12
+    tiles: dict[int, bytes] = {}
+    for _ in range(count):
+        if off + 12 > len(data):
+            raise PermanentError("truncated partition entry table")
+        tid, ln = struct.unpack_from("<QI", data, off)
+        off += 12
+        if off + ln > len(data):
+            raise PermanentError(
+                f"partition entry {tid} overruns artifact "
+                f"({off}+{ln} > {len(data)})")
+        tiles[tid] = data[off:off + ln]
+        off += ln
+    if off != len(data):
+        raise PermanentError("partition artifact has trailing bytes")
+    return tiles
 
 
 # ---------------- parent: assemble ----------------
@@ -356,19 +392,7 @@ def tile_assemble(ctx) -> dict:
                 raise PermanentError(
                     f"partition artifact checksum mismatch: "
                     f"{p['part_locator']}")
-            if not data.startswith(PART_MAGIC):
-                raise PermanentError("corrupt partition artifact")
-            ver, count = struct.unpack_from("<IQ", data,
-                                            len(PART_MAGIC))
-            if ver != PART_VERSION:
-                raise PermanentError(
-                    f"unsupported partition version {ver}")
-            off = len(PART_MAGIC) + 12
-            for _ in range(count):
-                tid, ln = struct.unpack_from("<QI", data, off)
-                off += 12
-                tiles[tid] = data[off:off + ln]
-                off += ln
+            tiles = _decode_part(data)
         # write PMTiles (gzipped tiles, deterministic)
         buf = io.BytesIO()
         w = Writer(buf)

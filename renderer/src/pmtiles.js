@@ -11,7 +11,8 @@ const MAGIC = "PMTiles";
 const HEADER_LEN = 127;
 
 export function zxyToTileId(z, x, y) {
-  if (z > 31) throw new RangeError("zoom > 31");
+  // ids must stay < 2^53/3 for exact inversion -> z <= 25
+  if (z > 25) throw new RangeError("zoom > 25");
   let acc = ((2 ** (z * 2)) - 1) / 3;
   let a = z - 1;
   while (a >= 0) {
@@ -25,9 +26,14 @@ export function zxyToTileId(z, x, y) {
 }
 
 export function tileIdToZxy(id) {
-  // z = floor((bit_length(3*id+1) - 1) / 2); JS: use Math.clz32
-  const bits = 32 - Math.clz32(3 * id + 1);
+  // bit_length(3*id+1) needs 3*id+1 <= MAX_SAFE_INTEGER -> z <= 25.
+  // Math.clz32 cannot be used — ids exceed 32 bits well below z20.
+  if (!Number.isSafeInteger(id) || 3 * id + 1 > Number.MAX_SAFE_INTEGER) {
+    throw new RangeError("tile id beyond safe integer range (z>25)");
+  }
+  const bits = (3 * id + 1).toString(2).length;
   const z = Math.floor((bits - 1) / 2);
+  if (z > 25) throw new RangeError("tile zoom > 25 unsupported");
   const acc = ((2 ** (z * 2)) - 1) / 3;
   let pos = id - acc, x = 0, y = 0, s = 1;
   const n = 2 ** z;

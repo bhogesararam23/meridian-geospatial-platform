@@ -115,6 +115,10 @@ class TileServerTest(unittest.TestCase):
         r = self.client.get("/tiles/ts-test-webmerc/archive.pmtiles",
                             headers={"Range": "bytes=50-10"})
         self.assertEqual(r.status_code, 416)
+        # zero-length suffix is not a valid range
+        r = self.client.get("/tiles/ts-test-webmerc/archive.pmtiles",
+                            headers={"Range": "bytes=-0"})
+        self.assertEqual(r.status_code, 416)
 
     def test_etag_304(self):
         r1 = self.client.get("/tiles/ts-test-webmerc/archive.pmtiles")

@@ -19,7 +19,7 @@ import os
 from datetime import date
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, JSONResponse, FileResponse
 
@@ -225,6 +225,8 @@ def _parse_range(header: str, size: int):
     try:
         if a == "":
             n = int(b)
+            if n <= 0:
+                return None  # 'bytes=-0' is not a valid suffix range
             start = max(0, size - n)
             return (start, size - 1)
         start = int(a)
@@ -241,7 +243,8 @@ def _parse_range(header: str, size: int):
 
 @app.get("/dynamic/{release_key}/{layer}/{z}/{x}/{y}.mvt")
 def dynamic_tile(release_key: str, layer: str, z: int, x: int, y: int,
-                 release_id: str | None = None):
+                 release_id: str | None = None,
+                 limit: int = Query(50_000, ge=1, le=200_000)):
     """Dynamic MVT from a pinned release's recorded geometry versions.
 
     Uses PostGIS ST_AsMVT over EXACTLY the geometry_version_ids in the
@@ -294,17 +297,26 @@ def dynamic_tile(release_key: str, layer: str, z: int, x: int, y: int,
         scale = matrix.extent / matrix.tile_px / res
         sql = """
         WITH src AS (
-          SELECT gv.entity_id, gv.geom,
-                 ST_Transform(gv.geom::geometry, 3857) AS g3857
+          SELECT gv.entity_id, gv.geom
           FROM geometry_versions gv
           WHERE gv.geometry_version_id = ANY(%s::uuid[])
             AND gv.validity = 'valid'
         ),
+        band AS (
+          -- Web Mercator cannot represent |lat| -> 90 (PROJ errors);
+          -- clip to the valid latitude band in 4326 BEFORE transforming
+          SELECT entity_id,
+                 ST_Intersection(geom::geometry,
+                   ST_MakeEnvelope(-180,-85.05112878,180,85.05112878,
+                                   4326)) AS g4326
+          FROM src
+        ),
         clipped AS (
           SELECT entity_id::text AS entity_id,
-                 ST_Intersection(g3857,
+                 ST_Intersection(ST_Transform(g4326, 3857),
                    ST_MakeEnvelope(%s,%s,%s,%s,3857)) AS geom
-          FROM src
+          FROM band
+          WHERE g4326 IS NOT NULL AND NOT ST_IsEmpty(g4326)
         ),
         tilespace AS (
           SELECT entity_id,
@@ -316,10 +328,11 @@ def dynamic_tile(release_key: str, layer: str, z: int, x: int, y: int,
           WHERE geom IS NOT NULL AND NOT ST_IsEmpty(geom)
         )
         SELECT ST_AsMVT(q, %s, 4096, 'geom')
-        FROM (SELECT * FROM tilespace) q
+        FROM (SELECT * FROM tilespace LIMIT %s) q
         """
         params = (gvids, tb[0] - 50, tb[1] - 50, tb[2] + 50, tb[3] + 50,
-                  scale, -scale, -tb[0] * scale, tb[3] * scale, layer)
+                  scale, -scale, -tb[0] * scale, tb[3] * scale, layer,
+                  limit)
         try:
             mvt_bytes = conn.execute(sql, params).fetchone()
         except Exception as exc:
