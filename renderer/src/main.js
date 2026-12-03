@@ -8,6 +8,7 @@ import { lonLatToUnit, unitToLonLat } from "./mercator.js";
 const TILE_API = window.MERIDIAN_TILE_API || "http://localhost:8787";
 const SEARCH_API = window.MERIDIAN_SEARCH_API || "http://localhost:8790";
 const ROUTING_API = window.MERIDIAN_ROUTING_API || "http://localhost:8791";
+const RASTER_API = window.MERIDIAN_RASTER_API || "http://localhost:8792";
 
 const state = {
   tileset: null,
@@ -26,8 +27,35 @@ async function api(path) {
 
 function el(id) { return document.getElementById(id); }
 
-function buildStyle(tilesetKey, meta) {
+function buildStyle(tilesetKey, meta, rasterTilesets = []) {
   const layers = [];
+  const rasterSources = {};
+  const params = new URLSearchParams(location.search);
+  const rasterSel = params.get("raster");   // comma keys or "all"/absent
+  const wanted = rasterSel ? rasterSel.split(",")
+    : rasterTilesets.map(t => t.tileset_key);
+  for (const rt of rasterTilesets) {
+    if (!wanted.includes(rt.tileset_key) && rasterSel !== "all") continue;
+    const fmt = (rt.config?.format === "terrarium") ? "terrarium" : "png";
+    const sname = `raster-${rt.tileset_key.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+    rasterSources[sname] = {
+      type: fmt === "terrarium" ? "dem" : "raster",
+      tiles: [`${RASTER_API}/v1/raster/tilesets/${rt.tileset_key}` +
+              `/{z}/{x}/{y}.${fmt}`],
+      minzoom: rt.min_zoom ?? 0, maxzoom: rt.max_zoom ?? 14,
+      attribution: rt.attribution ||
+        rt.manifest?.asset_key || rt.tileset_key,
+    };
+    if (fmt === "terrarium") {
+      layers.push({ id: `${sname}-hillshade`, type: "hillshade",
+                    source: sname, minzoom: 0, maxzoom: 14,
+                    paint: { "hillshade-opacity": 0.6 } });
+    } else {
+      layers.push({ id: `${sname}-img`, type: "raster", source: sname,
+                    minzoom: 0, maxzoom: 14,
+                    paint: { "raster-opacity": 0.85 } });
+    }
+  }
   const classes = meta?.vector_layers || [];
   // generic style: fill+line for polygon-ish classes, circle+labels for points
   // we can't know geometry types ahead — emit all three layer types and let
@@ -76,6 +104,7 @@ function buildStyle(tilesetKey, meta) {
     version: 1, name: `meridian-demo-${tilesetKey}`,
     background: "#101828",
     sources: {
+      ...rasterSources,
       ts: { type: "pmtiles",
             url: `${TILE_API}/tiles/${tilesetKey}/archive.pmtiles`,
             minzoom: meta?.minzoom ?? 0, maxzoom: meta?.maxzoom ?? 14 },
@@ -107,7 +136,14 @@ async function init() {
       : ["country"]);
   const meta = { minzoom: tj.minzoom, maxzoom: tj.maxzoom,
                  vector_layers: classes.map(c => ({ id: c })) };
-  const style = validateStyle(buildStyle(pick, meta));
+  // raster basemap layers (optional — raster API may be down)
+  let rasterTilesets = [];
+  try {
+    const rr = await fetch(`${RASTER_API}/v1/raster/tilesets` +
+                           `?status=active`);
+    if (rr.ok) rasterTilesets = (await rr.json()).tilesets || [];
+  } catch { /* raster API optional */ }
+  const style = validateStyle(buildStyle(pick, meta, rasterTilesets));
 
   const canvas = el("map");
   const renderer = new Renderer(canvas, style);
