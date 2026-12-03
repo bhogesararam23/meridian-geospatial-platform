@@ -13,10 +13,10 @@ mkdirSync(dist, { recursive: true });
 for (const d of ["public", "src", "vendor"]) {
   cpSync(join(root, d), join(dist, d), { recursive: true });
 }
-// flatten public/* to dist root (index.html, compare.html)
-for (const f of ["index.html", "compare.html"]) {
-  const src = join(dist, "public", f);
-  try { cpSync(src, join(dist, f)); } catch { /* optional page */ }
+// flatten public/* to dist root (index.html, compare.html, config.js…)
+import { readdirSync } from "node:fs";
+for (const f of readdirSync(join(dist, "public"))) {
+  cpSync(join(dist, "public", f), join(dist, f), { recursive: true });
 }
 rmSync(join(dist, "public"), { recursive: true, force: true });
 console.log("built dist/ — serve with: python -m http.server 8090 -d dist");
