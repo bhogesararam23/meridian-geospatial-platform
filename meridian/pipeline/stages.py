@@ -131,6 +131,14 @@ def extract(ctx) -> dict:
             f"archived snapshot not found (sha256={sha}, path={path})")
     adapter = inp["adapter"]
     kwargs = dict(inp.get("adapter_kwargs") or {})
+    # optional auxiliary inputs (e.g. geonames alternateNamesV2) —
+    # resolved to archived blob paths, never inlined as bytes
+    for role, spec in (inp.get("extra_files") or {}).items():
+        ep = _resolve_archived_path(store, root, spec)
+        if ep is None:
+            raise PermanentError(
+                f"extra_files[{role}] not found in archive")
+        kwargs[f"{role}_path"] = ep
     try:
         res = run_extraction(
             ctx.conn, data, dataset_id=inp["dataset_id"], adapter=adapter,
@@ -147,6 +155,27 @@ def extract(ctx) -> dict:
             "records_accepted": res["records_accepted"],
             "records_rejected": res["records_rejected"],
             "warnings": res["warnings"][:50]}
+
+
+def _resolve_archived_path(store, root: str, spec: dict) -> str | None:
+    """Resolve {archive_path|snapshot_sha256} to a filesystem path."""
+    path = spec.get("archive_path")
+    if path and Path(path).is_file():
+        return str(path)
+    sha = spec.get("snapshot_sha256")
+    if not sha:
+        return None
+    try:
+        blob = store.blob_path(sha)
+        if blob.is_file():
+            return str(blob)
+    except Exception:  # noqa: BLE001
+        pass
+    for p in Path(root).rglob("*"):
+        if p.is_file() and hashlib.sha256(
+                p.read_bytes()).hexdigest() == sha:
+            return str(p)
+    return None
 
 
 # ---------------- stage: map ----------------

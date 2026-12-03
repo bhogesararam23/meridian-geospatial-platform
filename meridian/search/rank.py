@@ -1,0 +1,223 @@
+"""Explainable deterministic ranking (GEO-0007 / M5, Workstream G).
+
+Transparent weighted scoring over retrieved candidates. Every signal
+is recorded so /explain output shows exactly why a result ranked where
+it did. Versioned via RANKING_VERSION — weights live here, not in SQL.
+
+Design rules (from the task):
+- a same-name result in the wrong country must not outrank an exact
+  contextual match on record count alone — country/admin context is a
+  strong signal, not a tiebreak after popularity
+- name-only fuzzy matches never become 'strong' without corroboration
+- no unsupported popularity scores; population/importance only when
+  the source supplied them
+"""
+from __future__ import annotations
+
+import math
+from datetime import date
+
+from . import normalize as nz
+from .documents import RANKING_VERSION
+
+WEIGHTS = {
+    "exact_primary": 100.0,
+    "exact_alt": 80.0,
+    "exact_ascii": 70.0,
+    "exact_translit": 60.0,
+    "exact_other": 50.0,
+    "token_coverage": 30.0,      # fraction of query tokens covered
+    "prefix_match": 25.0,
+    "phrase_match": 15.0,        # all tokens contiguous-ish
+    "fuzzy_similarity": 20.0,    # scaled trigram similarity
+    "lang_match": 5.0,
+    "script_match": 3.0,
+    "country_match": 40.0,
+    "admin1_match": 15.0,
+    "admin2_match": 8.0,
+    "bbox_contains": 10.0,
+    "proximity": 30.0,           # scaled by distance
+    "population": 4.0,           # log-scaled, capped
+    "importance": 5.0,
+    "feature_prior": 5.0,
+}
+
+_PRECISION_BY_TYPE = {
+    "address": "address", "postal": "postal",
+    "street": "street", "neighbourhood": "neighbourhood",
+    "locality": "locality", "region": "admin_area",
+    "country": "country", "poi": "poi", "natural": "place",
+    "water": "place", "infrastructure": "place", "place": "place",
+}
+
+# minimum score for the top result to be reported as a confident match
+CONFIDENT_SCORE = 55.0
+# fuzzy-only candidates capped below this unless corroborated
+FUZZY_CAP = 45.0
+
+
+def _sim(a: str, b: str) -> float:
+    """Cheap normalized similarity in [0,1] — used for scoring, not for
+    SQL (pg_trgm does retrieval)."""
+    if not a or not b:
+        return 0.0
+    if a == b:
+        return 1.0
+    sa, sb = set(a.split()), set(b.split())
+    tok = len(sa & sb) / max(1, len(sa | sb))
+    # character 3-gram dice
+    def grams(s):
+        s = " " + s + " "
+        return {s[i:i + 3] for i in range(len(s) - 2)}
+    ga, gb = grams(a), grams(b)
+    dice = 2 * len(ga & gb) / max(1, len(ga) + len(gb))
+    return max(tok, dice)
+
+
+def _haversine_m(lon1, lat1, lon2, lat2) -> float:
+    """Great-circle distance in meters — never Web-Mercator planar."""
+    r = 6_371_000.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = math.radians(lat2 - lat1), math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * \
+        math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+def precision_for(feature_type: str) -> str:
+    return _PRECISION_BY_TYPE.get(feature_type, "place")
+
+
+def rank_candidates(candidates: dict, query: str, *,
+                    lang: str | None = None,
+                    country: str | None = None,
+                    proximity: tuple[float, float] | None = None,
+                    viewbox: tuple | None = None,
+                    limit: int = 10,
+                    explain: bool = False) -> list[dict]:
+    """Score + sort candidates. Returns result dicts with optional
+    'explain' signal breakdown."""
+    q = nz.normalize_text(query)
+    qfold = nz.fold_text(query)
+    qtoks = set(q.split())
+    qscript = nz.script_of(query)
+    qlang = lang or nz._SCRIPT_LANG.get(qscript, "und")
+
+    scored = []
+    for did, c in candidates.items():
+        doc = c["doc"]
+        signals: dict[str, float] = {}
+        best_name = None
+        best_exact = 0.0
+        for nm in c["names"]:
+            nn, nf = nm["norm"], nm["fold"]
+            if nn == q:
+                base = {"primary": 100, "alt": 80, "ascii": 70,
+                        "translit": 60}.get(nm["kind"], 50)
+                if base > best_exact:
+                    best_exact = base
+                    best_name = nm
+            elif nf and nf == qfold:
+                if 65 > best_exact:
+                    best_exact = 65
+                    best_name = nm
+            elif nm.get("roman") and nz.normalize_text(
+                    nm["roman"]) == q:
+                if 55 > best_exact:
+                    best_exact = 55
+                    best_name = nm
+        if best_exact:
+            signals["exact_name"] = best_exact
+        # token coverage across the best-matching name
+        cov = 0.0
+        phrase = False
+        for nm in c["names"]:
+            nt = set(nm["norm"].split())
+            if qtoks:
+                cov = max(cov, len(qtoks & nt) / len(qtoks))
+            if q and q in nm["norm"]:
+                phrase = True
+        if cov:
+            signals["token_coverage"] = WEIGHTS["token_coverage"] * cov
+        if phrase:
+            signals["phrase_match"] = WEIGHTS["phrase_match"]
+        # prefix: name starts with query or vice versa (short names)
+        for nm in c["names"]:
+            nn = nm["norm"]
+            if nn.startswith(q) or (len(nn) <= len(q) and
+                                    q.startswith(nn)):
+                signals["prefix_match"] = WEIGHTS["prefix_match"]
+                break
+        # fuzzy similarity (already retrieved via trgm)
+        sim = 0.0
+        for nm in c["names"]:
+            sim = max(sim, _sim(nm["norm"], q),
+                      _sim(nm.get("fold") or "", qfold))
+        if sim > 0.55 and "exact_name" not in signals:
+            signals["fuzzy_similarity"] = WEIGHTS["fuzzy_similarity"] * sim
+        # language/script
+        for nm in c["names"]:
+            if lang and nm["lang"] == lang:
+                signals["lang_match"] = WEIGHTS["lang_match"]
+            if nm["script"] == qscript and qscript != "zyyy":
+                signals["script_match"] = WEIGHTS["script_match"]
+            break
+        # context
+        if country and doc.get("country_code") and \
+                doc["country_code"].upper()[:3] == country.upper()[:3]:
+            signals["country_match"] = WEIGHTS["country_match"]
+        if viewbox and doc.get("bbox"):
+            mnx, mny, mxx, mxy = doc["bbox"]
+            if mnx <= viewbox[2] and mxx >= viewbox[0] and \
+                    mny <= viewbox[3] and mxy >= viewbox[1]:
+                signals["bbox_contains"] = WEIGHTS["bbox_contains"]
+        if proximity and doc.get("point") is not None:
+            try:
+                plon, plat = doc["point"]
+                d = _haversine_m(plon, plat,
+                                 proximity[0], proximity[1])
+                signals["proximity"] = WEIGHTS["proximity"] * max(
+                    0.0, 1.0 - d / 500_000.0)
+            except Exception:
+                pass
+        # importance/population (only when source supplied)
+        if doc.get("population"):
+            signals["population"] = WEIGHTS["population"] * min(
+                1.0, math.log10(doc["population"] + 1) / 7.0)
+        if doc.get("importance"):
+            signals["importance"] = WEIGHTS["importance"] * min(
+                1.0, doc["importance"])
+        # feature-type prior: penalize poi/natural for bare place queries?
+        # keep neutral — type filters are explicit.
+
+        total = sum(signals.values())
+        # fuzzy-only results capped — a name-only fuzzy hit is not a
+        # strong geographic match
+        has_exact = "exact_name" in signals
+        has_ctx = any(k in signals for k in
+                      ("country_match", "admin1_match", "proximity",
+                       "bbox_contains"))
+        if not has_exact and "fuzzy_similarity" in signals and \
+                not has_ctx:
+            total = min(total, FUZZY_CAP)
+        scored.append({
+            "doc_id": did, "doc": doc, "score": round(total, 3),
+            "signals": signals,
+            "matched_name": ({"name": best_name["name"],
+                              "kind": best_name["kind"],
+                              "lang": best_name["lang"],
+                              "script": best_name["script"]}
+                             if best_name else
+                             (c["names"][0] and {
+                                 "name": c["names"][0]["name"],
+                                 "kind": c["names"][0]["kind"],
+                                 "lang": c["names"][0]["lang"],
+                                 "script": c["names"][0]["script"]}
+                              if c["names"] else None)),
+            "confidence": ("high" if total >= CONFIDENT_SCORE and
+                           (has_exact or has_ctx) else
+                           "medium" if total >= 30 else "low"),
+            "precision": precision_for(doc["feature_type"]),
+        })
+    scored.sort(key=lambda r: (-r["score"], r["doc"]["public_id"]))
+    return scored[:limit]

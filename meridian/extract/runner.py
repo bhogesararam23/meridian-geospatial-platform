@@ -89,6 +89,9 @@ def _dispatch(adapter: str, data: bytes, kwargs: dict):
     if adapter == "shapefile":
         from . import shapefile
         return shapefile.extract_shapefile(data, **kwargs)
+    if adapter == "geonames":
+        from . import geonames
+        return geonames.extract_geonames(data, **kwargs)
     return [], [f"adapter {adapter} has no runner branch"]
 
 

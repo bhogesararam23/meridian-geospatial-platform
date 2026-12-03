@@ -144,6 +144,11 @@ def _register_extended():
         ADAPTERS["shapefile"] = {"version": shapefile.ADAPTER_VERSION}
     except Exception:
         pass
+    try:
+        from . import geonames
+        ADAPTERS["geonames"] = {"version": geonames.ADAPTER_VERSION}
+    except Exception:
+        pass
 
 
 _register_extended()

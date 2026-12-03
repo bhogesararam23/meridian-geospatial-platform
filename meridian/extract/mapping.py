@@ -29,7 +29,7 @@ from typing import Any
 
 MAPPING_SCHEMA_VERSION = "1.0"
 
-_TYPES = {"string", "integer", "number", "boolean", "date"}
+_TYPES = {"string", "integer", "number", "boolean", "date", "json"}
 
 
 def load_mapping(spec: dict | str) -> dict:
@@ -74,6 +74,12 @@ def _convert(value: Any, type_: str):
         if type_ == "date":
             from datetime import date
             return date.fromisoformat(str(value)[:10]).isoformat(), None
+        if type_ == "json":
+            import json as _json
+            v = _json.loads(value) if isinstance(value, str) else value
+            if not isinstance(v, (list, dict)):
+                raise ValueError("json type requires array or object")
+            return v, None
     except Exception as exc:  # noqa: BLE001
         return None, f"type {type_} conversion failed for {value!r}: {exc}"
     return value, None

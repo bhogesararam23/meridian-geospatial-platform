@@ -36,7 +36,9 @@ def tile_pipelines() -> dict:
 
 def build_engine(conn):
     from ..workflow.engine import Engine
+    from ..search.jobs import search_pipelines
     e = Engine(conn)
-    for kind, defs in {**default_pipelines(), **tile_pipelines()}.items():
+    for kind, defs in {**default_pipelines(), **tile_pipelines(),
+                       **search_pipelines()}.items():
         e.register_pipeline(kind, defs)
     return e

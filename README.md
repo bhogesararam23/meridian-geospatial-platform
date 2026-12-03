@@ -20,14 +20,13 @@ This repository stores software, documentation, schemas, tests, task packets, so
 
 ## Current stage
 
-M1 acquisition foundation implemented (registry, SSRF-hardened downloader,
-content-addressed archive, profiler, CLI). M2 canonical geographic
-foundation implemented at dev grade: versioned schemas, UUIDv7 identity,
-Postgres+PostGIS bitemporal store, geometry/CRS contract, immutable
-SourceRecord staging, proposal→policy pipeline, provenance and
-licence-domain inheritance — see `PROJECT_STATUS.md` and
-`docs/architecture/M2_CANONICAL_IMPLEMENTATION.md`. Not production-ready;
-no public API or map products yet.
+M1–M4 foundations implemented at dev grade: source registry + acquisition
++ archive + profiling (M1); canonical Postgres+PostGIS bitemporal store,
+proposal→policy pipeline, releases (M2–M3); durable workflow engine,
+entity resolution, quality engine (M3); portable object storage, vector
+tile engine, PMTiles serving, and an independent WebGL2 renderer
+prototype (M4) — see `PROJECT_STATUS.md`. M5 (search/geocoding) is in
+progress. Not production-ready; no public API or map products yet.
 
 ## Core principles
 

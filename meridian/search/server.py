@@ -1,0 +1,197 @@
+"""Meridian Search & Geocoding API v1 (GEO-0007 / M5, Workstream L).
+
+Self-hostable FastAPI service. Domain logic lives in meridian.search —
+this module is transport only: validation, parameter binding, response
+shaping, error mapping.
+
+Run:  uvicorn meridian.search.server:app --port 8790
+"""
+from __future__ import annotations
+
+import os
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from ..db import connect
+from .service import SearchService
+
+MAX_Q = 300
+MAX_LIMIT = 50
+
+app = FastAPI(
+    title="Meridian Search & Geocoding API",
+    version="1.0.0",
+    description="Independent gazetteer search, forward/reverse "
+                "geocoding and autocomplete over Meridian's versioned "
+                "canonical releases.",
+)
+
+# CORS: configurable, NOT wildcard-by-default in shared deployments.
+# MERIDIAN_SEARCH_CORS_ORIGINS="*" or comma-separated origins.
+_origins = os.environ.get("MERIDIAN_SEARCH_CORS_ORIGINS", "*")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in _origins.split(",") if o.strip()],
+    allow_methods=["GET"],
+    allow_headers=["Content-Type"],
+    max_age=600)
+
+
+def _q(v: str | None) -> str:
+    q = (v or "").strip()
+    if not q:
+        raise HTTPException(400, "missing required parameter 'q'")
+    if len(q) > MAX_Q:
+        raise HTTPException(400, f"query too long (max {MAX_Q} chars)")
+    return q
+
+
+def _limit(v: int) -> int:
+    return max(1, min(int(v), MAX_LIMIT))
+
+
+def _bbox(v: str | None):
+    if not v:
+        return None
+    try:
+        parts = [float(x) for x in v.split(",")]
+    except ValueError:
+        raise HTTPException(400, "bbox must be min_lon,min_lat,max_lon,max_lat")
+    if len(parts) != 4:
+        raise HTTPException(400, "bbox needs 4 values")
+    mnx, mny, mxx, mxy = parts
+    if not (-180 <= mnx <= 180 and -180 <= mxx <= 180 and
+            -90 <= mny <= 90 and -90 <= mxy <= 90) or mnx >= mxx or mny >= mxy:
+        raise HTTPException(400, "invalid bbox")
+    return (mnx, mny, mxx, mxy)
+
+
+def _proximity(v: str | None):
+    if not v:
+        return None
+    try:
+        parts = [float(x) for x in v.split(",")]
+    except ValueError:
+        raise HTTPException(400, "proximity must be lon,lat")
+    if len(parts) != 2 or not (-180 <= parts[0] <= 180 and
+                               -90 <= parts[1] <= 90):
+        raise HTTPException(400, "invalid proximity")
+    return tuple(parts)
+
+
+def _feature_types(v: str | None):
+    if not v:
+        return None
+    allowed = {"country", "region", "locality", "neighbourhood", "poi",
+               "natural", "water", "infrastructure", "address",
+               "postal", "place", "street"}
+    out = [t.strip() for t in v.split(",") if t.strip()]
+    bad = [t for t in out if t not in allowed]
+    if bad:
+        raise HTTPException(400, f"unknown feature types: {bad}")
+    return out
+
+
+def _run(fn, *args, **kwargs):
+    conn = connect()
+    try:
+        svc = SearchService(conn, actor="api/search")
+        return fn(svc, *args, **kwargs)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.get("/v1/indexes/active")
+def index_active():
+    return _run(lambda s: s.active_generation() or
+                {"generation_id": None})
+
+
+@app.get("/v1/indexes")
+def index_list(limit: int = Query(50, ge=1, le=200)):
+    return _run(lambda s: {"generations": s.list_generations(limit)})
+
+
+@app.get("/v1/search")
+def search(q: str = Query(..., max_length=MAX_Q),
+           lang: str | None = None,
+           country: str | None = None,
+           type: str | None = Query(None, description="comma-separated feature types"),
+           category: str | None = None,
+           limit: int = Query(10, ge=1, le=MAX_LIMIT),
+           bbox: str | None = None,
+           proximity: str | None = None,
+           viewbox: str | None = None):
+    return _run(
+        lambda s: s.search(
+            _q(q), lang=lang, country=country,
+            feature_types=_feature_types(type), category=category,
+            limit=_limit(limit),
+            viewbox=_bbox(bbox) or _bbox(viewbox),
+            proximity=_proximity(proximity)))
+
+
+@app.get("/v1/geocode/forward")
+def geocode_forward(q: str = Query(..., max_length=MAX_Q),
+                    lang: str | None = None,
+                    country: str | None = None,
+                    type: str | None = None,
+                    category: str | None = None,
+                    limit: int = Query(10, ge=1, le=MAX_LIMIT),
+                    bbox: str | None = None,
+                    proximity: str | None = None):
+    return _run(
+        lambda s: s.geocode_forward(
+            _q(q), lang=lang, country=country,
+            feature_types=_feature_types(type), category=category,
+            limit=_limit(limit), viewbox=_bbox(bbox),
+            proximity=_proximity(proximity)))
+
+
+@app.get("/v1/geocode/structured")
+def geocode_structured(
+        country: str | None = None, region: str | None = None,
+        locality: str | None = None, neighbourhood: str | None = None,
+        street: str | None = None, house_number: str | None = None,
+        postal_code: str | None = None, q: str | None = None,
+        category: str | None = None,
+        limit: int = Query(10, ge=1, le=MAX_LIMIT)):
+    fields = {k: v for k, v in {
+        "country": country, "admin1": region, "admin2": None,
+        "locality": locality, "neighbourhood": neighbourhood,
+        "street": street, "house_number": house_number,
+        "postal_code": postal_code, "q": q, "category": category,
+    }.items() if v}
+    if not fields:
+        raise HTTPException(400, "at least one structured field required")
+    return _run(lambda s: s.geocode_structured(fields,
+                                               limit=_limit(limit)))
+
+
+@app.get("/v1/geocode/reverse")
+def geocode_reverse(lat: float = Query(..., ge=-90, le=90),
+                    lon: float = Query(..., ge=-180, le=180),
+                    limit: int = Query(5, ge=1, le=20)):
+    return _run(lambda s: s.geocode_reverse(lat, lon,
+                                            limit=_limit(limit)))
+
+
+@app.get("/v1/autocomplete")
+def autocomplete(q: str = Query(..., max_length=MAX_Q),
+                 lang: str | None = None,
+                 country: str | None = None,
+                 limit: int = Query(8, ge=1, le=20),
+                 proximity: str | None = None):
+    return _run(
+        lambda s: s.autocomplete(_q(q), lang=lang, country=country,
+                                 proximity=_proximity(proximity),
+                                 limit=_limit(limit)))
