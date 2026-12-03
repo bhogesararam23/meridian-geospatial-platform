@@ -256,6 +256,20 @@ class SearchLifecycleTest(unittest.TestCase):
         self.assertTrue(r["results"])
         self.assertEqual(r["results"][0]["name"], "Lyon")
 
+    def test_structured_country_name_resolution(self):
+        self._active()
+        # country *name* resolves to its code — not a blind [:3] slice
+        r = self.search.geocode_structured({"country": "France"},
+                                           limit=5)
+        self.assertTrue(r["results"])
+        # unknown country warns and stays unconstrained rather than
+        # silently filtering on a bogus code
+        r2 = self.search.geocode_structured({"country": "Atlantis"},
+                                            limit=5)
+        self.assertTrue(any("did not resolve" in w
+                            for w in r2["warnings"]))
+        self.assertTrue(r2["results"])   # unconstrained -> still hits
+
     def test_reverse_geocode_containment(self):
         self._active()
         # inside the France polygon, near Lyon

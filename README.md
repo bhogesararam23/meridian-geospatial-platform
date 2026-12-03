@@ -25,8 +25,16 @@ M1–M4 foundations implemented at dev grade: source registry + acquisition
 proposal→policy pipeline, releases (M2–M3); durable workflow engine,
 entity resolution, quality engine (M3); portable object storage, vector
 tile engine, PMTiles serving, and an independent WebGL2 renderer
-prototype (M4) — see `PROJECT_STATUS.md`. M5 (search/geocoding) is in
-progress. Not production-ready; no public API or map products yet.
+prototype (M4); M5 gazetteer/search/geocoding core implemented —
+Postgres-native index generations, multilingual normalization,
+forward/structured/reverse geocoding, versioned `/v1` API, GeoNames +
+GNIS ingestion — see `PROJECT_STATUS.md`. Not production-ready; no
+public API or map products yet.
+
+Search & geocoding API (dev): `uvicorn meridian.search.server:app
+--port 8790` — `/v1/search`, `/v1/geocode/{forward,structured,reverse}`,
+`/v1/autocomplete`, `/v1/indexes*`. Index generations are built via the
+`search_index` workflow pinned to a release.
 
 ## Core principles
 

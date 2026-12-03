@@ -144,8 +144,17 @@ def structured_geocode(conn, fields: dict, *, generation_id=None,
     # build a constrained candidate pool: start from text if given else
     # all docs in scope filtered by structured columns
     text = (fields.get("q") or "").strip()
-    country = fields.get("country")
+    country = _resolve_country(conn, gid, fields.get("country"))
     warnings = []
+    fields = dict(fields)
+    if fields.get("country"):
+        if country is None:
+            warnings.append(
+                f"country {fields['country']!r} did not resolve to a "
+                "known country code — treated as unconstrained")
+            fields.pop("country")
+        else:
+            fields["country"] = country
     conflicts = []
 
     # detect conflicting components: e.g. locality AND street where the
@@ -196,6 +205,27 @@ def structured_geocode(conn, fields: dict, *, generation_id=None,
     return {"generation_id": gid, "fields": fields,
             "results": results, "warnings": warnings,
             "conflicts": conflicts}
+
+
+def _resolve_country(conn, gid: str, value) -> str | None:
+    """Structured 'country' field -> ISO-ish code. Accepts a 3-letter
+    code directly; otherwise resolves a country *name* against the
+    index's country docs (never guesses — unknown stays None)."""
+    if not value:
+        return None
+    v = str(value).strip()
+    if len(v) == 3 and v.isalpha():
+        return v.upper()
+    norm = nz.normalize_text(v)
+    if not norm:
+        return None
+    row = conn.execute(
+        "SELECT d.country_code FROM search_documents d"
+        " JOIN search_names n ON n.doc_id=d.doc_id"
+        "  AND n.generation_id=d.generation_id"
+        " WHERE d.generation_id=%s AND d.feature_type='country'"
+        "  AND n.norm=%s LIMIT 1", (gid, norm)).fetchone()
+    return row[0] if row else None
 
 
 def _structured_scan(conn, gid: str, fields: dict, limit: int):

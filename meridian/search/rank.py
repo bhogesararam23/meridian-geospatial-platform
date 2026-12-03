@@ -155,13 +155,16 @@ def rank_candidates(candidates: dict, query: str, *,
                       _sim(nm.get("fold") or "", qfold))
         if sim > 0.55 and "exact_name" not in signals:
             signals["fuzzy_similarity"] = WEIGHTS["fuzzy_similarity"] * sim
-        # language/script
+        # language/script — best across ALL name variants, not just
+        # the first (a doc's primary may be 'und' while an alt carries
+        # the queried language)
         for nm in c["names"]:
             if lang and nm["lang"] == lang:
                 signals["lang_match"] = WEIGHTS["lang_match"]
             if nm["script"] == qscript and qscript != "zyyy":
                 signals["script_match"] = WEIGHTS["script_match"]
-            break
+            if "lang_match" in signals and "script_match" in signals:
+                break
         # context
         if country and doc.get("country_code") and \
                 doc["country_code"].upper()[:3] == country.upper()[:3]:

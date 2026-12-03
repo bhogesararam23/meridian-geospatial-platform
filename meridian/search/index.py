@@ -92,8 +92,11 @@ def _entity_rows(conn, entity_ids: list[str]):
                 " FROM geometry_versions"
                 " WHERE superseded_at IS NULL AND validity='valid'"
                 "  AND entity_id = ANY(%s::uuid[])"
-                " ORDER BY entity_id, valid_from DESC NULLS LAST",
-                (chunk,)).fetchall():
+                " ORDER BY entity_id,"
+                "  (valid_from <= %s AND (valid_to IS NULL"
+                "   OR valid_to > %s)) DESC,"
+                "  valid_from DESC NULLS LAST",
+                (chunk + [today, today])).fetchall():
             eid = str(r[0])
             cur = geoms.get(eid)
             if cur is None:
@@ -259,7 +262,8 @@ def build_generation(conn, generation_id: str, actor: str) -> dict:
         " WHERE generation_id=%s",
         (docs, names, prefixes,
          json.dumps({"skipped_no_name_or_geom": skipped,
-                     "release_key": rkey}), generation_id))
+                     "release_key": rkey,
+                     "build_complete": True}), generation_id))
     conn.commit()
     return {"generation_id": generation_id, "docs": docs,
             "names": names, "prefixes": prefixes, "skipped": skipped}
@@ -269,11 +273,13 @@ def validate_generation(conn, generation_id: str) -> dict:
     """Mandatory gates before activation. Returns {ok, checks}."""
     checks = {}
     g = conn.execute(
-        "SELECT status, doc_count, name_count FROM"
-        " search_index_generations WHERE generation_id=%s",
+        "SELECT status, doc_count, name_count, stats"
+        " FROM search_index_generations WHERE generation_id=%s",
         (generation_id,)).fetchone()
     if not g:
         raise SearchIndexError("generation not found")
+    checks["build_complete"] = bool(
+        (g[3] or {}).get("build_complete"))
     checks["has_docs"] = g[1] > 0
     checks["has_names"] = g[2] > 0
     orphans = conn.execute(
