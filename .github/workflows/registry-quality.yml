@@ -14,7 +14,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-raster.txt
       - name: Registry validation
         run: python scripts/registry_check.py
       - name: Registry tests

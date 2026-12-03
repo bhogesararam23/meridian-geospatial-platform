@@ -602,8 +602,23 @@ class RegistryPolicyConsistency(unittest.TestCase):
             card = json.loads(p.read_text(encoding="utf-8"))
             if is_eligible(card):
                 eligible.append(card["dataset_id"])
-        # registry_check reports 17 acquisition-eligible; policy must match exactly
-        self.assertEqual(len(eligible), 17, eligible)
+        # Explicit expected set — reviewed against registry_check output.
+        # cop-dem-glo-30 added 2026-12-03 (M7 raster pilot, licence
+        # verified via AWS Open Data registry). Adding/removing a
+        # dataset requires updating this set deliberately.
+        expected = {
+            "bkg-basemap-de", "census-tiger-line", "cop-dem-glo-30",
+            "gebco-2026-grid", "geoboundaries", "geonames",
+            "geoscape-g-naf", "gsi-japan-demtile", "nasadem",
+            "natural-earth-10m-cultural", "os-opendata-boundary-line",
+            "overture-places", "pdok-bgt", "pmgsy-rural-connectivity",
+            "sentinel-2-cogs", "usgs-gnis", "whosonfirst-places",
+            "worldpop-global2",
+        }
+        self.assertEqual(set(eligible), expected,
+                         f"eligible diff: "
+                         f"+{sorted(set(eligible) - expected)} "
+                         f"-{sorted(expected - set(eligible))}")
 
     def test_no_denied_record_is_secretly_eligible(self):
         ds_dir = ROOT / "source-manifests" / "datasets"
