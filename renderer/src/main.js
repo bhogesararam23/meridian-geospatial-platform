@@ -47,6 +47,10 @@ const state = {
   routeOverlayIds: [],
 };
 
+// Debug/E2E handle — read-only-ish access to app state for tests and
+// browser consoles. Not part of the public API.
+window.__meridian = state;
+
 async function api(path) {
   const r = await apiFetch(API + path);
   if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
@@ -74,13 +78,14 @@ function buildStyle(tilesetKey, meta, rasterTilesets = []) {
       attribution: rt.attribution ||
         rt.manifest?.asset_key || rt.tileset_key,
     };
+    const zmin = rt.min_zoom ?? 0, zmax = rt.max_zoom ?? 14;
     if (fmt === "terrarium") {
       layers.push({ id: `${sname}-hillshade`, type: "hillshade",
-                    source: sname, minzoom: 0, maxzoom: 14,
+                    source: sname, minzoom: zmin, maxzoom: zmax,
                     paint: { "hillshade-opacity": 0.6 } });
     } else {
       layers.push({ id: `${sname}-img`, type: "raster", source: sname,
-                    minzoom: 0, maxzoom: 14,
+                    minzoom: zmin, maxzoom: zmax,
                     paint: { "raster-opacity": 0.85 } });
     }
   }

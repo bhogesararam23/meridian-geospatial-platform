@@ -314,6 +314,12 @@ export class Renderer {
     const needed = new Set();
     for (const [sname, rt] of this.sources) {
       const spec = rt.spec;
+      // skip sources the camera can't see: below minzoom the source
+      // would need thousands of parent tiles; above maxzoom the
+      // clamped tiles still cover the (small) viewport fine.
+      const sMin = spec.minzoom ?? spec.min_zoom ?? 0;
+      const sMax = spec.maxzoom ?? spec.max_zoom ?? 14;
+      if (this.zoom < sMin || this.zoom > sMax + 2) continue;
       const tz = this._tileZoomFor(spec);
       for (const [z, x, y] of coveringTiles(tz, rect[0], rect[1],
                                             rect[2], rect[3])) {
