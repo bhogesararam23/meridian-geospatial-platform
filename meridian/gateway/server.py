@@ -57,21 +57,6 @@ app = FastAPI(title="Meridian API", version=GATEWAY_VERSION,
               description="Unified public transport for Meridian "
                           "vector tiles, search, geocoding, routing "
                           "and raster services.")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=_cors_origins(),
-    allow_methods=["GET", "POST", "HEAD", "OPTIONS"],
-    allow_credentials=False,
-    allow_headers=["Authorization", "X-Api-Key", "X-Admin-Token",
-                   "Content-Type", "Range", "If-None-Match",
-                   "If-Modified-Since"],
-    expose_headers=["ETag", "Content-Length", "Cache-Control",
-                    "X-Request-Id", "X-RateLimit-Remaining",
-                    "Retry-After", "X-Checksum-Sha256",
-                    "X-Attribution", "X-Raster-Asset"],
-    max_age=600,
-)
-
 AUTH_DISABLED = os.environ.get("MERIDIAN_GATEWAY_AUTH", "on") == "off"
 
 
@@ -250,6 +235,21 @@ async def access_control(request: Request, call_next):
         resp.headers["x-ratelimit-limit"] = str(key["rate_limit_rpm"])
     return resp
 
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins(),
+    allow_methods=["GET", "POST", "HEAD", "OPTIONS"],
+    allow_credentials=False,
+    allow_headers=["Authorization", "X-Api-Key", "X-Admin-Token",
+                   "Content-Type", "Range", "If-None-Match",
+                   "If-Modified-Since"],
+    expose_headers=["ETag", "Content-Length", "Cache-Control",
+                    "X-Request-Id", "X-RateLimit-Remaining",
+                    "Retry-After", "X-Checksum-Sha256",
+                    "X-Attribution", "X-Raster-Asset"],
+    max_age=600,
+)
 
 @app.get("/health")
 def health():
