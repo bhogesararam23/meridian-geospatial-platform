@@ -3,6 +3,10 @@
 // glyph service, no licence encumbrance). ASCII printable subset;
 // missing glyphs render as a hollow box.
 //
+// RETIRED (GEO-0009/G): the engine now rasterizes labels through
+// Canvas2D (platform text shaping covers all scripts); this module is
+// retained only for reference/tests.
+//
 // Each glyph: 7 rows, 5 columns, '#' = ink.
 
 const G = (rows) => rows;

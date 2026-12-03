@@ -16,8 +16,7 @@ import { validateStyle, evalFilter, resolvePaint, resolveLayout }
 import { polygonsToTriangles, linesToSegments, pointsToCoords,
          parseColor, extentToUnitFn } from "./geometry.js";
 import { decodeTerrarium, hillshade, hillshadeKey } from "./hillshade.js";
-import { buildAtlas, glyphUV, textWidthPx, GLYPH_H, CELL_W, CELL_H }
-  from "./glyphs.js";
+import { textProfile } from "./text.js";
 
 const TILE_CACHE_MAX = 300;
 
@@ -61,13 +60,12 @@ void main() {
 
 const FS_TEXT = `#version 300 es
 precision highp float;
-uniform sampler2D u_atlas;
+uniform sampler2D u_tex;
 in vec2 v_uv;
 in vec4 v_color;
 out vec4 frag;
 void main() {
-  float a = texture(u_atlas, v_uv).a;
-  frag = vec4(v_color.rgb, v_color.a * a);
+  frag = texture(u_tex, v_uv) * v_color;
 }`;
 
 // textured quad (raster + hillshade layers): pos + uv, one sampler,
@@ -150,20 +148,10 @@ export class Renderer {
     for (const [name, src] of Object.entries(this.style.sources)) {
       this.sources.set(name, this._makeSource(name, src));
     }
-    // glyph atlas
-    const atlas = buildAtlas();
-    this.atlasTex = this.gl.createTexture();
-    this.gl.bindTexture(this.gl.TEXTURE_2D, this.atlasTex);
-    this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA,
-      atlas.w, atlas.h, 0, this.gl.RGBA, this.gl.UNSIGNED_BYTE, atlas.data);
-    this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MIN_FILTER,
-      this.gl.NEAREST);
-    this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER,
-      this.gl.NEAREST);
-    this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_S,
-      this.gl.CLAMP_TO_EDGE);
-    this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_T,
-      this.gl.CLAMP_TO_EDGE);
+    // label text is rasterized per-label through Canvas2D (see
+    // _labelBitmap) — the platform text engine provides grapheme
+    // clustering, bidi reordering, ligatures, and complex-script
+    // shaping for free; the ASCII bitmap atlas was retired in GEO-0009/G
 
     // programs + buffers
     const gl = this.gl;
@@ -502,8 +490,9 @@ export class Renderer {
     gl.useProgram(this.progText);
     this._setCamUniforms(this.progText, w, h, ppu);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
-    gl.uniform1i(gl.getUniformLocation(this.progText, "u_atlas"), 0);
+    if (!this._uTexLoc)
+      this._uTexLoc = gl.getUniformLocation(this.progText, "u_tex");
+    gl.uniform1i(this._uTexLoc, 0);
     gl.bindVertexArray(this.vaoText);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.bufText);
     const text = new Float32Array(textVerts);
@@ -511,7 +500,10 @@ export class Renderer {
     if (text.length) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.drawArrays(gl.TRIANGLES, 0, text.length / 8);
+      for (const run of this._labelRuns || []) {
+        gl.bindTexture(gl.TEXTURE_2D, run.tex);
+        gl.drawArrays(gl.TRIANGLES, run.start, run.count);
+      }
     }
     gl.bindVertexArray(null);
 
@@ -835,7 +827,91 @@ export class Renderer {
     }
   }
 
+  // ---- label rasterization (GEO-0009/G) ----
+  // Labels are rasterized through Canvas2D: the platform text engine
+  // provides grapheme clustering, bidi reordering, ligatures, and
+  // complex-script (Arabic/Indic/...) shaping — none of which a
+  // hand-rolled glyph pipeline can do honestly. Each unique
+  // (text,size,color,halo) is rasterized once into a cached texture.
+
+  _labelCtx2d() {
+    if (!this._lctx) {
+      const c = document.createElement("canvas");
+      this._lctx = c.getContext("2d");
+    }
+    return this._lctx;
+  }
+
+  _labelFont(sizePx) {
+    const fpx = Math.max(1, Math.round(sizePx * (this._dpr || 1)));
+    return { fpx, font: `${fpx}px system-ui, -apple-system, "Segoe UI", ` +
+                          `sans-serif` };
+  }
+
+  _measureLabel(text, sizePx) {
+    const dpr = this._dpr || 1;
+    const ctx = this._labelCtx2d();
+    const { fpx, font } = this._labelFont(sizePx);
+    ctx.font = font;
+    const m = ctx.measureText(text);
+    const asc = m.actualBoundingBoxAscent ?? fpx * 0.8;
+    const desc = m.actualBoundingBoxDescent ?? fpx * 0.2;
+    return { w: m.width / dpr, h: (asc + desc) / dpr };
+  }
+
+  _labelBitmap(text, sizePx, color, halo, haloW) {
+    const gl = this.gl;
+    const dpr = this._dpr || 1;
+    const { fpx, font } = this._labelFont(sizePx);
+    const fg = _cssColor(color), hg = _cssColor(halo);
+    const hw = haloW ?? 0;
+    const key = `${text}${fpx}${fg}${hg}${hw}`;
+    const cache = this._labelCache || (this._labelCache = new Map());
+    const hit = cache.get(key);
+    if (hit) return hit;
+    const ctx = this._labelCtx2d();
+    ctx.font = font;
+    const m = ctx.measureText(text);
+    const asc = m.actualBoundingBoxAscent ?? fpx * 0.8;
+    const desc = m.actualBoundingBoxDescent ?? fpx * 0.2;
+    const pad = Math.ceil(hw * dpr) + 2;
+    const w = Math.max(1, Math.ceil(m.width) + pad * 2);
+    const h = Math.max(1, Math.ceil(asc + desc) + pad * 2);
+    const cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    const c2 = cv.getContext("2d");
+    c2.font = font;
+    c2.textBaseline = "alphabetic";
+    const bx = pad, by = pad + asc;
+    if (hw > 0) {
+      c2.lineJoin = "round";
+      c2.lineWidth = hw * dpr;
+      c2.strokeStyle = hg;
+      c2.strokeText(text, bx, by);
+    }
+    c2.fillStyle = fg;
+    c2.fillText(text, bx, by);
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA,
+                  gl.UNSIGNED_BYTE, cv);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const bmp = { tex, w, h };
+    cache.set(key, bmp);
+    if (cache.size > 256) {           // bounded LRU-ish eviction
+      const oldest = cache.keys().next().value;
+      gl.deleteTexture(cache.get(oldest).tex);
+      cache.delete(oldest);
+    }
+    return bmp;
+  }
+
   _emitLabels(labels, textVerts, ppu) {
+    this._labelRuns = [];
     if (!labels.length) return;
     const [w, h] = this.view;
     const dpr = this._dpr || 1;
@@ -847,9 +923,9 @@ export class Renderer {
     for (const lb of labels) {
       const sx = (lb.ux - this.center[0]) * ppuCss + w / dpr / 2;
       const sy = (lb.uy - this.center[1]) * ppuCss + h / dpr / 2;
-      const tw = textWidthPx(lb.text, lb.sizePx);
-      const th = lb.sizePx;
-      const box = [sx - tw / 2, sy - th / 2, sx + tw / 2, sy + th / 2];
+      const m = this._measureLabel(lb.text, lb.sizePx);
+      const box = [sx - m.w / 2, sy - m.h / 2, sx + m.w / 2,
+                   sy + m.h / 2];
       if (!lb.allowOverlap) {
         let hit = false;
         for (const p of placed) {
@@ -859,43 +935,39 @@ export class Renderer {
         if (hit) continue;
       }
       placed.push(box);
-      // emit glyph quads in unit coords. Halo (if any) is emitted as an
-      // inflated quad pass BEFORE the glyph quads of the same label.
-      const scale = lb.sizePx / GLYPH_H;
-      const cellW = CELL_W * scale / ppu;    // unit width per char cell
-      const cellH = lb.sizePx / ppu;         // unit height per line
-      const totalW = lb.text.length * cellW;
-      let cx = lb.ux - totalW / 2;
-      const topUnit = lb.uy - cellH / 2;
-      const inflate = lb.haloW > 0 ? (lb.haloW / lb.sizePx) * 1.2 : 0;
-      for (const ch of lb.text) {
-        const uv = glyphUV(ch);
-        const emitQuad = (x0, y0, x1, y1, u0, v0, u1, v1, color) => {
-          textVerts.push(
-            x0, y0, u0, v0, ...color,
-            x1, y0, u1, v0, ...color,
-            x1, y1, u1, v1, ...color,
-            x0, y0, u0, v0, ...color,
-            x1, y1, u1, v1, ...color,
-            x0, y1, u0, v1, ...color);
-        };
-        const mx = cx + cellW / 2;
-        if (inflate > 0) {
-          const hx0 = mx - cellW * (0.5 + inflate),
-                hx1 = mx + cellW * (0.5 + inflate);
-          const hy0 = topUnit - cellH * inflate,
-                hy1 = topUnit + cellH * (1 + inflate);
-          emitQuad(hx0, hy0, hx1, hy1, uv.u0, uv.v0, uv.u1, uv.v1,
-                   [lb.halo[0], lb.halo[1], lb.halo[2],
-                    (lb.halo[3] ?? 1) * 0.85]);
-        }
-        emitQuad(cx, topUnit, cx + cellW, topUnit + cellH,
-                 uv.u0, uv.v0, uv.u1, uv.v1,
-                 [lb.color[0], lb.color[1], lb.color[2], lb.color[3]]);
-        cx += cellW;
-      }
+      // coverage disclosure: record which scripts reached the screen
+      for (const s of textProfile(lb.text).scripts)
+        (this._seenScripts ??= new Set()).add(s);
+      // one textured quad per label, centered on the anchor; halo and
+      // color are baked into the rasterized bitmap
+      const bmp = this._labelBitmap(lb.text, lb.sizePx, lb.color,
+                                    lb.halo, lb.haloW);
+      const qw = bmp.w / ppu, qh = bmp.h / ppu;
+      const x0 = lb.ux - qw / 2, x1 = lb.ux + qw / 2;
+      const y0 = lb.uy - qh / 2, y1 = lb.uy + qh / 2;
+      const start = textVerts.length / 8;
+      const c = [1, 1, 1, 1];
+      textVerts.push(
+        x0, y0, 0, 0, ...c,  x1, y0, 1, 0, ...c,  x1, y1, 1, 1, ...c,
+        x0, y0, 0, 0, ...c,  x1, y1, 1, 1, ...c,  x0, y1, 0, 1, ...c);
+      this._labelRuns.push({ tex: bmp.tex, start, count: 6 });
     }
   }
+
+  /** Sorted list of scripts observed in rendered labels (G coverage). */
+  textCoverage() {
+    return [...(this._seenScripts ?? new Set())].sort();
+  }
+}
+
+function _cssColor(c) {
+  if (!c) return "#000";
+  const r = Math.round(Math.min(255, Math.max(0, (c[0] ?? 0) * 255)));
+  const g = Math.round(Math.min(255, Math.max(0, (c[1] ?? 0) * 255)));
+  const b = Math.round(Math.min(255, Math.max(0, (c[2] ?? 0) * 255)));
+  const a = c.length > 3 ? c[3] : 1;
+  return a >= 1 ? `rgb(${r},${g},${b})`
+                : `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a))})`;
 }
 
 function now() { return Date.now(); }
