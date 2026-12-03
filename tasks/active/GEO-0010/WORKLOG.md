@@ -35,3 +35,12 @@
 - No JS SDK, no deployment manifest, no load benchmark, no gateway
   adversarial review yet.
 - /v1/indexes lacks explicit scope mapping (R3-4).
+
+## 2026-12-03 — closeout pass
+- Adversarial review G1 written (REVIEWS.md): 10 findings, top item
+  G1-1 full-body buffering on proxied payloads (accepted-for-dev,
+  streaming is production work).
+- Concurrency smoke: 30 parallel search requests 30/30 200.
+- RESULTS_M8.md + TASK.md acceptance checklist updated.
+- Commits this session: 76b701b, 1487bc7, 64f748d, 2f62ba3 (+9f84c5e
+  raster attribution fix under GEO-0009).

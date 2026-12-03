@@ -23,6 +23,10 @@ actually run on 2026-12-03.
   `/v1/system/capabilities` 200; no-key → 401; bad scope → 403;
   admin endpoints gated by X-Admin-Token; usage rows recorded.
 - MeridianClient exercised all methods live.
+- Concurrency smoke: 30 parallel `/v1/search` requests — 30/30 200,
+  mean 2.4 s (upstream-bound), single worker. NOT a load benchmark.
+- Adversarial review: `tasks/active/GEO-0010/REVIEWS.md` (G1-1
+  full-body buffering accepted-for-dev is the top residual).
 - NOT RUN: load/latency benchmark of gateway hop; multi-worker
   concurrency test; JS SDK (absent); browser CORS check.
 
