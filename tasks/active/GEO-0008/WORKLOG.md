@@ -41,3 +41,26 @@
 - TIGER extract: `shapefile.POLYLINE` (no SHPT_ARC), content-keyed
   object-store puts, archive blob lookup via `blob_path`.
 - Turn-restriction sign inverted (bearings clockwise from N).
+
+### Rebuild outcome + real-data verification (2026-12-03)
+
+- Rebuild completed: 18/18 ingest workflows (17 GeoNames slices +
+  GNIS DE), 51,246 entities; release `rel-m5-pilot-01` rebuilt +
+  activated; search_index + routing_graph workflows submitted.
+- Second wipe: routing DB tests truncated the active Delaware
+  generation — created isolated `meridian_test` database; tests now
+  documented to require a scratch MERIDIAN_PG_DB. Routing graph
+  resubmitted (workflow 40bb098b).
+- Delaware TIGER graph ACTIVE: generation e8a3919a…, 167,746 nodes /
+  334,879 edges, largest weakly-connected component 99.93%, bbox
+  covers Delaware, licence_domains=['open'].
+- Verified on real data (service + FastAPI /v1/routing/*):
+  - route Wilmington→Dover: 80,465 m / 5,900 s, 467 maneuvers with
+    TIGER street names (E 4th St, US Hwy 13 Bus…)
+  - matrix 2x2 plausible (Wilm→Dover ~98 min, Wilm→Newark ~24 min)
+  - isochrone 10-min car: 4,728 nodes / 9,983 edges reached
+  - nearest returns named edges + licence_domain
+  - map-match honestly reports degraded quality on sparse trace
+  - /health, /v1/routing/profiles (estimated-speed disclosure),
+    /v1/routing/graphs/active all 200
+- Tests: 12 routing unit + 14 DB/server tests green on meridian_test.
