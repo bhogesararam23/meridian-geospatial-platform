@@ -187,7 +187,7 @@ async function init() {
     const hits = [];
     for (const [ck, tile] of renderer.tiles) {
       if (tile.status !== "ready") continue;
-      for (const ml of tile.decoded.layers || []) {
+      for (const ml of tile.decoded?.layers || []) {
         for (const f of ml.features) {
           const b = tile.bounds;
           // cheap bbox precheck in unit space

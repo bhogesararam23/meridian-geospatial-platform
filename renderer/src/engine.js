@@ -15,6 +15,7 @@ import { validateStyle, evalFilter, resolvePaint, resolveLayout }
   from "./style.js";
 import { polygonsToTriangles, linesToSegments, pointsToCoords,
          parseColor, extentToUnitFn } from "./geometry.js";
+import { decodeTerrarium, hillshade, hillshadeKey } from "./hillshade.js";
 import { buildAtlas, glyphUV, textWidthPx, GLYPH_H, CELL_W, CELL_H }
   from "./glyphs.js";
 
@@ -67,6 +68,41 @@ out vec4 frag;
 void main() {
   float a = texture(u_atlas, v_uv).a;
   frag = vec4(v_color.rgb, v_color.a * a);
+}`;
+
+// textured quad (raster + hillshade layers): pos + uv, one sampler,
+// per-layer paint adjustments as uniforms
+const VS_TEX = `#version 300 es
+precision highp float;
+uniform vec2 u_center;
+uniform float u_ppu;
+uniform vec2 u_view;
+in vec2 a_pos;
+in vec2 a_uv;
+out vec2 v_uv;
+void main() {
+  vec2 px = (a_pos - u_center) * u_ppu + u_view * 0.5;
+  v_uv = a_uv;
+  gl_Position = vec4(px.x / (u_view.x * 0.5) - 1.0,
+                     1.0 - px.y / (u_view.y * 0.5), 0.0, 1.0);
+}`;
+
+const FS_TEX = `#version 300 es
+precision highp float;
+uniform sampler2D u_tex;
+uniform float u_brightness;
+uniform float u_contrast;
+uniform float u_saturation;
+uniform float u_opacity;
+in vec2 v_uv;
+out vec4 frag;
+void main() {
+  vec4 c = texture(u_tex, v_uv);
+  c.rgb *= u_brightness;
+  c.rgb = (c.rgb - 0.5) * u_contrast + 0.5;
+  float g = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+  c.rgb = mix(vec3(g), c.rgb, u_saturation);
+  frag = vec4(c.rgb, c.a * u_opacity);
 }`;
 
 function sh(gl, type, src) {
@@ -133,10 +169,13 @@ export class Renderer {
     const gl = this.gl;
     this.progSolid = program(gl, VS_SOLID, FS_SOLID);
     this.progText = program(gl, VS_TEXT, FS_TEXT);
+    this.progTex = program(gl, VS_TEX, FS_TEX);
     this.bufSolid = gl.createBuffer();
     this.bufText = gl.createBuffer();
+    this.bufTex = gl.createBuffer();
     this.vaoSolid = gl.createVertexArray();
     this.vaoText = gl.createVertexArray();
+    this.vaoTex = gl.createVertexArray();
     this._setupVAOs();
 
     // tile cache: key -> {decoded, bounds, lastUsed, status}
@@ -168,6 +207,17 @@ export class Renderer {
 
   removeOverlay(id) { return this.overlays.delete(id); }
   clearOverlays() { this.overlays.clear(); }
+
+  // layer visibility management (style order preserved)
+  setLayerVisible(id, visible) {
+    const l = this.style.layers.find(x => x.id === id);
+    if (l) l._hidden = !visible;
+    return !!l;
+  }
+  layerVisibility() {
+    return this.style.layers.map(l => ({ id: l.id, type: l.type,
+                                        visible: !l._hidden }));
+  }
 
   // Fit the camera so all given [lon,lat] pairs are visible.
   fitBounds(lonlats, padCss = 48) {
@@ -220,6 +270,16 @@ export class Renderer {
     gl.vertexAttribPointer(tUV, 2, gl.FLOAT, false, 32, 8);
     gl.enableVertexAttribArray(tCol);
     gl.vertexAttribPointer(tCol, 4, gl.FLOAT, false, 32, 16);
+    // tex: pos(2) + uv(2) = 4 floats
+    gl.bindVertexArray(this.vaoTex);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufTex);
+    const pX = this.progTex;
+    const xPos = gl.getAttribLocation(pX, "a_pos");
+    const xUV = gl.getAttribLocation(pX, "a_uv");
+    gl.enableVertexAttribArray(xPos);
+    gl.vertexAttribPointer(xPos, 2, gl.FLOAT, false, 16, 0);
+    gl.enableVertexAttribArray(xUV);
+    gl.vertexAttribPointer(xUV, 2, gl.FLOAT, false, 16, 8);
     gl.bindVertexArray(null);
   }
 
@@ -282,8 +342,19 @@ export class Renderer {
       const byAge = [...this.tiles.entries()]
         .sort((a, b) => a[1].lastUsed - b[1].lastUsed);
       for (const [k] of byAge.slice(0, this.tiles.size - TILE_CACHE_MAX))
-        this.tiles.delete(k);
+        this._dropTile(k);
     }
+  }
+
+  // remove a tile entry and release any GL resources it holds
+  _dropTile(ck) {
+    const t = this.tiles.get(ck);
+    if (!t) return;
+    if (t.texture) this.gl.deleteTexture(t.texture);
+    if (t.hill) for (const h of Object.values(t.hill))
+      this.gl.deleteTexture(h.tex);
+    if (t.image && typeof t.image.close === "function") t.image.close();
+    this.tiles.delete(ck);
   }
 
   async _loadTile(rt, sname, z, x, y, ck) {
@@ -293,11 +364,41 @@ export class Renderer {
       if (rt.spec.type === "pmtiles") {
         if (!rt.reader) {
           // archive still opening — don't cache; next frame retries
-          this.tiles.delete(ck);
+          this._dropTile(ck);
           return;
         }
         const t = await rt.reader.getTile(z, x, y);
         data = t ? t.data : null;
+      } else if (rt.spec.type === "raster" || rt.spec.type === "dem") {
+        const tpl = rt.spec.tiles[0]
+          .replace("{z}", z).replace("{x}", x).replace("{y}", y);
+        const res = await (this.opts.fetchImpl || fetch)(tpl);
+        if (!res.ok) { this.tiles.set(ck, { status: "empty" }); return; }
+        const bmp = await createImageBitmap(await res.blob());
+        if (rt.spec.type === "dem") {
+          // extract elevation once (terrarium PNG -> Float32 metres);
+          // hillshade textures are derived per style params at render
+          const cv = document.createElement("canvas");
+          cv.width = bmp.width; cv.height = bmp.height;
+          const cx = cv.getContext("2d",
+                                   { willReadFrequently: true });
+          cx.drawImage(bmp, 0, 0);
+          bmp.close();
+          const img = cx.getImageData(0, 0, cv.width, cv.height);
+          this.tiles.set(ck, {
+            status: "ready", kind: "dem",
+            elev: decodeTerrarium(img.data, img.width, img.height),
+            demW: img.width, demH: img.height,
+            bounds: tileUnitBounds(z, x, y), lastUsed: now() });
+        } else {
+          this.tiles.set(ck, { status: "ready", image: bmp,
+                               kind: "raster",
+                               bounds: tileUnitBounds(z, x, y),
+                               lastUsed: now() });
+        }
+        this._diag.decodeMs += performance.now() - t0;
+        this._diag.decodeCount++;
+        return;
       } else {
         const tpl = rt.spec.tiles[0]
           .replace("{z}", z).replace("{x}", x).replace("{y}", y);
@@ -314,7 +415,7 @@ export class Renderer {
     } catch (e) {
       // transient failures (network, corrupt tile) must not poison the
       // cache — drop the entry so the next frame retries
-      this.tiles.delete(ck);
+      this._dropTile(ck);
       this._diag.lastError = String(e);
       this._diag.errors = (this._diag.errors || 0) + 1;
     }
@@ -341,6 +442,7 @@ export class Renderer {
     const solidVerts = [];
     const textVerts = [];
     const labels = [];   // {ax,ay(unit), text, sizePx, color, halo, order}
+    const imagery = [];  // ordered raster/hillshade passes w/ solid marks
 
     // iterate style layers bottom->top for correct paint order
     let layerIdx = 0;
@@ -352,6 +454,12 @@ export class Renderer {
       if (!rt) { layerIdx++; continue; }
       const tz = this._tileZoomFor(rt.spec);
       const rect = this._visibleUnitRect();
+      if (layer.type === "raster" || layer.type === "hillshade") {
+        imagery.push({ layer, rt, tz, rect,
+                       solidMark: solidVerts.length });
+        layerIdx++;
+        continue;
+      }
       outer:
       for (const [z, x, y] of coveringTiles(tz, rect[0], rect[1],
                                             rect[2], rect[3])) {
@@ -381,14 +489,15 @@ export class Renderer {
     // resolve label collisions in screen space, emit survivors
     this._emitLabels(labels, textVerts, ppu);
 
-    // upload + draw
-    gl.useProgram(this.progSolid);
-    this._setCamUniforms(this.progSolid, w, h, ppu);
-    gl.bindVertexArray(this.vaoSolid);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufSolid);
-    const solid = new Float32Array(solidVerts);
-    gl.bufferData(gl.ARRAY_BUFFER, solid, gl.DYNAMIC_DRAW);
-    if (solid.length) gl.drawArrays(gl.TRIANGLES, 0, solid.length / 6);
+    // upload + draw in style order: vector segments interleaved with
+    // imagery passes at their recorded positions; text always last
+    let prev = 0;
+    for (const im of imagery) {
+      this._drawSolidRange(solidVerts, prev, im.solidMark, ppu, w, h);
+      this._drawImageryLayer(im, ppu, w, h);
+      prev = im.solidMark;
+    }
+    this._drawSolidRange(solidVerts, prev, solidVerts.length, ppu, w, h);
 
     gl.useProgram(this.progText);
     this._setCamUniforms(this.progText, w, h, ppu);
@@ -419,6 +528,122 @@ export class Renderer {
                  this.center[0], this.center[1]);
     gl.uniform1f(gl.getUniformLocation(prog, "u_ppu"), ppu);
     gl.uniform2f(gl.getUniformLocation(prog, "u_view"), w, h);
+  }
+
+  _drawSolidRange(solidVerts, from, to, ppu, w, h) {
+    if (to <= from) return;
+    const gl = this.gl;
+    gl.useProgram(this.progSolid);
+    this._setCamUniforms(this.progSolid, w, h, ppu);
+    gl.bindVertexArray(this.vaoSolid);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufSolid);
+    const solid = new Float32Array(solidVerts.slice(from, to));
+    gl.bufferData(gl.ARRAY_BUFFER, solid, gl.DYNAMIC_DRAW);
+    gl.drawArrays(gl.TRIANGLES, 0, solid.length / 6);
+  }
+
+  // ---------------- raster / terrain (style v2) ----------------
+
+  _rasterTexture(tile) {
+    if (!tile.texture) {
+      const gl = this.gl;
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA,
+                    gl.UNSIGNED_BYTE, tile.image);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER,
+                       gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER,
+                       gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S,
+                       gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T,
+                       gl.CLAMP_TO_EDGE);
+      tile.texture = tex;
+    }
+    return tile.texture;
+  }
+
+  _hillTexture(tile, layer, tz) {
+    const paint = resolvePaint(layer, {}, this.zoom);
+    const params = {
+      azimuthDeg: paint["hillshade-azimuth"] ?? 315,
+      altitudeDeg: paint["hillshade-altitude"] ?? 45,
+      exaggeration: paint["hillshade-exaggeration"] ?? 1,
+      cellDeg: paint["hillshade-cell-deg"] ??
+               360 / (256 * 2 ** tz),
+      shadowColor: _rgb255(paint["hillshade-shadow-color"]),
+      highlightColor: _rgb255(paint["hillshade-highlight-color"]),
+      accentColor: _rgb255(paint["hillshade-accent-color"]),
+    };
+    const key = hillshadeKey(params);
+    tile.hill ||= {};
+    let h = tile.hill[key];
+    if (!h) {
+      const gl = this.gl;
+      const sh = hillshade(tile.elev, tile.demW, tile.demH, params);
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA,
+                    gl.UNSIGNED_BYTE,
+                    new ImageData(sh.data, sh.w, sh.h));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER,
+                       gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER,
+                       gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S,
+                       gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T,
+                       gl.CLAMP_TO_EDGE);
+      h = { tex };
+      tile.hill[key] = h;
+    }
+    return h.tex;
+  }
+
+  _drawImageryLayer(im, ppu, w, h) {
+    const gl = this.gl;
+    const layer = im.layer;
+    const isHill = layer.type === "hillshade";
+    const paint = resolvePaint(layer, {}, this.zoom);
+    gl.useProgram(this.progTex);
+    this._setCamUniforms(this.progTex, w, h, ppu);
+    const u = n => gl.getUniformLocation(this.progTex, n);
+    gl.uniform1f(u("u_brightness"),
+                 isHill ? 1 : (paint["raster-brightness"] ?? 1));
+    gl.uniform1f(u("u_contrast"),
+                 isHill ? 1 : (paint["raster-contrast"] ?? 1));
+    gl.uniform1f(u("u_saturation"),
+                 isHill ? 1 : (paint["raster-saturation"] ?? 1));
+    gl.uniform1f(u("u_opacity"),
+                 (isHill ? paint["hillshade-opacity"]
+                  : paint["raster-opacity"]) ?? 1);
+    gl.uniform1i(u("u_tex"), 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindVertexArray(this.vaoTex);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufTex);
+    for (const [z, x, y] of coveringTiles(im.tz, im.rect[0], im.rect[1],
+                                          im.rect[2], im.rect[3])) {
+      const ck = `${layer.source}:${z}/${x}/${y}`;
+      const tile = this.tiles.get(ck);
+      if (!tile || tile.status !== "ready" || !tile.bounds) continue;
+      const tex = isHill ? this._hillTexture(tile, layer, im.tz)
+                         : this._rasterTexture(tile);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      const [x0, y0, x1, y1] = tile.bounds;
+      // two triangles; uv flipped vertically (textures uploaded with
+      // UNPACK_FLIP_Y so v=1 is the tile's north edge)
+      const v = [
+        x0, y0, 0, 1,  x1, y0, 1, 1,  x1, y1, 1, 0,
+        x0, y0, 0, 1,  x1, y1, 1, 0,  x0, y1, 0, 0,
+      ];
+      gl.bufferData(gl.ARRAY_BUFFER,
+                    new Float32Array(v), gl.DYNAMIC_DRAW);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+    gl.bindVertexArray(null);
   }
 
   _emitFeature(layer, type, paint, layout, feat, toUnit, ppu,
@@ -674,3 +899,11 @@ export class Renderer {
 }
 
 function now() { return Date.now(); }
+
+// style color string -> [r,g,b] 0-255 for hillshade.js, or null
+function _rgb255(c) {
+  if (c === undefined || c === null) return null;
+  const p = parseColor(c);
+  return [Math.round(p[0] * 255), Math.round(p[1] * 255),
+          Math.round(p[2] * 255)];
+}

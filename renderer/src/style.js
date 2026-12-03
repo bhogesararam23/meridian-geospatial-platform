@@ -1,10 +1,21 @@
-// Meridian Style Specification v1 — constrained subset of MapLibre-style
-// styling. Deliberately small: enough for fill/line/circle/symbol
-// layers with zoom-dependent paint and basic filters.
+// Meridian Style Specification — v1 subset + v2 raster/terrain.
+// v2 additions (version: 2, v1 styles remain valid):
+//   sources: { type:"raster", tiles:[urlTemplate], minzoom?, maxzoom? }
+//            { type:"dem",     tiles:[urlTemplate], minzoom?, maxzoom? }
+//     raster = image tiles (PNG/WebP) drawn as-is;
+//     dem    = terrarium-encoded PNG elevation tiles for hillshade.
+//   layers:  type "raster"    (source: raster; paint: raster-opacity,
+//            raster-brightness 0..2, raster-contrast 0..2,
+//            raster-saturation 0..2)
+//            type "hillshade" (source: dem; paint:
+//            hillshade-azimuth, hillshade-altitude, hillshade-exaggeration,
+//            hillshade-cell-deg, hillshade-shadow-color,
+//            hillshade-highlight-color, hillshade-accent-color,
+//            hillshade-opacity)
 //
 // Schema (validated by validateStyle):
 // {
-//   "version": 1,
+//   "version": 1|2,
 //   "name": string,
 //   "background": "#rrggbb",
 //   "glyphs": "meridian-builtin",         // our embedded 5x7 font
@@ -13,8 +24,9 @@
 // }
 // Source = { type:"pmtiles", url, minzoom?, maxzoom?, bounds?, attribution? }
 //         | { type:"mvt", tiles:[urlTemplate], minzoom?, maxzoom? }
+//         | { type:"raster"|"dem", tiles:[urlTemplate], minzoom?, maxzoom? }
 // Layer = {
-//   id, type: "fill"|"line"|"circle"|"symbol",
+//   id, type: "fill"|"line"|"circle"|"symbol"|"raster"|"hillshade",
 //   source, "source-layer"?, filter?, minzoom?, maxzoom?,
 //   paint?: {...}, layout?: {...symbol only...}
 // }
@@ -24,8 +36,9 @@
 // ["interpolate","linear",input,stop,stop,...],
 // ["step",input,default,...stops]
 
-const LAYER_TYPES = new Set(["fill", "line", "circle", "symbol"]);
-const SOURCE_TYPES = new Set(["pmtiles", "mvt"]);
+const LAYER_TYPES = new Set(["fill", "line", "circle", "symbol",
+                            "raster", "hillshade"]);
+const SOURCE_TYPES = new Set(["pmtiles", "mvt", "raster", "dem"]);
 const FILTER_OPS = new Set(["==", "!=", "<", ">", "<=", ">=", "in", "has",
                             "!", "all", "any"]);
 const EXPR_OPS = new Set([...FILTER_OPS, "get", "zoom", "interpolate",
@@ -37,14 +50,16 @@ export function validateStyle(style) {
   const errs = [];
   const bad = (m) => errs.push(m);
   if (!style || typeof style !== "object") bad("style must be an object");
-  if (style.version !== 1) bad(`unsupported style version ${style.version}`);
+  if (style.version !== 1 && style.version !== 2)
+    bad(`unsupported style version ${style.version}`);
   if (!style.sources || typeof style.sources !== "object")
     bad("sources must be an object");
   if (!Array.isArray(style.layers)) bad("layers must be an array");
   for (const [name, src] of Object.entries(style.sources || {})) {
     if (!SOURCE_TYPES.has(src.type)) bad(`source ${name}: bad type`);
     if (src.type === "pmtiles" && !src.url) bad(`source ${name}: needs url`);
-    if (src.type === "mvt" && !Array.isArray(src.tiles))
+    if ((src.type === "mvt" || src.type === "raster" || src.type === "dem")
+        && !Array.isArray(src.tiles))
       bad(`source ${name}: needs tiles[]`);
   }
   const ids = new Set();
@@ -53,8 +68,23 @@ export function validateStyle(style) {
     ids.add(l.id);
     if (!LAYER_TYPES.has(l.type)) bad(`layer ${l.id}: bad type ${l.type}`);
     if (!style.sources?.[l.source]) bad(`layer ${l.id}: unknown source`);
+    else {
+      const st = style.sources[l.source].type;
+      const ok = (l.type === "raster" && st === "raster") ||
+                 (l.type === "hillshade" && st === "dem") ||
+                 (["fill", "line", "circle", "symbol"].includes(l.type) &&
+                  (st === "pmtiles" || st === "mvt"));
+      if (!ok) bad(`layer ${l.id}: type ${l.type} incompatible with ` +
+                   `source type ${st}`);
+    }
     if (l.type === "symbol" && !l.layout?.["text-field"])
       bad(`symbol layer ${l.id}: needs layout.text-field`);
+    if ((l.type === "raster" || l.type === "hillshade") &&
+        !l.source) bad(`layer ${l.id}: needs source`);
+    if (l.type === "raster" && l["source-layer"] !== undefined)
+      bad(`raster layer ${l.id}: source-layer not applicable`);
+    if (l.type === "hillshade" && l["source-layer"] !== undefined)
+      bad(`hillshade layer ${l.id}: source-layer not applicable`);
     if (l.filter !== undefined) checkExpr(l.filter, `layer ${l.id} filter`, bad);
     for (const [k, v] of Object.entries(l.paint || {}))
       checkExpr(v, `layer ${l.id} paint.${k}`, bad);
