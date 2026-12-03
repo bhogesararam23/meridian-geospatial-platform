@@ -28,8 +28,12 @@ tile engine, PMTiles serving, and an independent WebGL2 renderer
 prototype (M4); M5 gazetteer/search/geocoding core implemented —
 Postgres-native index generations, multilingual normalization,
 forward/structured/reverse geocoding, versioned `/v1` API, GeoNames +
-GNIS ingestion — see `PROJECT_STATUS.md`. Not production-ready; no
-public API or map products yet.
+GNIS ingestion — see `PROJECT_STATUS.md`. A unified public API gateway
+(M8, `meridian.gateway`, ADR-0014/0015) fronts tiles, search, geocoding,
+routing and raster services under one `/v1` namespace with API-key auth,
+scopes and Postgres rate limiting: `uvicorn meridian.gateway.server:app
+--port 8800` — see `docs/architecture/PUBLIC_API.md`. Not
+production-ready.
 
 Search & geocoding API (dev): `uvicorn meridian.search.server:app
 --port 8790` — `/v1/search`, `/v1/geocode/{forward,structured,reverse}`,
