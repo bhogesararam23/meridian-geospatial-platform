@@ -25,7 +25,7 @@ TIER_POI = 2_000
 TIER_NEIGHBOURHOOD = 10_000
 TIER_LOCALITY = 50_000
 TIER_REGION = 250_000
-MAX_NEAREST = 500
+MAX_NEAREST = 100_000  # metres — ST_DWithin on geography is in metres
 
 
 def _shape_result(scored: dict, rank_result: dict) -> dict:
@@ -144,6 +144,13 @@ def structured_geocode(conn, fields: dict, *, generation_id=None,
     # build a constrained candidate pool: start from text if given else
     # all docs in scope filtered by structured columns
     text = (fields.get("q") or "").strip()
+    # gazetteer-style query: {"locality": "kathmandu"} means "the place
+    # named kathmandu", not "features inside a locality named …" —
+    # promote it to the retrieval text and drop it from column filters.
+    locality_as_query = False
+    if not text and fields.get("locality"):
+        text = str(fields["locality"]).strip()
+        locality_as_query = True
     country = _resolve_country(conn, gid, fields.get("country"))
     warnings = []
     fields = dict(fields)
@@ -184,6 +191,8 @@ def structured_geocode(conn, fields: dict, *, generation_id=None,
                        ("postal_code", "postal_code"),
                        ("street", "street_name"),
                        ("house_number", "house_number")):
+            if f == "locality" and locality_as_query:
+                continue  # already used as the retrieval query
             want = fields.get(f)
             if not want:
                 continue
@@ -214,8 +223,13 @@ def _resolve_country(conn, gid: str, value) -> str | None:
     if not value:
         return None
     v = str(value).strip()
-    if len(v) == 3 and v.isalpha():
+    # stored country_code is ISO-3166-1 alpha-2
+    if len(v) == 2 and v.isalpha():
         return v.upper()
+    if len(v) == 3 and v.isalpha():
+        # alpha-3 input: resolve via country-name index below; never
+        # pass an unresolvable alpha-3 through as if it were alpha-2
+        pass
     norm = nz.normalize_text(v)
     if not norm:
         return None

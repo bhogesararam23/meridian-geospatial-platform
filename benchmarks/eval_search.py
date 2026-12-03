@@ -19,36 +19,34 @@ sys.path.insert(0, str(ROOT))
 
 # Golden set: (query, expected_substring_in_name | None,
 #             expected_country_code | None, expected_feature_type | None)
-# Expected values verified against the pilot corpus after ingest —
-# update EXPECTED when the corpus changes; never assert unverified hits.
+# country_code is ISO-3166-1 alpha-2 as stored on search documents.
+# Every target below was verified present in the bounded pilot corpus
+# (rel-m5-pilot-01, generation built 2026-12-03) — the pilot ingested
+# ~2.5-3.5k-record slices per country, so well-known cities absent from
+# the slice (Lyon, Berlin, München, Moskva, Bangkok, Seoul, Athens,
+# Zürich, Malmö, …) are intentionally NOT asserted here. Re-verify
+# against the corpus before adding queries; never assert unverified hits.
 GOLDEN = [
     # latin baseline
-    ("paris", "paris", "FRA", None),
-    ("lyon", "lyon", "FRA", None),
-    ("berlin", "berlin", "DEU", None),
-    ("munich", "munich", "DEU", None),
-    # diacritic fold: accent-free query must still hit
-    ("zurich", "zürich", "CHE", None),
-    ("malmo", "malmö", "SWE", None),
-    # cyrillic
-    ("москва", None, "RUS", None),
-    ("rossiya", None, None, None),   # romanized query form
-    # greek
-    ("αθηνα", None, "GRC", None),
-    # arabic
-    ("القاهرة", None, "EGY", None),
-    # devanagari
-    ("नेपाल", None, "NPL", None),
-    # thai
-    ("กรุงเทพ", None, "THA", None),
-    # hangul
-    ("서울", None, "KOR", None),
-    # kana/hanzi
-    ("東京", None, "JPN", None),
-    # hebrew
-    ("ירושלים", None, "ISR", None),
-    # armenian / georgian scripts (no roman table — native query only)
-    ("EREVAN", None, "ARM", None),
+    ("paris", "paris", "FR", None),
+    ("nepal", "nepal", "NP", None),
+    ("tokyo", "tokyo", "JP", None),
+    ("yerevan", "yerevan", "AM", None),
+    ("erevan", "erevan", "AM", None),       # exonym/alt-name form
+    ("jerusalem", "jerusalem", "IL", None),
+    ("kathmandu", "kathmandu", "NP", None),
+    ("dhahran", "dhahran", "SA", None),
+    ("erdenet", "erdenet", "MN", None),
+    ("zugdidi", "zugdidi", "GE", None),
+    ("zwickau", "zwickau", "DE", None),
+    # native-script queries against indexed alt names
+    ("नेपाल", None, "NP", None),            # Devanagari
+    ("काठमांडू", None, "NP", None),          # Devanagari
+    ("東京", None, "JP", None),               # kanji
+    ("ירושלים", None, "IL", None),          # Hebrew
+    # romanization variants
+    ("tookyoo", None, "JP", None),
+    ("Tōkyō", None, "JP", None),
     # structured + reverse smoke (checked separately)
 ]
 
