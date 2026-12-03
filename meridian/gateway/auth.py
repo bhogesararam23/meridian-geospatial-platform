@@ -1,0 +1,144 @@
+"""API key issuance and verification (ADR-0015).
+
+Raw keys look like ``mrk_<env>_<40 urlsafe chars>`` and are returned
+exactly once at creation. Only sha256(key) is persisted.
+"""
+from __future__ import annotations
+
+import hashlib
+import secrets
+from datetime import datetime, timezone
+
+from ..canonical import ids
+
+KEY_PREFIX = "mrk"
+SCOPES = ("map:read", "search:read", "geocode:read",
+          "routing:read", "data:read")
+FAMILY_SCOPE = {
+    "tiles": "map:read",
+    "styles": "map:read",
+    "search": "search:read",
+    "geocode": "geocode:read",
+    "autocomplete": "geocode:read",
+    "routing": "routing:read",
+    "raster": "map:read",
+    "data": "data:read",
+}
+
+
+def generate_key(environment: str = "dev") -> tuple[str, str]:
+    """Return (raw_key, prefix). prefix is safe to store/display."""
+    env = {"dev": "d", "staging": "s", "live": "l"}.get(environment, "d")
+    body = secrets.token_urlsafe(30)          # ~40 chars, 240 bits
+    raw = f"{KEY_PREFIX}_{env}_{body}"
+    prefix = f"{KEY_PREFIX}_{env}_{body[:6]}"
+    return raw, prefix
+
+
+def hash_key(raw: str) -> str:
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+class AuthError(Exception):
+    def __init__(self, detail: str, status: int = 401):
+        super().__init__(detail)
+        self.status = status
+
+
+def extract_key(headers) -> str | None:
+    """Accept ``Authorization: Bearer mrk_...`` or ``X-Api-Key``."""
+    auth = headers.get("authorization") or ""
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return headers.get("x-api-key")
+
+
+def verify_key(conn, raw: str) -> dict:
+    """Look up a raw key; returns the api_keys row dict or raises
+    AuthError. Does not check scopes (caller maps family->scope)."""
+    if not raw or not raw.startswith(f"{KEY_PREFIX}_"):
+        raise AuthError("missing or malformed API key")
+    row = conn.execute(
+        "SELECT key_id, prefix, scopes, environment, rate_limit_rpm,"
+        " expires_at, revoked_at FROM api_keys WHERE key_hash=%s",
+        (hash_key(raw),)).fetchone()
+    if not row:
+        raise AuthError("invalid API key")
+    key = {"key_id": str(row[0]), "prefix": row[1],
+           "scopes": list(row[2] or []), "environment": row[3],
+           "rate_limit_rpm": row[4], "expires_at": row[5],
+           "revoked_at": row[6]}
+    now = datetime.now(timezone.utc)
+    if key["revoked_at"] is not None:
+        raise AuthError("API key revoked", 403)
+    if key["expires_at"] is not None and key["expires_at"] < now:
+        raise AuthError("API key expired", 403)
+    return key
+
+
+def check_scope(key: dict, family: str) -> None:
+    need = FAMILY_SCOPE.get(family)
+    if need and need not in key["scopes"]:
+        raise AuthError(f"key lacks scope '{need}' for {family}", 403)
+
+
+def touch_key(conn, key_id: str) -> None:
+    conn.execute(
+        "UPDATE api_keys SET last_used_at=clock_timestamp()"
+        " WHERE key_id=%s AND (last_used_at IS NULL"
+        "   OR last_used_at < clock_timestamp() - interval '60 seconds')",
+        (key_id,))
+
+
+def create_key(conn, *, actor: str, label: str | None = None,
+               scopes=None, environment: str = "dev",
+               rate_limit_rpm: int = 600,
+               expires_at=None) -> dict:
+    """Operator-side issuance. Returns row + raw secret (shown once)."""
+    if environment not in ("dev", "staging", "live"):
+        raise ValueError("environment must be dev|staging|live")
+    scopes = list(scopes or SCOPES)
+    bad = [s for s in scopes if s not in SCOPES]
+    if bad:
+        raise ValueError(f"unknown scopes {bad}; valid: {SCOPES}")
+    raw, prefix = generate_key(environment)
+    kid = str(ids.uuid7())
+    conn.execute(
+        "INSERT INTO api_keys (key_id, prefix, key_hash, label, scopes,"
+        " environment, rate_limit_rpm, expires_at, created_by)"
+        " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+        (kid, prefix, hash_key(raw), label, scopes, environment,
+         rate_limit_rpm, expires_at, actor))
+    conn.commit()
+    return {"key_id": kid, "prefix": prefix, "scopes": scopes,
+            "environment": environment, "rate_limit_rpm": rate_limit_rpm,
+            "expires_at": expires_at.isoformat() if expires_at else None,
+            "api_key": raw}   # secret — shown once, never stored
+
+
+def revoke_key(conn, key_id: str, actor: str) -> dict:
+    cur = conn.execute(
+        "UPDATE api_keys SET revoked_at=clock_timestamp()"
+        " WHERE key_id=%s AND revoked_at IS NULL RETURNING key_id",
+        (key_id,))
+    if not cur.fetchone():
+        raise AuthError("key not found or already revoked", 404)
+    conn.commit()
+    return {"key_id": key_id, "revoked": True}
+
+
+def list_keys(conn) -> list[dict]:
+    rows = conn.execute(
+        "SELECT key_id, prefix, label, scopes, environment,"
+        " rate_limit_rpm, expires_at, revoked_at, last_used_at,"
+        " created_by, created_at FROM api_keys ORDER BY created_at"
+    ).fetchall()
+    return [{"key_id": str(r[0]), "prefix": r[1], "label": r[2],
+             "scopes": list(r[3] or []), "environment": r[4],
+             "rate_limit_rpm": r[5],
+             "expires_at": r[6].isoformat() if r[6] else None,
+             "revoked_at": r[7].isoformat() if r[7] else None,
+             "last_used_at": r[8].isoformat() if r[8] else None,
+             "created_by": r[9],
+             "created_at": r[10].isoformat() if r[10] else None}
+            for r in rows]

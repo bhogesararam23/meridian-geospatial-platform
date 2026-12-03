@@ -1,0 +1,179 @@
+"""Public dataset/release/artifact catalogue (GEO-0010 §25–26).
+
+Reads ONLY published/activated state — never staging tables, never
+quarantined/rejected datasets, never internal storage paths.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import mimetypes
+import os
+from pathlib import Path
+
+from fastapi import HTTPException
+from fastapi.responses import Response
+
+from ..storage import read_ref
+
+
+def list_datasets(conn) -> list[dict]:
+    """Datasets eligible for distribution — admission_status accepted or
+    accepted_with_restrictions only (quarantined/rejected/candidate
+    never surface). Metadata comes from the registered dataset card
+    (record JSONB); no staging internals are exposed."""
+    rows = conn.execute(
+        "SELECT d.dataset_id, d.provider_id, d.record"
+        " FROM datasets d ORDER BY d.dataset_id").fetchall()
+    out = []
+    for r in rows:
+        rec = r[2] if isinstance(r[2], dict) else json.loads(r[2] or "{}")
+        status = rec.get("admission_status")
+        if status not in ("accepted", "accepted_with_restrictions"):
+            continue
+        lic = rec.get("licence") or {}
+        # dataset_releases is the canonical per-dataset release
+        # registry (text release_id); the M5 publication `releases`
+        # table is a separate uuid-keyed unit surfaced via
+        # /v1/data/releases.
+        rel_count = conn.execute(
+            "SELECT count(*) FROM dataset_releases"
+            " WHERE dataset_id=%s", (r[0],)).fetchone()[0]
+        out.append({
+            "dataset_id": r[0], "provider_id": r[1],
+            "title": rec.get("title"), "category": rec.get("category"),
+            "admission_status": status,
+            "licence_domain": rec.get("licence_domain"),
+            "licence": {"name": lic.get("name"),
+                        "attribution": lic.get("attribution"),
+                        "restrictions": lic.get("restrictions") or []},
+            "coverage": rec.get("coverage"),
+            "quality": rec.get("quality"),
+            "provider": (rec.get("provenance") or {})
+                        .get("original_publisher"),
+            "active_releases": rel_count})
+    return out
+
+
+def list_releases(conn, dataset_id: str | None = None) -> list[dict]:
+    q = ("SELECT r.release_id, r.release_key, r.status, r.created_at,"
+         " r.manifest_sha256,"
+         " (SELECT count(*) FROM release_artifacts a"
+         "   WHERE a.release_id=r.release_id) AS artifacts"
+         " FROM releases r")
+    params: list = []
+    if dataset_id:
+        q += (" JOIN dataset_releases dr ON dr.release_id=r.release_id"
+              " WHERE dr.dataset_id=%s")
+        params.append(dataset_id)
+    q += " ORDER BY r.created_at DESC LIMIT 200"
+    rows = conn.execute(q, params).fetchall()
+    return [{"release_id": str(r[0]), "release_key": r[1],
+             "status": r[2],
+             "created_at": r[3].isoformat() if r[3] else None,
+             "manifest_sha256": r[4], "artifact_count": r[5]}
+            for r in rows]
+
+
+def get_release(conn, release_key: str) -> dict:
+    row = conn.execute(
+        "SELECT release_id, release_key, status, created_at,"
+        " manifest_sha256 FROM releases WHERE release_key=%s",
+        (release_key,)).fetchone()
+    if not row:
+        raise HTTPException(404, {"error": {"code": "not_found",
+                                            "message": "release not found"}})
+    arts = conn.execute(
+        "SELECT artifact_id, kind, locator, sha256, size_bytes,"
+        " record_count FROM release_artifacts WHERE release_id=%s"
+        " ORDER BY kind", (row[0],)).fetchall()
+    return {"release_id": str(row[0]), "release_key": row[1],
+            "status": row[2],
+            "created_at": row[3].isoformat() if row[3] else None,
+            "manifest_sha256": row[4],
+            "artifacts": [{"artifact_id": str(a[0]), "kind": a[1],
+                           "sha256": a[3], "size_bytes": a[4],
+                           "record_count": a[5],
+                           "download_url":
+                               f"/v1/data/artifacts/{a[0]}"}
+                          for a in arts]}
+
+
+def download_artifact(conn, artifact_id: str,
+                      request_headers: dict) -> Response:
+    """Stream a release artifact with integrity headers. The stored
+    locator is resolved server-side — never echoed to the client."""
+    row = conn.execute(
+        "SELECT a.kind, a.locator, a.sha256, a.size_bytes,"
+        " r.status FROM release_artifacts a"
+        " JOIN releases r ON r.release_id=a.release_id"
+        " WHERE a.artifact_id=%s", (artifact_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, {"error": {"code": "not_found",
+                                            "message": "artifact not found"}})
+    kind, locator, sha, size, rstatus = row
+    if rstatus != "active":
+        raise HTTPException(409, {"error": {
+            "code": "release_not_active",
+            "message": f"release status={rstatus}; downloads require "
+                       "an active release"}})
+    try:
+        data = read_ref(locator)
+    except Exception as exc:
+        raise HTTPException(502, {"error": {
+            "code": "artifact_unavailable",
+            "message": "artifact bytes could not be read"}}) from exc
+    actual = hashlib.sha256(data).hexdigest()
+    if actual != sha:
+        raise HTTPException(500, {"error": {
+            "code": "checksum_mismatch",
+            "message": "stored artifact failed integrity verification"}})
+    ctype = {"geojson": "application/geo+json",
+             "manifest": "application/json",
+             "pmtiles": "application/vnd.pmtiles",
+             "geopackage": "application/geopackage+sqlite3",
+             "geoparquet": "application/vnd.apache.parquet",
+             "cog": "image/tiff; application=geotiff; "
+                    "profile=cloud-optimized"}.get(kind)
+    if ctype is None:
+        ctype = mimetypes.guess_type(locator)[0] or "application/octet-stream"
+    headers = {
+        "X-Checksum-Sha256": sha,
+        "Content-Length": str(len(data)),
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Artifact-Kind": kind,
+        "Content-Disposition":
+            f'attachment; filename="{kind}-{str(artifact_id)[:8]}"',
+    }
+    etag = f'"{sha[:32]}"'
+    if request_headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
+    headers["ETag"] = etag
+    return Response(data, media_type=ctype, headers=headers)
+
+
+def raster_catalogue(conn) -> dict:
+    """Raster assets/tilesets summary for /v1/data/raster — mirrors the
+    raster service read model without duplicating logic."""
+    assets = conn.execute(
+        "SELECT asset_key, dataset_id, version, status, attribution,"
+        " licence_domains, cog_size_bytes, created_at"
+        " FROM raster_assets ORDER BY created_at DESC LIMIT 200"
+    ).fetchall()
+    tilesets = conn.execute(
+        "SELECT tileset_key, generation, status, min_zoom, max_zoom,"
+        " created_at FROM raster_tilesets ORDER BY created_at DESC"
+        " LIMIT 200").fetchall()
+    return {
+        "assets": [{"asset_key": a[0], "dataset_id": a[1],
+                    "version": a[2], "status": a[3],
+                    "attribution": a[4],
+                    "licence_domains": list(a[5] or []),
+                    "size_bytes": a[6],
+                    "created_at": a[7].isoformat() if a[7] else None}
+                   for a in assets],
+        "tilesets": [{"tileset_key": t[0], "generation": t[1],
+                      "status": t[2], "min_zoom": t[3], "max_zoom": t[4],
+                      "created_at": t[5].isoformat() if t[5] else None}
+                     for t in tilesets],
+    }

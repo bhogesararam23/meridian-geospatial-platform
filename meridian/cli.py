@@ -316,6 +316,30 @@ def cmd_wf_run(args) -> int:
         conn.close()
 
 
+def cmd_apikey(args) -> int:
+    from .gateway import auth as gauth
+    conn = _pg()
+    try:
+        if args.sub == "create":
+            res = gauth.create_key(
+                conn, actor=args.created_by or "operator",
+                label=args.label, scopes=args.scopes,
+                environment=args.environment,
+                rate_limit_rpm=args.rate_limit_rpm,
+                expires_at=None)
+            print(json.dumps(res, indent=2))
+            print("# store the api_key value now — it is shown once",
+                  file=sys.stderr)
+        elif args.sub == "list":
+            print(json.dumps({"keys": gauth.list_keys(conn)}, indent=2))
+        elif args.sub == "revoke":
+            print(json.dumps(gauth.revoke_key(conn, args.key_id,
+                                              "operator"), indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="meridian", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -419,6 +443,26 @@ def main(argv=None) -> int:
     prun.add_argument("--poll", type=float, default=1.0)
     prun.add_argument("--max-stages", type=int, default=None)
     prun.set_defaults(fn=cmd_wf_run)
+
+    # ---- M8 public API access ----
+    p = sub.add_parser("apikey", help="API key management (operator)")
+    asub = p.add_subparsers(dest="sub", required=True)
+    pc = asub.add_parser("create", help="issue a new API key")
+    pc.add_argument("--label", default=None)
+    pc.add_argument("--scopes", nargs="*", default=None,
+                    help="subset of: " + ",".join(
+                        __import__("meridian.gateway.auth",
+                                   fromlist=["SCOPES"]).SCOPES))
+    pc.add_argument("--environment", default="dev",
+                    choices=["dev", "staging", "live"])
+    pc.add_argument("--rate-limit-rpm", type=int, default=600)
+    pc.add_argument("--created-by", default=None)
+    pc.set_defaults(fn=cmd_apikey)
+    pl2 = asub.add_parser("list", help="list API keys (hashes only)")
+    pl2.set_defaults(fn=cmd_apikey)
+    pr2 = asub.add_parser("revoke", help="revoke an API key")
+    pr2.add_argument("key_id")
+    pr2.set_defaults(fn=cmd_apikey)
 
     args = ap.parse_args(argv)
     return args.fn(args)
