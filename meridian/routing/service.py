@@ -335,7 +335,7 @@ class RoutingService:
         gid = _gen(self.conn, generation_id)
         if gid is None:
             return {"error": "no_active_graph"}
-        if not (0 < cost_s <= ISODROME_MAX_COST_S):
+        if not (0 < cost_s <= ISOCHRONE_MAX_COST_S):
             return {"error": "cost_out_of_range"}
         g = graph_for(self.conn, gid, profile, "fastest")
         eidx = _edge_index(g)
@@ -417,7 +417,7 @@ class RoutingService:
             # greedy: nearest candidate; if previous match exists prefer
             # candidate whose edge connects cheaply — v1: nearest wins,
             # confidence recorded honestly
-            best = min(cands, key=lambda c: float(c[4]))
+            best = min(cands, key=lambda c: float(c[3]))
             ptj = json.loads(best[1])
             matched.append({"edge_id": best[0],
                             "edge_index": eidx[best[0]],
