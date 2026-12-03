@@ -25,19 +25,20 @@ are Postgres-backed and shared across workers.
 from __future__ import annotations
 
 import os
+import secrets
 import time
 import uuid
 
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import (JSONResponse, Response,
+                               StreamingResponse)
 
 from ..db import connect
 from . import auth, catalogue, ratelimit
 from .proxy import (FAMILY_ROUTES, UPSTREAMS, UpstreamError,
-                    aclose_client, family_for, get_client,
-                    proxy_request, required_scope)
+                    aclose_client, open_request, required_scope)
 
 GATEWAY_VERSION = "0.1.0"
 
@@ -83,20 +84,56 @@ def _err(status: int, code: str, message: str, request_id: str,
 
 PROXY_FAMILIES = set(FAMILY_ROUTES)
 
+# Paths that expose operator/internal detail even though they live
+# under a public family — gated on X-Admin-Token like /v1/admin/*.
+ADMIN_PATHS = {"/v1/raster/cache"}
+
+MAX_BODY_BYTES = int(os.environ.get(
+    "MERIDIAN_MAX_BODY_BYTES", str(4 * 1024 * 1024)))
+
+
+class PayloadTooLarge(Exception):
+    pass
+
+
+async def _read_body_limited(request: Request) -> bytes:
+    """Buffer a request body with a hard byte cap. Content-Length is
+    only a fast-path hint — the stream is counted regardless, so a
+    missing/lying header cannot bypass the limit."""
+    cl = request.headers.get("content-length")
+    if cl and cl.isdigit() and int(cl) > MAX_BODY_BYTES:
+        raise PayloadTooLarge()
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        if total > MAX_BODY_BYTES:
+            raise PayloadTooLarge()
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _admin_ok(request: Request) -> bool:
+    token = os.environ.get("MERIDIAN_ADMIN_TOKEN")
+    given = request.headers.get("x-admin-token", "")
+    return bool(token) and secrets.compare_digest(given, token)
+
 
 @app.middleware("http")
 async def access_control(request: Request, call_next):
     """Request-id, auth, scope, rate limit, usage metering.
 
-    Proxy families are forwarded inline; owned routes (/v1/system,
-    /v1/data, /v1/styles, /v1/admin, /v1/usage) fall through to
-    normal FastAPI routing. /health and OPTIONS pass through."""
+    Proxy families stream upstream bytes through a generator whose
+    finally-block performs usage metering and connection cleanup —
+    metering therefore reflects the completed transfer, and client
+    disconnects still finalize correctly. Owned routes fall through
+    to normal FastAPI routing."""
     rid = request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
+    request.state.rid = rid
     path = request.url.path
     t0 = time.time()
     conn = None
     key = None
-    resp = None
 
     if request.method == "OPTIONS" or path == "/health" \
             or not path.startswith("/v1/"):
@@ -108,6 +145,8 @@ async def access_control(request: Request, call_next):
     seg = parts[1] if len(parts) > 1 else "system"
     family = seg if seg in PROXY_FAMILIES or seg in (
         "data", "styles", "system", "usage", "admin") else "other"
+    needs_admin = family in ("admin", "usage") \
+        or path in ADMIN_PATHS
 
     if not AUTH_DISABLED:
         raw = auth.extract_key(request.headers)
@@ -119,10 +158,8 @@ async def access_control(request: Request, call_next):
                 conn.close()
             return _err(exc.status, "unauthorized", str(exc), rid)
         scope = required_scope(family)
-        if family in ("admin", "usage"):
-            token = os.environ.get("MERIDIAN_ADMIN_TOKEN")
-            given = request.headers.get("x-admin-token", "")
-            if not token or given != token:
+        if needs_admin:
+            if not _admin_ok(request):
                 conn.close()
                 return _err(403, "forbidden",
                             f"{family} endpoints require X-Admin-Token",
@@ -143,32 +180,70 @@ async def access_control(request: Request, call_next):
         auth.touch_key(conn, key["key_id"])
         conn.commit()
 
-    try:
-        if family in PROXY_FAMILIES:
-            body = await request.body()
-            status, headers, data = await proxy_request(
-                request.method, path, request.url.query,
-                dict(request.headers), body, rid)
-            media = headers.pop("content-type",
-                                 "application/octet-stream")
-            resp = Response(data, status_code=status, headers=headers,
-                            media_type=media)
-        else:
-            resp = await call_next(request)
-    except UpstreamError as exc:
-        resp = _err(503, "upstream_unavailable", str(exc), rid)
-    except Exception:  # noqa: BLE001 — never leak internals
-        resp = _err(500, "internal", "internal error", rid)
-
-    ms = int((time.time() - t0) * 1000)
-    if conn is not None:
+    def _meter(status: int) -> None:
+        if conn is None:
+            return
+        ms = int((time.time() - t0) * 1000)
         ratelimit.record_usage(
             conn, key_id=key["key_id"] if key else None,
             key_prefix=key["prefix"] if key else None,
             family=family, method=request.method,
-            path=path, status=resp.status_code, duration_ms=ms)
-        conn.commit()
-        conn.close()
+            path=path, status=status, duration_ms=ms)
+        try:
+            conn.commit()
+        finally:
+            conn.close()
+
+    if family in PROXY_FAMILIES:
+        try:
+            body = await _read_body_limited(request) \
+                if request.method not in ("GET", "HEAD") else b""
+            stream = await open_request(
+                request.method, path, request.url.query,
+                {k.lower(): v for k, v in request.headers.items()},
+                body, rid)
+        except PayloadTooLarge:
+            _meter(413)
+            return _err(413, "payload_too_large",
+                        f"request body exceeds {MAX_BODY_BYTES} bytes",
+                        rid)
+        except UpstreamError as exc:
+            _meter(503)
+            return _err(503, "upstream_unavailable", str(exc), rid)
+        except ValueError as exc:
+            _meter(404)
+            return _err(404, "not_found", str(exc), rid)
+        except Exception:  # noqa: BLE001
+            _meter(500)
+            return _err(500, "internal", "internal error", rid)
+
+        if request.method == "HEAD" or stream.status in (204, 304):
+            await stream.aclose()
+            _meter(stream.status)
+            resp = Response(status_code=stream.status,
+                            headers=stream.headers)
+        else:
+            async def _gen():
+                try:
+                    async for chunk in stream.aiter():
+                        yield chunk
+                finally:
+                    await stream.aclose()
+                    _meter(stream.status)
+            resp = StreamingResponse(
+                _gen(), status_code=stream.status,
+                headers=stream.headers)
+        resp.headers["x-request-id"] = rid
+        if key is not None:
+            resp.headers["x-ratelimit-limit"] = str(key["rate_limit_rpm"])
+        return resp
+
+    try:
+        resp = await call_next(request)
+    except Exception:  # noqa: BLE001 — never leak internals
+        resp = _err(500, "internal", "internal error", rid)
+
+    _meter(resp.status_code)
     resp.headers["x-request-id"] = rid
     if key is not None:
         resp.headers["x-ratelimit-limit"] = str(key["rate_limit_rpm"])
@@ -345,7 +420,7 @@ def styles():
 
 
 @app.get("/v1/styles/{name}")
-def style_doc(name: str):
+def style_doc(name: str, request: Request):
     conn = connect()
     try:
         row = conn.execute(
@@ -356,7 +431,8 @@ def style_doc(name: str):
         conn.close()
     doc = _style_doc(name, row[0] if row else None)
     if doc is None:
-        return _err(404, "not_found", "unknown style", "-")
+        return _err(404, "not_found", "unknown style",
+                    getattr(request.state, "rid", "-"))
     return doc
 
 
@@ -364,20 +440,35 @@ def style_doc(name: str):
 
 @app.post("/v1/admin/keys")
 async def admin_create_key(request: Request):
-    body = await request.json()
+    try:
+        body = await request.json()
+    except Exception:
+        return _err(400, "bad_request", "invalid JSON body",
+                    getattr(request.state, "rid", "-"))
+    if not isinstance(body, dict):
+        return _err(400, "bad_request", "JSON object body required",
+                    getattr(request.state, "rid", "-"))
     conn = connect()
     try:
         from datetime import datetime
         exp = body.get("expires_at")
+        try:
+            exp_dt = datetime.fromisoformat(exp) if exp else None
+        except (TypeError, ValueError):
+            return _err(400, "bad_request",
+                        "expires_at must be ISO-8601", "-")
+        rpm = body.get("rate_limit_rpm", 600)
         res = auth.create_key(
-            conn, actor=body.get("created_by", "operator"),
-            label=body.get("label"),
+            conn, actor=str(body.get("created_by", "operator"))[:200],
+            label=(str(body["label"])[:200]
+                   if body.get("label") is not None else None),
             scopes=body.get("scopes"),
             environment=body.get("environment", "dev"),
-            rate_limit_rpm=int(body.get("rate_limit_rpm", 600)),
-            expires_at=datetime.fromisoformat(exp) if exp else None)
+            rate_limit_rpm=int(rpm) if isinstance(rpm, int)
+            or (isinstance(rpm, str) and rpm.isdigit()) else rpm,
+            expires_at=exp_dt)
         return res
-    except ValueError as exc:
+    except (ValueError, TypeError) as exc:
         return _err(400, "bad_request", str(exc), "-")
     finally:
         conn.close()
@@ -455,14 +546,26 @@ async def raster_proxy(rest: str, request: Request):
 
 
 async def _proxy_only(request: Request) -> Response:
-    body = await request.body()
-    status, headers, data = await proxy_request(
+    """OpenAPI-schema stand-ins for proxied families. Normally
+    unreachable — the access-control middleware forwards these
+    families inline — but kept functional if middleware ordering
+    ever changes."""
+    rid = getattr(request.state, "rid", uuid.uuid4().hex[:16])
+    body = await _read_body_limited(request) \
+        if request.method not in ("GET", "HEAD") else b""
+    stream = await open_request(
         request.method, request.url.path, request.url.query,
-        dict(request.headers), body,
-        request.headers.get("x-request-id", uuid.uuid4().hex[:16]))
-    media = headers.pop("content-type", "application/octet-stream")
-    return Response(data, status_code=status, headers=headers,
-                    media_type=media)
+        {k.lower(): v for k, v in request.headers.items()}, body, rid)
+    if request.method == "HEAD" or stream.status in (204, 304):
+        await stream.aclose()
+        return Response(status_code=stream.status,
+                        headers=stream.headers)
+
+    async def _gen():
+        async for chunk in stream.aiter():
+            yield chunk
+    return StreamingResponse(_gen(), status_code=stream.status,
+                             headers=stream.headers)
 
 
 @app.on_event("shutdown")

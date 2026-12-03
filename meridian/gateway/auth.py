@@ -18,6 +18,7 @@ FAMILY_SCOPE = {
     "tiles": "map:read",
     "styles": "map:read",
     "search": "search:read",
+    "indexes": "search:read",
     "geocode": "geocode:read",
     "autocomplete": "geocode:read",
     "routing": "routing:read",
@@ -97,10 +98,14 @@ def create_key(conn, *, actor: str, label: str | None = None,
     """Operator-side issuance. Returns row + raw secret (shown once)."""
     if environment not in ("dev", "staging", "live"):
         raise ValueError("environment must be dev|staging|live")
+    if not isinstance(rate_limit_rpm, int) or not (1 <= rate_limit_rpm <= 100000):
+        raise ValueError("rate_limit_rpm must be an integer in [1, 100000]")
     scopes = list(scopes or SCOPES)
     bad = [s for s in scopes if s not in SCOPES]
     if bad:
         raise ValueError(f"unknown scopes {bad}; valid: {SCOPES}")
+    if expires_at is not None and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
     raw, prefix = generate_key(environment)
     kid = str(ids.uuid7())
     conn.execute(

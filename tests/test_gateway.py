@@ -119,5 +119,203 @@ class RateLimitTests(unittest.TestCase):
         self.assertEqual(fams["tiles"]["requests"], 1)
 
 
+@requires_pg
+class GatewayHardeningTests(unittest.TestCase):
+    """Scope enforcement, body limits, streaming, retention — via
+    FastAPI TestClient against the real app + scratch DB."""
+
+    @classmethod
+    def setUpClass(cls):
+        import os
+        os.environ.setdefault("MERIDIAN_ADMIN_TOKEN", "test-admin")
+        from meridian.gateway import server
+        from fastapi.testclient import TestClient
+        cls.server = server
+        cls.client = TestClient(server.app)
+        cls.conn = fresh_conn()
+        from db_util import truncate_canonical
+        truncate_canonical(cls.conn)
+        from meridian.gateway import auth
+        cls.full = auth.create_key(
+            cls.conn, actor="t", scopes=list(auth.SCOPES),
+            environment="dev", rate_limit_rpm=10000)["api_key"]
+        cls.nomap = auth.create_key(
+            cls.conn, actor="t", scopes=["search:read"],
+            environment="dev", rate_limit_rpm=10000)["api_key"]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.conn.close()
+
+    def _h(self, key=None, admin=False):
+        h = {}
+        if key:
+            h["Authorization"] = f"Bearer {key}"
+        if admin:
+            h["X-Admin-Token"] = "test-admin"
+        return h
+
+    def test_no_key_401(self):
+        r = self.client.get("/v1/search?q=x")
+        self.assertEqual(r.status_code, 401)
+
+    def test_indexes_requires_search_scope(self):
+        # full-scope key passes scope check (upstream may 503, not 403)
+        r = self.client.get("/v1/indexes/active",
+                            headers=self._h(self.full))
+        self.assertNotIn(r.status_code, (401, 403))
+        # map-only key lacks search:read -> 403
+        from meridian.gateway import auth
+        maponly = auth.create_key(
+            self.conn, actor="t", scopes=["map:read"],
+            environment="dev", rate_limit_rpm=100)["api_key"]
+        r = self.client.get("/v1/indexes/active",
+                            headers=self._h(maponly))
+        self.assertEqual(r.status_code, 403)
+
+    def test_styles_requires_map_scope(self):
+        r = self.client.get("/v1/styles", headers=self._h(self.nomap))
+        self.assertEqual(r.status_code, 403)
+        r = self.client.get("/v1/styles", headers=self._h(self.full))
+        self.assertEqual(r.status_code, 200)
+
+    def test_revoked_key_rejected(self):
+        from meridian.gateway import auth
+        res = auth.create_key(self.conn, actor="t",
+                              scopes=["map:read"], environment="dev",
+                              rate_limit_rpm=10)
+        auth.revoke_key(self.conn, res["key_id"], "t")
+        r = self.client.get("/v1/tiles", headers=self._h(res["api_key"]))
+        self.assertEqual(r.status_code, 403)
+
+    def test_raster_cache_stats_admin_gated(self):
+        r = self.client.get("/v1/raster/cache",
+                            headers=self._h(self.full))
+        self.assertEqual(r.status_code, 403)   # no admin token
+        r = self.client.get("/v1/raster/cache",
+                            headers=self._h(self.full, admin=True))
+        self.assertNotEqual(r.status_code, 403)  # proxied or 503
+
+    def test_body_limit_413(self):
+        old = self.server.MAX_BODY_BYTES
+        self.server.MAX_BODY_BYTES = 64
+        try:
+            r = self.client.post(
+                "/v1/routing/route",
+                content=b"x" * 500,
+                headers={**self._h(self.full),
+                         "content-type": "application/json"})
+            self.assertEqual(r.status_code, 413)
+            self.assertEqual(r.json()["error"]["code"],
+                             "payload_too_large")
+        finally:
+            self.server.MAX_BODY_BYTES = old
+
+    def test_body_under_limit_passes_gate(self):
+        old = self.server.MAX_BODY_BYTES
+        self.server.MAX_BODY_BYTES = 64
+        try:
+            r = self.client.post(
+                "/v1/routing/route", content=b"{}",
+                headers={**self._h(self.full),
+                         "content-type": "application/json"})
+            self.assertNotEqual(r.status_code, 413)
+        finally:
+            self.server.MAX_BODY_BYTES = old
+
+    def test_proxy_streams_and_preserves_headers(self):
+        import asyncio
+        import httpx
+        from meridian.gateway import proxy
+        chunks = [b"chunk-%d;" % i for i in range(10)]
+
+        async def handler(request):
+            return httpx.Response(
+                200, headers={"content-type": "application/octet-stream",
+                              "etag": '"abc"',
+                              "accept-ranges": "bytes",
+                              "content-length": "70"},
+                content=b"".join(chunks))
+
+        old = proxy._client
+        proxy._client = httpx.AsyncClient(
+            transport=httpx.MockTransport(handler))
+        try:
+            async def go():
+                s = await proxy.open_request(
+                    "GET", "/v1/tiles/foo/archive.pmtiles", "",
+                    {}, b"", "rid-t")
+                out = b""
+                async for c in s.aiter():
+                    out += c
+                return s, out
+            s, out = asyncio.run(go())
+            self.assertEqual(out, b"".join(chunks))
+            self.assertEqual(s.status, 200)
+            self.assertEqual(s.headers["etag"], '"abc"')
+            self.assertEqual(s.headers["accept-ranges"], "bytes")
+            self.assertEqual(s.headers["content-length"], "70")
+        finally:
+            proxy._client = old
+
+    def test_range_request_forwarded(self):
+        import asyncio
+        import httpx
+        from meridian.gateway import proxy
+        seen = {}
+
+        async def handler(request):
+            seen["range"] = request.headers.get("range")
+            return httpx.Response(
+                206, content=b"partial",
+                headers={"content-range": "bytes 0-6/100"})
+
+        old = proxy._client
+        proxy._client = httpx.AsyncClient(
+            transport=httpx.MockTransport(handler))
+        try:
+            async def go():
+                s = await proxy.open_request(
+                    "GET", "/v1/tiles/foo/archive.pmtiles", "",
+                    {"range": "bytes=0-6"}, b"", "rid-t")
+                out = b""
+                async for c in s.aiter():
+                    out += c
+                return s.status, out
+            status, out = asyncio.run(go())
+            self.assertEqual(status, 206)
+            self.assertEqual(out, b"partial")
+            self.assertEqual(seen["range"], "bytes=0-6")
+        finally:
+            proxy._client = old
+
+    def test_usage_prune_dry_run_and_real(self):
+        from meridian.gateway import ratelimit, auth
+        c = self.conn
+        res = auth.create_key(c, actor="t", scopes=["map:read"],
+                              environment="dev", rate_limit_rpm=10)
+        ratelimit.record_usage(
+            c, key_id=res["key_id"], key_prefix=res["prefix"],
+            family="tiles", method="GET", path="/v1/tiles/x",
+            status=200, duration_ms=1)
+        c.commit()
+        c.execute("UPDATE api_usage_events SET ts ="
+                  " clock_timestamp() - interval '40 days'")
+        c.commit()
+        dry = ratelimit.prune_usage(c, days=30, dry_run=True)
+        self.assertGreaterEqual(dry["usage_events"], 1)
+        n = c.execute("SELECT count(*) FROM api_usage_events"
+                      ).fetchone()[0]
+        self.assertGreaterEqual(n, 1)
+        real = ratelimit.prune_usage(c, days=30)
+        self.assertGreaterEqual(real["usage_events"], 1)
+        n2 = c.execute(
+            "SELECT count(*) FROM api_usage_events WHERE ts >"
+            " clock_timestamp() - interval '30 days'").fetchone()[0]
+        self.assertEqual(n2, 0)
+        self.assertIsNotNone(auth.verify_key(c, res["api_key"]))
+
+
 if __name__ == "__main__":
     unittest.main()
+

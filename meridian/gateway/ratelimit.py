@@ -7,12 +7,20 @@ boundaries; documented limitation.
 """
 from __future__ import annotations
 
+import os
 import time
 from datetime import datetime, timezone
 
 from psycopg.types.json import Jsonb  # noqa: F401  (kept for symmetry)
 
 WINDOW_SECONDS = 60
+
+# Operator-tunable retention (env). Usage events older than this are
+# pruned by `meridian usage prune`; rate counters older than
+# COUNTER_RETENTION are always safe to drop (windows are 60 s).
+USAGE_RETENTION_DAYS = int(os.environ.get(
+    "MERIDIAN_USAGE_RETENTION_DAYS", "30"))
+COUNTER_RETENTION_HOURS = 24
 
 
 def _window_start(now: float | None = None) -> datetime:
@@ -83,4 +91,60 @@ def usage_summary(conn, *, since_hours: int = 24,
         "by_key": [{"prefix": r[0], "requests": r[1],
                     "errors": r[2]} for r in keys],
         "rate_counter_rows_last_hour": rl,
+        "retention": {
+            "usage_events_days": USAGE_RETENTION_DAYS,
+            "rate_counters_hours": COUNTER_RETENTION_HOURS,
+            "prune_command": "meridian usage prune",
+        },
     }
+
+
+def prune_usage(conn, *, days: int | None = None,
+                batch: int = 5000,
+                dry_run: bool = False) -> dict:
+    """Bound api_usage_events / api_rate_counters growth.
+
+    Deletes usage events older than `days` (default
+    MERIDIAN_USAGE_RETENTION_DAYS) and rate-counter rows older than
+    COUNTER_RETENTION_HOURS. Batched deletes keep each transaction
+    short; api_keys are never touched. dry_run reports counts only.
+    Returns rows deleted per table."""
+    days = USAGE_RETENTION_DAYS if days is None else int(days)
+    if days < 1:
+        raise ValueError("retention days must be >= 1")
+    out = {"dry_run": dry_run, "days": days,
+           "usage_events": 0, "rate_counters": 0}
+
+    def _count(table: str, where: str, params: tuple) -> int:
+        return conn.execute(
+            f"SELECT count(*) FROM {table} WHERE {where}",
+            params).fetchone()[0]
+
+    ue_where = ("ts < clock_timestamp() - (%s || ' days')::interval")
+    rc_where = ("window_start < clock_timestamp() - (%s || ' hours')::interval")
+    ue_params = (days,)
+    rc_params = (COUNTER_RETENTION_HOURS,)
+
+    if dry_run:
+        out["usage_events"] = _count("api_usage_events", ue_where, ue_params)
+        out["rate_counters"] = _count("api_rate_counters", rc_where, rc_params)
+        return out
+
+    # batched delete: ctid subselect keeps each statement bounded
+    while True:
+        cur = conn.execute(
+            "DELETE FROM api_usage_events WHERE ctid IN ("
+            "  SELECT ctid FROM api_usage_events WHERE " + ue_where +
+            "  LIMIT %s)", ue_params + (batch,))
+        n = cur.rowcount
+        conn.commit()
+        out["usage_events"] += n
+        if n < batch:
+            break
+    cur = conn.execute(
+        "DELETE FROM api_rate_counters WHERE window_start <"
+        " clock_timestamp() - (%s || ' hours')::interval",
+        rc_params)
+    out["rate_counters"] = cur.rowcount
+    conn.commit()
+    return out

@@ -11,8 +11,13 @@ Design:
 
 Config (env):
   MERIDIAN_RASTER_CACHE_DIR   default ./data/cache/raster-tiles
-  MERIDIAN_RASTER_CACHE_MAX_MB default 512
+  MERIDIAN_RASTER_CACHE_MAX_MB default 512 (per worker process)
   MERIDIAN_RASTER_CACHE=0     disables the cache entirely
+
+Multi-process note: each worker gets its own subdirectory
+(``<dir>/pid-<pid>``) so byte accounting and LRU eviction stay correct
+per process. Total disk bound is therefore workers x max_mb. Sibling
+pid-* directories untouched for >24h are removed at startup.
 """
 from __future__ import annotations
 
@@ -52,7 +57,11 @@ class TileCache:
     def __init__(self, root: str | Path | None = None,
                  max_bytes: int | None = None):
         env_dir = os.environ.get("MERIDIAN_RASTER_CACHE_DIR")
-        self.root = Path(root or env_dir or "data/cache/raster-tiles")
+        base = Path(root or env_dir or "data/cache/raster-tiles")
+        # per-process subdir: byte metrics + LRU are process-local, so
+        # sharing one directory across workers would break the bound.
+        self.root = base / f"pid-{os.getpid()}"
+        self._sweep_stale_siblings(base)
         env_mb = os.environ.get("MERIDIAN_RASTER_CACHE_MAX_MB")
         if max_bytes is not None:
             self.max_bytes = int(max_bytes)          # already bytes
@@ -72,6 +81,27 @@ class TileCache:
                 except OSError:
                     pass
             self._metrics["bytes"] = self._dir_size()
+
+    @staticmethod
+    def _sweep_stale_siblings(base: Path) -> None:
+        """Remove pid-* sibling cache dirs idle for >24h (dead workers).
+        Never touches the current process dir or non-pid entries."""
+        import shutil
+        try:
+            entries = list(base.iterdir())
+        except OSError:
+            return
+        cutoff = time.time() - 24 * 3600
+        for d in entries:
+            if not (d.is_dir() and d.name.startswith("pid-")):
+                continue
+            try:
+                newest = max((p.stat().st_mtime
+                              for p in d.rglob("*.png")), default=0)
+                if newest and newest < cutoff:
+                    shutil.rmtree(d, ignore_errors=True)
+            except OSError:
+                pass
 
     # ---------------- internals ----------------
 
@@ -156,8 +186,13 @@ class TileCache:
             p.parent.mkdir(parents=True, exist_ok=True)
             tmp = p.with_suffix(".tmp")
             tmp.write_bytes(data)
+            old = 0
+            try:
+                old = p.stat().st_size       # overwrite: don't double count
+            except OSError:
+                pass
             tmp.replace(p)          # atomic on same filesystem
-            self._metrics["bytes"] += len(data)
+            self._metrics["bytes"] += len(data) - old
             self._metrics["stores"] += 1
             self._evict_if_needed()
         except OSError:
@@ -182,10 +217,10 @@ class TileCache:
             return data
 
     def stats(self) -> dict:
+        """Public-safe metrics — never include filesystem paths."""
         return {**self._metrics,
                 "enabled": self.enabled,
-                "max_bytes": self.max_bytes,
-                "dir": str(self.root)}
+                "max_bytes": self.max_bytes}
 
 
 _cache: TileCache | None = None

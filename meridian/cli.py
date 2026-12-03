@@ -340,6 +340,22 @@ def cmd_apikey(args) -> int:
         conn.close()
 
 
+def cmd_usage(args) -> int:
+    from .gateway import ratelimit
+    conn = _pg()
+    try:
+        if args.sub == "summary":
+            print(json.dumps(ratelimit.usage_summary(
+                conn, since_hours=args.hours), indent=2))
+        elif args.sub == "prune":
+            print(json.dumps(ratelimit.prune_usage(
+                conn, days=args.days, batch=args.batch,
+                dry_run=args.dry_run), indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="meridian", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -463,6 +479,20 @@ def main(argv=None) -> int:
     pr2 = asub.add_parser("revoke", help="revoke an API key")
     pr2.add_argument("key_id")
     pr2.set_defaults(fn=cmd_apikey)
+
+    p = sub.add_parser("usage", help="API usage accounting (operator)")
+    usub = p.add_subparsers(dest="sub", required=True)
+    pu = usub.add_parser("summary", help="usage rollup")
+    pu.add_argument("--hours", type=int, default=24)
+    pu.set_defaults(fn=cmd_usage)
+    pp2 = usub.add_parser("prune",
+                          help="delete old usage events + rate counters")
+    pp2.add_argument("--days", type=int, default=None,
+                     help="usage retention days "
+                          "(default MERIDIAN_USAGE_RETENTION_DAYS=30)")
+    pp2.add_argument("--batch", type=int, default=5000)
+    pp2.add_argument("--dry-run", action="store_true")
+    pp2.set_defaults(fn=cmd_usage)
 
     args = ap.parse_args(argv)
     return args.fn(args)
