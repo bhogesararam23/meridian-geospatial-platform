@@ -92,6 +92,12 @@ def collection_items(collection_id: str):
         conn.close()
 
 
+@app.get("/v1/raster/cache")
+def cache_stats():
+    from .cache import get_cache
+    return {"cache": get_cache().stats()}
+
+
 @app.get("/v1/raster/tilesets")
 def list_tilesets(status: str | None = None):
     conn = connect()
@@ -311,7 +317,16 @@ def raster_tile(tileset_key: str, z: int, x: int, y: int, fmt: str,
                    "X-Attribution": ts.get("attribution") or ""}
         if request.headers.get("if-none-match") == etag:
             return Response(status_code=304, headers=headers)
-        data = _render_tile(ts, z, x, y, fmt)
+        from .cache import get_cache, render_key
+        cache = get_cache()
+        ckey = render_key(ts, z, x, y, fmt)
+        try:
+            data = cache.get_or_render(
+                ckey, lambda: _render_tile(ts, z, x, y, fmt))
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(500, f"raster render failed: {exc}")
         media = {"png": "image/png", "webp": "image/webp",
                  "terrarium": "image/png"}[fmt]
         return Response(data, media_type=media, headers=headers)
