@@ -53,3 +53,21 @@
     activation checksum + TLS (documented in code).
   Tests: 20 geom + 11 server (incl. new parity test) + 3 jobs DB green
   on meridian_test. Commit 4c5b1f6, pushed.
+
+## 2026-12-03 — workstream G (multilingual typography, first increment)
+
+- renderer/src/text.js: grapheme segmentation (Intl.Segmenter), script
+  classification (latin/greek/cyrillic/cjk/arabic/hebrew/indic/thai/...,
+  combining-mark inheritance), needsShaping/isRTL flags, textProfile().
+- engine.js: label path rewritten — per-label Canvas2D rasterization
+  into cached GL textures (bounded 256-entry cache); platform text
+  engine supplies grapheme clusters, bidi, ligatures, complex-script
+  shaping. Collision uses real measureText advances. ASCII bitmap
+  atlas retired (glyphs.js kept for reference). renderer.textCoverage()
+  exposes observed scripts.
+- 6 new node tests; 42/42 renderer tests pass. Commit 3df3106, pushed.
+- NOT DONE in G: line-label placement along geometries, label
+  flipping/rotation, priority classes beyond layer order, glyph
+  fallback disclosure UI. Canvas path is dev-grade: one texture per
+  unique label string (cache-bounded); very label-dense styles may
+  churn the cache.
