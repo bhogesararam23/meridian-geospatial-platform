@@ -5,23 +5,70 @@
   "title": "TIGER/Line Shapefiles",
   "description": "US Census Bureau boundary and road files for the United States: counties, places, roads, hydrography. Annual release cycle.",
   "category": "boundaries",
-  "feature_classes": ["admin_boundary", "road", "hydrography", "census_block"],
-  "current_release": {"version": "2025 (annual)", "release_date": null, "notes": "Annual vintage; see TIGER/Line technical documentation."},
+  "feature_classes": [
+    "admin_boundary",
+    "road",
+    "hydrography",
+    "census_block"
+  ],
+  "current_release": {
+    "version": "2025 (annual)",
+    "release_date": null,
+    "notes": "Annual vintage; see TIGER/Line technical documentation."
+  },
   "coverage": {
     "type": "countries",
-    "countries": ["US"],
-    "extent": {"west": -180, "south": 18, "east": -65, "north": 72},
+    "countries": [
+      "US"
+    ],
+    "extent": {
+      "west": -180,
+      "south": 18,
+      "east": -65,
+      "north": 72
+    },
     "crs": "NAD83 (EPSG:4269)",
     "crs_axis_order": "lat_lon",
-    "observation_period": {"notes": "Boundaries as of January 1 of release year."}
+    "observation_period": {
+      "notes": "Boundaries as of January 1 of release year."
+    }
   },
-  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "dates": {
+    "discovered": "2026-12-02",
+    "licence_evaluated": "2026-12-02"
+  },
   "access": {
     "landing_page": "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
     "download_urls": [
-      {"url": "https://www2.census.gov/geo/tiger/", "format": "Shapefile/DLG", "access": "direct"}
+      {
+        "url": "https://www2.census.gov/geo/tiger/",
+        "format": "Shapefile/DLG",
+        "access": "direct"
+      },
+      {
+        "url": "https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_10001_roads.zip",
+        "format": "Shapefile (zip)",
+        "access": "direct",
+        "notes": "TIGER2025 roads, Delaware county Kent (10001)"
+      },
+      {
+        "url": "https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_10003_roads.zip",
+        "format": "Shapefile (zip)",
+        "access": "direct",
+        "notes": "TIGER2025 roads, Delaware county New Castle (10003)"
+      },
+      {
+        "url": "https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_10005_roads.zip",
+        "format": "Shapefile (zip)",
+        "access": "direct",
+        "notes": "TIGER2025 roads, Delaware county Sussex (10005)"
+      }
     ],
-    "formats": ["ESRI Shapefile", "FileGDB", "KML"],
+    "formats": [
+      "ESRI Shapefile",
+      "FileGDB",
+      "KML"
+    ],
     "access_mechanism": "direct_download",
     "auth_required": "none",
     "update_cadence": "annual",
@@ -33,10 +80,22 @@
     "licence_url": "https://www.census.gov/library/reference/code-lists.html",
     "scope": "dataset",
     "attribution": "Source: U.S. Census Bureau (credit requested).",
-    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "permissions": {
+      "redistribution": "yes",
+      "modification": "yes",
+      "commercial_use": "yes",
+      "share_alike": "no"
+    },
     "database_rights": "sui_generis_considered",
-    "restrictions": ["TIGER/Line is a registered trademark of the U.S. Census Bureau; do not use as product name"],
-    "verification": {"status": "verified", "method": "Census TIGER documentation + copyright FAQ", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+    "restrictions": [
+      "TIGER/Line is a registered trademark of the U.S. Census Bureau; do not use as product name"
+    ],
+    "verification": {
+      "status": "verified",
+      "method": "Census TIGER documentation + copyright FAQ",
+      "evaluated_at": "2026-12-02",
+      "reviewed_by": "devin-swe2"
+    }
   },
   "licence_domain": "open",
   "evaluation_status": "verified",
@@ -48,12 +107,39 @@
     "confidence": "high"
   },
   "quality": {
-    "publisher_reported": {"accuracy": "Legal/administrative boundaries; road centerlines generalized", "completeness": "Nationwide", "freshness": "Annual", "notes": "Cartographic and legal uses documented in TIGER tech docs."},
-    "known_limitations": ["Generalized geometry", "Legal boundary disputes deferred to authoritative state sources"],
+    "publisher_reported": {
+      "accuracy": "Legal/administrative boundaries; road centerlines generalized",
+      "completeness": "Nationwide",
+      "freshness": "Annual",
+      "notes": "Cartographic and legal uses documented in TIGER tech docs."
+    },
+    "known_limitations": [
+      "Generalized geometry",
+      "Legal boundary disputes deferred to authoritative state sources"
+    ],
     "last_verified": "2026-12-02"
   },
   "evidence": [
-    {"url": "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html", "supports": ["licence", "identity", "access", "coverage"], "checked_at": "2026-12-02", "result": "ok"},
-    {"url": "https://www2.census.gov/geo/pdfs/maps-data/data/tiger/tgrshp2026/TGRSHP2026_TechDoc.pdf", "supports": ["quality", "coverage"], "checked_at": "2026-12-02", "result": "ok", "notes": "TIGER/Line Shapefile technical documentation."}
+    {
+      "url": "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
+      "supports": [
+        "licence",
+        "identity",
+        "access",
+        "coverage"
+      ],
+      "checked_at": "2026-12-02",
+      "result": "ok"
+    },
+    {
+      "url": "https://www2.census.gov/geo/pdfs/maps-data/data/tiger/tgrshp2026/TGRSHP2026_TechDoc.pdf",
+      "supports": [
+        "quality",
+        "coverage"
+      ],
+      "checked_at": "2026-12-02",
+      "result": "ok",
+      "notes": "TIGER/Line Shapefile technical documentation."
+    }
   ]
 }

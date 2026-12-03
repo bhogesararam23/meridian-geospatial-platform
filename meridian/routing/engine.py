@@ -1,0 +1,394 @@
+"""In-process routing engine over a loaded graph generation (GEO-0008).
+
+Graph model: nodes are points; edges are directed-capable segments with
+a canonical from->to geometry. `oneway` selects allowed traversal:
+'no' both directions, 'yes' from->to, 'reverse' to->from. Turn
+restrictions are enforced at expansion time using actual turn bearings
+classified into the same vocabulary as navigate.py.
+
+Algorithms: A* (consistent great-circle heuristic) for point-to-point;
+Dijkstra for matrix rows and isochrones; greedy candidate matching for
+map-match v1. All costs are seconds (or metres for objective='shortest').
+"""
+from __future__ import annotations
+
+import heapq
+import math
+from collections import defaultdict
+
+from . import costing, network
+
+EARTH_R_M = 6_371_008.8
+MAX_SPEED_MPS = 45.0   # heuristic admissibility bound (car ~105km/h=29m/s; margin)
+
+
+def _bearing(a: tuple[float, float], b: tuple[float, float]) -> float:
+    """Initial bearing degrees 0..360 from a->b (lon,lat)."""
+    lon1, lat1 = math.radians(a[0]), math.radians(a[1])
+    lon2, lat2 = math.radians(b[0]), math.radians(b[1])
+    dl = lon2 - lon1
+    y = math.sin(dl) * math.cos(lat2)
+    x = (math.cos(lat1) * math.sin(lat2)
+         - math.sin(lat1) * math.cos(lat2) * math.cos(dl))
+    return (math.degrees(math.atan2(y, x)) + 360) % 360
+
+
+def turn_kind(delta_deg: float) -> str:
+    """Classify signed turn delta (-180..180) into restriction kinds."""
+    a = abs(delta_deg)
+    if a > 150:
+        return "uturn" if delta_deg > 0 else "uturn"  # sign handled by caller
+    side = "left" if delta_deg > 0 else "right"
+    if a <= 30:
+        return "straight"
+    if a <= 75:
+        return f"slight_{side}"
+    if a <= 150:
+        return f"turn_{side}"
+    return "sharp" + ("_" + side if side else "")
+
+
+_KIND_MAP = {
+    "straight": "no_straight_on",
+    "uturn": "no_u_turn",
+    "slight_left": "no_left_turn",
+    "turn_left": "no_left_turn",
+    "sharp_left": "no_left_turn",
+    "slight_right": "no_right_turn",
+    "turn_right": "no_right_turn",
+    "sharp_right": "no_right_turn",
+}
+_ONLY_MAP = {
+    "straight": "only_straight_on",
+    "slight_left": "only_left_turn", "turn_left": "only_left_turn",
+    "sharp_left": "only_left_turn",
+    "slight_right": "only_right_turn", "turn_right": "only_right_turn",
+    "sharp_right": "only_right_turn",
+}
+
+
+def _edge_dirs(edge: dict) -> list[str]:
+    """Allowed traversal directions: 'f' = from->to, 'b' = to->from."""
+    ow = edge.get("oneway", "no")
+    if ow == "yes":
+        return ["f"]
+    if ow == "reverse":
+        return ["b"]
+    return ["f", "b"]
+
+
+def _dir_coords(edge: dict, direction: str):
+    """Coords ordered in travel direction."""
+    return edge["coords"] if direction == "f" else list(reversed(edge["coords"]))
+
+
+def _bearing_in_out(in_coords, out_coords) -> float:
+    """Signed turn angle at the shared node, degrees -180..180.
+    Positive = left turn."""
+    b_in = _bearing(in_coords[-2], in_coords[-1])
+    b_out = _bearing(out_coords[0], out_coords[1])
+    d = (b_out - b_in + 180) % 360 - 180
+    return d
+
+
+class RoutingGraph:
+    """Loaded, query-ready view of one routing_graph_generation."""
+
+    def __init__(self, generation_id: str, profile: str,
+                 objective: str = "fastest"):
+        self.generation_id = generation_id
+        self.profile = profile
+        self.objective = objective          # 'fastest' | 'shortest'
+        self.nodes: dict[int, tuple] = {}   # node_id -> (lon,lat)
+        self.edges: list[dict] = []
+        # adjacency: node -> [(edge_idx, to_node, dir, cost, length)]
+        self.adj: dict[int, list] = defaultdict(list)
+        self.restrictions: dict[tuple, list] = defaultdict(list)
+        self._cum: list[list[float]] = []   # cumulative m per edge coords
+
+    # ---------------------------------------------------------- loading
+
+    @classmethod
+    def load(cls, conn, generation_id: str, profile: str,
+             objective: str = "fastest") -> "RoutingGraph":
+        g = cls(generation_id, profile, objective)
+        for nid, lon, lat in conn.execute(
+                "SELECT node_id, ST_X(point), ST_Y(point)"
+                " FROM routing_nodes WHERE generation_id=%s",
+                (generation_id,)):
+            g.nodes[nid] = (lon, lat)
+        rows = conn.execute(
+            "SELECT edge_id, from_node, to_node,"
+            " ST_AsGeoJSON(geom)::json->>'coordinates' coords,"
+            " length_m, road_class, road_kind, name, oneway,"
+            " access_vehicle, access_bicycle, access_foot,"
+            " maxspeed_kmh, surface, toll, source_feature_id,"
+            " licence_domain"
+            " FROM routing_edges WHERE generation_id=%s"
+            " ORDER BY edge_id", (generation_id,)).fetchall()
+        for i, r in enumerate(rows):
+            import json as _json
+            coords = [tuple(p) for p in _json.loads(r[3])]
+            edge = {
+                "edge_id": r[0], "from_node": r[1], "to_node": r[2],
+                "coords": coords, "length_m": float(r[4]),
+                "road_class": r[5], "road_kind": r[6], "name": r[7],
+                "oneway": r[8],
+                "access": {"access_vehicle": r[9],
+                           "access_bicycle": r[10],
+                           "access_foot": r[11]},
+                "maxspeed_kmh": r[12], "surface": r[13], "toll": r[14],
+                "source_feature_id": r[15], "licence_domain": r[16],
+            }
+            if not costing.traversable(profile, {
+                    costing.PROFILES[profile]["access"]:
+                    edge["access"][costing.PROFILES[profile]["access"]]}):
+                continue
+            g.edges.append(edge)
+            g._cum.append(_cumulative(coords))
+            speed = costing.edge_speed_kmh(
+                profile, edge["road_class"], edge["maxspeed_kmh"])
+            cost_full = (edge["length_m"] / (speed / 3.6)
+                         if g.objective == "fastest"
+                         else edge["length_m"])
+            for d in _edge_dirs(edge):
+                a, b = (edge["from_node"], edge["to_node"]) \
+                    if d == "f" else (edge["to_node"], edge["from_node"])
+                g.adj[a].append((i, b, d, cost_full, edge["length_m"]))
+        # turn restrictions
+        for via, ein, eout, kind in conn.execute(
+                "SELECT via_node, in_edge, out_edge, kind"
+                " FROM routing_turn_restrictions WHERE generation_id=%s",
+                (generation_id,)):
+            g.restrictions[(via, ein, eout)].append(kind)
+        return g
+
+    # ---------------------------------------------------------- queries
+
+    def _edge_cost(self, ei: int, direction: str) -> float:
+        e = self.edges[ei]
+        if self.objective == "shortest":
+            return e["length_m"]
+        speed = costing.edge_speed_kmh(
+            self.profile, e["road_class"], e["maxspeed_kmh"])
+        return e["length_m"] / (speed / 3.6)
+
+    def _partial_cost(self, ei: int, direction: str,
+                      frac_from: float) -> float:
+        """Cost of traversing edge ei in `direction` starting at
+        fraction frac_from (0=entry node .. 1=exit node) of the
+        directed geometry."""
+        e = self.edges[ei]
+        full = self._edge_cost(ei, direction)
+        return full * max(0.0, 1.0 - frac_from)
+
+    def snap_fraction(self, ei: int, point: tuple[float, float]) -> float:
+        """Fraction along directed coords nearest to `point` — used for
+        endpoint costs; projection itself is done in PostGIS."""
+        raise NotImplementedError  # service layer computes via SQL
+
+    def _heur(self, node: int, goal: tuple[float, float]) -> float:
+        lon, lat = self.nodes[node]
+        d = network._hav_m((lon, lat), goal)
+        return d / MAX_SPEED_MPS if self.objective == "fastest" else d
+
+    def _turn_blocked(self, via: int, in_ei: int, out_ei: int,
+                      in_dir: str, out_dir: str) -> bool:
+        """Check turn restrictions at `via`. in_ei was traversed in
+        in_dir arriving at via; out_ei leaves via in out_dir."""
+        kinds = self.restrictions.get((via, self.edges[in_ei]["edge_id"],
+                                       self.edges[out_ei]["edge_id"]))
+        if not kinds:
+            return False
+        in_coords = _dir_coords(self.edges[in_ei], in_dir)
+        out_coords = _dir_coords(self.edges[out_ei], out_dir)
+        delta = _bearing_in_out(in_coords, out_coords)
+        actual = turn_kind(delta)
+        for k in kinds:
+            if k == "no_u_turn":
+                if actual == "uturn":
+                    return True
+            elif k == "no_straight_on":
+                if actual == "straight":
+                    return True
+            elif k in ("no_left_turn", "no_right_turn"):
+                if _KIND_MAP.get(actual) == k:
+                    return True
+            elif k in ("only_straight_on", "only_left_turn",
+                       "only_right_turn"):
+                if _ONLY_MAP.get(actual) != k:
+                    return True
+        return False
+
+    def route(self, start: dict, goal: dict,
+              max_expand: int = 400_000) -> dict | None:
+        """A* between two snapped endpoints.
+
+        start/goal: {"edge_index","fraction","point"(lon,lat)} where
+        edge_index indexes self.edges and fraction is the position
+        along the canonical from->to geometry (0..1, geodesic).
+        Returns {"segments","cost","expanded"} or None.
+        """
+        s_ei, s_frac = start["edge_index"], start["fraction"]
+        goal_ei, goal_frac = goal["edge_index"], goal["fraction"]
+
+        # same-edge shortcut: snap points on one edge — direct segment
+        if s_ei == goal_ei:
+            e = self.edges[s_ei]
+            span = abs(goal_frac - s_frac)
+            if span <= 0:
+                return {"segments": [], "cost": 0.0, "expanded": 0}
+            for d in _edge_dirs(e):
+                # is direct travel between the two fractions allowed?
+                if d == "f" and goal_frac >= s_frac:
+                    seg = {"edge_index": s_ei, "dir": "f",
+                           "f0": s_frac, "f1": goal_frac}
+                elif d == "b" and goal_frac <= s_frac:
+                    seg = {"edge_index": s_ei, "dir": "b",
+                           "f0": s_frac, "f1": goal_frac}
+                else:
+                    continue
+                cost = self._edge_cost(s_ei, d) * span
+                return {"segments": [seg], "cost": cost, "expanded": 0}
+            return None  # edge is oneway against the needed direction
+
+        g_edge = self.edges[goal_ei]
+        goal_nodes = {g_edge["from_node"], g_edge["to_node"]}
+        goal_dirs = set(_edge_dirs(g_edge))
+
+        heap = []
+        counter = 0
+        gscore: dict[int, float] = {}
+        parent: dict[int, tuple] = {}   # node -> (prev_node, ei, dir)
+        seeds: dict[int, tuple] = {}    # node -> (ei, dir) start edge
+        best = {"cost": math.inf, "end": None, "end_dir": None}
+
+        def push(cost, node, ei, d):
+            nonlocal counter
+            heapq.heappush(
+                heap, (cost + self._heur(node, goal["point"]),
+                       counter, cost, node, ei, d))
+            counter += 1
+
+        for d in _edge_dirs(self.edges[s_ei]):
+            # fraction is along canonical from->to coords; remaining
+            # distance to the exit node differs per direction
+            rem = (1.0 - s_frac) if d == "f" else s_frac
+            if rem <= 0:
+                continue
+            exit_node = (self.edges[s_ei]["to_node"] if d == "f"
+                         else self.edges[s_ei]["from_node"])
+            c = self._edge_cost(s_ei, d) * rem
+            gscore[exit_node] = c
+            seeds[exit_node] = (s_ei, d)
+            push(c, exit_node, s_ei, d)
+
+        expanded = 0
+        while heap:
+            f, _, g, node, ei, d = heapq.heappop(heap)
+            if g > gscore.get(node, math.inf) + 1e-9:
+                continue
+            expanded += 1
+            if expanded > max_expand:
+                return {"error": "search_limit_exceeded",
+                        "expanded": expanded}
+            if f >= best["cost"]:
+                break  # heuristic consistent: cannot improve
+            # goal-edge completion
+            if node in goal_nodes:
+                for gd in goal_dirs:
+                    entry = (g_edge["from_node"] if gd == "f"
+                             else g_edge["to_node"])
+                    if node != entry:
+                        continue
+                    # respect turn restriction + penalty onto goal edge
+                    if ei != goal_ei and self._turn_blocked(
+                            node, ei, goal_ei, d, gd):
+                        continue
+                    part = self._edge_cost(goal_ei, gd) * (
+                        goal_frac if gd == "f" else 1.0 - goal_frac)
+                    penalty = (0.0 if ei == goal_ei
+                               else costing.turn_penalty_s(self.profile))
+                    total = g + part + penalty
+                    if total < best["cost"]:
+                        best = {"cost": total, "end": node,
+                                "end_dir": gd}
+            for ei2, to, d2, ecost, _elen in self.adj.get(node, ()):
+                # immediate reversal on the same edge is allowed here —
+                # dead ends require it; prohibited u-turns are enforced
+                # via routing_turn_restrictions, not blanket bans.
+                if self._turn_blocked(node, ei, ei2, d, d2):
+                    continue
+                ng = g + ecost + costing.turn_penalty_s(self.profile)
+                if ng + self._heur(to, goal["point"]) >= best["cost"]:
+                    continue
+                if ng < gscore.get(to, math.inf) - 1e-9:
+                    gscore[to] = ng
+                    parent[to] = (node, ei2, d2)
+                    push(ng, to, ei2, d2)
+
+        if best["end"] is None:
+            return None
+
+        # reconstruct: node chain end->...->seed, then edge list
+        chain = []
+        n = best["end"]
+        while n in parent:
+            pn, pei, pd = parent[n]
+            chain.append((pei, pd, n))
+            n = pn
+        chain.reverse()
+        # seed gives the start-edge traversal
+        s_ei2, s_d = seeds[n]
+        segments = []
+        # start edge partial: canonical frac s_frac -> exit
+        if s_d == "f":
+            segments.append({"edge_index": s_ei2, "dir": "f",
+                             "f0": s_frac, "f1": 1.0})
+        else:
+            segments.append({"edge_index": s_ei2, "dir": "b",
+                             "f0": s_frac, "f1": 0.0})
+        for pei, pd, _to in chain:
+            segments.append({"edge_index": pei, "dir": pd,
+                             "f0": 0.0 if pd == "f" else 1.0,
+                             "f1": 1.0 if pd == "f" else 0.0})
+        # goal edge partial
+        if best["end_dir"] == "f":
+            segments.append({"edge_index": goal_ei, "dir": "f",
+                             "f0": 0.0, "f1": goal_frac})
+        else:
+            segments.append({"edge_index": goal_ei, "dir": "b",
+                             "f0": 1.0, "f1": goal_frac})
+        return {"segments": segments, "cost": best["cost"],
+                "expanded": expanded}
+
+    # ------------------------------------------------- other services
+
+    def dijkstra(self, source_node: int, max_cost: float | None = None,
+                 max_expand: int = 2_000_000) -> dict[int, float]:
+        """Full-graph Dijkstra from a node. Returns {node: cost}."""
+        dist = {source_node: 0.0}
+        heap = [(0.0, source_node)]
+        while heap:
+            d, u = heapq.heappop(heap)
+            if d > dist.get(u, math.inf):
+                continue
+            if max_cost is not None and d > max_cost:
+                break
+            for ei, v, _dir, ecost, _l in self.adj.get(u, ()):
+                nd = d + ecost + costing.turn_penalty_s(self.profile)
+                if nd < dist.get(v, math.inf):
+                    dist[v] = nd
+                    heapq.heappush(heap, (nd, v))
+        return dist
+
+    def distances_to(self, sources: list[int]) -> dict[int, dict[int, float]]:
+        """One Dijkstra per source -> {source: {node: cost}}."""
+        return {s: self.dijkstra(s) for s in sources}
+
+
+def _cumulative(coords) -> list[float]:
+    cum = [0.0]
+    for i in range(1, len(coords)):
+        cum.append(cum[-1] + network._hav_m(coords[i - 1], coords[i]))
+    return cum
