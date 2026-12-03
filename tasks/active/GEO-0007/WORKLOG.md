@@ -88,3 +88,19 @@
   bytes and releases are ~50GB+. Needs a streaming partition adapter
   first. Licences per-source (CDLA/Apache/CC0, no OSM) are compatible
   with the open domain.
+
+## Pilot ingest complete (2026-12-03)
+
+- 20/20 ingest_dataset workflows completed, 0 failed: 19 GeoNames
+  country dumps (AM, BD, DE, EG, FR, GE, GR, ID, IL, IN, IR, JP, KR,
+  KZ, MN, MV, NP, SA, TH, TW, UA, VN — bounded slices) + GNIS
+  DomesticNames_DE (Delaware). One GNIS extract dead-lettered on a
+  stale worker (pre-delimiter csv adapter); revived via retry_stage +
+  fresh worker, completed.
+- Canonical state: 51,396 entities (48,438 geonames records, 2,957
+  GNIS records), all active, licence_domains=['open'].
+- Release rel-m5-pilot-01 built (v2, geojson, 51,396 features,
+  manifest_sha256 7282a71b…).
+- search_index workflow submitted; first build dead-lettered at scale
+  (geometry query param flattening — chunk+[today,today]); fixed in
+  index.py, stage retried, build running (~700 docs/min, ETA ~1h).
