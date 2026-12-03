@@ -15,7 +15,8 @@ import { validateStyle, evalFilter, resolvePaint, resolveLayout }
   from "./style.js";
 import { polygonsToTriangles, linesToSegments, pointsToCoords,
          parseColor, extentToUnitFn } from "./geometry.js";
-import { decodeTerrarium, hillshade, hillshadeKey } from "./hillshade.js";
+import { decodeTerrarium, hillshade, hillshadeKey,
+         metersPerPixel } from "./hillshade.js";
 import { textProfile } from "./text.js";
 
 const TILE_CACHE_MAX = 300;
@@ -559,12 +560,20 @@ export class Renderer {
 
   _hillTexture(tile, layer, tz) {
     const paint = resolvePaint(layer, {}, this.zoom);
+    // ground resolution: Web-Mercator isotropic metres/px at tile
+    // centre latitude (corrects the old fixed cellDeg approximation)
+    const [bx0, by0, bx1, by1] = tile.bounds;
+    const [, clat] = unitToLonLat((bx0 + bx1) / 2, (by0 + by1) / 2);
+    const mpp = metersPerPixel(clat, tz, tile.demW);
+    const cellDegOverride = paint["hillshade-cell-deg"];
     const params = {
       azimuthDeg: paint["hillshade-azimuth"] ?? 315,
       altitudeDeg: paint["hillshade-altitude"] ?? 45,
       exaggeration: paint["hillshade-exaggeration"] ?? 1,
-      cellDeg: paint["hillshade-cell-deg"] ??
-               360 / (256 * 2 ** tz),
+      metersPerPixel: cellDegOverride !== undefined
+        ? cellDegOverride * 111319.490793 *
+          Math.cos(clat * Math.PI / 180)
+        : mpp,
       shadowColor: _rgb255(paint["hillshade-shadow-color"]),
       highlightColor: _rgb255(paint["hillshade-highlight-color"]),
       accentColor: _rgb255(paint["hillshade-accent-color"]),
