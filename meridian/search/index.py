@@ -96,7 +96,7 @@ def _entity_rows(conn, entity_ids: list[str]):
                 "  (valid_from <= %s AND (valid_to IS NULL"
                 "   OR valid_to > %s)) DESC,"
                 "  valid_from DESC NULLS LAST",
-                (chunk + [today, today])).fetchall():
+                (chunk, today, today)).fetchall():
             eid = str(r[0])
             cur = geoms.get(eid)
             if cur is None:
