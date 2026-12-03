@@ -108,6 +108,22 @@ class GeometryPrepTest(unittest.TestCase):
         # would be ~9e13 m².
         self.assertLess(pf.geom_proj.area, 1e12)  # m^2
 
+    def test_polar_antimeridian_polygon_split(self):
+        # GEO-0009/F: a high-latitude polygon crossing ±180 must be split
+        # in input space — polar stereo is continuous across the
+        # antimeridian, so uncut geometry projects as a disk-spanning
+        # smear. Two thin strips near the seam are correct.
+        poly = {"type": "Polygon", "coordinates": [[
+            [179, 70], [-179, 70], [-179, 80], [179, 80], [179, 70]]]}
+        f = _feat(poly)
+        pf = tgeom.prepare_feature(f, ARCTIC)
+        self.assertIsNotNone(pf)
+        self.assertIsNone(pf.excluded)
+        # two ~2°x10° strips near the pole-side rim; an uncut smear
+        # would cover a large fraction of the polar disk (~1e14 m²)
+        self.assertLess(pf.geom_proj.area, 1e13)
+        self.assertGreater(pf.geom_proj.area, 0)
+
     def test_feature_above_mercator_limit_routes_polar(self):
         f = _feat({"type": "Point", "coordinates": [10.0, 87.0]})
         pf = tgeom.prepare_feature(f, WEBMERC)
@@ -236,6 +252,28 @@ class TileFanoutCapTest(unittest.TestCase):
         hits2 = svc._tiles_for_feature(pf2, WEBMERC, 3)
         self.assertIsNotNone(hits2)
         self.assertTrue(all(isinstance(t, tuple) for t in hits2))
+
+    def test_degraded_point_entry_for_capped_feature(self):
+        """GEO-0009/F: a capped feature yields a marked centroid-point
+        fallback instead of vanishing — presence is preserved honestly."""
+        from meridian.tile.engine import TileBuildService
+        world = _feat({"type": "Polygon", "coordinates": [[
+            [-170, -60], [170, -60], [170, 60], [-170, 60], [-170, -60]]]})
+        pf = tgeom.prepare_feature(world, WEBMERC)
+        svc = TileBuildService.__new__(TileBuildService)
+        deg = svc._degraded_point_entry(pf, WEBMERC, 10)
+        self.assertIsNotNone(deg)
+        (x, y), feat = deg
+        self.assertEqual(feat["geometry"]["type"], "Point")
+        self.assertTrue(feat["_degraded"])
+        self.assertIn("name", feat["properties"])
+        # sanity: tile coords inside the matrix grid at z10
+        self.assertTrue(0 <= x < 2 ** 10 and 0 <= y < 2 ** 10)
+        # a tiny feature never needs the fallback path but still works
+        small = _feat({"type": "Point", "coordinates": [10.0, 50.0]})
+        pf2 = tgeom.prepare_feature(small, WEBMERC)
+        deg2 = svc._degraded_point_entry(pf2, WEBMERC, 3)
+        self.assertIsNotNone(deg2)
 
 
 if __name__ == "__main__":

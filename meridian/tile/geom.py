@@ -4,7 +4,8 @@ Canonical geometry is NEVER modified — tile geometry is a reproducible
 derived representation. Pipeline per feature per matrix:
 
     canonical WGS84 (lon/lat) geometry
-      -> antimeridian cut (webmerc only; polar stereo has no dateline)
+      -> antimeridian cut (input-space ±180 split; applies to polar
+         matrices too — see prepare_feature)
       -> pyproj transform to matrix CRS
       -> per-tile clip to bounds+buffer
       -> zoom-appropriate simplification
@@ -25,7 +26,7 @@ import pyproj
 from ..canonical.geometry import _has_antimeridian_edge
 from .matrix import TileMatrix, WEBMERC_MAX_LAT
 
-GEOM_PREP_VERSION = "1.0"
+GEOM_PREP_VERSION = "1.1"
 
 # simplification tolerance (projected meters) per zoom — roughly keeps
 # ~1px at tile resolution; capped so low zooms stay light
@@ -84,18 +85,22 @@ def prepare_feature(feat: dict, matrix: TileMatrix) -> PreparedFeature | None:
         return None  # belongs to another matrix
 
     g = geom
-    if not matrix.polar:
-        # Split antimeridian-crossing edges BEFORE projection — Web
-        # Mercator x wraps at ±180 otherwise. canonical cut_antimeridian
-        # only handles unwrapped (>180) coords; in-range ±179 jumps need
-        # the shift-and-clip splitter below. Canonical geometry untouched.
-        if _has_antimeridian_edge(g):
-            g = _split_antimeridian(g)
-            if g is None or g.is_empty:
-                return PreparedFeature(feat, matrix, None, (0, 0, 0, 0),
-                                       centroid_lat,
-                                       excluded="antimeridian split emptied "
-                                                "geometry")
+    # Split antimeridian-crossing edges BEFORE projection. The
+    # discontinuity lives in the input lon/lat space at ±180 for EVERY
+    # matrix: polar stereographic is continuous across the antimeridian,
+    # so the split parts land adjacent in projected space and tile
+    # correctly — skipping the split let crossing features project as
+    # disk-spanning artifacts that tile clipping then mangled (GEO-0009).
+    # canonical cut_antimeridian only handles unwrapped (>180) coords;
+    # in-range ±179 jumps need the shift-and-clip splitter below.
+    # Canonical geometry untouched.
+    if _has_antimeridian_edge(g):
+        g = _split_antimeridian(g)
+        if g is None or g.is_empty:
+            return PreparedFeature(feat, matrix, None, (0, 0, 0, 0),
+                                   centroid_lat,
+                                   excluded="antimeridian split emptied "
+                                            "geometry")
     try:
         gp = _to_projected(g, matrix)
     except Exception as exc:  # noqa: BLE001

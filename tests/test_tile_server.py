@@ -146,6 +146,48 @@ class TileServerTest(unittest.TestCase):
         r = self.client.get("/dynamic/rel-test-tile/places/1/0/0.mvt")
         self.assertEqual(r.status_code, 409)
 
+    def test_dynamic_tile_property_and_layer_parity(self):
+        """GEO-0009/F: dynamic MVT must emit the same layer-per-class
+        structure and property allowlist (public_id + name) as the
+        static build — not raw entity_id-only rows."""
+        import json as _json
+        eid = str(uuid.uuid4())
+        gvid = str(uuid.uuid4())
+        pub = f"mer:entity/{eid}"
+        self.conn.execute(
+            "INSERT INTO entities (entity_id, entity_class, public_id)"
+            " VALUES (%s,'place',%s)", (eid, pub))
+        self.conn.execute(
+            "INSERT INTO geometry_versions (geometry_version_id,"
+            " entity_id, geom, geom_type, crs_status, validity,"
+            " created_by) VALUES (%s,%s,"
+            " ST_GeomFromText('POINT(-75.0 40.0)',4326),'Point',"
+            " 'resolved','valid','test')", (gvid, eid))
+        self.conn.execute(
+            "INSERT INTO assertions (subject_type, subject_id,"
+            " predicate, value, origin_type, created_by)"
+            " VALUES ('entity',%s,'name',%s::jsonb,'process','test')",
+            (eid, _json.dumps("Testville")))
+        manifest = {"canonical_state": {eid: {"geometry_versions": [
+            {"geometry_version_id": gvid, "validity": "valid",
+             "valid_from": None, "valid_to": None}]}}}
+        self.conn.execute(
+            "INSERT INTO releases (release_id, release_key, version,"
+            " status, manifest, manifest_sha256, licence_domains)"
+            " VALUES (gen_random_uuid(),'rel-dyn-parity',2,'built',"
+            " %s,%s,'{}')",
+            (_json.dumps(manifest), "0" * 64))
+        self.conn.commit()
+        # z0 tile covers the whole world — the point is inside
+        r = self.client.get("/dynamic/rel-dyn-parity/place/0/0/0.mvt")
+        self.assertEqual(r.status_code, 200)
+        self.assertGreater(len(r.content), 0)
+        # allowlisted properties present as MVT strings
+        self.assertIn(b"Testville", r.content)
+        self.assertIn(pub.encode(), r.content)
+        # internal entity_id must not leak as a tile property key
+        self.assertNotIn(b"entity_id", r.content)
+
 
 if __name__ == "__main__":
     unittest.main()

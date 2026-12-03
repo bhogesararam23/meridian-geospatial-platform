@@ -199,6 +199,7 @@ def tile_partition_encode(ctx) -> dict:
     tile_feats: dict[tuple[int, int], list] = {}
     excluded = 0
     capped = 0
+    degraded = 0
     for f in feats:
         pf = tgeom.prepare_feature(f, matrix)
         if pf is None or pf.excluded:
@@ -207,6 +208,11 @@ def tile_partition_encode(ctx) -> dict:
         hits = svc._tiles_for_feature(pf, matrix, z)
         if hits is None:
             capped += 1
+            deg = svc._degraded_point_entry(pf, matrix, z)
+            if deg is not None:
+                (dx, dy), dfeat = deg
+                tile_feats.setdefault((dx, dy), []).append(dfeat)
+                degraded += 1
             continue
         for x, y in hits:
             clipped = tgeom.clip_to_tile(pf.geom_proj, matrix, z, x, y)
@@ -240,7 +246,7 @@ def tile_partition_encode(ctx) -> dict:
                 layers[cls] = []
                 order.append(cls)
             layers[cls].append({k: v for k, v in f.items()
-                                if k != "_layer"})
+                                if not k.startswith("_")})
         mvt_layers = [{"name": _layer_name(c), "version": 2,
                        "extent": 4096, "features": layers[c]}
                       for c in order]
@@ -265,7 +271,7 @@ def tile_partition_encode(ctx) -> dict:
             "part_locator": str(ref), "part_sha256": ref.sha256,
             "tile_count": len(entries), "part_bytes": len(part),
             "features_seen": len(feats), "excluded": excluded,
-            "capped_features": capped,
+            "capped_features": capped, "degraded_features": degraded,
             "release_id": release_id}
 
 

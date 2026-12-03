@@ -175,7 +175,17 @@ async def pmtiles_archive(tileset_key: str, request: Request):
         return Response(data, status_code=206, headers={
             **headers, "Content-Range": f"bytes {start}-{end}/{size}",
             "Content-Length": str(end - start + 1)})
-    # full GET — stream for local files, read for remote
+    # full GET — stream for local files, read+verify for remote.
+    # S3 objects are content-addressed and checksum-verified at
+    # activation; the buffered full-body path re-verifies sha256 before
+    # serving. Range requests cannot be hash-verified per request and
+    # rely on that activation-time check plus TLS transport integrity.
+    if loc.startswith("s3://"):
+        data = read_ref(loc)
+        if hashlib.sha256(data).hexdigest() != sha:
+            raise HTTPException(500, "artifact integrity check failed")
+        return Response(data, media_type="application/vnd.pmtiles",
+                        headers=headers)
     if loc.startswith("file://") or not loc.startswith("s3://"):
         from ..storage import _local_path
         p = _local_path(loc)
@@ -184,16 +194,11 @@ async def pmtiles_archive(tileset_key: str, request: Request):
         return FileResponse(str(p), media_type="application/vnd.pmtiles",
                             headers={k: v for k, v in headers.items()
                                      if k != "Content-Type"})
-    data = read_ref(loc)
-    return Response(data, media_type="application/vnd.pmtiles",
-                    headers=headers)
 
 
 def _object_size(loc: str) -> int:
     if loc.startswith("s3://"):
         store = open_store_from_locator(loc)
-        # size via head of the object key
-        key = loc[5:].split("/", 1)[1] if "/" in loc[5:] else ""
         h = store.head(loc)
         return int(h["size"] or 0)
     from ..storage import _local_path
@@ -247,9 +252,12 @@ def dynamic_tile(release_key: str, layer: str, z: int, x: int, y: int,
                  limit: int = Query(50_000, ge=1, le=200_000)):
     """Dynamic MVT from a pinned release's recorded geometry versions.
 
-    Uses PostGIS ST_AsMVT over EXACTLY the geometry_version_ids in the
-    release manifest — canonical rows may have moved on; the release did
-    not. Quarantined/invalid geometries are excluded."""
+    Uses PostGIS over EXACTLY the geometry_version_ids in the release
+    manifest — canonical rows may have moved on; the release did not.
+    Quarantined/invalid geometries are excluded. The ``layer`` path
+    segment is accepted for URL compatibility; output mirrors the
+    static tileset's layer-per-entity_class structure and property
+    allowlist (GEO-0009/F parity)."""
     conn = connect()
     try:
         row = conn.execute(
@@ -295,6 +303,11 @@ def dynamic_tile(release_key: str, layer: str, z: int, x: int, y: int,
         # MVT coords: origin TOP-left, y DOWN, extent units.
         # x' = (x - minx) * scale ; y' = (maxy - y) * scale
         scale = matrix.extent / matrix.tile_px / res
+        # Parity with the static pipeline (GEO-0009/F): emit one MVT
+        # layer per sanitized entity_class and the same property
+        # allowlist (public_id + first name-ish assertion). Rows come
+        # back as GeoJSON in tile-extent space and are encoded with the
+        # same mapbox_vector_tile path the build uses.
         sql = """
         WITH src AS (
           SELECT gv.entity_id, gv.geom
@@ -312,14 +325,15 @@ def dynamic_tile(release_key: str, layer: str, z: int, x: int, y: int,
           FROM src
         ),
         clipped AS (
-          SELECT entity_id::text AS entity_id,
-                 ST_Intersection(ST_Transform(g4326, 3857),
+          SELECT b.entity_id, e.entity_class, e.public_id,
+                 ST_Intersection(ST_Transform(b.g4326, 3857),
                    ST_MakeEnvelope(%s,%s,%s,%s,3857)) AS geom
-          FROM band
-          WHERE g4326 IS NOT NULL AND NOT ST_IsEmpty(g4326)
+          FROM band b
+          JOIN entities e ON e.entity_id = b.entity_id
+          WHERE b.g4326 IS NOT NULL AND NOT ST_IsEmpty(b.g4326)
         ),
         tilespace AS (
-          SELECT entity_id,
+          SELECT entity_id, entity_class, public_id,
                  ST_Affine(geom,
                    %s::float8, 0.0, 0.0,
                    %s::float8,
@@ -327,21 +341,89 @@ def dynamic_tile(release_key: str, layer: str, z: int, x: int, y: int,
           FROM clipped
           WHERE geom IS NOT NULL AND NOT ST_IsEmpty(geom)
         )
-        SELECT ST_AsMVT(q, %s, 4096, 'geom')
+        SELECT entity_class, public_id, entity_id,
+               ST_AsGeoJSON(geom) AS gj
         FROM (SELECT * FROM tilespace LIMIT %s) q
         """
         params = (gvids, tb[0] - 50, tb[1] - 50, tb[2] + 50, tb[3] + 50,
-                  scale, -scale, -tb[0] * scale, tb[3] * scale, layer,
-                  limit)
+                  scale, -scale, -tb[0] * scale, tb[3] * scale, limit)
         try:
-            mvt_bytes = conn.execute(sql, params).fetchone()
+            rows = conn.execute(sql, params).fetchall()
         except Exception as exc:
             raise HTTPException(500, f"tile query failed: {exc}")
-        data = mvt_bytes[0] if mvt_bytes and mvt_bytes[0] else b""
-        return Response(bytes(data), media_type="application/x-protobuf",
+        if not rows:
+            return Response(b"", media_type="application/x-protobuf",
+                            headers={"Cache-Control": "public, max-age=300",
+                                     "ETag": f'"dyn-{release_key}-{z}-{x}-{y}"',
+                                     "X-Release": release_key})
+        data = _encode_dynamic_mvt(conn, rows)
+        return Response(data, media_type="application/x-protobuf",
                         headers={
                             "Cache-Control": "public, max-age=300",
                             "ETag": f'"dyn-{release_key}-{z}-{x}-{y}"',
                             "X-Release": release_key})
     finally:
         conn.close()
+
+
+def _assertion_text(value) -> str | None:
+    """Normalize an assertions.value jsonb payload to display text."""
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        v = value.get("value", value.get("text"))
+        return str(v) if v is not None else None
+    if isinstance(value, (list, tuple)):
+        return None
+    return str(value)
+
+
+def _encode_dynamic_mvt(conn, rows) -> bytes:
+    """Encode dynamic tile rows into MVT bytes with static parity:
+    one layer per sanitized entity_class, properties limited to the
+    versioned allowlist (public_id + first name-ish assertion), and
+    the same deterministic feature ids as the build pipeline."""
+    import mapbox_vector_tile as mvt
+    from .engine import _layer_name, _stable_feature_id, _NAME_PREDICATES
+
+    eids = sorted({str(r[2]) for r in rows})
+    name_rows = conn.execute(
+        "SELECT subject_id, predicate, value FROM assertions"
+        " WHERE subject_type='entity' AND subject_id = ANY(%s::text[])"
+        " AND predicate = ANY(%s) AND status='current'"
+        " AND superseded_at IS NULL ORDER BY recorded_at",
+        (eids, list(_NAME_PREDICATES))).fetchall()
+    # entity_id -> {predicate: text}; first recorded wins per predicate
+    names: dict[str, dict[str, str]] = {}
+    for sid, pred, val in name_rows:
+        txt = _assertion_text(val)
+        if txt is None:
+            continue
+        names.setdefault(str(sid), {}).setdefault(pred, txt)
+
+    layers: dict[str, list] = {}
+    order: list[str] = []
+    for entity_class, public_id, entity_id, gj in rows:
+        eid = str(entity_id)
+        props = {}
+        if public_id:
+            props["public_id"] = public_id
+        ent_names = names.get(eid) or {}
+        for pred in _NAME_PREDICATES:
+            if pred in ent_names:
+                props["name"] = ent_names[pred]
+                break
+        cls = _layer_name(entity_class or "feature")
+        if cls not in layers:
+            layers[cls] = []
+            order.append(cls)
+        layers[cls].append({
+            "type": "Feature",
+            "geometry": json.loads(gj),
+            "properties": props,
+            "id": _stable_feature_id(
+                {"properties": {"entity_id": eid,
+                                "public_id": public_id}})})
+    mvt_layers = [{"name": c, "version": 2, "extent": 4096,
+                   "features": layers[c]} for c in order]
+    return mvt.encode(mvt_layers)

@@ -122,6 +122,47 @@ class TileBuildService:
         return [(x, y) for x in range(x0, x1 + 1)
                 for y in range(y0, y1 + 1)]
 
+    # ---------------- degraded fan-out fallback ----------------
+
+    def _degraded_point_entry(self, pf, matrix: TileMatrix, z: int):
+        """Centroid-point fallback for a feature whose bbox exceeds the
+        per-feature tile fan-out cap.
+
+        Returns ((x, y), feature_dict) for the single tile containing the
+        projected centroid, or None when no sane position exists. The
+        entry is marked ``_degraded`` so manifests/tests can distinguish
+        it from real geometry — presence is preserved honestly instead
+        of the feature vanishing at high zooms (GEO-0009/F)."""
+        try:
+            c = pf.geom_proj.centroid
+        except Exception:
+            return None
+        if c.is_empty:
+            return None
+        x0, y0, _, _ = matrix.tile_range_for_bbox(
+            z, (c.x, c.y, c.x, c.y))
+        x, y = x0, y0
+        q = tgeom.to_mvt_coords(c, matrix, z, x, y)
+        if q.is_empty:
+            return None
+        try:
+            qx, qy = q.x, q.y
+        except AttributeError:
+            return None
+        # the centroid must land in/near the tile's extent space — a
+        # wildly out-of-range quantized point means the projection put
+        # the centroid outside the valid matrix area; drop honestly
+        if not (-8192 <= qx <= 8192 and -8192 <= qy <= 8192):
+            return None
+        cls = (pf.feature.get("properties") or {}).get(
+            "entity_class", "feature")
+        return (x, y), {
+            "type": "Feature",
+            "geometry": tgeom.geom_to_geojson(q),
+            "properties": _tile_properties(pf.feature, cls),
+            "id": _stable_feature_id(pf.feature),
+            "_layer": cls, "_degraded": True}
+
     # ---------------- MVT + PMTiles ----------------
 
     def _encode_tile(self, features: list[dict]) -> bytes:
@@ -135,7 +176,7 @@ class TileBuildService:
                 layers[cls] = []
                 order.append(cls)
             layers[cls].append({k: v for k, v in f.items()
-                                if k != "_layer"})
+                                if not k.startswith("_")})
         mvt_layers = []
         for cls in order:
             mvt_layers.append({
@@ -243,13 +284,19 @@ class TileBuildService:
             entity_classes = set()
             stats = {"features_prepared": len(prepared),
                      "excluded": len(excluded), "tiles": 0,
-                     "capped_features": 0}
+                     "capped_features": 0, "degraded_features": 0}
             for z in zs:
                 tile_feats: dict[tuple[int, int, int], list] = {}
                 for pf in prepared:
                     hit = self._tiles_for_feature(pf, matrix, z)
                     if hit is None:
                         stats["capped_features"] += 1
+                        deg = self._degraded_point_entry(pf, matrix, z)
+                        if deg is not None:
+                            (dx, dy), dfeat = deg
+                            all_tiles.setdefault(
+                                (z, dx, dy), []).append(dfeat)
+                            stats["degraded_features"] += 1
                         continue
                     for x, y in hit:
                         clipped = tgeom.clip_to_tile(pf.geom_proj, matrix,
@@ -300,6 +347,8 @@ class TileBuildService:
                             "features_prepared":
                             stats["features_prepared"],
                             "capped_features": stats["capped_features"],
+                            "degraded_features":
+                            stats["degraded_features"],
                             "excluded": excluded[:50]}
         return {"release_id": rel["release_id"],
                 "release_key": rel["release_key"],
