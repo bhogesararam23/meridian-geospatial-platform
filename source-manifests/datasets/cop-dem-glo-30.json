@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "cop-dem-glo-30",
+  "provider_id": "copernicus",
+  "title": "Copernicus DEM GLO-30 (Digital Surface Model)",
+  "description": "Global 30 m digital surface model derived from TanDEM-X radar mission, distributed as 1°x1° Cloud-Optimized GeoTIFF tiles. Primary cloud access via Element84 Earth Search (AWS Open Data, s3://copernicus-dem-30m).",
+  "category": "elevation",
+  "feature_classes": ["digital_surface_model", "elevation"],
+  "coverage": {
+    "type": "global",
+    "extent": {"west": -180, "south": -90, "east": 180, "north": 90},
+    "resolution_or_scale": "30 m posting (1 arc-second)",
+    "crs": "EPSG:4326",
+    "crs_axis_order": "lon_lat",
+    "observation_period": {"notes": "TanDEM-X mission 2010-2015; static release."}
+  },
+  "dates": {"discovered": "2026-12-03", "licence_evaluated": "2026-12-03"},
+  "access": {
+    "landing_page": "https://registry.opendata.aws/copernicus-dem/",
+    "download_urls": [
+      {"url": "https://copernicus-dem-30m.s3.amazonaws.com/", "format": "COG (GeoTIFF)", "access": "direct"},
+      {"url": "https://earth-search.aws.element84.com/v1/", "format": "COG + STAC", "access": "api"}
+    ],
+    "api_endpoint": "https://earth-search.aws.element84.com/v1/search",
+    "formats": ["COG", "GeoTIFF", "STAC"],
+    "access_mechanism": "api",
+    "auth_required": "none",
+    "update_cadence": "static release",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Copernicus DEM licence (free to use with attribution)",
+    "spdx_id": null,
+    "licence_url": "https://spacedata.copernicus.eu/web/cscda/copernicus-digital-elevation-model",
+    "terms_url": "https://registry.opendata.aws/copernicus-dem/",
+    "scope": "dataset",
+    "attribution": "Copernicus DEM GLO-30 / ESA",
+    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "database_rights": "none_identified",
+    "restrictions": ["Attribution 'Copernicus DEM' required"],
+    "verification": {"status": "verified", "method": "AWS Open Data registry entry + Copernicus DEM licence page", "evaluated_at": "2026-12-03", "reviewed_by": "devin-swe2"}
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted",
+  "provenance": {
+    "original_publisher": "European Space Agency / Airbus Defence and Space (TanDEM-X)",
+    "upstream_datasets": [],
+    "lineage_notes": "GLO-30 edited DSM, 1 arc-second posting.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {"accuracy": "Vertical accuracy ~4 m (90% linear error)", "completeness": "Global coverage", "freshness": "Static 2010-2015 acquisition", "notes": "Edited DSM; water bodies flattened."},
+    "known_limitations": ["Radar DSM includes canopy/buildings (not bare-earth DTM)", "30 m posting limits detail"],
+    "last_verified": "2026-12-03"
+  },
+  "evidence": [
+    {"url": "https://registry.opendata.aws/copernicus-dem/", "supports": ["licence", "access"], "checked_at": "2026-12-03", "result": "ok"},
+    {"url": "https://earth-search.aws.element84.com/v1/collections/cop-dem-glo-30", "supports": ["identity", "coverage"], "checked_at": "2026-12-03", "result": "ok"}
+  ]
+}

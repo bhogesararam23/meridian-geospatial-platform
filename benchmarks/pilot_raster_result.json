@@ -1,0 +1,22 @@
+{
+  "pilot": "raster-m7",
+  "steps": [
+    {
+      "workstream": "J-dem",
+      "dataset": "cop-dem-glo-30",
+      "item": "Copernicus_DSM_COG_10_N46_00_E008_00_DEM",
+      "asset_id": "01a23da6-137b-75a1-a48d-dd9c7ec8a41d",
+      "tileset": "cop-dem-glo-30-pilot",
+      "sample_elevation_m": 1951.6
+    },
+    {
+      "workstream": "K-sentinel2",
+      "dataset": "sentinel-2-cogs",
+      "item": "S2A_32TMS_20261201_2_L2A",
+      "cloud_cover": 0.117744,
+      "asset_id": "01a23da6-a739-7679-8466-a19771b9532a",
+      "tileset": "sentinel-2-pilot"
+    }
+  ],
+  "elapsed_s": 66.1
+}
