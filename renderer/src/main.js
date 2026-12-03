@@ -1,14 +1,42 @@
 // Meridian renderer demo app — wires Renderer to DOM, tile server,
 // layer toggles, diagnostics, and feature inspection.
+//
+// GEO-0010: all data calls go through the public API gateway — one
+// origin, one auth boundary. Runtime config:
+//   window.MERIDIAN_CONFIG = {
+//     apiUrl:  "https://maps.example.com",   // gateway origin ("" = same origin)
+//     apiKey:  "mrk_d_...",                  // optional restricted browser key
+//     style:   "meridian-dark",              // default basemap style id
+//     tileset: "rel-m5-pilot-01-webmerc",    // optional pinned tileset
+//     raster:  "all" | "key1,key2",          // optional raster selection
+//   }
+// Legacy per-service overrides still honoured for dev:
+//   MERIDIAN_API_URL (origin override; apiKey only via config/global —
+//   never in URLs).
 
 import { Renderer } from "./engine.js";
 import { validateStyle } from "./style.js";
 import { lonLatToUnit, unitToLonLat } from "./mercator.js";
 
-const TILE_API = window.MERIDIAN_TILE_API || "http://localhost:8787";
-const SEARCH_API = window.MERIDIAN_SEARCH_API || "http://localhost:8790";
-const ROUTING_API = window.MERIDIAN_ROUTING_API || "http://localhost:8791";
-const RASTER_API = window.MERIDIAN_RASTER_API || "http://localhost:8792";
+const CFG = window.MERIDIAN_CONFIG || {};
+const API = (CFG.apiUrl ?? window.MERIDIAN_API_URL ?? "")
+  .replace(/\/+$/, "") || "http://127.0.0.1:8800";
+const API_KEY = CFG.apiKey ?? window.MERIDIAN_API_KEY ?? "";
+
+function apiHeaders(extra = {}) {
+  const h = { ...extra };
+  if (API_KEY) h["Authorization"] = `Bearer ${API_KEY}`;
+  return h;
+}
+
+// fetch used for ALL data paths (search, routing, pmtiles ranges,
+// raster/dem tile images) — injects the browser key when configured.
+async function apiFetch(url, init = {}) {
+  const headers = apiHeaders(
+    init.headers instanceof Headers ? Object.fromEntries(init.headers)
+      : (init.headers || {}));
+  return fetch(url, { ...init, headers });
+}
 
 const state = {
   tileset: null,
@@ -20,7 +48,7 @@ const state = {
 };
 
 async function api(path) {
-  const r = await fetch(TILE_API + path);
+  const r = await apiFetch(API + path);
   if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
   return r.json();
 }
@@ -40,7 +68,7 @@ function buildStyle(tilesetKey, meta, rasterTilesets = []) {
     const sname = `raster-${rt.tileset_key.replace(/[^A-Za-z0-9_-]/g, "_")}`;
     rasterSources[sname] = {
       type: fmt === "terrarium" ? "dem" : "raster",
-      tiles: [`${RASTER_API}/v1/raster/tilesets/${rt.tileset_key}` +
+      tiles: [`${API}/v1/raster/tilesets/${rt.tileset_key}` +
               `/{z}/{x}/{y}.${fmt}`],
       minzoom: rt.min_zoom ?? 0, maxzoom: rt.max_zoom ?? 14,
       attribution: rt.attribution ||
@@ -106,7 +134,7 @@ function buildStyle(tilesetKey, meta, rasterTilesets = []) {
     sources: {
       ...rasterSources,
       ts: { type: "pmtiles",
-            url: `${TILE_API}/tiles/${tilesetKey}/archive.pmtiles`,
+            url: `${API}/v1/tiles/${tilesetKey}/archive.pmtiles`,
             minzoom: meta?.minzoom ?? 0, maxzoom: meta?.maxzoom ?? 14 },
     },
     layers,
@@ -115,7 +143,7 @@ function buildStyle(tilesetKey, meta, rasterTilesets = []) {
 
 async function init() {
   const params = new URLSearchParams(location.search);
-  let tilesets = await api("/tiles");
+  let tilesets = await api("/v1/tiles");
   tilesets = tilesets.tilesets || [];
   const active = tilesets.filter(t => t.status === "active");
   const pick = params.get("tileset") ||
@@ -126,7 +154,7 @@ async function init() {
       "`python -m meridian.ops tile build ...` first.";
     return;
   }
-  const tj = await api(`/tiles/${pick}/tilejson.json`);
+  const tj = await api(`/v1/tiles/${pick}/tilejson.json`);
   // MVT layer names come from the tileset manifest's entity classes,
   // surfaced as vector_layers ids (already sanitized).
   const layerParam = params.get("layers");
@@ -139,14 +167,14 @@ async function init() {
   // raster basemap layers (optional — raster API may be down)
   let rasterTilesets = [];
   try {
-    const rr = await fetch(`${RASTER_API}/v1/raster/tilesets` +
+    const rr = await apiFetch(`${API}/v1/raster/tilesets` +
                            `?status=active`);
     if (rr.ok) rasterTilesets = (await rr.json()).tilesets || [];
   } catch { /* raster API optional */ }
   const style = validateStyle(buildStyle(pick, meta, rasterTilesets));
 
   const canvas = el("map");
-  const renderer = new Renderer(canvas, style);
+  const renderer = new Renderer(canvas, style, { fetchImpl: apiFetch });
   renderer.resize(canvas.clientWidth, canvas.clientHeight,
                   window.devicePixelRatio || 1);
   // center on tileset bounds
@@ -309,8 +337,8 @@ async function init() {
     if (!q) return;
     resultsBox.textContent = "searching…";
     try {
-      const r = await fetch(
-        `${SEARCH_API}/v1/geocode/forward?q=${encodeURIComponent(q)}` +
+      const r = await apiFetch(
+        `${API}/v1/geocode/forward?q=${encodeURIComponent(q)}` +
         `&limit=8`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const body = await r.json();
@@ -476,7 +504,7 @@ async function init() {
     el("routemaneuvers").textContent = "";
     st.textContent = "routing…";
     try {
-      const res = await fetch(`${ROUTING_API}/v1/routing/route`, {
+      const res = await apiFetch(`${API}/v1/routing/route`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

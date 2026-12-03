@@ -49,7 +49,8 @@ def _cors_origins() -> list[str]:
         return [o.strip() for o in raw.split(",") if o.strip()]
     # dev default: local static hosts only — never implicit '*'
     return ["http://localhost:8080", "http://127.0.0.1:8080",
-            "http://localhost:8000", "http://127.0.0.1:8000"]
+            "http://localhost:8000", "http://127.0.0.1:8000",
+            "http://localhost:8090", "http://127.0.0.1:8090"]
 
 
 app = FastAPI(title="Meridian API", version=GATEWAY_VERSION,
