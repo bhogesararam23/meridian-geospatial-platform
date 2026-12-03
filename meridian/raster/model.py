@@ -107,6 +107,15 @@ class RasterMetadataError(Exception):
     pass
 
 
+# Serving-config contract (validated at tileset registration AND at
+# render time). Colormaps are a closed set — unknown names are a
+# client error (422), never a silent fallback.
+KNOWN_COLORMAPS = ("terrain", "gray")
+KNOWN_RESAMPLING = ("nearest", "bilinear", "cubic", "average",
+                    "mode", "max", "min", "med", "q1", "q3")
+KNOWN_TILE_FORMATS = ("png", "webp", "terrarium")
+
+
 def validate_raster_metadata(meta: dict) -> dict:
     """Validate a raster metadata document; returns it unchanged.
     Raises RasterMetadataError with jsonschema's error detail."""

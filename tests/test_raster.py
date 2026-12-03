@@ -233,6 +233,39 @@ class RasterServiceDbTests(unittest.TestCase):
         self.assertEqual(cm.exception.status_code, 404)
 
 
+    def test_tileset_config_validation(self):
+        """Invalid serving configs are rejected at registration with
+        clear errors — never silently at render time."""
+        res = self.svc.ingest(self.tif, dataset_id="cfg-ds",
+                              asset_key="cfg/a1")
+        aid = res["asset_id"]
+        for bad_cfg, frag in [
+            ({"format": "gif"}, "format"),
+            ({"resampling": "bogus"}, "resampling"),
+            ({"colormap": "neon"}, "colormap"),
+            ({"bands": [9]}, "band"),
+            ({"bands": [1, 2, 3, 4]}, "band"),
+            ({"bands": "1"}, "bands"),
+            ({"tile_size": 8}, "tile_size"),
+            ({"format": "terrarium", "bands": [1]}, None),  # valid!
+        ]:
+            if frag is None:
+                continue
+            with self.assertRaises(RasterError, msg=str(bad_cfg)) as cm:
+                self.svc.register_tileset(
+                    aid, f"cfg-{frag}-{len(str(bad_cfg))}", bad_cfg, 0, 5)
+            self.assertIn(frag, str(cm.exception).lower())
+        # terrarium single-band is accepted
+        ok = self.svc.register_tileset(
+            aid, "cfg-terrarium-ok",
+            {"format": "terrarium", "bands": [1]}, 0, 5)
+        self.assertEqual(ok["status"], "built")
+        # multi-band terrarium rejected
+        with self.assertRaises(RasterError):
+            self.svc.register_tileset(
+                aid, "cfg-terr-multi",
+                {"format": "terrarium", "bands": [1, 1]}, 0, 5)
+
     def test_server_routes(self):
         """FastAPI surface: assets, collections, STAC items, tiles."""
         from fastapi.testclient import TestClient

@@ -163,7 +163,7 @@ def _render_tile(ts: dict, z: int, x: int, y: int, fmt: str) -> bytes:
                                      out_size=size, indexes=bands,
                                      resampling=resampling)
     except Exception as exc:
-        raise HTTPException(500, f"raster read failed: {exc}")
+        raise HTTPException(422, f"raster read failed: {exc}")
     if out.get("empty") or out["data"] is None:
         raise HTTPException(404, "no data in tile window")
     arr = np.asarray(out["data"], dtype=np.float64)
@@ -246,15 +246,21 @@ def _scale_bands(rgb, nodata):
 
 
 def _apply_colormap(gray, name, nodata):
-    """Small built-in ramps; returns RGBA uint8."""
+    """Built-in ramps; returns RGBA uint8. Unknown names raise —
+    registration validates against KNOWN_COLORMAPS, so reaching here
+    with an unknown name means corrupt config (500-class), not a
+    client typo."""
     import numpy as np
+    from .model import KNOWN_COLORMAPS
     ramps = {
         "terrain": [(48, 36, 24), (110, 90, 60), (140, 120, 80),
                     (90, 130, 70), (60, 110, 60), (220, 220, 210),
                     (240, 240, 240)],
         "gray": [(0, 0, 0), (255, 255, 255)],
     }
-    stops = ramps.get(name, ramps["gray"])
+    if name not in KNOWN_COLORMAPS:
+        raise ValueError(f"unknown colormap {name!r}")
+    stops = ramps[name]
     valid = gray[np.isfinite(gray)]
     if nodata is not None:
         valid = valid[valid != nodata]

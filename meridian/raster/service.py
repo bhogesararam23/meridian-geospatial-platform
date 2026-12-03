@@ -29,6 +29,7 @@ from ..canonical import ids
 from ..storage import content_key, open_store, read_ref
 from . import cog as rcog
 from .model import (RASTER_METADATA_SCHEMA_VERSION, RasterMetadataError,
+                    KNOWN_COLORMAPS, KNOWN_RESAMPLING, KNOWN_TILE_FORMATS,
                     software_versions, validate_raster_metadata)
 
 MAX_INGEST_BYTES = 8 * 1024 ** 3        # 8 GiB input ceiling
@@ -263,11 +264,43 @@ class RasterService:
         cfg.setdefault("format", "png")
         cfg.setdefault("resampling", "nearest")
         cfg.setdefault("tile_size", 256)
-        if cfg["format"] not in ("png", "webp", "terrarium"):
-            raise RasterError(f"unsupported tile format {cfg['format']}")
+        if cfg["format"] not in KNOWN_TILE_FORMATS:
+            raise RasterError(
+                f"unsupported tile format {cfg['format']!r}; "
+                f"expected one of {KNOWN_TILE_FORMATS}")
+        if cfg["resampling"] not in KNOWN_RESAMPLING:
+            raise RasterError(
+                f"unsupported resampling {cfg['resampling']!r}; "
+                f"expected one of {KNOWN_RESAMPLING}")
+        if cfg.get("colormap") is not None \
+                and cfg["colormap"] not in KNOWN_COLORMAPS:
+            raise RasterError(
+                f"unknown colormap {cfg['colormap']!r}; "
+                f"expected one of {KNOWN_COLORMAPS}")
+        try:
+            ts = int(cfg["tile_size"])
+        except (TypeError, ValueError):
+            raise RasterError("tile_size must be an integer")
+        if not (64 <= ts <= 1024):
+            raise RasterError("tile_size must be within 64..1024")
+        cfg["tile_size"] = ts
         asset = self._asset_row(asset_id)
         if asset["status"] not in ("validated", "published", "retired"):
             raise RasterError(f"asset status={asset['status']}")
+        band_count = int((asset["metadata"] or {}).get("band_count") or 0)
+        bands = cfg.get("bands")
+        if bands is not None:
+            if not isinstance(bands, list) or not bands \
+                    or not all(isinstance(b, int) and not isinstance(b, bool)
+                               for b in bands):
+                raise RasterError("bands must be a non-empty int list")
+            bad = [b for b in bands if b < 1 or b > band_count]
+            if bad:
+                raise RasterError(
+                    f"band index(es) {bad} outside 1..{band_count}")
+            if cfg["format"] == "terrarium" and len(bands) != 1:
+                raise RasterError(
+                    "terrarium encoding requires exactly one band")
         tid = str(ids.uuid7())
         cur = self.conn.execute(
             "INSERT INTO raster_tilesets (tileset_id, tileset_key,"
