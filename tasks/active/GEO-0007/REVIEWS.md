@@ -64,3 +64,24 @@ ops runbook.
 - 8 ops/API findings: all verified; auth posture documented.
 
 Tests re-run after fixes: see WORKLOG for exact commands/results.
+
+## Round 4 — real-corpus adversarial pass (post-pilot)
+
+The 51k-doc pilot index surfaced defects invisible at demo scale;
+all dispositioned FIXED in commit 6d45ce9:
+
+1. search_build dead-letter: `_entity_rows` passed
+   `chunk+[today,today]` as a single param element → psycopg expanded
+   to 502 params vs 3 placeholders. Fixed to `(chunk, today, today)`.
+2. reverse_geocode returned empty beyond 500 m: `MAX_NEAREST=500`
+   was metres on geography, not km. Fixed to 100 000 m.
+3. structured_geocode `{locality: X}` filtered on parent
+   `locality_name` column → gazetteer place queries always empty.
+   `locality` now promotes to retrieval text absent address context.
+4. `_resolve_country` accepted only alpha-3 while stored codes are
+   alpha-2 → 'np'/'NP'/'FRA' unresolved or wrongly passed through.
+   Alpha-2 accepted; alpha-3 resolves via name index or warns.
+
+Residual risks (accepted, dev-grade): assertion-level licence
+projection into name rows; no street-address corpus coverage;
+single-node build throughput (~75 min / 51k docs).

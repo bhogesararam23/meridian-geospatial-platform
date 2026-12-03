@@ -104,3 +104,18 @@
 - search_index workflow submitted; first build dead-lettered at scale
   (geometry query param flattening — chunk+[today,today]); fixed in
   index.py, stage retried, build running (~700 docs/min, ETA ~1h).
+
+## Real-corpus verification + eval (2026-12-03, final)
+
+- Index generation 01a239ca-… activated: 51,397 docs. Build ~75 min.
+- Real-corpus defects found & fixed (see RESULTS_M5.md):
+  geometry-query param flattening; MAX_NEAREST 500m→100km;
+  structured locality-as-query; country code alpha-2 resolution.
+- Golden eval rewritten to corpus-verified targets (bounded slices —
+  absent cities documented, not asserted): 17/17 hit@1, MRR 1.000.
+- Reverse/structured/autocomplete spot-checked on real data — all
+  return correct, honestly-precised results.
+- Full suite: 365 passed, 5 skipped (real PostGIS). Benchmarks in
+  benchmarks/RESULTS_M5.md.
+- Commits this session: 1248333 (reviews+eval harness), 4e8c0df
+  (param flattening), 7feee7b (worklog), 6d45ce9 (corpus fixes+eval).
