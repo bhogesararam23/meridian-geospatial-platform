@@ -61,8 +61,9 @@ def wait_workflows(conn, wf_ids, timeout_s=6 * 3600, label=""):
 
 def run_workers(engine_factories, stop):
     from meridian.workflow.worker import Worker
+    engines = [f() for f in engine_factories]
     workers = [Worker(e, worker_id=f"rebuild-w{i}", lease_ttl=300)
-               for i, e in enumerate(engine_factories)]
+               for i, e in enumerate(engines)]
 
     def loop(w):
         while not stop.is_set():

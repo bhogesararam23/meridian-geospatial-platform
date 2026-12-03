@@ -1,5 +1,9 @@
-"""Shared DB fixture for M2 tests. Skips loudly (unittest reports SKIPPED)
-when PostGIS is unavailable — never silently."""
+"""Shared DB fixture for DB-backed tests. Skips loudly (unittest
+reports SKIPPED) when PostGIS is unavailable — never silently.
+
+WARNING: tests TRUNCATE canonical tables. Always point
+MERIDIAN_PG_DB at a disposable database (e.g. `meridian_test`),
+never at a database holding pilot/production state."""
 from __future__ import annotations
 
 import os

@@ -161,5 +161,64 @@ class RoutingServiceDbTest(unittest.TestCase):
         self.assertEqual(r.get("error"), "no_active_graph")
 
 
+@requires_pg
+class RoutingServerDbTest(unittest.TestCase):
+    """FastAPI surface over the same synthetic grid."""
+
+    @classmethod
+    def setUpClass(cls):
+        from fastapi.testclient import TestClient
+        from meridian.routing.server import app
+        cls.client = TestClient(app)
+
+    def setUp(self):
+        self.conn = fresh_conn()
+        self.conn.execute(
+            "TRUNCATE routing_turn_restrictions, routing_edges,"
+            " routing_nodes, routing_graph_generations CASCADE")
+        self.conn.commit()
+        _insert_graph(self.conn)
+
+    def tearDown(self):
+        self.conn.close()
+
+    def test_health_and_profiles(self):
+        self.assertEqual(self.client.get("/health").json()["status"],
+                         "ok")
+        p = self.client.get("/v1/routing/profiles").json()
+        self.assertIn("car", p["profiles"])
+        self.assertIn("estimated", p["speed_source"])
+
+    def test_route_endpoint(self):
+        r = self.client.post("/v1/routing/route", json={
+            "coordinates": [[-75.5000, 39.7000], [-75.4980, 39.7000]],
+            "profile": "car"})
+        self.assertEqual(r.status_code, 200)
+        j = r.json()
+        self.assertGreater(j["distance_m"], 100.0)
+        self.assertTrue(j["legs"])
+
+    def test_route_validation_errors(self):
+        r = self.client.post("/v1/routing/route", json={
+            "coordinates": [[-75.5, 39.7]], "profile": "car"})
+        self.assertEqual(r.status_code, 422)
+        r = self.client.post("/v1/routing/route", json={
+            "coordinates": [[-75.5, 39.7], [-75.49, 39.7]],
+            "profile": "car", "objective": "scenic"})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("detail", r.json())
+
+    def test_nearest_and_matrix(self):
+        n = self.client.get("/v1/routing/nearest",
+                            params={"lon": -75.4995, "lat": 39.7005})
+        self.assertEqual(n.status_code, 200)
+        self.assertTrue(n.json()["results"])
+        m = self.client.post("/v1/routing/matrix", json={
+            "sources": [[-75.5000, 39.7000]],
+            "targets": [[-75.4980, 39.7000]]})
+        self.assertEqual(m.status_code, 200)
+        self.assertTrue(m.json()["matrix"][0][0]["reachable"])
+
+
 if __name__ == "__main__":
     unittest.main()
