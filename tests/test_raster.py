@@ -233,5 +233,53 @@ class RasterServiceDbTests(unittest.TestCase):
         self.assertEqual(cm.exception.status_code, 404)
 
 
+    def test_server_routes(self):
+        """FastAPI surface: assets, collections, STAC items, tiles."""
+        from fastapi.testclient import TestClient
+        res = self.svc.ingest(self.tif, dataset_id="api-ds",
+                              asset_key="api/a1",
+                              attribution="route test")
+        self.svc.register_tileset(
+            res["asset_id"], "api-tiles",
+            {"bands": [1], "format": "png", "tile_size": 64}, 0, 10)
+        self.svc.activate_tileset("api-tiles")
+        from meridian.raster.server import app
+        c = TestClient(app)
+        r = c.get("/health")
+        self.assertEqual(r.status_code, 200)
+        r = c.get("/v1/raster/assets")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(any(a["asset_key"] == "api/a1"
+                            for a in r.json()["assets"]))
+        r = c.get(f"/v1/raster/assets/{res['asset_id']}")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["stac_item"]["type"], "Feature")
+        r = c.get("/v1/raster/collections")
+        self.assertTrue(any(x["id"] == "api-ds"
+                            for x in r.json()["collections"]))
+        r = c.get("/v1/raster/collections/api-ds/items")
+        self.assertEqual(len(r.json()["items"]), 1)
+        r = c.get("/v1/raster/tilesets")
+        self.assertTrue(any(t["tileset_key"] == "api-tiles"
+                            for t in r.json()["tilesets"]))
+        # tile inside bbox (z10 x=164 y=396)
+        r = c.get("/v1/raster/tilesets/api-tiles/10/164/396.png")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers["content-type"], "image/png")
+        self.assertTrue(r.content[:4] == b"\x89PNG")
+        self.assertIn("x-attribution", r.headers)
+        # 304 on repeat with etag
+        et = r.headers["etag"]
+        r2 = c.get("/v1/raster/tilesets/api-tiles/10/164/396.png",
+                   headers={"If-None-Match": et})
+        self.assertEqual(r2.status_code, 304)
+        # outside bbox -> 404
+        r3 = c.get("/v1/raster/tilesets/api-tiles/10/0/511.png")
+        self.assertEqual(r3.status_code, 404)
+        # bad zoom -> 404
+        r4 = c.get("/v1/raster/tilesets/api-tiles/15/164/396.png")
+        self.assertEqual(r4.status_code, 404)
+
+
 if __name__ == "__main__":
     unittest.main()
