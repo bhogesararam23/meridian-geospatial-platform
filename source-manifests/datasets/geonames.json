@@ -16,7 +16,27 @@
   "access": {
     "landing_page": "https://www.geonames.org/",
     "download_urls": [
-      {"url": "https://download.geonames.org/export/dump/", "format": "tab-delimited text", "access": "direct"}
+      {"url": "https://download.geonames.org/export/dump/", "format": "tab-delimited text", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/alternateNamesV2.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/FR.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/DE.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/GR.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/EG.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/SA.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/IL.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/NP.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/BD.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/TH.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/JP.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/KR.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/TW.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/VN.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/UA.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/KZ.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/AM.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/GE.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/MN.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/MV.zip", "format": "tab-delimited text (zip)", "access": "direct"}
     ],
     "api_endpoint": "https://api.geonames.org/",
     "formats": ["tab-delimited", "XML", "JSON (API)"],

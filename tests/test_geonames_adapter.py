@@ -89,6 +89,18 @@ class GeoNamesBasicTest(unittest.TestCase):
         records, _ = extract_geonames(data, member="FR.txt")
         self.assertEqual(len(records), 3)
 
+    def test_zip_skips_readme_member(self):
+        # real GeoNames zips ship readme.txt before the data file —
+        # the adapter must never extract documentation as records
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("readme.txt", _tsv(*FR_ROWS))  # decoy, same shape
+            zf.writestr("FR.txt", _tsv(*US_ROWS))
+        records, _ = extract_geonames(buf.getvalue())
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0].attributes["name"],
+                         "New York City")
+
     def test_zip_picks_non_alt_member(self):
         # allCountries-style zip with a decoy alternateNames member
         buf = io.BytesIO()
@@ -111,6 +123,15 @@ class GeoNamesBasicTest(unittest.TestCase):
                                       feature_classes=["T"])
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0].attributes["feature_class"], "T")
+
+    def test_min_population(self):
+        # P500000 Paris kept, P520774 Lyon kept, T (peak, no pop) kept
+        records, _ = extract_geonames(_tsv(*FR_ROWS),
+                                      min_population=1000000)
+        names = {r.attributes["name"] for r in records}
+        self.assertIn("Paris", names)
+        self.assertIn("Mont Blanc", names)   # non-P class unaffected
+        self.assertNotIn("Lyon", names)      # 520k < 1M
 
     def test_max_records(self):
         records, warnings = extract_geonames(_tsv(*FR_ROWS),

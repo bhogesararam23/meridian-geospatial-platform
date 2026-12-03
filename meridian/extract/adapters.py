@@ -74,6 +74,8 @@ def extract_geojson(data: bytes | str, id_keys: list[str] | None = None,
 
 def extract_csv(data: bytes | str, *, lon_column: str, lat_column: str,
                 id_column: str | None = None,
+                delimiter: str = ",",
+                skip_zero_coords: bool = False,
                 crs: str = "OGC:CRS84",
                 extra_columns: list[str] | None = None) -> tuple[list[ExtractedRecord], list[str]]:
     """Extract point features from CSV with explicit coordinate columns.
@@ -82,8 +84,21 @@ def extract_csv(data: bytes | str, *, lon_column: str, lat_column: str,
     coordinates or with unparseable values are skipped with warnings.
     """
     warnings: list[str] = []
-    text = data.decode("utf-8-sig") if isinstance(data, bytes) else data
-    reader = csv.DictReader(io.StringIO(text))
+    raw = data
+    # zipped tabular dumps (e.g. GNIS DomesticNames_*_Text.zip): open the
+    # largest .txt/.csv member rather than failing on binary zip bytes
+    if isinstance(raw, (bytes, bytearray)) and raw[:2] == b"PK":
+        import zipfile
+        zf = zipfile.ZipFile(io.BytesIO(bytes(raw)))
+        members = [n for n in zf.namelist()
+                   if n.lower().endswith((".txt", ".csv"))]
+        if not members:
+            raise ValueError("zip contains no .txt/.csv member")
+        name = max(members, key=lambda n: zf.getinfo(n).file_size)
+        raw = zf.read(name)
+    text = raw.decode("utf-8-sig") if isinstance(raw, (bytes, bytearray)) \
+        else raw
+    reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
     if reader.fieldnames is None or lon_column not in reader.fieldnames \
             or lat_column not in reader.fieldnames:
         raise ValueError(
@@ -102,6 +117,9 @@ def extract_csv(data: bytes | str, *, lon_column: str, lat_column: str,
             continue
         if not (-180 <= lon <= 180 and -90 <= lat <= 90):
             warnings.append(f"row {i}: coordinates outside WGS84 range; skipped")
+            continue
+        if skip_zero_coords and lon == 0.0 and lat == 0.0:
+            warnings.append(f"row {i}: null-island coordinates; skipped")
             continue
         native = str(row.get(id_column)) if id_column and row.get(id_column) else f"__row_{i}"
         attrs = {k: v for k, v in row.items()

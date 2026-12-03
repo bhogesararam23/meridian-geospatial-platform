@@ -6,6 +6,7 @@ import { validateStyle } from "./style.js";
 import { lonLatToUnit, unitToLonLat } from "./mercator.js";
 
 const TILE_API = window.MERIDIAN_TILE_API || "http://localhost:8787";
+const SEARCH_API = window.MERIDIAN_SEARCH_API || "http://localhost:8790";
 
 const state = {
   tileset: null,
@@ -258,6 +259,60 @@ async function init() {
     t = Math.max(0, Math.min(1, t));
     return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
   }
+
+  // ---- gazetteer search (GEO-0007 M5) ----
+  const qInput = el("q");
+  const resultsBox = el("searchresults");
+
+  async function searchGo() {
+    const q = qInput.value.trim();
+    if (!q) return;
+    resultsBox.textContent = "searching…";
+    try {
+      const r = await fetch(
+        `${SEARCH_API}/v1/geocode/forward?q=${encodeURIComponent(q)}` +
+        `&limit=8`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const body = await r.json();
+      const hits = body.results || [];
+      if (!hits.length) {
+        resultsBox.textContent =
+          (body.warnings || ["no results"]).join("; ");
+        return;
+      }
+      resultsBox.textContent = "";
+      for (const h of hits) {
+        const row = document.createElement("div");
+        row.style.cssText = "padding:4px 6px;border-bottom:1px solid " +
+          "#16233a;cursor:pointer";
+        row.textContent =
+          `${h.name} — ${h.feature_type}/${h.precision} ` +
+          `(${h.confidence})`;
+        row.title = h.public_id || "";
+        row.onclick = () => {
+          if (h.coordinate) {
+            renderer.setCenter(h.coordinate.lon, h.coordinate.lat);
+            renderer.setZoom(Math.max(renderer.zoom, 8));
+          }
+        };
+        resultsBox.appendChild(row);
+      }
+      const w = body.warnings || [];
+      if (w.length) {
+        const note = document.createElement("div");
+        note.style.color = "#f0a6a6";
+        note.textContent = w.join("; ");
+        resultsBox.appendChild(note);
+      }
+    } catch (e) {
+      resultsBox.textContent = "search failed: " + e.message +
+        " (is the search API on :8790?)";
+    }
+  }
+  el("go").onclick = searchGo;
+  qInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") searchGo();
+  });
 
   // render loop
   function frame() {

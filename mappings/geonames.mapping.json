@@ -1,0 +1,24 @@
+{
+  "mapping_version": "1.0",
+  "entity_class": "place",
+  "attributes": {
+    "name": "name",
+    "ascii_name": "ascii_name",
+    "alt_names": {"field": "alt_names", "type": "json"},
+    "alt_names_v2": {"field": "alt_names_v2", "type": "json"},
+    "feature_class": "feature_class",
+    "feature_code": "feature_code",
+    "country_code": "country_code",
+    "admin1_code": "admin1_code",
+    "admin2_code": "admin2_code",
+    "admin3_code": "admin3_code",
+    "admin4_code": "admin4_code",
+    "population": {"field": "population", "type": "integer"},
+    "elevation": {"field": "elevation", "type": "integer"},
+    "timezone": "timezone",
+    "modification_date": {"field": "modification_date", "type": "date"}
+  },
+  "geometry": {"required": true},
+  "external_ids": [{"namespace": "geonames", "field": "geoname_id"}],
+  "licence_domain": "open"
+}

@@ -1,0 +1,15 @@
+{
+  "mapping_version": "1.0",
+  "entity_class": "place",
+  "attributes": {
+    "name": "feature_name",
+    "gnis_feature_class": "feature_class",
+    "state_name": "state_name",
+    "county_name": "county_name",
+    "map_name": "map_name",
+    "bgn_type": "bgn_type"
+  },
+  "geometry": {"required": true},
+  "external_ids": [{"namespace": "gnis", "field": "feature_id"}],
+  "licence_domain": "open"
+}

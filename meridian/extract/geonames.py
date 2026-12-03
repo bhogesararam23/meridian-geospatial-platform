@@ -57,19 +57,23 @@ def _open_member(data: bytes, member: str | None):
         return io.BytesIO(data)      # raw TSV bytes
     names = zf.namelist()
     if member:
-        cand = [n for n in names if member.lower() in n.lower()]
+        cand = [n for n in names
+                if member.lower() in n.lower()
+                and "readme" not in n.lower()]
         if not cand:
             raise ValueError(f"member {member!r} not in zip "
                              f"({names[:5]}...)")
-        name = cand[0]
+        name = max(cand, key=lambda n: zf.getinfo(n).file_size)
     else:
-        # prefer per spec: a file that is not alternateNames*
+        # GeoNames zips ship readme.txt alongside the dump — never pick
+        # documentation as data. Prefer the largest remaining .txt.
         cands = [n for n in names
                  if n.lower().endswith(".txt")
-                 and "alternatenames" not in n.lower()]
+                 and "alternatenames" not in n.lower()
+                 and "readme" not in n.lower()]
         if not cands:
             raise ValueError("no dump .txt member in zip")
-        name = cands[0]
+        name = max(cands, key=lambda n: zf.getinfo(n).file_size)
     info = zf.getinfo(name)
     if info.file_size > _MAX_MEMBER_UNCOMPRESSED:
         raise ValueError("member exceeds uncompressed cap")
@@ -85,13 +89,17 @@ def _open_member_path(path: Path, member: str):
     except zipfile.BadZipFile:
         return open(path, "rb")
     names = zf.namelist()
-    cand = [n for n in names if member.lower() in n.lower()]
+    cand = [n for n in names
+            if member.lower() in n.lower()
+            and "readme" not in n.lower()]
     if not cand:
         raise ValueError(f"member {member!r} not in zip ({names[:5]}...)")
-    info = zf.getinfo(cand[0])
+    # largest match wins (readme decoys excluded above)
+    name = max(cand, key=lambda n: zf.getinfo(n).file_size)
+    info = zf.getinfo(name)
     if info.file_size > _MAX_MEMBER_UNCOMPRESSED:
         raise ValueError("member exceeds uncompressed cap")
-    return zf.open(cand[0])
+    return zf.open(name)
 
 
 def _rows(fh):
@@ -127,6 +135,7 @@ def extract_geonames(data: bytes, *, member: str | None = None,
                      alt_names_path: str | None = None,
                      country_filter: list[str] | None = None,
                      feature_classes: list[str] | None = None,
+                     min_population: int | None = None,
                      max_records: int | None = None,
                      ) -> tuple[list, list[str]]:
     """Extract GeoNames features -> ExtractedRecords.
@@ -164,6 +173,14 @@ def extract_geonames(data: bytes, *, member: str | None = None,
             warnings.append(f"max_records {max_records} reached — "
                             "input truncated by request")
             break
+        # population floor applies only to populated places: admin and
+        # natural features legitimately carry no population and are kept
+        if min_population is not None and d["feature_class"].strip() \
+                .upper() == "P":
+            pop = _i(d["population"])
+            if pop is not None and pop < min_population:
+                n += 1
+                continue
         lat, lon = _f(d["latitude"]), _f(d["longitude"])
         if lat is None or lon is None or not (-90 <= lat <= 90 and
                                               -180 <= lon <= 180):

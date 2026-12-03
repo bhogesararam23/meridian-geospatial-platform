@@ -16,9 +16,12 @@
   "access": {
     "landing_page": "https://www.usgs.gov/tools/geographic-names-information-system-gnis",
     "download_urls": [
-      {"url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/GNIS_Feature_Map_Only.zip", "format": "Shapefile", "access": "direct"}
+      {"url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/", "format": "pipe-delimited text (zip, per-state)", "access": "direct"},
+      {"url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_DE_Text.zip", "format": "pipe-delimited text (zip)", "access": "direct"},
+      {"url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_DC_Text.zip", "format": "pipe-delimited text (zip)", "access": "direct"},
+      {"url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_CA_Text.zip", "format": "pipe-delimited text (zip)", "access": "direct"}
     ],
-    "formats": ["Shapefile", "KML", "XML", "API"],
+    "formats": ["pipe-delimited text", "GDB", "GPKG", "Shapefile", "KML", "XML", "API"],
     "access_mechanism": "direct_download",
     "auth_required": "none",
     "update_cadence": "continuous",
