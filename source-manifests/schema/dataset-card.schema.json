@@ -137,7 +137,8 @@
             "properties": {
               "url": { "type": "string", "format": "uri" },
               "format": { "type": "string" },
-              "access": { "enum": ["direct", "api", "request", "registration_required", "unknown"] }
+              "access": { "enum": ["direct", "api", "request", "registration_required", "unknown"] },
+              "notes": { "type": "string", "description": "Optional provenance note for this specific URL (e.g. which region/file it covers)." }
             }
           }
         },
