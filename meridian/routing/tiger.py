@@ -8,9 +8,10 @@ FULLNAME, RTTYP, MTFCC:
 
 - road_class  <- MTFCC verbatim (S1100/S1200/S1400/S1500/S1630/…)
 - name        <- FULLNAME (NULL when unnamed)
-- onway       <- 'no' ALWAYS: TIGER has no direction field. Direction
-                 is an explicit data gap, recorded in build stats —
-                 never silently asserted as verified two-way.
+- oneway       <- 'unknown' ALWAYS: TIGER has no direction field.
+                 The engine routes both directions under an explicit
+                 exploratory assumption disclosed in route responses —
+                 never asserted as verified two-way.
 - access_*    <- 'unknown': no access attributes exist in the source.
 - maxspeed    <- NULL: TIGER publishes no speed limits.
 - licence_domain <- caller-supplied (dataset card: 'open').
@@ -85,7 +86,7 @@ def read_tiger_roads(zip_bytes: bytes, *, licence_domain: str = "open",
                 "name": name,
                 "road_class": rec.get("MTFCC") or "unknown",
                 "road_kind": "road",
-                "oneway": "no",          # data gap — see module docstring
+                "oneway": "unknown",      # data gap — see module docstring
                 "access_vehicle": "unknown",
                 "access_bicycle": "unknown",
                 "access_foot": "unknown",

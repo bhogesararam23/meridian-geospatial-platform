@@ -35,8 +35,28 @@ def fresh_conn():
     return connect()
 
 
+def assert_scratch_db(conn) -> str:
+    """Refuse destructive test operations against a non-scratch DB.
+
+    Returns the database name. A database qualifies as scratch when
+    its name contains 'test' (e.g. `meridian_test`) or when
+    MERIDIAN_SCRATCH_OK=1 is set explicitly. This guard exists because
+    a truncate once erased the M5 pilot state (GEO-0008 incident)."""
+    import os
+    name = conn.execute("SELECT current_database()").fetchone()[0]
+    if "test" in name.lower() or os.environ.get("MERIDIAN_SCRATCH_OK") == "1":
+        return name
+    raise RuntimeError(
+        f"refusing destructive test operation on database {name!r}: "
+        "tests truncate canonical tables and must run against a "
+        "scratch database (name containing 'test', or set "
+        "MERIDIAN_SCRATCH_OK=1 to override deliberately)")
+
+
 def truncate_canonical(conn) -> None:
-    """Reset canonical tables between tests (keeps schema_migrations)."""
+    """Reset canonical tables between tests (keeps schema_migrations).
+    Refuses to run on a non-scratch database — see assert_scratch_db."""
+    assert_scratch_db(conn)
     tables = [
         "representation_assertion_links", "representations", "geometry_versions",
         "relationships", "candidate_matches", "external_identifier_mappings",

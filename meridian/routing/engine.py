@@ -68,8 +68,11 @@ _ONLY_MAP = {
 
 
 def _edge_dirs(edge: dict) -> list[str]:
-    """Allowed traversal directions: 'f' = from->to, 'b' = to->from."""
-    ow = edge.get("oneway", "no")
+    """Allowed traversal directions: 'f' = from->to, 'b' = to->from.
+    'unknown' (source lacks direction data, e.g. TIGER) is routed both
+    ways as an explicit exploratory assumption — callers must disclose
+    it; it is NOT a verified two-way assertion."""
+    ow = edge.get("oneway", "unknown")
     if ow == "yes":
         return ["f"]
     if ow == "reverse":
@@ -105,6 +108,10 @@ class RoutingGraph:
         self.adj: dict[int, list] = defaultdict(list)
         self.restrictions: dict[tuple, list] = defaultdict(list)
         self._cum: list[list[float]] = []   # cumulative m per edge coords
+        # True when any loaded edge has oneway='unknown' — responses
+        # must disclose that both-direction routing is an assumption,
+        # not source-verified two-way travel.
+        self.direction_unknown = False
 
     # ---------------------------------------------------------- loading
 
@@ -133,7 +140,7 @@ class RoutingGraph:
                 "edge_id": r[0], "from_node": r[1], "to_node": r[2],
                 "coords": coords, "length_m": float(r[4]),
                 "road_class": r[5], "road_kind": r[6], "name": r[7],
-                "oneway": r[8],
+                "oneway": r[8] or "unknown",
                 "access": {"access_vehicle": r[9],
                            "access_bicycle": r[10],
                            "access_foot": r[11]},
@@ -145,6 +152,8 @@ class RoutingGraph:
                     edge["access"][costing.PROFILES[profile]["access"]]}):
                 continue
             g.edges.append(edge)
+            if edge["oneway"] == "unknown":
+                g.direction_unknown = True
             ei = len(g.edges) - 1
             g._cum.append(_cumulative(coords))
             speed = costing.edge_speed_kmh(
@@ -185,6 +194,8 @@ class RoutingGraph:
                                              ["access"]]}):
                 continue
             g.edges.append(edge)
+            if edge.get("oneway", "unknown") == "unknown":
+                g.direction_unknown = True
             ei = len(g.edges) - 1
             g._cum.append(_cumulative(edge["coords"]))
             speed = costing.edge_speed_kmh(profile, edge["road_class"],
@@ -403,13 +414,28 @@ class RoutingGraph:
     def dijkstra(self, source_node: int, max_cost: float | None = None,
                  max_expand: int = 2_000_000) -> dict[int, float]:
         """Full-graph Dijkstra from a node. Returns {node: cost}."""
-        dist = {source_node: 0.0}
-        heap = [(0.0, source_node)]
+        return self.dijkstra_seeded({source_node: 0.0}, max_cost,
+                                    max_expand)
+
+    def dijkstra_seeded(self, seeds: dict[int, float],
+                        max_cost: float | None = None,
+                        max_expand: int = 2_000_000
+                        ) -> dict[int, float]:
+        """Multi-source Dijkstra from {node: initial_cost} — used for
+        matrix/isochrone origins that snap mid-edge (virtual source).
+        Returns {node: cost}."""
+        dist = dict(seeds)
+        heap = [(d, n) for n, d in seeds.items()]
+        heapq.heapify(heap)
+        expanded = 0
         while heap:
             d, u = heapq.heappop(heap)
             if d > dist.get(u, math.inf):
                 continue
             if max_cost is not None and d > max_cost:
+                break
+            expanded += 1
+            if expanded > max_expand:
                 break
             for ei, v, _dir, ecost, _l in self.adj.get(u, ()):
                 nd = d + ecost + costing.turn_penalty_s(self.profile)
@@ -417,6 +443,44 @@ class RoutingGraph:
                     dist[v] = nd
                     heapq.heappush(heap, (nd, v))
         return dist
+
+    def snap_seeds(self, edge_index: int, fraction: float
+                   ) -> dict[int, float]:
+        """Virtual-source seeds for a mid-edge snap: cost to leave the
+        snapped position toward each allowed exit node."""
+        e = self.edges[edge_index]
+        seeds = {}
+        for d in _edge_dirs(e):
+            if d == "f":
+                rem = 1.0 - fraction
+                if rem > 0:
+                    seeds[e["to_node"]] = min(
+                        seeds.get(e["to_node"], math.inf),
+                        self._edge_cost(edge_index, "f") * rem)
+            else:
+                rem = fraction
+                if rem > 0:
+                    seeds[e["from_node"]] = min(
+                        seeds.get(e["from_node"], math.inf),
+                        self._edge_cost(edge_index, "b") * rem)
+        return seeds
+
+    def goal_cost(self, dist: dict[int, float], edge_index: int,
+                  fraction: float) -> float | None:
+        """Cost to arrive at a mid-edge snap point given node distances
+        from a seeded Dijkstra. None if unreachable."""
+        e = self.edges[edge_index]
+        best = math.inf
+        for d in _edge_dirs(e):
+            if d == "f":
+                node, part = e["from_node"], fraction
+            else:
+                node, part = e["to_node"], 1.0 - fraction
+            dv = dist.get(node)
+            if dv is None:
+                continue
+            best = min(best, dv + self._edge_cost(edge_index, d) * part)
+        return None if best is math.inf else best
 
     def distances_to(self, sources: list[int]) -> dict[int, dict[int, float]]:
         """One Dijkstra per source -> {source: {node: cost}}."""

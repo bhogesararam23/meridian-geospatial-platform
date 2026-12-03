@@ -315,7 +315,18 @@ def routing_validate(ctx) -> dict:
         " WHERE generation_id=%s",
         (n_nodes, n_edges, *bbox, licence_domains,
          json.dumps({**stats, "largest_component_pct": round(pct, 2),
-                     "problems": problems}), gid))
+                     "problems": problems,
+                     "topology_policy": {
+                         "intersection_noding":
+                             "exact shared source vertex only",
+                         "elevation_relation":
+                             "unknown — source carries no z-level; "
+                             "all crossings treated as at-grade",
+                         "bridges_tunnels":
+                             "not distinguished (no source attribute)"},
+                     "direction_policy":
+                         "oneway='unknown' edges routed both ways "
+                         "under exploratory assumption"}), gid))
     if problems:
         raise PermanentError(f"graph validation failed: {problems}")
     return {"generation_id": gid, "nodes": n_nodes, "edges": n_edges,

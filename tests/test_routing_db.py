@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from db_util import requires_pg, fresh_conn  # noqa: E402
+from db_util import (requires_pg, fresh_conn,  # noqa: E402
+                     assert_scratch_db)
 
 # ~85 m E-W steps, ~111 m N-S steps near Wilmington, DE
 NODES = {
@@ -68,6 +69,7 @@ class RoutingServiceDbTest(unittest.TestCase):
     def setUp(self):
         from meridian.routing.service import RoutingService
         self.conn = fresh_conn()
+        assert_scratch_db(self.conn)
         # routing tables only — full canonical truncate is slow and
         # unrelated to these tests
         self.conn.execute(
@@ -173,6 +175,7 @@ class RoutingServerDbTest(unittest.TestCase):
 
     def setUp(self):
         self.conn = fresh_conn()
+        assert_scratch_db(self.conn)
         self.conn.execute(
             "TRUNCATE routing_turn_restrictions, routing_edges,"
             " routing_nodes, routing_graph_generations CASCADE")

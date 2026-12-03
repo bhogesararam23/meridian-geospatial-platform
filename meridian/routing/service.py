@@ -16,6 +16,14 @@ MAX_SNAP_M = 2_000.0          # refuse snaps beyond 2 km
 MAX_MATRIX_CELLS = 400        # e.g. 20x20
 MAX_TRACE_POINTS = 200
 ISOCHRONE_MAX_COST_S = 4 * 3600.0
+# map-match HMM: candidate count per point, trace length cap for the
+# sequence decoder (longer traces use documented greedy fallback),
+# and score weights — emission in metres, transition is the
+# |network_distance - great_circle_distance| discrepancy in metres.
+HMM_CANDIDATES = 4
+HMM_MAX_POINTS = 50
+HMM_EMISSION_W = 1.0
+HMM_TRANSITION_W = 1.0
 
 _graph_cache: dict[str, engine.RoutingGraph] = {}
 _cache_lock = threading.Lock()
@@ -216,6 +224,11 @@ class RoutingService:
         warnings = ["speeds are road-class estimates, not measurements",
                     "access restrictions may be incomplete — source "
                     "lacks access tags"]
+        if getattr(g, "direction_unknown", False):
+            warnings.append(
+                "road direction is unknown in the source — both "
+                "directions were routed under an exploratory "
+                "assumption, not verified two-way travel")
         if alternatives:
             warnings.append("alternative routes not implemented in "
                             "engine v1 — single best route returned")
@@ -261,43 +274,68 @@ class RoutingService:
         g = graph_for(self.conn, gid, profile, "fastest")
         eidx = _edge_index(g)
 
-        def to_node(c):
+        def snap(c):
+            """(edge_index, fraction) for a coordinate, or None."""
             s = snap_edge(self.conn, gid, c[0], c[1])
             if s is None:
                 return None
             ei = eidx.get(s["edge_id"])
             if ei is None:
                 return None
-            e = g.edges[ei]
-            # approximate: snap node = nearer endpoint
-            return e["from_node"] if s["fraction"] < 0.5 else e["to_node"]
+            return ei, s["fraction"]
 
-        src_nodes = [to_node(c) for c in sources]
-        tgt_nodes = [to_node(c) for c in targets]
-        if any(n is None for n in src_nodes + tgt_nodes):
+        src_snaps = [snap(c) for c in sources]
+        tgt_snaps = [snap(c) for c in targets]
+        if any(s is None for s in src_snaps + tgt_snaps):
             return {"error": "no_nearby_network"}
-        dists = g.distances_to(src_nodes)
-        # distance in metres via the shortest-objective graph (cost=length)
+
+        # duration: seeded Dijkstra per source (virtual mid-edge origin)
+        durs = [g.dijkstra_seeded(g.snap_seeds(ei, f))
+                for ei, f in src_snaps]
+        # distance: same on the shortest-objective graph (cost=metres)
         g_short = graph_for(self.conn, gid, profile, "shortest")
-        # map shortest-graph node ids are identical (same generation)
-        dshort = g_short.distances_to(src_nodes)
+        dshorts = [g_short.dijkstra_seeded(g_short.snap_seeds(ei, f))
+                   for ei, f in src_snaps]
+
         cells = []
-        for i, sn in enumerate(src_nodes):
+        for i, (sei, sf) in enumerate(src_snaps):
             row = []
-            dd = dists[sn]
-            ds = dshort[sn]
-            for tn in tgt_nodes:
-                if sn == tn:
+            dd, ds = durs[i], dshorts[i]
+            for tei, tf in tgt_snaps:
+                if sei == tei and abs(sf - tf) < 1e-9:
                     row.append({"duration_s": 0.0, "distance_m": 0.0,
                                 "reachable": True})
-                elif tn in dd:
-                    row.append({"duration_s": round(dd[tn], 1),
-                                "distance_m": round(ds.get(tn), 1)
-                                if tn in ds else None,
-                                "reachable": True})
-                else:
+                    continue
+                # same-edge direct traversal may beat the network path
+                direct_d = direct_t = None
+                if sei == tei:
+                    e = g.edges[sei]
+                    span = abs(tf - sf)
+                    for d in engine._edge_dirs(e):
+                        if d == "f" and tf >= sf:
+                            direct_d = g_short._edge_cost(sei, "f") * span
+                            direct_t = g._edge_cost(sei, "f") * span
+                            break
+                        if d == "b" and tf <= sf:
+                            direct_d = g_short._edge_cost(sei, "b") * span
+                            direct_t = g._edge_cost(sei, "b") * span
+                            break
+                dur = g.goal_cost(dd, tei, tf)
+                dist = g_short.goal_cost(ds, tei, tf)
+                if direct_t is not None and (dur is None
+                                             or direct_t < dur):
+                    dur = direct_t
+                if direct_d is not None and (dist is None
+                                             or direct_d < dist):
+                    dist = direct_d
+                if dur is None:
                     row.append({"duration_s": None, "distance_m": None,
                                 "reachable": False})
+                else:
+                    row.append({"duration_s": round(dur, 1),
+                                "distance_m": round(dist, 1)
+                                if dist is not None else None,
+                                "reachable": True})
             cells.append(row)
         return {"generation_id": gid, "profile": profile,
                 "units": {"duration": "seconds", "distance": "metres"},
@@ -345,16 +383,30 @@ class RoutingService:
         ei = eidx.get(s["edge_id"])
         if ei is None:
             return {"error": "edge_not_in_profile"}
-        e = g.edges[ei]
-        node = e["from_node"] if s["fraction"] < 0.5 else e["to_node"]
-        dist = g.dijkstra(node, max_cost=cost_s)
-        # collect reached edges: edge reachable if either endpoint in dist
+        # seeded Dijkstra from the mid-edge snap: dist[node] = cost to
+        # reach that node leaving the snapped position
+        dist = g.dijkstra_seeded(g.snap_seeds(ei, s["fraction"]),
+                                 max_cost=cost_s)
+        origin_edge = g.edges[ei]
+        # collect reached edges: an edge is reached when traversal can
+        # START on it within budget — entry-node arrival cost <= cost_s.
+        # This is network reachability, NOT a coverage polygon; partial
+        # edges beyond budget are excluded rather than hull-inferred.
         reached = []
         total_edges = 0
         for edge in g.edges:
-            c1 = dist.get(edge["from_node"])
-            c2 = dist.get(edge["to_node"])
-            if c1 is None and c2 is None:
+            best = None
+            for d in engine._edge_dirs(edge):
+                entry = (edge["from_node"] if d == "f"
+                         else edge["to_node"])
+                c = dist.get(entry)
+                if c is not None and c <= cost_s and (
+                        best is None or c < best):
+                    best = c
+            # origin edge: snap point itself is reachable at cost 0
+            if edge["edge_id"] == origin_edge["edge_id"]:
+                best = 0.0 if best is None else min(best, 0.0)
+            if best is None:
                 continue
             total_edges += 1
             reached.append({"type": "Feature",
@@ -362,12 +414,16 @@ class RoutingService:
                                          "coordinates": edge["coords"]},
                             "properties": {"edge_id": edge["edge_id"],
                                            "name": edge["name"],
-                                           "cost_s": round(
-                                               min(x for x in (c1, c2)
-                                                   if x is not None), 1)}})
+                                           "cost_s": round(best, 1)}})
         return {"generation_id": gid, "profile": profile,
                 "origin": [lon, lat], "cost_s": cost_s,
-                "reached_nodes": len(dist), "reached_edges": total_edges,
+                "geometry_kind": "network_reachability",
+                "note": "features are edges whose traversal can begin "
+                        "within cost_s — a network reachability set, "
+                        "not a surveyed isochrone polygon",
+                "reached_nodes": sum(1 for v in dist.values()
+                                     if v <= cost_s),
+                "reached_edges": total_edges,
                 "features": reached}
 
     # -- map match ---------------------------------------------------------
@@ -381,9 +437,12 @@ class RoutingService:
                     "message": f"2..{MAX_TRACE_POINTS} points"}
         g = graph_for(self.conn, gid, profile, "fastest")
         eidx = _edge_index(g)
-        matched = []
+        g_short = (graph_for(self.conn, gid, profile, "shortest")
+                   if len(points) <= HMM_MAX_POINTS else None)
+
+        # phase 1: candidate sets per trace point
+        cand_lists = []
         unmatched = []
-        prev = None
         for pt in points:
             if isinstance(pt, dict):
                 lon, lat = float(pt["lon"]), float(pt["lat"])
@@ -392,9 +451,9 @@ class RoutingService:
             if not (-180 <= lon <= 180 and -90 <= lat <= 90):
                 unmatched.append({"point": [lon, lat],
                                   "reason": "invalid_coordinate"})
-                matched.append(None)
+                cand_lists.append([])
                 continue
-            cands = self.conn.execute(
+            rows = self.conn.execute(
                 "SELECT edge_id,"
                 " ST_AsGeoJSON(ST_ClosestPoint(geom,"
                 "  ST_SetSRID(ST_MakePoint(%s,%s),4326)))::json->>'coordinates'"
@@ -406,24 +465,55 @@ class RoutingService:
                 " FROM routing_edges WHERE generation_id=%s"
                 "  AND ST_DWithin(geom::geography,"
                 "   ST_SetSRID(ST_MakePoint(%s,%s),4326)::geography,%s)"
-                " ORDER BY d LIMIT 3",
+                " ORDER BY d LIMIT %s",
                 (lon, lat, lon, lat, lon, lat, gid, lon, lat,
-                 radius_m)).fetchall()
-            cands = [c for c in cands if eidx.get(c[0]) is not None]
+                 radius_m, HMM_CANDIDATES)).fetchall()
+            cands = []
+            for r in rows:
+                ei = eidx.get(r[0])
+                if ei is None:
+                    continue
+                ptj = json.loads(r[1])
+                cands.append({"edge_id": r[0], "edge_index": ei,
+                              "point": ptj, "fraction": float(r[2]),
+                              "distance_m": float(r[3])})
             if not cands:
                 unmatched.append({"point": [lon, lat]})
+            cand_lists.append(cands)
+
+        # phase 2: sequence decoding — Viterbi over candidate sets for
+        # short traces; greedy nearest for long ones (documented)
+        method = "greedy"
+        chosen: list = [None] * len(points)
+        if g_short is not None and any(cand_lists):
+            method = "viterbi-hmm"
+            # process maximal runs of points that have candidates
+            i = 0
+            while i < len(cand_lists):
+                if not cand_lists[i]:
+                    i += 1
+                    continue
+                j = i
+                while j < len(cand_lists) and cand_lists[j]:
+                    j += 1
+                _viterbi_segment(cand_lists[i:j], g, g_short,
+                                 chosen, i)
+                i = j
+        else:
+            for i, cands in enumerate(cand_lists):
+                if cands:
+                    chosen[i] = min(cands, key=lambda c: c["distance_m"])
+
+        matched = []
+        for i, c in enumerate(chosen):
+            if c is None:
                 matched.append(None)
                 continue
-            # greedy: nearest candidate; if previous match exists prefer
-            # candidate whose edge connects cheaply — v1: nearest wins,
-            # confidence recorded honestly
-            best = min(cands, key=lambda c: float(c[3]))
-            ptj = json.loads(best[1])
-            matched.append({"edge_id": best[0],
-                            "edge_index": eidx[best[0]],
-                            "point": ptj,
-                            "fraction": float(best[2]),
-                            "distance_m": round(float(best[3]), 1)})
+            matched.append({"edge_id": c["edge_id"],
+                            "edge_index": c["edge_index"],
+                            "point": c["point"],
+                            "fraction": c["fraction"],
+                            "distance_m": round(c["distance_m"], 1)})
         # stitch matched edge geometry in order
         coords = []
         for m in matched:
@@ -440,10 +530,78 @@ class RoutingService:
             m and m["distance_m"] <= radius_m / 2 for m in matched)
             else "degraded" if matched else "poor")
         return {"generation_id": gid, "profile": profile,
+                "method": method,
                 "points": len(points), "matched": sum(
                     1 for m in matched if m),
                 "unmatched": unmatched, "quality": quality,
                 "geometry": {"type": "LineString", "coordinates": coords}}
+
+
+def _viterbi_segment(cands: list, g: "engine.RoutingGraph",
+                     g_short: "engine.RoutingGraph",
+                     chosen: list, offset: int) -> None:
+    """Viterbi decode one run of candidate lists into `chosen`.
+
+    Emission score: snap distance in metres.
+    Transition score: |routable distance - great-circle distance|
+    between consecutive candidate projections, in metres. Unreachable
+    transitions are infinite. This is a heuristic sequence decoder —
+    probabilities are not calibrated; quality is reported honestly.
+    """
+    n = len(cands)
+    # dp[j] = best score ending at candidate j of current point
+    dp = [c["distance_m"] * HMM_EMISSION_W for c in cands[0]]
+    backs: list[list[int]] = [[-1] * len(cands[0])]
+    trans_cache: dict[tuple, float] = {}
+
+    def trans(a: dict, b: dict) -> float:
+        key = (id(a), id(b))
+        if key in trans_cache:
+            return trans_cache[key]
+        ra = g_short.route(
+            {"edge_index": a["edge_index"], "fraction": a["fraction"],
+             "point": a["point"]},
+            {"edge_index": b["edge_index"], "fraction": b["fraction"],
+             "point": b["point"]})
+        if ra is None or "error" in ra:
+            trans_cache[key] = math.inf
+            return math.inf
+        gc = network._hav_m(tuple(a["point"]), tuple(b["point"]))
+        val = abs(ra["cost"] - gc) * HMM_TRANSITION_W
+        trans_cache[key] = val
+        return val
+
+    for i in range(1, n):
+        new_dp = []
+        new_back = []
+        for j, cb in enumerate(cands[i]):
+            best_s, best_k = math.inf, -1
+            for k, ca in enumerate(cands[i - 1]):
+                t = trans(ca, cb)
+                if t is math.inf or dp[k] is math.inf:
+                    continue
+                s = dp[k] + t
+                if s < best_s:
+                    best_s, best_k = s, k
+            emit = cb["distance_m"] * HMM_EMISSION_W
+            new_dp.append(best_s + emit if best_k >= 0 else math.inf)
+            new_back.append(best_k)
+        dp, backs = new_dp, backs + [new_back]
+
+    # all-inf path (e.g. disconnected candidates) -> fall back to
+    # per-point nearest rather than fabricating a route
+    if all(math.isinf(v) for v in dp):
+        for i, cs in enumerate(cands):
+            chosen[offset + i] = min(cs, key=lambda c: c["distance_m"])
+        return
+    k = min(range(len(dp)), key=lambda x: dp[x])
+    path = [0] * n
+    path[-1] = k
+    for i in range(n - 1, 0, -1):
+        k = backs[i][k]
+        path[i - 1] = k if k >= 0 else 0
+    for i, cs in enumerate(cands):
+        chosen[offset + i] = cs[path[i]]
 
 
 # maneuver generation lives in navigate.py; imported lazily to avoid
