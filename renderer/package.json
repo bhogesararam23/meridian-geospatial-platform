@@ -6,7 +6,8 @@
   "private": true,
   "scripts": {
     "test": "node --test",
-    "demo": "python -m http.server 8090 -d public"
+    "demo": "npm run build && python -m http.server 8090 -d dist",
+    "build": "node scripts/build.mjs"
   },
   "dependencies": {
     "earcut": "^3.0.1"
