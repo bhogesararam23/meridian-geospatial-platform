@@ -38,8 +38,10 @@ def build_engine(conn):
     from ..workflow.engine import Engine
     from ..search.jobs import search_pipelines
     from ..routing.jobs import routing_pipelines
+    from ..raster.jobs import RASTER_PIPELINES
     e = Engine(conn)
     for kind, defs in {**default_pipelines(), **tile_pipelines(),
-                       **search_pipelines(), **routing_pipelines()}.items():
+                       **search_pipelines(), **routing_pipelines(),
+                       **RASTER_PIPELINES}.items():
         e.register_pipeline(kind, defs)
     return e

@@ -1,0 +1,3 @@
+# M7 raster pipeline — optional heavy deps (not required by core canonical path)
+rasterio==1.5.2   # GDAL Python bindings incl. COG driver + /vsicurl
+pillow==12.0.0    # PNG/WebP tile encoding

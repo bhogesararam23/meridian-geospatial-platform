@@ -1,0 +1,237 @@
+"""M7 raster subsystem tests — service lifecycle + tile rendering.
+DB tests skip without PostGIS; pure cog/stac tests always run."""
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import numpy as np
+import rasterio
+from rasterio.transform import from_origin
+
+from meridian.raster import cog as rcog
+from meridian.raster.stac import asset_to_stac_item
+from meridian.raster.service import (RasterService, RasterError,
+                                     build_metadata, gdal_path_for_locator,
+                                     gdal_path_for_source)
+from meridian.storage import LocalStore, content_key, open_store
+
+from db_util import requires_pg
+
+
+def _write_geotiff(path: str, *, crs="EPSG:4326", bands=1,
+                   dtype="float32", size=(32, 32), nodata=-9999.0,
+                   left=-122.5, top=37.8, res=0.01, tiled=True):
+    h, w = size
+    data = np.random.RandomState(42).rand(bands, h, w).astype(dtype)
+    if dtype.startswith("float") or dtype.startswith("int"):
+        data = (data * 1000).astype(dtype)
+        if nodata is not None:
+            data[:, :4, :4] = nodata
+    transform = from_origin(left, top, res, res)
+    profile = dict(driver="GTiff", height=h, width=w, count=bands,
+                   dtype=dtype, crs=crs, transform=transform,
+                   nodata=nodata, tiled=tiled, blockxsize=16,
+                   blockysize=16, compress="deflate")
+    with rasterio.open(path, "w", **profile) as ds:
+        for i in range(bands):
+            ds.write(data[i], i + 1)
+            ds.set_band_description(i + 1, f"band{i + 1}")
+    return path
+
+
+class CogTests(unittest.TestCase):
+    def test_inspect_and_validate_local(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = _write_geotiff(str(Path(td) / "in.tif"))
+            info = rcog.inspect(p)
+            self.assertEqual(info["width"], 32)
+            self.assertEqual(info["band_count"], 1)
+            self.assertEqual(info["crs_epsg"], 4326)
+            rep = rcog.validate_cog(p)
+            self.assertIsInstance(rep["ok"], bool)
+            self.assertTrue(rep["checks"])
+
+    def test_convert_to_cog(self):
+        with tempfile.TemporaryDirectory() as td:
+            src = _write_geotiff(str(Path(td) / "plain.tif"), tiled=False)
+            dst = str(Path(td) / "out.tif")
+            rep = rcog.convert_to_cog(src, dst)
+            self.assertTrue(rep["ok"], rep)
+            info = rcog.inspect(dst)
+            self.assertEqual(info["width"], 32)
+
+    def test_window_for_bounds(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = _write_geotiff(str(Path(td) / "in.tif"))
+            out = rcog.window_for_bounds(p, -122.5, 37.79, -122.2, 37.83,
+                                         out_size=16)
+            self.assertFalse(out.get("empty"))
+            self.assertEqual(out["data"].shape[-1], 16)
+            self.assertEqual(out["data"].shape[-2], 16)
+
+    def test_window_outside_returns_empty(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = _write_geotiff(str(Path(td) / "in.tif"))
+            out = rcog.window_for_bounds(p, 0.0, 0.0, 1.0, 1.0,
+                                         out_size=16)
+            self.assertTrue(out.get("empty"))
+
+
+class MetadataTests(unittest.TestCase):
+    def test_build_metadata_schema(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = _write_geotiff(str(Path(td) / "m.tif"))
+            meta = build_metadata(p, source={"kind": "test"})
+            self.assertEqual(meta["schema_version"],
+                             "meridian.raster/1.0")
+            self.assertIn("west", meta["bounds"])
+            self.assertEqual(meta["band_count"], 1)
+            self.assertEqual(meta["source"]["kind"], "test")
+            self.assertIn("gdal", meta["processing"]["rasterio"])
+
+    def test_stac_item(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = _write_geotiff(str(Path(td) / "s.tif"))
+            meta = build_metadata(p)
+            item = asset_to_stac_item({
+                "asset_id": "00000000-0000-0000-0000-000000000001",
+                "asset_key": "k", "dataset_id": "d",
+                "collection_id": "c", "version": 1, "status": "validated",
+                "cog_locator": "file:///tmp/x.tif",
+                "cog_sha256": "0" * 64, "cog_size_bytes": 1,
+                "metadata": meta, "attribution": "test",
+                "licence_domains": ["test"]})
+            self.assertEqual(item["type"], "Feature")
+            self.assertEqual(item["stac_version"][:1], "1")
+
+
+class GdalPathTests(unittest.TestCase):
+    def test_https_to_vsicurl(self):
+        self.assertEqual(
+            gdal_path_for_source("https://example.com/a.tif"),
+            "/vsicurl/https://example.com/a.tif")
+        self.assertEqual(gdal_path_for_source("/vsicurl/x.tif"),
+                         "/vsicurl/x.tif")
+
+    def test_s3_locator_resolution(self):
+        os.environ["MERIDIAN_S3_ENDPOINT"] = "http://127.0.0.1:59999"
+        try:
+            self.assertEqual(
+                gdal_path_for_locator("s3://bkt/pre/f.tif"),
+                "/vsicurl/http://127.0.0.1:59999/bkt/pre/f.tif")
+        finally:
+            del os.environ["MERIDIAN_S3_ENDPOINT"]
+
+
+@requires_pg
+class RasterServiceDbTests(unittest.TestCase):
+    def setUp(self):
+        from meridian.db import connect
+        self.conn = connect()
+        from db_util import truncate_canonical
+        truncate_canonical(self.conn)
+        self.store = LocalStore(Path(tempfile.mkdtemp(prefix="rst-")))
+        self.svc = RasterService(self.conn, actor="test",
+                                 store=self.store)
+        self.td = tempfile.TemporaryDirectory()
+        self.tif = _write_geotiff(
+            str(Path(self.td.name) / "asset.tif"))
+
+    def tearDown(self):
+        self.conn.close()
+        self.td.cleanup()
+
+    def test_ingest_validate_activate(self):
+        res = self.svc.ingest(self.tif, dataset_id="test-ds",
+                              asset_key="test/asset/v1",
+                              licence_domains=["test-domain"],
+                              attribution="unit test",
+                              source_meta={"kind": "synthetic"})
+        self.assertEqual(res["status"], "validated")
+        aid = res["asset_id"]
+        a = self.svc.get_asset(aid)
+        self.assertEqual(a["status"], "validated")
+        self.assertEqual(a["licence_domains"], ["test-domain"])
+        self.assertTrue(a["cog_locator"].startswith("file://")
+                        or a["cog_locator"].startswith("data"))
+
+        ts = self.svc.register_tileset(
+            aid, "test-asset-tiles", {"bands": [1], "format": "png",
+                                      "tile_size": 128},
+            min_zoom=0, max_zoom=10)
+        self.assertEqual(ts["status"], "built")
+        act = self.svc.activate_tileset("test-asset-tiles")
+        self.assertEqual(act["status"], "active")
+        a2 = self.svc.get_asset(aid)
+        self.assertEqual(a2["status"], "published")
+        got = self.svc.get_tileset("test-asset-tiles")
+        self.assertEqual(got["status"], "active")
+        self.assertEqual(got["generation"], 1)
+
+    def test_ingest_idempotent_replay(self):
+        kw = dict(dataset_id="test-ds2", asset_key="test/dup/v1")
+        r1 = self.svc.ingest(self.tif, **kw)
+        r2 = self.svc.ingest(self.tif, **kw)
+        self.assertEqual(r1["asset_id"], r2["asset_id"])
+
+    def test_second_version_new_row(self):
+        r1 = self.svc.ingest(self.tif, dataset_id="d", asset_key="k/v1")
+        r2 = self.svc.ingest(self.tif, dataset_id="d", asset_key="k/v2",
+                             version=2)
+        self.assertNotEqual(r1["asset_id"], r2["asset_id"])
+
+    def test_tileset_retire_on_new_generation(self):
+        res = self.svc.ingest(self.tif, dataset_id="d",
+                              asset_key="t/retire")
+        aid = res["asset_id"]
+        self.svc.register_tileset(aid, "t-retire",
+                                  {"format": "png"}, 0, 10, generation=1)
+        self.svc.activate_tileset("t-retire", generation=1)
+        self.svc.register_tileset(aid, "t-retire",
+                                  {"format": "png"}, 0, 12, generation=2)
+        self.svc.activate_tileset("t-retire", generation=2)
+        ts = [t for t in self.svc.list_tilesets()
+              if t["tileset_key"] == "t-retire"]
+        by_gen = {t["generation"]: t["status"] for t in ts}
+        self.assertEqual(by_gen[1], "retired")
+        self.assertEqual(by_gen[2], "active")
+
+    def test_render_tile_png(self):
+        """End-to-end: ingest -> activate -> render a covering tile."""
+        res = self.svc.ingest(self.tif, dataset_id="render-ds",
+                              asset_key="render/a1")
+        self.svc.register_tileset(
+            res["asset_id"], "render-tiles",
+            {"bands": [1], "format": "png", "tile_size": 64},
+            min_zoom=0, max_zoom=10)
+        self.svc.activate_tileset("render-tiles")
+        ts = self.svc.get_tileset("render-tiles")
+        # import lazily so server module deps don't break headless runs
+        from meridian.raster.server import _render_tile
+        # z10 x=164 y=396 covers lon -122.5..-122.15, lat ~37.6 (asset bbox)
+        data = _render_tile(ts, 10, 164, 396, "png")
+        self.assertTrue(data[:4] == b"\x89PNG")
+
+    def test_render_tile_outside_bounds_404(self):
+        """A tile far from the asset bbox must 404, not render."""
+        res = self.svc.ingest(self.tif, dataset_id="render-ds2",
+                              asset_key="render/a2")
+        self.svc.register_tileset(
+            res["asset_id"], "render-tiles2",
+            {"bands": [1], "format": "png"}, 0, 10)
+        self.svc.activate_tileset("render-tiles2")
+        ts = self.svc.get_tileset("render-tiles2")
+        from meridian.raster.server import _render_tile
+        from fastapi import HTTPException
+        # z10 x=0 y=511 -> lon ~-180..-179.6, far west of SF bbox
+        with self.assertRaises(HTTPException) as cm:
+            _render_tile(ts, 10, 0, 511, "png")
+        self.assertEqual(cm.exception.status_code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()

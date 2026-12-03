@@ -72,6 +72,7 @@ def truncate_canonical(conn) -> None:
         "search_names", "search_documents", "search_index_generations",
         "routing_turn_restrictions", "routing_edges", "routing_nodes",
         "routing_graph_generations",
+        "raster_tilesets", "raster_assets",
     ]
     conn.execute("TRUNCATE " + ", ".join(tables) + " CASCADE")
     conn.commit()

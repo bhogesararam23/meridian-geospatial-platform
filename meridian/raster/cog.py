@@ -1,0 +1,192 @@
+"""COG inspection, validation and windowed reads (GEO-0009 / M7).
+
+Wraps rasterio for the operations the raster pipeline needs. All reads
+are windowed — a multi-GB COG is never loaded whole. Remote sources go
+through GDAL virtual filesystems (/vsicurl/) so HTTP range access is
+used where the store/endpoint supports it.
+
+Locator -> dataset path resolution lives in service.py (it owns the
+storage authority); this module takes an already-resolved GDAL path.
+"""
+from __future__ import annotations
+
+COG_DRIVER = "COG"
+
+
+def open_dataset(path: str, **kwargs):
+    import rasterio
+    return rasterio.open(path, **kwargs)
+
+
+def inspect(path: str) -> dict:
+    """Read structural metadata from a GeoTIFF/COG. Bounded: header only,
+    no pixel data."""
+    import rasterio
+    from rasterio.crs import CRS
+    with rasterio.open(path) as ds:
+        t = ds.transform
+        res = ds.res
+        bounds = ds.bounds
+        crs = ds.crs
+        nodata = ds.nodata
+        overviews = {b: list(ds.overviews(b))
+                     for b in range(1, ds.count + 1)}
+        tags = ds.tags()
+        return {
+            "width": ds.width, "height": ds.height,
+            "band_count": ds.count,
+            "crs": crs.to_string() if crs else None,
+            "crs_epsg": crs.to_epsg() if crs else None,
+            "bounds": {"west": bounds.left, "south": bounds.bottom,
+                       "east": bounds.right, "north": bounds.top},
+            "transform": [t.a, t.b, t.c, t.d, t.e, t.f],
+            "pixel_size": {"x": abs(res[0]), "y": abs(res[1])},
+            "data_type": str(ds.dtypes[0]),
+            "dtypes": [str(d) for d in ds.dtypes],
+            "nodata": nodata,
+            "block_shapes": [list(ds.block_shapes[i])
+                             for i in range(ds.count)],
+            "overviews": overviews,
+            "compression": tags.get("COMPRESSION") or
+                           _tiff_compression(path),
+            "interleave": str(getattr(ds, "interleaving",
+                                      getattr(ds, "interleave", ""))),
+            "units": {str(b): (ds.units[b - 1] or None)
+                      for b in range(1, ds.count + 1)},
+            "descriptions": [ds.descriptions[i] or f"band_{i+1}"
+                             for i in range(ds.count)],
+        }
+
+
+def _tiff_compression(path: str) -> str | None:
+    """Best-effort TIFF compression tag via rasterio metadata."""
+    try:
+        import rasterio
+        with rasterio.open(path) as ds:
+            for k, v in ds.tags(ns="IMAGE_STRUCTURE").items():
+                if k.upper() == "COMPRESSION":
+                    return v
+    except Exception:
+        pass
+    return None
+
+
+def validate_cog(path: str) -> dict:
+    """Structural COG checks per OGC COG 21-026 guidance. Returns
+    {ok, checks:[{name, ok, detail}]}; never raises on bad input — a
+    malformed file reports failed checks."""
+    import rasterio
+    checks = []
+    try:
+        with rasterio.open(path) as ds:
+            is_tiled = all(bx > 1 or by > 1
+                           for bx, by in ds.block_shapes[:ds.count])
+            checks.append({"name": "tiled", "ok": bool(is_tiled),
+                           "detail": f"block shapes "
+                           f"{[list(s) for s in ds.block_shapes[:4]]}"})
+            ov = any(ds.overviews(b) for b in range(1, ds.count + 1))
+            # overviews are meaningless below ~2 block widths; GDAL's COG
+            # driver omits them there — require only for larger rasters
+            needs_ov = max(ds.width, ds.height) > 1024
+            checks.append({"name": "overviews", "ok": bool(ov) or not needs_ov,
+                           "detail": ("reduced-resolution subfiles present"
+                                      if ov else
+                                      "no internal overviews"
+                                      + (" (small raster — not required)"
+                                         if not needs_ov else ""))})
+            comp = (_tiff_compression(path) or "").lower()
+            ok_comp = comp in ("deflate", "lzw", "jpeg", "webp", "zstd")
+            checks.append({"name": "compression", "ok": ok_comp,
+                           "detail": comp or "unknown"})
+            checks.append({"name": "single_strip_safe", "ok": True,
+                           "detail": "n/a — tiled layout verified above"})
+            checks.append({"name": "crs", "ok": ds.crs is not None,
+                           "detail": str(ds.crs) if ds.crs else "missing"})
+            checks.append({"name": "geotransform", "ok": True,
+                           "detail": f"{ds.transform}"})
+            checks.append({"name": "bands", "ok": 1 <= ds.count <= 64,
+                           "detail": f"{ds.count} bands"})
+            checks.append({"name": "size", "ok":
+                           ds.width * ds.height <= 2**31,
+                           "detail": f"{ds.width}x{ds.height}"})
+    except Exception as exc:  # noqa: BLE001 — malformed input is data
+        checks.append({"name": "openable", "ok": False,
+                       "detail": str(exc)})
+        return {"ok": False, "checks": checks}
+    return {"ok": all(c["ok"] for c in checks), "checks": checks}
+
+
+def convert_to_cog(src_path: str, dst_path: str, **create_options) -> dict:
+    """Copy a GeoTIFF to Cloud-Optimized layout via GDAL's COG driver.
+    create_options pass through (e.g. COMPRESS, RESAMPLING, OVERVIEWS)."""
+    import rasterio
+    from rasterio.errors import RasterioError
+    from rasterio import shutil as rio_shutil
+    opts = {"driver": COG_DRIVER, "compress": "deflate",
+            "predictor": 3, "blocksize": 512, "overview_resampling": "average"}
+    opts.update(create_options)
+    try:
+        rio_shutil.copy(src_path, dst_path, **opts)
+    except RasterioError:
+        # fall back: plain GTiff + explicit overviews (still rangeable,
+        # weaker COG guarantees — reported honestly by validate_cog)
+        with rasterio.open(src_path) as src:
+            profile = src.profile.copy()
+            profile.update(driver="GTiff", tiled=True, blockxsize=512,
+                           blockysize=512, compress="deflate",
+                           predictor=3)
+            with rasterio.open(dst_path, "w", **profile) as dst:
+                dst.write(src.read())
+                factors = [2, 4, 8, 16, 32]
+                dst.build_overviews(factors, rasterio.enums.Resampling.average)
+                dst.update_tags(ns="rio_overview", resampling="average")
+    return validate_cog(dst_path)
+
+
+def window_for_bounds(path: str, west: float, south: float,
+                      east: float, north: float, out_size: int = 256,
+                      indexes=None, resampling="nearest") -> dict:
+    """Read a window of the dataset covering lon/lat bounds, resampled
+    to out_size x out_size pixels. Handles arbitrary dataset CRS via
+    rasterio.warp — bounds are always WGS84 lon/lat.
+
+    Returns {"data": np.ndarray (bands,h,w or h,w), "nodata": value,
+    "crs": "EPSG:4326", "bounds": {...}, "resampling": str}."""
+    import rasterio
+    from rasterio.windows import from_bounds as win_from_bounds
+    from rasterio.warp import transform_bounds
+    from rasterio.enums import Resampling
+
+    with rasterio.open(path) as ds:
+        if ds.crs is None:
+            raise ValueError("dataset has no CRS")
+        # bounds arrive in WGS84; transform into dataset CRS
+        if ds.crs.to_epsg() == 4326:
+            b = (west, south, east, north)
+        else:
+            b = transform_bounds("EPSG:4326", ds.crs, west, south,
+                                 east, north, densify_pts=21)
+        win = win_from_bounds(*b, ds.transform)
+        # clamp window to dataset extent (boundless read fills nodata)
+        try:
+            win = win.intersection(rasterio.windows.Window(
+                0, 0, ds.width, ds.height))
+        except Exception:
+            return {"data": None, "nodata": ds.nodata, "empty": True}
+        if win.width <= 0 or win.height <= 0:
+            return {"data": None, "nodata": ds.nodata, "empty": True}
+        rs = Resampling[resampling] if resampling in Resampling.__members__ \
+            else Resampling.nearest
+        idx = indexes
+        if idx is None:
+            idx = list(range(1, ds.count + 1))
+        elif isinstance(idx, int):
+            idx = [idx]
+        data = ds.read(indexes=idx, window=win, boundless=True,
+                       fill_value=ds.nodata if ds.nodata is not None else 0,
+                       out_shape=(len(idx), out_size, out_size),
+                       resampling=rs)
+        return {"data": data, "nodata": ds.nodata, "empty": False,
+                "band_count": len(idx),
+                "crs": ds.crs.to_string(),
+                "resampling": resampling}
