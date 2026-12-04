@@ -28,12 +28,15 @@ def connect(dsn: str | None = None):
     return psycopg.connect(dsn or dsn_from_env(), autocommit=False)
 
 
+_SCHEMA_MIGRATIONS_DDL = (
+    "CREATE TABLE IF NOT EXISTS schema_migrations ("
+    "version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now(),"
+    "checksum text NOT NULL)"
+)
+
+
 def applied_versions(conn) -> dict[str, str]:
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS schema_migrations ("
-        "version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now(),"
-        "checksum text NOT NULL)"
-    )
+    conn.execute(_SCHEMA_MIGRATIONS_DDL)
     conn.commit()
     return {
         r[0]: r[1]
@@ -49,33 +52,51 @@ def migrate(conn, migrations_dir: Path = MIGRATIONS_DIR) -> list[str]:
     A checksum mismatch on an already-applied version is a hard error.
     """
     files = sorted(migrations_dir.glob("*.sql"))
-    # serialise concurrent migrators (e.g. compose one-shot racing a
-    # manual `db migrate`): session-level advisory lock, released on
-    # connection close. Without it two runners can both pass the
+    # Serialise concurrent migrators (e.g. compose one-shot racing a
+    # manual `db migrate`): without it two runners can both pass the
     # applied-check and collide on the schema_migrations PK.
-    conn.execute("SELECT pg_advisory_lock(%s)",
-                 (0x4D455249,))  # 'MERI'
-    applied = applied_versions(conn)
-    done: list[str] = []
-    for path in files:
-        version = path.stem
-        checksum = hashlib.sha256(path.read_bytes()).hexdigest()
-        if version in applied:
-            if applied[version] != checksum:
-                raise RuntimeError(
-                    f"migration {version} checksum changed after apply; "
-                    "migrations are immutable — add a new migration instead"
-                )
-            continue
-        sql = path.read_text(encoding="utf-8")
+    #
+    # The lock is TRANSACTION-scoped (pg_advisory_xact_lock) and migrate()
+    # ends its own transaction. It used to be a session-level
+    # pg_advisory_lock "released on connection close", but CLI commands
+    # keep their connection open for the life of the process
+    # (`workflow run --daemon`), so the first daemon held the lock forever
+    # and every later CLI call hung in pg_advisory_lock (GEO-0011:
+    # observed 700+ s). Commit/rollback below guarantees release.
+    try:
         with conn.transaction():
-            conn.execute(sql)
-            conn.execute(
-                "INSERT INTO schema_migrations (version, checksum) VALUES (%s, %s)",
-                (version, checksum),
-            )
-        done.append(version)
-    return done
+            conn.execute("SELECT pg_advisory_xact_lock(%s)",
+                         (0x4D455249,))  # 'MERI'
+            # table creation and the applied-set read happen INSIDE the
+            # lock (applied_versions() commits, which would drop it, and
+            # concurrent CREATE TABLE IF NOT EXISTS can itself collide)
+            conn.execute(_SCHEMA_MIGRATIONS_DDL)
+            applied = {r[0]: r[1] for r in conn.execute(
+                "SELECT version, checksum FROM schema_migrations")}
+            done: list[str] = []
+            for path in files:
+                version = path.stem
+                checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+                if version in applied:
+                    if applied[version] != checksum:
+                        raise RuntimeError(
+                            f"migration {version} checksum changed after "
+                            "apply; migrations are immutable — add a new "
+                            "migration instead"
+                        )
+                    continue
+                sql = path.read_text(encoding="utf-8")
+                with conn.transaction():
+                    conn.execute(sql)
+                    conn.execute(
+                        "INSERT INTO schema_migrations (version, checksum)"
+                        " VALUES (%s, %s)", (version, checksum))
+                done.append(version)
+        conn.commit()          # ends the transaction -> releases the lock
+        return done
+    except BaseException:
+        conn.rollback()        # never leave the lock to a dangling txn
+        raise
 
 
 def migration_status(conn) -> list[dict]:
