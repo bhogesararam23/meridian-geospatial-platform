@@ -280,6 +280,16 @@ def _decode_part(data: bytes) -> dict[int, bytes]:
 
     Fully bounds-checked: a malformed part must fail loudly, never
     silently truncate tile bytes into the archive."""
+    return dict(_iter_part_tiles(data))
+
+
+def _iter_part_tiles(data: bytes):
+    """Yield (tile_id, mvt_bytes) from a MERPT1 artifact in stored
+    order (ascending tile_id — parts are packed sorted).
+
+    Streaming: does not materialize the whole partition as a dict,
+    so assembly can merge partitions without holding every tile of a
+    zoom level in memory at once. Fully bounds-checked."""
     if not data.startswith(PART_MAGIC):
         raise PermanentError("corrupt partition artifact")
     if len(data) < len(PART_MAGIC) + 12:
@@ -288,7 +298,6 @@ def _decode_part(data: bytes) -> dict[int, bytes]:
     if ver != PART_VERSION:
         raise PermanentError(f"unsupported partition version {ver}")
     off = len(PART_MAGIC) + 12
-    tiles: dict[int, bytes] = {}
     for _ in range(count):
         if off + 12 > len(data):
             raise PermanentError("truncated partition entry table")
@@ -298,11 +307,52 @@ def _decode_part(data: bytes) -> dict[int, bytes]:
             raise PermanentError(
                 f"partition entry {tid} overruns artifact "
                 f"({off}+{ln} > {len(data)})")
-        tiles[tid] = data[off:off + ln]
+        yield tid, data[off:off + ln]
         off += ln
     if off != len(data):
         raise PermanentError("partition artifact has trailing bytes")
-    return tiles
+
+
+def _verified_part_datas(parts: list[dict]):
+    """Yield raw bytes of each partition artifact after sha256
+    verification against the child's recorded checksum."""
+    from ..storage import read_ref
+    for p in parts:
+        data = read_ref(p["part_locator"])
+        if hashlib.sha256(data).hexdigest() != p["part_sha256"]:
+            raise PermanentError(
+                f"partition artifact checksum mismatch: "
+                f"{p['part_locator']}")
+        yield data
+
+
+def _merged_part_tiles(datas):
+    """Merge decoded MERPT1 streams into one ascending tile stream.
+
+    Contract (GEO-0011/A):
+    - every partition's tiles are retained — nothing is overwritten;
+    - input must be ordered so tile_ids are non-decreasing across the
+      concatenation (parts sorted by zoom gives this, since pmtiles
+      tile_ids grow with zoom depth);
+    - a repeated tile_id with IDENTICAL bytes is deduplicated
+      (defensive — real partitions are disjoint by zoom);
+    - a repeated tile_id with DIFFERENT bytes fails the build;
+    - a decreasing tile_id fails the build.
+    """
+    prev_tid = -1
+    prev_mvt: bytes | None = None
+    for data in datas:
+        for tid, mvt_bytes in _iter_part_tiles(data):
+            if tid == prev_tid:
+                if mvt_bytes == prev_mvt:
+                    continue
+                raise PermanentError(
+                    f"conflicting tile {tid} across partitions")
+            if tid < prev_tid:
+                raise PermanentError(
+                    "partition stream out of tile_id order")
+            prev_tid, prev_mvt = tid, mvt_bytes
+            yield tid, mvt_bytes
 
 
 # ---------------- parent: assemble ----------------
@@ -340,7 +390,7 @@ def tile_assemble(ctx) -> dict:
     from ..tile import geom as tgeom
     from ..tile.matrix import MATRICES
     from ..storage import read_ref, open_store
-    from pmtiles.tile import TileType, Compression
+    from pmtiles.tile import TileType, Compression, tileid_to_zxy
     from pmtiles.writer import Writer
     import hashlib
     import io
@@ -389,21 +439,31 @@ def tile_assemble(ctx) -> dict:
     results = {}
     for mid, parts in by_matrix.items():
         matrix = MATRICES[mid]
-        zs = sorted({int(p["zoom"]) for p in parts})
-        # verify each part artifact then decode
-        tiles: dict[int, bytes] = {}
-        for p in parts:
-            data = read_ref(p["part_locator"])
-            if hashlib.sha256(data).hexdigest() != p["part_sha256"]:
-                raise PermanentError(
-                    f"partition artifact checksum mismatch: "
-                    f"{p['part_locator']}")
-            tiles = _decode_part(data)
-        # write PMTiles (gzipped tiles, deterministic)
+        # Merge ALL zoom partitions for this matrix. Partitions are
+        # (matrix, zoom) units whose entries are packed in ascending
+        # tile_id order, and pmtiles tile_ids are ordered by zoom
+        # depth — so writing parts in ascending zoom order yields a
+        # globally ascending stream suitable for a clustered archive.
+        # Tile payloads are spooled to disk by pmtiles.Writer; only
+        # the directory entries stay in memory (O(#tiles), ~tens of
+        # bytes each — a documented ceiling for truly global builds).
+        ordered = sorted(parts, key=lambda p: (int(p["zoom"]),
+                                               p["part_locator"]))
         buf = io.BytesIO()
         w = Writer(buf)
-        for tid in sorted(tiles):
-            w.write_tile(tid, gzip.compress(tiles[tid], mtime=0))
+        total = 0
+        zooms_seen: set[int] = set()
+        for tid, mvt_bytes in _merged_part_tiles(
+                _verified_part_datas(ordered)):
+            w.write_tile(tid, gzip.compress(mvt_bytes, mtime=0))
+            zooms_seen.add(tileid_to_zxy(tid)[0])
+            total += 1
+        if total == 0:
+            # every partition empty — no archive, no tileset row;
+            # metadata must not claim zooms that have no tiles.
+            continue
+        zs = sorted(zooms_seen)
+        # write PMTiles (gzipped tiles, deterministic)
         minx, miny, maxx, maxy = matrix.bounds
         header = {
             "version": 3, "tile_compression": Compression.GZIP,
@@ -438,7 +498,7 @@ def tile_assemble(ctx) -> dict:
                 "geom_prep_version": tgeom.GEOM_PREP_VERSION,
                 "licence_domains": domains,
                 "attribution": licence.get("attribution", ""),
-                "tile_count": len(tiles),
+                "tile_count": total,
                 # NOTE: no workflow/build ids here — the archive must be
                 # byte-deterministic for identical inputs. Build lineage
                 # lives in the tile_tilesets.manifest row instead.
@@ -450,7 +510,7 @@ def tile_assemble(ctx) -> dict:
         ref = store.put(content_key("tilesets", data, "pmtiles"), data,
                         content_type="application/vnd.pmtiles")
         results[mid] = {"matrix": mid, "locator": str(ref),
-                        "sha256": ref.sha256, "tile_count": len(tiles),
+                        "sha256": ref.sha256, "tile_count": total,
                         "zooms": zs}
 
     build_result = {"release_id": release_id, "release_key": rkey,
