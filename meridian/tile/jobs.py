@@ -152,6 +152,10 @@ def tile_plan(ctx) -> dict:
             "manifest_sha256": rel["manifest_sha256"],
             "partitions": partitions, "children": children,
             "build_key": build_key,
+            # optional base key override — a corrected/re-built archive
+            # for the same release needs a distinct tileset_key because
+            # registration refuses a different sha under an existing key
+            "tileset_key": inp.get("tileset_key"),
             "features": len(feats)}
 
 
@@ -526,7 +530,8 @@ def tile_assemble(ctx) -> dict:
                          "tile_count": r["tile_count"], "zooms": r["zooms"]})
     ctx.engine.conn.commit()
     # persist via register path but capture keys
-    registered = svc.register_tileset(build_result)
+    registered = svc.register_tileset(
+        build_result, tileset_key=plan.get("tileset_key"))
     return {"release_id": release_id, "release_key": rkey,
             "tilesets": registered["tilesets"],
             "archives": tilesets}
