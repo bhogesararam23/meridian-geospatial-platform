@@ -90,3 +90,32 @@ validation — push status.
 - pytest test_tile_assemble.py: 12/12
 - pytest test_e2e_db.py -k migrat: 1/1; `db migrate` idempotent
 - Prior: 36/36 gateway+raster, E2E 18/18, deploy clean-install
+
+## 2025-12-04 (session 2)
+
+- `fbe022e` feat: raster_terrain pipeline — hillshade/slope/aspect
+  derivatives from DEM COG (Chebyshev-1 nodata dilation fix);
+  verified live end-to-end (slope tileset z8-14, tiles render 200).
+- `2278677` feat: source freshness (M9-J core) — migration 0014
+  `source_checks`, `meridian/freshness.py` (HEAD/GET-range probes via
+  pick_download_url; current/changed/unavailable/not_monitorable;
+  report adds stale-vs-cadence + unknown), CLI
+  `freshness check|report`, `GET /v1/data/freshness`.
+  8/8 DB tests pass; live check vs download.geonames.org = 200.
+
+### Verification this session
+- pytest tests/test_freshness.py: 8/8 (meridian_test)
+- Migration 0014 applied to dev `meridian` + `meridian_test`
+  (last_modified stored as text — HTTP-date is opaque); both DBs
+  carry final-file checksum d30ceb58
+- `freshness check --dataset geonames` live: status=current,
+  http_status=200
+- `freshness report` live: 1 current / 2 unknown
+
+### Known limitation (freshness)
+- GeoNames/GNIS records point at directory/API landing URLs, not
+  versioned files → fingerprint headers all null → can only report
+  current/unavailable, never changed. Real change detection needs
+  per-file download_urls (e.g. geonames allCountries.zip) — registry
+  data fix, not code. M9-J remaining: scheduled runs, change→
+  re-ingest trigger, per-dataset file URLs.
