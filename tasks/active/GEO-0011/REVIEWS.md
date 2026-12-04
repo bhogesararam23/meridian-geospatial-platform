@@ -1,0 +1,85 @@
+# GEO-0011 — Adversarial reviews (M9 continuation run)
+
+Three reviews, each performed by *attacking the code as shipped* (reading it
+for failure modes, then reproducing with a test or a real run) rather than
+re-reading intentions. Every finding lists evidence, severity, disposition and
+the commit. "OPEN" means not fixed in this run.
+
+Method note: these were written by the same agent that wrote most of the code
+under review, so they are **not independent**. AGENTS.md §6 forbids treating an
+agent's own assertion as independent verification; they are recorded as
+self-adversarial reviews and should be repeated by a different reviewer before
+M9 is declared complete.
+
+---
+
+## G1 — Data integrity, provenance and licence isolation
+Scope: `ingest/geonames_bulk.py`, `ingest/region.py`, `promote_region`
+pipeline, release compaction, `coverage.py`.
+
+| # | Finding | Evidence | Sev | Disposition |
+|---|---|---|---|---|
+| G1-1 | Batches were not durable: `conn.transaction()` is only a savepoint inside psycopg's implicit outer transaction, so a mid-run failure rolled back **all** progress and a kill would lose everything. | `test_failure_midway_keeps_cursor_and_resumes` failed on first run (`lines_done` 0 ≠ 10); negative control (commit removed) fails again. | High | **Fixed** before first commit of the loader (`d630c4d`); second-connection durability assertion added. |
+| G1-2 | Regional workflows shared `(dataset, snapshot, adapter, version)` so every region's match/propose/verify/decide re-processed all regions' derived records. | Live: 4 backends blocked on the same `candidate_matches` inserts for minutes (`pg_blocking_pids`). | High | **Fixed** (`0944005`): region-specific adapter id + regression test. 100,010 orphan derived rows from the cancelled run remain (immutability trigger forbids deletion); inert, documented in D7. |
+| G1-3 | Derived records did not record **which alt-name snapshot** they were built from. | Test `test_record_names_its_alt_name_snapshot` failed. | Medium | **Fixed** (`c37ef89`). **Caveat:** the 114,631 pilot entities were promoted *before* this fix; their alt snapshot is recoverable from the `promote_region` workflow input (`alt_snapshot`) but not from the record. Re-promotion not done. |
+| G1-4 | Refreshing the alt-names snapshot was a silent no-op: the region identity omitted it, so the dedup key kept the old names (`accepted=0`). | `test_different_alt_snapshot_is_a_different_scope_not_a_noop` failed. | Medium | **Fixed** (`c37ef89`): alt snapshot is part of the region key. |
+| G1-5 | Alt names were attached irrespective of **licence domain** — names staged under another domain would be laundered into a feature's domain (AGENTS §5). | `test_alt_names_from_another_licence_domain_are_not_attached` failed. | High (latent: today both are the same `open` GeoNames dataset) | **Fixed** (`c37ef89`): attach only when domains are equal; excluded count reported. |
+| G1-6 | The release manifest embedded every entity's full state in one `jsonb`; at 114,631 entities the insert failed (`jsonb … exceeds 268435455 bytes`). | Real failure on the pilot DB. | High (blocked the pipeline) | **Fixed** (`621a73c`): compact DB manifest + artifact reference above 64 MiB, explicit error beyond. |
+| G1-7 | `source_records` staging for a *changed* snapshot adds another full copy of rows (new snapshot sha) and the immutability trigger forbids pruning — unbounded growth with refreshes. | Reasoning + trigger text (`reject_mutation`). The pilot DB is 23 GB after one snapshot (source_records 12 GB, source_alt_names 8 GB). | Medium | **OPEN**: needs per-snapshot partitioning + detach policy before a second refresh (BLOCKERS). |
+| G1-8 | `coverage` "served" is `min(staged, served)` per (cell, country): a *different* served feature in the same cell can mask an unserved one. | Reasoning. Exact only while both layers come from the same dataset (true now; GeoNames P/A staged ⊇ served). | Medium | **Documented** (D10, `coverage.py` docstring); becomes wrong the day a second dataset feeds search. OPEN for multi-source. |
+| G1-9 | `verify_hash` re-hashes the full 422 MB archive on every resume. | Code. ~2 s. | Low | Accepted (it is the integrity guarantee). |
+| G1-10 | A job interrupted with `max_batches` leaves its `extraction_runs` row `running` until completion. | Code. | Low | Accepted; visible in `ingest status`. |
+
+Independent checks performed: `unzip -p … | wc -l` = 13,484,704 equals the
+table count; all rows have exactly 19 columns (`awk NF!=19` = 0); 6 rejected
+alt rows were confirmed to be source rows with an empty name column;
+`reconcile` re-derives counts from the tables (0 orphan alt names).
+
+---
+
+## G2 — Concurrency, operations and security
+Scope: `db.migrate`, workflow `cancel`, worker pool, search activation and
+federation, freshness probing, gateway.
+
+| # | Finding | Evidence | Sev | Disposition |
+|---|---|---|---|---|
+| G2-1 | **`migrate()` leaked a session-level advisory lock**: the first long-lived CLI process (`workflow run --daemon`) held it forever; every later CLI call hung. | `pg_locks`: idle backend holding the lock; 3 CLI processes blocked > 700 s. Two regression tests failed with `LockNotAvailable` before the fix. | **High** (production hang; introduced by `3a2e1ae`) | **Fixed** (`acd445a`): transaction-scoped lock, table creation inside it, `migrate()` ends its own transaction. |
+| G2-2 | `HTTPException` was never imported in `gateway/server.py`: every validation error in `/v1/data/coverage/grid` and `/gaps` was an opaque 500. | New HTTP test returned 500; `NameError` reproduced. | Medium (shipped in `872e7a2`) | **Fixed** (`d16a03d`) + guard test for grid/gaps. |
+| G2-3 | Freshness probe had **no SSRF controls** (private/loopback/metadata addresses, scheme, credentials, redirect hops) unlike acquisition. | 4 of 5 new tests failed. | **High** | **Fixed** (`e6a939f`): validated URL, manual redirects re-validated per hop, capped at 5. |
+| G2-4 | With several active generations, `retrieve._gen(conn, None)` silently picked one → answers from a single region. | Test failed (no exception). | Medium | **Fixed** (`fa5e995`): raises `AmbiguousGeneration`. |
+| G2-5 | No way to stop a workflow; the only options were editing rows or letting it finish. | Needed it live. | Medium | **Fixed** (`0e8e8f8`): `Engine.cancel` + CLI; zombie-worker test. **Limitation:** cancel does not undo side effects already committed by a running stage and does not kill the process until its lease ends. |
+| G2-6 | Worker threads in one interpreter shared a GIL: ~40 entities/s with Postgres idle. | `ps`: driver 105% CPU, backends `idle in transaction`. | Medium (perf) | **Fixed** (`4fafedd`): process pool. |
+| G2-7 | Match name-blocking was an unindexed regexp scan per source record (O(N·M)). | 20.3 ms/lookup at 35k assertions; 3 workers blocked minutes. | High at scale | **Fixed** (`53bc628`): bounded-prefix expression index, 0.26 ms (79×); oracle test vs the old query. An unbounded index failed to build (`index row size 2920 exceeds…`) — also found and handled. |
+| G2-8 | Federated search fans out **sequentially** over active generations. | p50 156 ms / p99 1.1 s with 7 regions (in-process). | Medium | **OPEN** (D9): parallel fan-out and pruning by query script/country. |
+| G2-9 | Search activation overlap check could race. | Reasoning. | Low | Serialised with `pg_advisory_xact_lock`; DB unique index backs the per-scope rule (test). |
+| G2-10 | Tile partition workers each parse the whole release GeoJSON (90 MB → ~700 MB RSS per worker). | RSS sampling during the real build. | Medium | **OPEN** (spatial partitioning not implemented). |
+| G2-11 | `deploy` stack and Docker compose path were **not re-run** (no Docker daemon in this container). | `docker ps` error. | Info | Recorded `NOT RUN`; CI `provider-quality` (which builds the deploy stack checks) is green on the branch. |
+| G2-12 | One full-suite run (1 of 11) showed a failure whose test name I did not capture; not reproduced in 7 later runs (2 under 6 busy-loops). | Run log filtered. | Unknown | **OPEN**, honestly unresolved. Final-head output is kept whole. |
+
+Security notes: new endpoints (`/v1/data/coverage/cells|attribution`) inherit
+the `data:read` scope from the path prefix (HTTP test: 401 without a key, 403
+without scope, 400 on bad input). The attribution endpoint caps `limit` at 250.
+
+---
+
+## G3 — Measurement validity and product claims
+Scope: golden set, evaluator, ranking change, coverage claims, benchmarks.
+
+| # | Finding | Evidence | Sev | Disposition |
+|---|---|---|---|---|
+| G3-1 | **Circularity:** the golden set is derived from the same GeoNames data the index is built from, so it measures retrieval consistency, not real-world user satisfaction. | By construction. | High (interpretation) | **Disclosed** in RESULTS_M9 and every commit message. Not an independent test set. |
+| G3-2 | The first `prefix` metric was unfair (asked a random place to win a many-way tie) and made autocomplete look worse than it is… but it also hid a **real** defect. | First run: prefix hit@10 69%; manual probe showed `autocomplete("shib")` returning *Shia000…* | High | Metric redesigned (expected = most populous match); defect fixed (`6c2da32`, failing-first tests): prefix hit@10 69% → 97.6%. Both numbers are recorded in the worklog. |
+| G3-3 | Ranking change tuned on the evaluation set → overfitting risk. | `5e55c9a` changed one rule. | Medium | The weight (5.0) was **already in the code and unused**; nothing was tuned; effect measured on the *unchanged* set (66.8% → 76.7% hit@1, no category/region regressed). Still same-source (G3-1). |
+| G3-4 | "Same-name-equivalent" hit@1 could be used to excuse misses. | Metric design. | Medium | Reported **alongside** strict hit@1, never instead; GeoNames really does hold duplicate features per town (e.g. two "Peseux"). Headline numbers are strict. |
+| G3-5 | Eval latency is measured **in-process**, not over HTTP under concurrency. | Code. | Medium | The formal load benchmark (RESULTS_M9) measures HTTP latency separately; the eval's latencies are labelled in-process. |
+| G3-6 | Coverage ratio "1.98% served" depends on the promotable classes (P,A) chosen for the staged layer. | `coverage_builds.filter`. | Medium | The filter is stored with each build and printed; the all-class denominator would be 13.5M (0.85%). Both stated. |
+| G3-7 | Typo robustness is weak (hit@1 47.6%) and only hit@10 (95.2%) looks healthy. | Eval. | Medium | **OPEN** — reported plainly; no fuzzy ranking work done. |
+| G3-8 | Non-Latin sample sizes are small (Arabic 14, Greek 14, Han 13, Hebrew 11, kana 1). 100% hit@1 on n=11–14 is not a strong claim. | Counts. | Medium | Counts shown next to every figure. |
+| G3-9 | Claims that were **not** attempted: new lawful dataset admissions, routing regions/alternatives, `.mrregion` spatial subsetting, EO indices, renderer visual regression. | — | — | Marked not started in TASK.md; M9 is **not** claimed complete. |
+
+Net assessment: the measured platform capability gained in this run is real
+(13.5M-row resumable staging, 114,631 governed entities in 7 regions, 7
+independently activatable search generations, persistent measured coverage,
+snapshot-anchored freshness) and several latent production defects were found
+and fixed by testing. The evaluation numbers are circular-by-construction and
+must not be read as external quality evidence.

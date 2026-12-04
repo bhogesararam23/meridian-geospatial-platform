@@ -63,3 +63,97 @@ postmaster. Fix is in `cmd_db_migrate` (bounded connect retry,
 race affects any orchestrator and manual runs. `migrate()` also takes
 a session-level `pg_advisory_lock` so concurrent migrators serialise
 instead of colliding on the `schema_migrations` PK.
+
+---
+# Session 3 decisions (continuation run)
+
+## D6 — Bulk staging: immutable tier, cursor in the same transaction as the batch
+
+**Problem:** the row adapter materialises every record in a list and
+issues per-row inserts; allCountries.txt is 13.5M rows.
+**Chosen:** `meridian/ingest/geonames_bulk.py` streams the archived zip
+(hash-verified first), batches rows (default 20k) through `COPY` into a
+temp table, then `INSERT … ON CONFLICT DO NOTHING` into the existing
+`source_records` idempotency key; `ingest_checkpoints.lines_done` is
+updated in the same transaction and **committed per batch**.
+**Rejected:** (a) per-row `record_source_record` (≈ days at 13M rows,
+measured throughput of the governed path is ~120 rows/s); (b) mutating
+`source_records` to attach alt names (immutability trigger forbids it and
+it would break provenance); (c) a single big transaction (no resume).
+**Evidence:** 13,484,704 rows staged at ~20–30k rows/s (incl. a
+`kill -9` at line 940,000 and a clean resume), independent `wc -l` matches.
+**Bug caught by test:** `conn.transaction()` is only a savepoint inside
+psycopg's implicit outer transaction; without an explicit commit per batch
+a failure discarded all progress. A negative control confirms the test
+fails without the commit.
+
+## D7 — Promotion is region-bounded and goes through the governed stages
+
+13.5M canonical entities through proposal→verdict→policy is not feasible
+(~8 ms/entity in `decide` alone) and not wanted — only promoted regions are
+served. `promote_region` derives a region-scoped *staged* view (adapter id
+`geonames-staged:<region_key>`, alt names attached set-based) and then runs
+the unchanged map→match→quality→propose→verify→decide stages, so rights and
+policy gates still guard every canonical write.
+**Scoping bug found live:** downstream stages scope by `(dataset, snapshot,
+adapter, adapter_version)`; regions shared all four, so each regional
+workflow re-processed every other region. Fixed by the region-specific
+adapter id (regression test). Orphan derived rows from the cancelled first
+attempt remain (the immutability trigger forbids deletion) and are inert.
+
+## D8 — Compact DB manifest above a size threshold
+
+`releases.manifest` is jsonb (hard cap 256 MiB). A 114,631-entity release
+failed to insert. The full manifest was already a content-addressed
+artifact, so above `MERIDIAN_RELEASE_INLINE_MANIFEST_MAX` (64 MiB) the DB
+row holds a compact manifest (entity ids, geometry-version selection
+fields, licence, versions, exports) plus `manifest_storage{locator,sha256}`.
+Small releases are byte-for-byte unchanged. A manifest that cannot fit even
+compacted raises an explicit "partition the release" error.
+
+## D9 — Regional search generations
+
+Scope on each generation; one active per scope (DB unique index); activation
+refuses country overlap with other active generations (a `global`
+generation overlaps all) under an advisory lock; default query federates all
+active generations (merge by score / distance), `?region=` pins one. A single
+active generation behaves exactly as before (62 pre-existing search tests
+unchanged). **Trade-off:** federation fans out sequentially (p50 156 ms with
+7 regions vs routed mode); parallel fan-out and generation pruning by
+query-script/country are listed as follow-ups.
+
+## D10 — Measured coverage index instead of bbox coverage
+
+Bbox-derived coverage counts every cell of a country's bounding box. The new
+index bins the **actual points** (5.78M staged promotable features, every
+active search generation) into Web-Mercator cells with country attribution,
+persisted and derivable to coarser zooms by summation. "Served" is measured
+per (cell, country) as `min(staged, served)`. Out-of-range latitudes are
+counted, never dropped. The old grid/gaps endpoints stay (flagged as
+conservative).
+
+## D11 — Freshness is anchored to the archived snapshot; automation stops at staging
+
+Landing-URL fingerprints cannot detect change for GeoNames. Each archived
+snapshot's own URL is compared to the acquired size/time. A changed snapshot
+yields a plan; only `refresh_snapshot` (acquire→stage→reconcile) is
+automated. Promotion, release and activation are explicit, **non-automated**
+steps (asserted in a test) so an upstream change can never silently alter
+served data.
+
+## D12 — Ranking 1.1: exact-name feature prior
+
+Measured defect (golden set): admin regions outranked cities on shared alt
+names. Applied the already-declared `feature_prior` weight (5.0) only on
+exact-name matches to locality/neighbourhood/country. No weight tuned.
+hit@1 66.8% → 76.7% on the unchanged golden set. **Caveat:** the golden set
+is derived from the same GeoNames data, so this is not an independent
+generalisation measurement.
+
+## D13 — `migrate()` lock is transaction-scoped
+
+The session-level advisory lock from D5 was never released by long-lived CLI
+processes (`workflow run --daemon`), hanging every later CLI call. Now
+`pg_advisory_xact_lock`, table creation and applied-set read inside the lock,
+`migrate()` ends its own transaction. Supersedes the lock mechanism in D5
+(the connect-retry half of D5 stands).
