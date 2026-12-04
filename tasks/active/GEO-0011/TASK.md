@@ -1,69 +1,48 @@
-# GEO-0011 — M9 Global Expansion
+# GEO-0011 — M9 Global Expansion, Production Data Plane & Platform Engineering
 
-Expand Meridian from the single-region pilot to credible global
-coverage: multi-zoom vector archives, raster coverage model, freshness,
-advanced layers, scale and performance.
+Turn Meridian from a developer preview into a measurable, regionalized
+geospatial platform. Full mandate received 2025-12-04 (supersedes the
+earlier self-derived workstream list; see BASELINE_AUDIT.md for the
+starting-state classification).
 
-> Scope note: no milestone brief file exists in the repository for
-> GEO-0011. This packet reconstructs scope from `docs/roadmap/ROADMAP.md`
-> (M9 line), commit history on `task/GEO-0011-global-expansion`, and
-> observed defects. Workstreams are self-derived and labelled; treat
-> them as proposals pending owner confirmation.
+**Branch:** `task/GEO-0011-global-expansion` · **Base:** `main@539518b`
+**Status:** in_progress
 
-## Spec sources
-- `docs/roadmap/ROADMAP.md` — M9: "quality, freshness, advanced layers,
-  coverage, scale, performance"
-- `tasks/active/GEO-0010/TASK.md` — deferred items handed to M9
-  (formal load benchmark, OpenAPI for proxied families)
+## Work packages (mandate §21) and status
 
-## Workstreams (self-derived)
-- [x] **A — PMTiles multi-zoom assembly fix.** `tile_assemble` merged
-  only the last zoom partition (`tiles = _decode_part(data)` overwrite
-  bug); archives silently contained one zoom. Fixed with streaming
-  k-way merge over per-zoom partitions, duplicate/conflict detection,
-  actual-zoom metadata. Tests: `tests/test_tile_assemble.py` (7).
-- [x] **A2 — Pilot archive rebuild.** `rel-m5-pilot-01-v2-webmerc`:
-  1235 tiles z0–8 (was 776 tiles z0–3 sparse), sha `74bdbc1a…`,
-  verified via PMTiles reader + tile server + gateway tilejson +
-  browser E2E world-view render. Old tileset retired.
-- [x] **P — Deployment isolation.** Deploy compose now declares
-  `name: meridian-deploy` (separate containers/networks/volumes from
-  dev project); Postgres host port 55433. Verified as clean install:
-  fresh pgdata → migrate → all healthy → apikey → `/v1` 200s.
-- [~] **B — Coverage model.** `/v1/data/coverage` endpoint live
-  (per-family zooms/counts/bounds, `data:read`); tile builds now
-  persist `manifest.bounds` (finest-zoom tile-footprint union);
-  pilot archive backfilled. Remaining: bounds for pre-existing
-  archives generally, coverage diff/gap reporting.
-- [ ] **C — Freshness.** Source-record staleness surfacing, release
-  cadence docs, `last_acquired` exposure in catalogue.
-- [ ] **D — Advanced layers.** Hillshade/terrain derivatives, additional
-  raster pilots beyond Sentinel-2.
-- [ ] **E — Scale.** Formal load benchmark (p50/p95/p99, multi-worker)
-  deferred from GEO-0010; gateway + tile + search capacity numbers.
-- [~] **F — Performance.** Raster cold-cache stampede FIXED: global
-  render semaphore (`MERIDIAN_RASTER_MAX_RENDERS`=4) + raster tiles
-  get 120s BIG_READ; E2E 18/18 green. Remaining: formal numbers (E).
-- [ ] **G — Reviews/closeout.** Adversarial reviews, RESULTS_M9,
-  HANDOFF, PROJECT_STATUS.
+| Pkg | Focus | Status |
+|---|---|---|
+| M9-A | Inherited closeout: PMTiles verify, deploy bootstrap, raster concurrency | partial — see below |
+| M9-B | Source intelligence / admissions | not started |
+| M9-C | Global ingestion (GeoNames full, pilots) | not started |
+| M9-D | Spatial coverage model + APIs + explorer | partial — `/v1/data/coverage` family-level done; cell index/gaps/explorer open |
+| M9-E | Vector scale: spatial partitioning, bounded-memory assembly | partial — per-(matrix,zoom) partitions exist; no spatial subdivision; archive buffer not bounded |
+| M9-F | Renderer: labels, geometry correctness, visual regression | partial — E2E 18/18; line labels, centroid fallback, fixtures open |
+| M9-G | Search: multilingual eval (300 queries), regional generations | partial — engine works; no golden set |
+| M9-H | Routing: regional generations, 2+ adapters, alternatives, eval | partial — Delaware TIGER only; alternatives stub |
+| M9-I | Raster: terrain derivatives, EO indices, regional pilots, scale | partial — COG+tiles+DEM live; no derivatives |
+| M9-J | Freshness: monitors, change detection, APIs | not started |
+| M9-K | Regional releases + `.mrregion` offline packages | not started |
+| M9-L | Public platform: OpenAPI, SDKs, docs | partial — gateway+TS SDK+docs exist; no curated OpenAPI |
+| M9-M | Scale: DB/storage/worker review | not started |
+| M9-N | Ops: security, metrics, backup/restore, deploy hardening | partial — auth/RL/limits done; no metrics/backup drill |
+| M9-O | Benchmarks, integration tests, G1/G2/G3 reviews | not started |
 
-## Acceptance (self-derived)
-- [x] PMTiles archives contain every zoom partition, verified by test
-  and by reading the rebuilt archive directly.
-- [x] World-zoom (z0–z3) vector render works through gateway; E2E
-  asserts it.
-- [x] Deploy compose cannot collide with dev compose; clean-install
-  path verified end-to-end.
-- [ ] Coverage discoverable via API.
-- [ ] Load benchmark numbers recorded in `benchmarks/RESULTS_M9.md`.
-- [ ] All changes committed per-commit on `task/GEO-0011-global-expansion`.
+## Completed and verified this milestone (pre-mandate)
 
-## Risks / open questions
-- Original M9 brief not in repo — workstream list may diverge from
-  owner intent; flagged for confirmation.
-- Deploy stack raster service showed 503s/timeouts during E2E burst —
-  root cause not yet isolated (cold COG cache vs. concurrency).
-- Dev Postgres (port 55432, project `meridian-geospatial-platform`)
-  still holds pilot data; deploy DB (55433) is intentionally empty
-  post-clean-install — pilot release artifacts live on host path and
-  are not preloaded into deploy.
+- PMTiles multi-zoom assembly fix + rebuilt pilot archive (z0–8,
+  1235 tiles) — verified via reader, tile server, gateway, E2E.
+- Deploy compose isolation (`meridian-deploy`) + clean-install proof.
+- Raster render semaphore + 120s gateway timeout; E2E 18/18.
+- `/v1/data/coverage` endpoint + tile-build `manifest.bounds`.
+
+## Acceptance (mandate §24–28)
+
+See mandate document. Tracked per-package in WORKLOG.md; final PR
+must separate completed / partial / blocked with evidence.
+
+## Packet files
+
+TASK.md (this) · BASELINE_AUDIT.md · WORKLOG.md · REVIEWS.md ·
+HANDOFF.md · DECISIONS.md · BLOCKERS.md (latter three created as work
+reaches them).
