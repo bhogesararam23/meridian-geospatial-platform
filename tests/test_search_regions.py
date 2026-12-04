@@ -188,3 +188,81 @@ class RegionalGenerationTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@requires_pg
+class AutocompleteCandidateSelectionTest(unittest.TestCase):
+    """Regression (GEO-0011 M9-G): autocomplete fetched candidates by a
+    3-char prefix key, never applied the longer prefix and cut to
+    ORDER BY norm LIMIT 400 (alphabetical) — so for a common prefix the
+    most prominent match could fall outside the candidate set."""
+
+    def setUp(self):
+        self.conn = fresh_conn()
+        truncate_canonical(self.conn)
+        from meridian.canonical.service import CanonicalService
+        from meridian.search.service import SearchService
+        self.csvc = CanonicalService(self.conn, actor="test")
+        self.csvc.trusted = True
+        self.tmp = tempfile.TemporaryDirectory()
+
+        def place(name, pop):
+            _seed_rich_entity(
+                self.conn, self.csvc, name=name, cls="city",
+                point=(139.0 + len(name) / 1000, 35.0),
+                extra_asserts={"country_code": "JP", "feature_class": "P",
+                               "feature_code": "PPL", "population": pop})
+        for i in range(430):                       # alphabetically earlier
+            place(f"Shia{i:03d}", 10)
+        place("Shibuya", 230000)                   # the prominent one
+        place("Shibata", 1000)
+        place("Shimizu", 240000)                   # same 3-char key
+        self.conn.commit()
+        self.rel = _build_release(self.conn, self.tmp.name)
+        self.conn.commit()
+        self.s = SearchService(self.conn)
+        gid = self.s.start_generation(self.rel["release_id"], scope="jp",
+                                      countries=["JP"])
+        self.conn.commit()
+        self.s.build_generation(gid)
+        self.s.validate_generation(gid)
+        self.s.activate_generation(gid)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+        self.conn.close()
+
+    def _names(self, q, limit=8):
+        return [x["name"] for x in self.s.autocomplete(
+            q, limit=limit)["suggestions"]]
+
+    def test_prominent_match_survives_the_candidate_cut(self):
+        self.assertEqual(self._names("shib")[0], "Shibuya")
+
+    def test_longer_prefix_narrows_candidates(self):
+        got = self._names("shib")
+        self.assertTrue(all(n.lower().startswith("shib") for n in got), got)
+        self.assertEqual(set(got), {"Shibuya", "Shibata"})
+
+    def test_three_char_prefix_ranks_by_population_not_alphabet(self):
+        got = self._names("shi", limit=3)
+        self.assertEqual(got[:2], ["Shimizu", "Shibuya"])
+
+    def test_token_start_matches_are_still_found(self):
+        from meridian.search.service import SearchService  # noqa: F401
+        # multi-token names: a later token may start with the prefix
+        _seed_rich_entity(
+            self.conn, self.csvc, name="Kita Shibuya", cls="city",
+            point=(139.5, 35.5), extra_asserts={
+                "country_code": "JP", "feature_class": "P",
+                "feature_code": "PPL", "population": 500})
+        self.conn.commit()
+        rel = _build_release(self.conn, self.tmp.name)
+        self.conn.commit()
+        gid = self.s.start_generation(rel["release_id"], scope="jp",
+                                      countries=["JP"])
+        self.conn.commit()
+        self.s.build_generation(gid)
+        self.s.validate_generation(gid)
+        self.s.activate_generation(gid)
+        self.assertIn("Kita Shibuya", self._names("shib", limit=8))

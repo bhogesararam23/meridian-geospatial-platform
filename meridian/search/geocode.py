@@ -431,6 +431,11 @@ def reverse_geocode(conn, lat: float, lon: float, *,
 
 # ---------------------------------------------------------- autocomplete
 
+def _escape_like(s: str) -> str:
+    """Escape LIKE wildcards in user text (default escape char is \\)."""
+    return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def autocomplete(conn, query: str, *, generation_id=None, lang=None,
                  country=None, proximity=None, limit=8) -> dict:
     """Prefix-based suggestions. Bounded by the prefix index; min query
@@ -442,14 +447,24 @@ def autocomplete(conn, query: str, *, generation_id=None, lang=None,
                 "warnings": ["query too short" if len(q) < 2 else
                              "no active search index"]}
     pre = q[:3] if len(q) >= 3 else q[:2]
+    # Candidate selection (GEO-0011): the 3-char prefix key only narrows
+    # the index lookup. The FULL query must then match the start of the
+    # name or of a later token, and candidates are cut by prominence
+    # (population) — not alphabetically — before the LIMIT. Previously a
+    # common 3-char key was truncated to its first 400 names by norm, so
+    # "shib" returned Shia000.. and never the populous Shibuya.
+    like = _escape_like(q)
     rows = conn.execute(
         "SELECT n.name_id, n.doc_id, n.name, n.norm, n.kind, n.lang,"
         " n.script FROM search_name_prefixes p"
         " JOIN search_names n ON n.name_id=p.name_id"
         "  AND n.generation_id=p.generation_id"
+        " JOIN search_documents d ON d.doc_id=n.doc_id"
         " WHERE p.generation_id=%s AND p.prefix=%s"
-        " ORDER BY n.norm LIMIT 400",
-        (gid, pre)).fetchall()
+        "   AND (n.norm LIKE %s OR n.norm LIKE %s)"
+        " ORDER BY (n.norm LIKE %s) DESC,"
+        "          d.population DESC NULLS LAST, n.norm LIMIT 400",
+        (gid, pre, like + "%", "% " + like + "%", like + "%")).fetchall()
     # group by doc, keep best (primary > alt) name per doc
     by_doc: dict[str, dict] = {}
     for nid, did, name, norm, kind, lang_, script in rows:
