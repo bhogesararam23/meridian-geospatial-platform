@@ -552,9 +552,18 @@ def usage(since_hours: int = 24):
 
 # ---------------- proxied families (explicit routes for OpenAPI) ----
 
-@app.api_route("/v1/tiles/{rest:path}",
-               methods=["GET", "HEAD"], include_in_schema=True)
-async def tiles_proxy(rest: str, request: Request):
+# Proxied families are declared per-method so the generated OpenAPI
+# gets unique operationIds (a single api_route with GET+HEAD produced
+# duplicate-operation warnings and ambiguous spec entries).
+@app.api_route("/v1/tiles/{rest:path}", methods=["GET"],
+               include_in_schema=True)
+async def tiles_proxy_get(rest: str, request: Request):
+    return await _proxy_only(request)
+
+
+@app.api_route("/v1/tiles/{rest:path}", methods=["HEAD"],
+               include_in_schema=True)
+async def tiles_proxy_head(rest: str, request: Request):
     return await _proxy_only(request)
 
 
@@ -580,15 +589,27 @@ async def autocomplete_proxy(request: Request):
     return await _proxy_only(request)
 
 
-@app.api_route("/v1/routing/{rest:path}",
-               methods=["GET", "POST"], include_in_schema=True)
-async def routing_proxy(rest: str, request: Request):
+@app.api_route("/v1/routing/{rest:path}", methods=["GET"],
+               include_in_schema=True)
+async def routing_proxy_get(rest: str, request: Request):
     return await _proxy_only(request)
 
 
-@app.api_route("/v1/raster/{rest:path}", methods=["GET", "HEAD"],
+@app.api_route("/v1/routing/{rest:path}", methods=["POST"],
                include_in_schema=True)
-async def raster_proxy(rest: str, request: Request):
+async def routing_proxy_post(rest: str, request: Request):
+    return await _proxy_only(request)
+
+
+@app.api_route("/v1/raster/{rest:path}", methods=["GET"],
+               include_in_schema=True)
+async def raster_proxy_get(rest: str, request: Request):
+    return await _proxy_only(request)
+
+
+@app.api_route("/v1/raster/{rest:path}", methods=["HEAD"],
+               include_in_schema=True)
+async def raster_proxy_head(rest: str, request: Request):
     return await _proxy_only(request)
 
 
