@@ -96,6 +96,56 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(list(_merged_part_tiles([empty, one])),
                          [(3, b"t")])
 
+    def test_unsupported_version_fails(self):
+        part = _pack_part([(1, b"x")])
+        bad = part[:len(PART_MAGIC)] + struct.pack(
+            "<I", PART_VERSION + 1) + part[len(PART_MAGIC) + 4:]
+        with self.assertRaises(PermanentError):
+            _decode_part(bad)
+
+    def test_header_too_short_fails(self):
+        with self.assertRaises(PermanentError):
+            _decode_part(PART_MAGIC + b"\x00" * 4)
+
+    def test_entry_table_overrun_fails(self):
+        # header claims 2 entries but artifact ends after 1
+        part = _pack_part([(7, b"only")])
+        bad = part[:len(PART_MAGIC) + 4] + struct.pack(
+            "<Q", 2) + part[len(PART_MAGIC) + 12:]
+        with self.assertRaises(PermanentError):
+            _decode_part(bad)
+
+    def test_wide_zoom_range_merges(self):
+        # z0 world tile + z12 detail tiles — the shape a global build
+        # produces; merge must retain every zoom, not just endpoints
+        parts = [
+            _pack_part([(_zxy_tileid(0, 0, 0), b"world")]),
+            _pack_part([(_zxy_tileid(5, 7, 9), b"z5")]),
+            _pack_part([(_zxy_tileid(12, 1000, 2000), b"z12a"),
+                        (_zxy_tileid(12, 1001, 2000), b"z12b")]),
+        ]
+        merged = list(_merged_part_tiles(parts))
+        self.assertEqual(len(merged), 4)
+        self.assertEqual({t for t, _ in merged},
+                         {_zxy_tileid(0, 0, 0), _zxy_tileid(5, 7, 9),
+                          _zxy_tileid(12, 1000, 2000),
+                          _zxy_tileid(12, 1001, 2000)})
+
+    def test_checksum_mismatch_fails(self):
+        from meridian.tile import jobs
+        part = _pack_part([(1, b"x")])
+        parts = [{"part_locator": "file:///nonexistent",
+                  "part_sha256": "0" * 64}]
+        # patch read_ref to return bytes whose sha != recorded
+        import meridian.storage as st
+        old = st.read_ref
+        st.read_ref = lambda loc: part
+        try:
+            with self.assertRaises(PermanentError):
+                list(jobs._verified_part_datas(parts))
+        finally:
+            st.read_ref = old
+
 
 class ArchiveRoundTripTests(unittest.TestCase):
     """Full path: merged stream -> pmtiles.Writer -> Reader."""
@@ -134,6 +184,10 @@ class ArchiveRoundTripTests(unittest.TestCase):
         h = r.header()
         self.assertEqual(h["min_zoom"], 6)
         self.assertEqual(h["max_zoom"], 8)
+        # independent z/x/y distribution check — not just zooms
+        zxy = sorted(t[0] for t in tiles)
+        self.assertEqual(zxy, [(6, 1, 1), (7, 2, 2), (8, 3, 3),
+                               (8, 4, 4)])
         # deterministic rebuild -> identical bytes
         self.assertEqual(self._build(parts), data)
 
