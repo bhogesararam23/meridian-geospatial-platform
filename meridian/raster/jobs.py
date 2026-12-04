@@ -80,6 +80,62 @@ def raster_register(ctx) -> dict:
     return out
 
 
+def terrain_compute(ctx) -> dict:
+    """Compute a terrain derivative (hillshade|slope|aspect) of a
+    registered single-band elevation asset into a GeoTIFF that the
+    standard ingest/register/activate stages then publish (GEO-0011
+    M9 §11.2). Block-wise Horn 3x3 — bounded memory regardless of DEM
+    size; nodata propagates one pixel."""
+    import os
+    import tempfile
+    from .service import RasterService, RasterError, gdal_path_for_locator
+    from . import terrain as tr
+    inp = ctx.input or {}
+    asset_id = inp.get("asset_id")
+    kind = inp.get("kind")
+    if not asset_id:
+        raise PermanentError("raster_terrain requires 'asset_id'")
+    if kind not in ("hillshade", "slope", "aspect"):
+        raise PermanentError(
+            "raster_terrain 'kind' must be hillshade|slope|aspect")
+    row = ctx.conn.execute(
+        "SELECT asset_id, cog_locator, metadata FROM raster_assets"
+        " WHERE asset_id=%s", (asset_id,)).fetchone()
+    if not row:
+        raise PermanentError(f"raster asset {asset_id} not found")
+    meta = row[2] or {}
+    if int(meta.get("band_count") or 0) != 1:
+        raise PermanentError(
+            "terrain derivatives require a single-band elevation "
+            f"asset, got band_count={meta.get('band_count')}")
+    src = gdal_path_for_locator(row[1])
+    fd, tmp = tempfile.mkstemp(prefix="meridian-terrain-",
+                               suffix=f".{kind}.tif")
+    os.close(fd)
+    az = float(inp.get("azimuth", 315.0))
+    alt = float(inp.get("altitude", 45.0))
+    try:
+        info = tr.terrain_derivative(src, tmp, kind,
+                                     azimuth=az, altitude=alt)
+    except Exception as exc:  # noqa: BLE001 — surface as stage error
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise PermanentError(f"terrain derivative failed: {exc}")
+    deriv = {"kind": kind, "derivative_of": asset_id,
+             "algorithm": "horn-3x3-blockwise",
+             "params": {"azimuth": az, "altitude": alt},
+             "output": {k: info.get(k) for k in
+                        ("width", "height", "bounds", "crs_epsg")}}
+    out = dict(inp)
+    out["source"] = tmp
+    out["terrain"] = deriv
+    out["extra_meta"] = {**(inp.get("extra_meta") or {}),
+                         "derivative": deriv}
+    return out
+
+
 def raster_activate(ctx) -> dict:
     """Checksum-verify and activate the tileset (retires predecessor)."""
     from .service import RasterService, RasterError
@@ -93,6 +149,15 @@ def raster_activate(ctx) -> dict:
             tileset_key, generation=int(inp.get("generation", 1)))
     except RasterError as exc:
         raise PermanentError(str(exc))
+    # clean up terrain_compute's temp GeoTIFF — the derivative COG is
+    # now pinned in the object store by raster_ingest
+    import os
+    src = inp.get("source") or ""
+    if "meridian-terrain-" in os.path.basename(src):
+        try:
+            os.unlink(src)
+        except OSError:
+            pass
     out = dict(inp)
     out["activate"] = res
     return out
@@ -101,6 +166,13 @@ def raster_activate(ctx) -> dict:
 RASTER_PIPELINES = {
     "raster_ingest": [
         StageDef("raster_inspect", raster_inspect, max_attempts=2),
+        StageDef("raster_ingest", raster_ingest, max_attempts=2),
+        StageDef("raster_register", raster_register, max_attempts=2),
+        StageDef("raster_activate", raster_activate, max_attempts=3),
+    ],
+    # terrain derivative -> standard ingest path (GEO-0011 §11.2)
+    "raster_terrain": [
+        StageDef("terrain_compute", terrain_compute, max_attempts=2),
         StageDef("raster_ingest", raster_ingest, max_attempts=2),
         StageDef("raster_register", raster_register, max_attempts=2),
         StageDef("raster_activate", raster_activate, max_attempts=3),
