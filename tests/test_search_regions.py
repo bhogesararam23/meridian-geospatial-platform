@@ -266,3 +266,32 @@ class AutocompleteCandidateSelectionTest(unittest.TestCase):
         self.s.validate_generation(gid)
         self.s.activate_generation(gid)
         self.assertIn("Kita Shibuya", self._names("shib", limit=8))
+
+
+@requires_pg
+class AmbiguousGenerationGuardTest(RegionalGenerationTest):
+    """Review G2 finding: with several active generations a caller that
+    passes no generation_id must not silently get ONE region."""
+
+    def test_unqualified_geocode_with_multiple_active_raises(self):
+        from meridian.search import geocode
+        from meridian.search.retrieve import AmbiguousGeneration
+        self._gen("ch", ["CH"])
+        self._gen("jp", ["JP"])
+        with self.assertRaises(AmbiguousGeneration):
+            geocode.forward_geocode(self.conn, "Tokyo")
+        with self.assertRaises(AmbiguousGeneration):
+            geocode.autocomplete(self.conn, "to")
+        # explicit generation and the service path are unaffected
+        gid = self.s.active_generation(scope="jp")["generation_id"]
+        self.assertEqual(geocode.forward_geocode(
+            self.conn, "Tokyo", generation_id=gid)["results"][0]["name"],
+            "Tokyo")
+        self.assertEqual(self.s.search("Tokyo")["results"][0]["name"],
+                         "Tokyo")
+
+    def test_single_active_generation_still_resolves_implicitly(self):
+        from meridian.search import geocode
+        self._gen("ch", ["CH"])
+        self.assertEqual(geocode.forward_geocode(
+            self.conn, "Bern")["results"][0]["name"], "Bern")

@@ -17,14 +17,25 @@ from . import normalize as nz
 MAX_CANDIDATES = 1000
 
 
+class AmbiguousGeneration(ValueError):
+    """Several generations are active and the caller named none."""
+
+
 def _gen(conn, generation_id: str | None):
+    """Resolve the generation to query. With several ACTIVE (regional)
+    generations an unqualified call is ambiguous: picking one silently
+    would answer from a single region, so it raises. SearchService always
+    passes an explicit generation (federating when there are several)."""
     if generation_id:
         return generation_id
-    from .index import active_generation
-    g = active_generation(conn)
-    if not g:
-        return None
-    return str(g[0])
+    rows = conn.execute(
+        "SELECT generation_id FROM search_index_generations"
+        " WHERE status='active' ORDER BY scope").fetchall()
+    if len(rows) > 1:
+        raise AmbiguousGeneration(
+            f"{len(rows)} active search generations; pass generation_id "
+            "or use SearchService (federated)")
+    return str(rows[0][0]) if rows else None
 
 
 def _docs_for_names(conn, generation_id: str, name_ids: list[str]):
