@@ -15,6 +15,11 @@ from __future__ import annotations
 from . import normalize as nz
 
 MAX_CANDIDATES = 1000
+# The prefix path used to return EVERY name sharing the query's first 3
+# characters (thousands in a populous region), all of which were then
+# loaded and ranked in Python. Bounded by prominence (GEO-0011 M9 load
+# benchmark: dominant per-request cost).
+PREFIX_CANDIDATE_LIMIT = 300
 
 
 class AmbiguousGeneration(ValueError):
@@ -89,11 +94,14 @@ def retrieve(conn, query: str, *, generation_id: str | None = None,
     pre = q[:3] if len(q) >= 3 else (q[:2] if len(q) == 2 else None)
     if pre and len(q) >= 2:
         rows = conn.execute(
-            "SELECT DISTINCT n.name_id, n.doc_id FROM"
+            "SELECT n.name_id, n.doc_id FROM"
             " search_name_prefixes p JOIN search_names n"
             "  ON n.name_id=p.name_id AND n.generation_id=p.generation_id"
-            " WHERE p.generation_id=%s AND p.prefix=%s",
-            (gid, pre)).fetchall()
+            " JOIN search_documents d ON d.doc_id=n.doc_id"
+            " WHERE p.generation_id=%s AND p.prefix=%s"
+            " ORDER BY d.population DESC NULLS LAST, n.norm"
+            " LIMIT %s",
+            (gid, pre, PREFIX_CANDIDATE_LIMIT)).fetchall()
         for nid, did in rows:
             add(str(did), "prefix", str(nid))
 
@@ -111,7 +119,14 @@ def retrieve(conn, query: str, *, generation_id: str | None = None,
             add(str(did), "tokens", str(nid))
 
     # ---- fuzzy trigram (bounded by pg_trgm index + LIMIT) ----
-    if fuzzy and len(q) >= 3:
+    # Typo tolerance only matters when nothing matched the query exactly:
+    # an exact name match outranks any fuzzy neighbour by construction
+    # (exact 50-100 vs fuzzy <= 20, fuzzy-only capped at 45), so running
+    # the most expensive query (62 of 114 ms per federated search on the
+    # M9 pilot) when exact candidates exist only appends a low-confidence
+    # tail. Skipped per generation; measured on the golden set.
+    has_exact = any("exact" in c["paths"] for c in cand.values())
+    if fuzzy and len(q) >= 3 and not has_exact:
         rows = conn.execute(
             "SELECT name_id, doc_id FROM ("
             " SELECT name_id, doc_id,"

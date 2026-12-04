@@ -295,3 +295,119 @@ class AmbiguousGenerationGuardTest(RegionalGenerationTest):
         self._gen("ch", ["CH"])
         self.assertEqual(geocode.forward_geocode(
             self.conn, "Bern")["results"][0]["name"], "Bern")
+
+
+@requires_pg
+class RetrievalCostBoundsTest(unittest.TestCase):
+    """GEO-0011 load benchmark: the prefix path was unbounded and the
+    trigram path ran even when an exact name existed."""
+
+    def setUp(self):
+        self.conn = fresh_conn()
+        truncate_canonical(self.conn)
+        from meridian.canonical.service import CanonicalService
+        from meridian.search.service import SearchService
+        self.csvc = CanonicalService(self.conn, actor="test")
+        self.csvc.trusted = True
+        self.tmp = tempfile.TemporaryDirectory()
+
+        def place(name, pop):
+            _seed_rich_entity(
+                self.conn, self.csvc, name=name, cls="city",
+                point=(139.0 + len(name) / 1000, 35.0),
+                extra_asserts={"country_code": "JP", "feature_class": "P",
+                               "feature_code": "PPL", "population": pop})
+        for i in range(30):
+            place(f"Shia{i:03d}", 10)
+        place("Shibuya", 230000)
+        place("Shimizu", 240000)
+        self.conn.commit()
+        rel = _build_release(self.conn, self.tmp.name)
+        self.conn.commit()
+        s = SearchService(self.conn)
+        gid = s.start_generation(rel["release_id"], scope="jp",
+                                 countries=["JP"])
+        self.conn.commit()
+        s.build_generation(gid)
+        s.validate_generation(gid)
+        s.activate_generation(gid)
+        self.gid = gid
+
+    def tearDown(self):
+        self.tmp.cleanup()
+        self.conn.close()
+
+    def _paths(self, q):
+        from meridian.search import retrieve
+        res = retrieve.retrieve(self.conn, q, generation_id=self.gid)
+        return {c["doc"]["display_name"]: set(c["paths"])
+                for c in res["candidates"].values()}
+
+    def test_fuzzy_is_skipped_when_an_exact_match_exists(self):
+        got = self._paths("Shibuya")
+        self.assertIn("exact", got["Shibuya"])
+        self.assertFalse(any("fuzzy" in p for p in got.values()), got)
+
+    def test_fuzzy_still_rescues_typos_without_an_exact_match(self):
+        got = self._paths("Shibuia")                # no exact name
+        self.assertIn("Shibuya", got)
+        self.assertTrue(any("fuzzy" in p for p in got.values()))
+
+    def test_prefix_path_is_bounded_and_keeps_the_prominent_names(self):
+        from meridian.search import retrieve
+        from unittest import mock
+        with mock.patch.object(retrieve, "PREFIX_CANDIDATE_LIMIT", 5):
+            got = self._paths("Shi")
+        prefix_only = [n for n, p in got.items() if p == {"prefix"}]
+        self.assertLessEqual(len(prefix_only), 5)
+        # 32 names share the 3-char key; the prominent ones are kept
+        self.assertIn("Shimizu", got)
+        self.assertIn("Shibuya", got)
+        self.assertEqual(self.s_top("Shibuya"), "Shibuya")
+
+    def s_top(self, q):
+        from meridian.search.service import SearchService
+        return SearchService(self.conn).search(q)["results"][0]["name"]
+
+
+@requires_pg
+class ReverseAcrossAntimeridianTest(unittest.TestCase):
+    """The index-friendly envelope prefilter must not lose a neighbour on
+    the other side of +/-180 (Taveuni/Fiji-style)."""
+
+    def test_nearest_point_found_across_the_antimeridian(self):
+        conn = fresh_conn()
+        try:
+            truncate_canonical(conn)
+            from meridian.canonical.service import CanonicalService
+            from meridian.search.service import SearchService
+            csvc = CanonicalService(conn, actor="t")
+            csvc.trusted = True
+            tmp = tempfile.TemporaryDirectory()
+            for nm, pt in [("EastSide", (-179.90, -16.8)),
+                           ("WestSide", (179.95, -16.7)),
+                           ("FarAway", (0.0, 0.0))]:
+                _seed_rich_entity(conn, csvc, name=nm, cls="city", point=pt,
+                                  extra_asserts={
+                                      "country_code": "FJ",
+                                      "feature_class": "P",
+                                      "feature_code": "PPL",
+                                      "population": 100})
+            conn.commit()
+            rel = _build_release(conn, tmp.name)
+            conn.commit()
+            s = SearchService(conn)
+            gid = s.start_generation(rel["release_id"], scope="fj",
+                                     countries=["FJ"])
+            conn.commit()
+            s.build_generation(gid)
+            s.validate_generation(gid)
+            s.activate_generation(gid)
+            names = [r["name"] for r in s.geocode_reverse(
+                -16.75, 179.97, limit=5)["results"]]
+            self.assertIn("WestSide", names)
+            self.assertIn("EastSide", names)     # ~19 km across +180
+            self.assertNotIn("FarAway", names)
+            tmp.cleanup()
+        finally:
+            conn.close()
