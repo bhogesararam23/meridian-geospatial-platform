@@ -402,6 +402,36 @@ def data_coverage_gaps(bbox: str, zoom: int = 4,
         conn.close()
 
 
+@app.get("/v1/data/coverage/cells")
+def data_coverage_cells(zoom: int = 4, bbox: str | None = None):
+    """Measured coverage index: per-cell staged vs served feature counts
+    (GEO-0011 M9-D). bbox = west,south,east,north (optional)."""
+    from .. import coverage
+    conn = connect()
+    try:
+        return coverage.cell_grid(
+            conn, zoom=zoom,
+            bbox=[float(v) for v in bbox.split(",")] if bbox else None)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+
+
+@app.get("/v1/data/coverage/attribution")
+def data_coverage_attribution(zoom: int = 6, limit: int = 50):
+    """Per-country gap attribution and ranked 'promote next' list."""
+    from .. import coverage
+    conn = connect()
+    try:
+        return coverage.attribution(conn, zoom=zoom,
+                                    limit=max(1, min(limit, 250)))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+
+
 # ---------------- styles ----------------
 
 BASEMAP_STYLES = {

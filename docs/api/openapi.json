@@ -215,6 +215,110 @@
         "summary": "Data Coverage"
       }
     },
+    "/v1/data/coverage/attribution": {
+      "get": {
+        "description": "Per-country gap attribution and ranked 'promote next' list.",
+        "operationId": "data_coverage_attribution_v1_data_coverage_attribution_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "zoom",
+            "required": false,
+            "schema": {
+              "default": 6,
+              "title": "Zoom",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Data Coverage Attribution"
+      }
+    },
+    "/v1/data/coverage/cells": {
+      "get": {
+        "description": "Measured coverage index: per-cell staged vs served feature counts\n(GEO-0011 M9-D). bbox = west,south,east,north (optional).",
+        "operationId": "data_coverage_cells_v1_data_coverage_cells_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "zoom",
+            "required": false,
+            "schema": {
+              "default": 4,
+              "title": "Zoom",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bbox"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Data Coverage Cells"
+      }
+    },
     "/v1/data/coverage/gaps": {
       "get": {
         "description": "bbox = west,south,east,north. family \u2208 vector_tiles|raster_tiles|\nrouting.",

@@ -473,6 +473,31 @@ def cmd_ingest(args) -> int:
         conn.close()
 
 
+def cmd_coverage(args) -> int:
+    """Persistent measured coverage index (GEO-0011 M9-D)."""
+    from . import coverage
+    conn = _pg()
+    try:
+        if args.sub == "build-staged":
+            res = coverage.build_staged(
+                conn, dataset_id=args.dataset_id,
+                snapshot_sha256=args.snapshot_sha256,
+                feature_classes=args.feature_class or None,
+                base_zoom=args.base_zoom)
+        elif args.sub == "build-search":
+            res = coverage.build_search_layers(conn,
+                                               base_zoom=args.base_zoom)
+        elif args.sub == "attribution":
+            res = coverage.attribution(conn, zoom=args.zoom,
+                                       limit=args.limit)
+        else:
+            res = coverage.status(conn)
+        print(json.dumps(res, indent=2, default=str))
+        return 0
+    finally:
+        conn.close()
+
+
 def cmd_region(args) -> int:
     from .region import package as rp
     if args.sub == "verify":
@@ -677,6 +702,27 @@ def main(argv=None) -> int:
     irc.add_argument("--features-sha", required=True)
     irc.add_argument("--alt-sha")
     irc.set_defaults(fn=cmd_ingest)
+
+    p = sub.add_parser("coverage", help="persistent measured coverage "
+                       "index (GEO-0011 M9-D)")
+    csub = p.add_subparsers(dest="sub", required=True)
+    cb = csub.add_parser("build-staged", help="index bulk-staged points")
+    cb.add_argument("--dataset-id", default="geonames")
+    cb.add_argument("--snapshot-sha256", required=True)
+    cb.add_argument("--feature-class", action="append",
+                    help="restrict to feature classes (repeatable)")
+    cb.add_argument("--base-zoom", type=int, default=8)
+    cb.set_defaults(fn=cmd_coverage)
+    cs = csub.add_parser("build-search",
+                         help="index every ACTIVE search generation")
+    cs.add_argument("--base-zoom", type=int, default=8)
+    cs.set_defaults(fn=cmd_coverage)
+    ca = csub.add_parser("attribution", help="per-country gap attribution")
+    ca.add_argument("--zoom", type=int, default=6)
+    ca.add_argument("--limit", type=int, default=50)
+    ca.set_defaults(fn=cmd_coverage)
+    cst = csub.add_parser("status", help="latest coverage builds")
+    cst.set_defaults(fn=cmd_coverage)
 
     p = sub.add_parser("region", help="regional offline packages "
                        "(.mrregion, GEO-0011 M9-K)")

@@ -1,0 +1,171 @@
+"""GEO-0011 M9-D: persistent measured coverage + gap attribution."""
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from db_util import requires_pg, truncate_canonical, fresh_conn  # noqa: E402
+from test_geonames_bulk import _feature, _zip, _seed, DS  # noqa: E402
+from test_search_db import _seed_rich_entity, _build_release  # noqa: E402
+
+
+def tile(lon, lat, z):
+    n = 2 ** z
+    x = int(math.floor((lon + 180) / 360 * n))
+    r = math.radians(lat)
+    y = int(math.floor((1 - math.log(math.tan(r) + 1 / math.cos(r))
+                        / math.pi) / 2 * n))
+    return x, y
+
+
+@requires_pg
+class CoverageCellsTest(unittest.TestCase):
+    def setUp(self):
+        from meridian import coverage
+        from meridian.ingest import geonames_bulk as gb
+        self.cov = coverage
+        self.conn = fresh_conn()
+        truncate_canonical(self.conn)
+        _seed(self.conn)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        feats = [
+            _feature(1, "Zurich", 47.37, 8.54, cc="CH"),
+            _feature(2, "Zurich2", 47.371, 8.541, cc="CH"),  # same cell
+            _feature(3, "Bern", 46.95, 7.45, cc="CH"),
+            _feature(4, "Tokyo", 35.69, 139.69, cc="JP"),
+            _feature(5, "Osaka", 34.69, 135.50, cc="JP"),
+            _feature(6, "Alert", 85.5, -62.3, cc="CA"),       # > 85.05 N
+            _feature(7, "Lake", 46.4, 6.5, cc="CH", fc="H", code="LK"),
+        ]
+        fz = Path(self.tmp.name) / "all.zip"
+        self.fsha = _zip(fz, "allCountries.txt", feats)
+        gb.stage_features(self.conn, fz, dataset_id=DS,
+                          snapshot_sha256=self.fsha, licence_domain="open")
+
+    def tearDown(self):
+        self.conn.close()
+
+    def _staged(self, **kw):
+        return self.cov.build_staged(self.conn, dataset_id=DS,
+                                     snapshot_sha256=self.fsha, **kw)
+
+    def test_tile_math_matches_independent_implementation(self):
+        self._staged()
+        got = {(r[0], r[1]): r[2] for r in self.conn.execute(
+            "SELECT x, y, sum(feature_count) FROM coverage_cells WHERE"
+            " layer='staged' AND zoom=8 GROUP BY x, y").fetchall()}
+        want: dict = {}
+        for lon, lat in [(8.54, 47.37), (8.541, 47.371), (7.45, 46.95),
+                         (139.69, 35.69), (135.50, 34.69), (6.5, 46.4)]:
+            want[tile(lon, lat, 8)] = want.get(tile(lon, lat, 8), 0) + 1
+        self.assertEqual(got, want)
+
+    def test_out_of_range_points_counted_not_dropped(self):
+        res = self._staged()
+        self.assertEqual(res["features_seen"], 7)
+        self.assertEqual(res["features_out_of_range"], 1)   # Alert 85.5N
+        self.assertEqual(res["features_binned"], 6)
+        self.assertEqual(res["features_seen"],
+                         res["features_binned"]
+                         + res["features_out_of_range"])
+
+    def test_class_filter_and_zoom_aggregation_conserve_counts(self):
+        res = self._staged(feature_classes=["P"])
+        self.assertEqual(res["features_binned"], 5)         # lake excluded
+        for z in range(0, 9):
+            tot = self.conn.execute(
+                "SELECT sum(feature_count) FROM coverage_cells WHERE"
+                " layer='staged' AND zoom=%s", (z,)).fetchone()[0]
+            self.assertEqual(tot, 5, f"zoom {z}")
+        self.assertEqual(self.conn.execute(
+            "SELECT count(*) FROM coverage_cells WHERE zoom=0").fetchone()[0],
+            2)   # CH and JP rows within the single z0 cell
+
+    def test_rebuild_is_idempotent_and_replaces(self):
+        a = self._staged()
+        b = self._staged()
+        self.assertEqual(a["cells_at_base"], b["cells_at_base"])
+        n = self.conn.execute(
+            "SELECT count(*) FROM coverage_cells WHERE layer='staged'"
+        ).fetchone()[0]
+        self._staged()
+        self.assertEqual(self.conn.execute(
+            "SELECT count(*) FROM coverage_cells WHERE layer='staged'"
+        ).fetchone()[0], n)
+
+    def test_attribution_against_real_regional_generation(self):
+        from meridian.canonical.service import CanonicalService
+        from meridian.search.service import SearchService
+        csvc = CanonicalService(self.conn, actor="t")
+        csvc.trusted = True
+        for nm, cc, pt in [("Zurich", "CH", (8.54, 47.37)),
+                           ("Bern", "CH", (7.45, 46.95))]:
+            _seed_rich_entity(self.conn, csvc, name=nm, cls="city",
+                              point=pt, extra_asserts={
+                                  "country_code": cc, "feature_class": "P",
+                                  "feature_code": "PPL",
+                                  "population": 1000})
+        self.conn.commit()
+        rel = _build_release(self.conn, self.tmp.name)
+        self.conn.commit()
+        s = SearchService(self.conn)
+        gid = s.start_generation(rel["release_id"], scope="ch",
+                                 countries=["CH"])
+        self.conn.commit()
+        s.build_generation(gid)
+        s.validate_generation(gid)
+        s.activate_generation(gid)
+        self._staged(feature_classes=["P", "A"])
+        layers = self.cov.build_search_layers(self.conn)
+        self.assertEqual([l["layer"] for l in layers], ["search:ch"])
+        att = self.cov.attribution(self.conn, zoom=8)
+        by = {c["country"]: c for c in att["countries"]}
+        self.assertEqual(by["JP"]["unserved_features"], 2)
+        self.assertEqual(by["JP"]["served_ratio"], 0.0)
+        self.assertEqual(by["CH"]["unserved_cells"], 0)
+        # 3 staged P/A CH points: Zurich+Zurich2 share a cell served by
+        # one doc -> served is min(staged, served) = 1 + Bern 1 = 2
+        self.assertEqual(by["CH"]["staged_features"], 3)
+        self.assertEqual(by["CH"]["served_features"], 2)
+        self.assertEqual(att["promote_next"][0], "JP")
+        grid = self.cov.cell_grid(self.conn, zoom=8)
+        self.assertEqual(grid["summary"]["unserved_cells"], 2)   # Tokyo,Osaka
+        # retire the region: its layer must disappear from the index
+        self.conn.execute(
+            "UPDATE search_index_generations SET status='retired'"
+            " WHERE generation_id=%s", (gid,))
+        self.conn.commit()
+        self.assertEqual(self.cov.build_search_layers(self.conn), [])
+        self.assertEqual(self.conn.execute(
+            "SELECT count(*) FROM coverage_cells WHERE layer LIKE"
+            " 'search:%%'").fetchone()[0], 0)
+        att = self.cov.attribution(self.conn, zoom=8)
+        self.assertEqual({c["country"]: c["served_ratio"]
+                          for c in att["countries"]},
+                         {"CH": 0.0, "JP": 0.0})
+
+    def test_bbox_filter_and_validation(self):
+        self._staged()
+        g = self.cov.cell_grid(self.conn, zoom=6, bbox=[130, 30, 145, 40])
+        self.assertTrue(g["cells"])
+        self.assertTrue(all(c["country"] == "JP" for c in g["cells"]))
+        with self.assertRaises(ValueError):
+            self.cov.cell_grid(self.conn, zoom=99)
+        with self.assertRaises(ValueError):
+            self.cov.cell_grid(self.conn, zoom=4, bbox=[10, 0, 5, 1])
+
+    def test_status_reports_builds(self):
+        self._staged()
+        st = self.cov.status(self.conn)["builds"]
+        self.assertEqual(st[0]["layer"], "staged")
+        self.assertEqual(st[0]["features_seen"], 7)
+
+
+if __name__ == "__main__":
+    unittest.main()

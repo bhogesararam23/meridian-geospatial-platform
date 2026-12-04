@@ -341,6 +341,37 @@ class GatewayHardeningTests(unittest.TestCase):
         self.assertIsNone(cov["routing"])
         self.assertIsNone(cov["search"])
 
+    def test_coverage_cells_and_attribution_endpoints(self):
+        """GEO-0011 M9-D: measured coverage endpoints — scope, shape and
+        input validation (empty index still answers honestly)."""
+        # no key -> 401; key without data:read -> 403
+        self.assertEqual(self.client.get(
+            "/v1/data/coverage/cells").status_code, 401)
+        self.assertEqual(self.client.get(
+            "/v1/data/coverage/cells",
+            headers=self._h(self.nomap)).status_code, 403)
+        r = self.client.get("/v1/data/coverage/cells?zoom=4",
+                            headers=self._h(self.full))
+        self.assertEqual(r.status_code, 200, r.text)
+        body = r.json()
+        self.assertEqual(body["zoom"], 4)
+        self.assertEqual(body["cells"], [])
+        self.assertEqual(body["summary"]["cells"], 0)
+        r = self.client.get("/v1/data/coverage/attribution?zoom=6",
+                            headers=self._h(self.full))
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json()["countries"], [])
+        # validation errors are 400, not 500
+        # (grid/gaps shipped in 872e7a2 with HTTPException never imported:
+        # every validation error was a 500 — regression-guarded here)
+        for url in ("/v1/data/coverage/cells?zoom=99",
+                    "/v1/data/coverage/cells?bbox=10,0,5,1",
+                    "/v1/data/coverage/attribution?zoom=99",
+                    "/v1/data/coverage/grid?zoom=99",
+                    "/v1/data/coverage/gaps?bbox=1,2,3,4&zoom=99"):
+            self.assertEqual(self.client.get(
+                url, headers=self._h(self.full)).status_code, 400, url)
+
     def test_usage_prune_dry_run_and_real(self):
         from meridian.gateway import ratelimit, auth
         c = self.conn
