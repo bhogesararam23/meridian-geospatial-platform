@@ -3,6 +3,11 @@
 #   cp .env.deploy.example .env.deploy   # or export the vars
 #   docker compose -f docker-compose.deploy.yml --env-file .env.deploy up -d --build
 #
+# Project isolation (GEO-0011/P): this file declares its own Compose
+# project `meridian-deploy`, so it cannot collide with the development
+# compose project (default `meridian-geospatial-platform`) — separate
+# containers, networks AND volumes. Dev pilot data is never touched.
+#
 # Only the `web` service publishes a host port. All Meridian services
 # communicate over the internal `meridian` network; the gateway is the
 # single public API surface (/v1/* is proxied to web -> gateway).
@@ -11,6 +16,8 @@
 #   pgdata      -> PostGIS (canonical data, api_keys, usage, rate counters)
 #   meridian-data -> /data: object-store root (MERIDIAN_STORE=local:///data/artifacts)
 #                    + raster tile cache (MERIDIAN_RASTER_CACHE_DIR=/data/raster-cache)
+
+name: meridian-deploy
 
 # Shared environment for all Meridian app services.
 x-app-env: &app-env
@@ -31,9 +38,10 @@ services:
       POSTGRES_PASSWORD: ${MERIDIAN_PG_PASSWORD:?set MERIDIAN_PG_PASSWORD}
       POSTGRES_DB: ${MERIDIAN_PG_DB:-meridian}
     # localhost-only host port for operator/CLI access (migrations,
-    # apikey, workflow run, backups). Set MERIDIAN_PG_PORT=0 to disable.
+    # apikey, workflow run, backups). Defaults to 55433 so it cannot
+    # collide with the dev compose Postgres on 55432.
     ports:
-      - "127.0.0.1:${MERIDIAN_PG_PORT:-55432}:5432"
+      - "127.0.0.1:${MERIDIAN_PG_PORT:-55433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
