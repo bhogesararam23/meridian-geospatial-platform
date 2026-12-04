@@ -30,6 +30,10 @@ services:
       POSTGRES_USER: ${MERIDIAN_PG_USER:-meridian}
       POSTGRES_PASSWORD: ${MERIDIAN_PG_PASSWORD:?set MERIDIAN_PG_PASSWORD}
       POSTGRES_DB: ${MERIDIAN_PG_DB:-meridian}
+    # localhost-only host port for operator/CLI access (migrations,
+    # apikey, workflow run, backups). Set MERIDIAN_PG_PORT=0 to disable.
+    ports:
+      - "127.0.0.1:${MERIDIAN_PG_PORT:-55432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
