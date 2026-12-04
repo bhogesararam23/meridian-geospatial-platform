@@ -442,3 +442,58 @@ class MaterializeRegionTest(unittest.TestCase):
         self.assertEqual(row[1], "open")
         self.assertTrue(row[2].startswith("geonames-staged:"))
         self.assertEqual(row[3], "geojson")
+
+
+@requires_pg
+class MaterializeProvenanceAndLicenceTest(MaterializeRegionTest):
+    """Review G1 findings: derived records must name the alt-name snapshot
+    they were built from, a different alt snapshot must NOT be silently
+    ignored, and alt names may not cross licence domains."""
+
+    def test_record_names_its_alt_name_snapshot(self):
+        self._mat()
+        a = self._attrs("1")
+        self.assertEqual(a["alt_snapshot"], self.asha)
+
+    def test_different_alt_snapshot_is_a_different_scope_not_a_noop(self):
+        first = self._mat()
+        # a refreshed alt-names snapshot (different sha) for the same region
+        import zipfile
+        az2 = Path(self.tmp.name) / "alt2.zip"
+        with zipfile.ZipFile(az2, "w") as z:
+            z.writestr("alternateNamesV2.txt",
+                       "\t".join(["900", "1", "de", "Zueri", "", "", "", "",
+                                  "", ""]) + "\n")
+        asha2 = hashlib.sha256(az2.read_bytes()).hexdigest()
+        gb.stage_alt_names(self.conn, az2, dataset_id=DS,
+                           snapshot_sha256=asha2, licence_domain="open")
+        second = self._mat(alt_snapshot=asha2)
+        self.assertNotEqual(first["adapter"], second["adapter"])
+        self.assertEqual(second["records_accepted"], 3)     # not 0
+        rows = self.conn.execute(
+            "SELECT attributes->'alt_names_v2' FROM source_records WHERE"
+            " adapter=%s AND source_native_id='1'",
+            (second["adapter"],)).fetchone()[0]
+        self.assertEqual([e["name"] for e in rows], ["Zueri"])
+
+    def test_alt_names_from_another_licence_domain_are_not_attached(self):
+        import zipfile
+        az = Path(self.tmp.name) / "alt_restricted.zip"
+        with zipfile.ZipFile(az, "w") as z:
+            z.writestr("alternateNamesV2.txt", "\n".join(
+                "\t".join([str(i), "1", "de", n, "", "", "", "", "", ""])
+                for i, n in [(800, "Open1"), (801, "Restricted1")]) + "\n")
+        sha = hashlib.sha256(az.read_bytes()).hexdigest()
+        gb.stage_alt_names(self.conn, az, dataset_id=DS,
+                           snapshot_sha256=sha, licence_domain="open")
+        # relabel one row's domain as the staging tier would hold it for
+        # a differently-licensed source (bypass the immutability trigger
+        # of source_records only; source_alt_names is plain staging)
+        self.conn.execute(
+            "UPDATE source_alt_names SET licence_domain='restricted'"
+            " WHERE alt_name_id=801")
+        self.conn.commit()
+        out = self._mat(alt_snapshot=sha)
+        names = [e["name"] for e in self._attrs("1")["alt_names_v2"]]
+        self.assertEqual(names, ["Open1"])
+        self.assertEqual(out["alt_names_excluded_licence"], 1)

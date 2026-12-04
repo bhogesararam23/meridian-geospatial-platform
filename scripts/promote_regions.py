@@ -51,7 +51,7 @@ def main() -> int:
     wfs: dict[str, str] = {}
     for reg in args.region:
         ccs = [c.strip().upper() for c in reg.split(",") if c.strip()]
-        key = region_key(ccs, classes, args.min_population)
+        key = region_key(ccs, classes, args.min_population, args.alt_sha)
         sub = eng.submit("promote_region", {
             "dataset_id": "geonames", "licence_domain": "open",
             "adapter": f"geonames-staged:{key}",

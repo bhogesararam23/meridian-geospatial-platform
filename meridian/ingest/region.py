@@ -44,11 +44,17 @@ def selection_policy() -> dict:
             "order": "preferred first, then source alt_name_id"}
 
 
-def region_key(countries, classes, min_population) -> str:
+def region_key(countries, classes, min_population,
+               alt_snapshot: str | None = None) -> str:
+    """Identity of a derived regional view. Includes the alt-names
+    snapshot: a refreshed alt snapshot is a DIFFERENT view (otherwise the
+    dedup key would silently keep the old names)."""
     h = hashlib.sha256(json.dumps(
         {"c": sorted(c.upper() for c in countries),
          "f": sorted(c.upper() for c in classes) if classes else None,
-         "p": min_population}, sort_keys=True).encode()).hexdigest()[:12]
+         "p": min_population,
+         "a": (alt_snapshot or "")[:16] or None},
+        sort_keys=True).encode()).hexdigest()[:12]
     return h
 
 
@@ -70,7 +76,8 @@ def materialize_region(conn, *, dataset_id: str, feature_snapshot: str,
     # Regions share dataset+snapshot, so the adapter id MUST be
     # region-specific or every region's workflow would re-process every
     # other region's records (observed during the first pilot attempt).
-    adapter_id = f"{ADAPTER}:{region_key(countries, feature_classes, min_population)}"
+    adapter_id = (f"{ADAPTER}:"
+                  f"{region_key(countries, feature_classes, min_population, alt_snapshot)}")
     run_id = svc.begin_extraction(feature_snapshot, dataset_id, adapter_id,
                                   ADAPTER_VERSION,
                                   adapters.SCHEMA_MAP_VERSION)
@@ -96,7 +103,10 @@ def materialize_region(conn, *, dataset_id: str, feature_snapshot: str,
                'geonames-staged:' || left(sr.snapshot_sha256, 16) || ':' ||
                    sr.source_native_id,
                sr.attributes || COALESCE(a.v, '{}'::jsonb)
-                   || jsonb_build_object('alt_policy', %(polid)s::text),
+                   || jsonb_build_object('alt_policy', %(polid)s::text)
+                   || CASE WHEN %(asnap)s::text IS NULL THEN '{}'::jsonb
+                           ELSE jsonb_build_object('alt_snapshot',
+                                                   %(asnap)s::text) END,
                sr.geometry_wkb, sr.geometry_format, sr.source_crs,
                sr.axis_order, sr.licence_domain, %(adapter)s, %(aver)s
           FROM source_records sr
@@ -130,6 +140,8 @@ def materialize_region(conn, *, dataset_id: str, feature_snapshot: str,
                          AND n.snapshot_sha256 = %(asnap)s
                          AND n.source_native_id = sr.source_native_id
                          AND (n.lang IS NULL OR NOT n.lang = ANY(%(nonname)s))
+                         -- licence isolation: alt names never cross domains
+                         AND n.licence_domain = sr.licence_domain
                     ) q
                     WHERE lang_rk <= %(maxl)s
                     ORDER BY rk LIMIT %(maxf)s
@@ -150,6 +162,17 @@ def materialize_region(conn, *, dataset_id: str, feature_snapshot: str,
                      adapter_version) WHERE adapter IS NOT NULL DO NOTHING
         """, params)
     inserted = cur.rowcount
+    excluded = 0
+    if alt_snapshot:
+        excluded = conn.execute(
+            "SELECT count(*) FROM source_alt_names n JOIN source_records sr"
+            " ON sr.dataset_id=n.dataset_id AND"
+            " sr.source_native_id=n.source_native_id WHERE"
+            " n.snapshot_sha256=%s AND sr.adapter=%s AND"
+            " sr.adapter_version=%s AND sr.snapshot_sha256=%s AND"
+            " n.licence_domain <> sr.licence_domain",
+            (alt_snapshot, adapter_id, ADAPTER_VERSION,
+             feature_snapshot)).fetchone()[0]
     total = conn.execute(
         "SELECT count(*) FROM source_records WHERE dataset_id=%s AND"
         " snapshot_sha256=%s AND adapter=%s AND adapter_version=%s"
@@ -164,5 +187,6 @@ def materialize_region(conn, *, dataset_id: str, feature_snapshot: str,
             "adapter_version": ADAPTER_VERSION,
             "records_accepted": inserted, "records_rejected": 0,
             "records_in_region": total, "alt_snapshot_sha256": alt_snapshot,
+            "alt_names_excluded_licence": excluded,
             "countries": ccs, "feature_classes": fcs,
             "min_population": min_population, "warnings": []}
