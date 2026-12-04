@@ -70,6 +70,23 @@ async function waitTiles(page, re = /tiles [1-9]/) {
   return await page.evaluate(() =>
     document.getElementById("diag")?.textContent ?? "");
 }
+// SwiftShader decode of the multi-zoom archive saturates the page's
+// main thread for tens of seconds; DOM updates (e.g. search results)
+// starve until decoding drains. Wait for the cumulative decode-ms
+// counter in #diag to stop growing before UI interaction.
+async function waitDecodeIdle(page) {
+  let prev = -1, stable = 0, last = "";
+  for (let i = 0; i < 160; i++) {
+    last = await page.evaluate(() =>
+      document.getElementById("diag")?.textContent ?? "");
+    const m = last.match(/decode (\d+)/);
+    const dec = m ? +m[1] : 0;
+    if (dec === prev) { if (++stable >= 5) return last; }
+    else { stable = 0; prev = dec; }
+    await sleep(500);
+  }
+  return last;
+}
 
 // ---------- desktop ----------
 {
@@ -84,7 +101,9 @@ async function waitTiles(page, re = /tiles [1-9]/) {
   check("vector tiles render at world zoom",
         /tiles [1-9]/.test(diagWorld), diagWorld);
 
-  // search first (world view), then jump to pilot coverage
+  // search first (world view), then jump to pilot coverage — wait for
+  // tile decode to drain or the results DOM starves on SwiftShader.
+  await waitDecodeIdle(page);
   await page.fill("#q", "zurich");
   await page.press("#q", "Enter");
   await page.waitForSelector("#searchresults div", { timeout: 15000 });
