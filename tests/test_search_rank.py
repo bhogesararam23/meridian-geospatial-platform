@@ -63,3 +63,50 @@ class LikeEscapeTest(unittest.TestCase):
         from meridian.search.geocode import _escape_like
         self.assertEqual(_escape_like("a%b_c\\d"), "a\\%b\\_c\\\\d")
         self.assertEqual(_escape_like("plain text"), "plain text")
+
+
+class NearbyBoxesTest(unittest.TestCase):
+    """The envelope prefilter must never exclude a point the exact
+    ST_DWithin would accept (antimeridian, poles, high latitude)."""
+
+    def _contains(self, boxes, lon, lat):
+        return any(w <= lon <= e and s <= lat <= n for w, s, e, n in boxes)
+
+    def test_contains_all_points_within_radius_everywhere(self):
+        import math
+        from meridian.search.geocode import _nearby_boxes
+        from meridian.search.rank import _haversine_m
+        m = 100_000
+        for lon0, lat0 in [(0, 0), (139.7, 35.7), (179.95, -17.0),
+                           (-179.9, 65.0), (10, 86.0), (30, -89.0),
+                           (0, 89.99), (-179.99, 0.0)]:
+            boxes = _nearby_boxes(lon0, lat0, m)
+            self.assertTrue(1 <= len(boxes) <= 2)
+            for brg in range(0, 360, 15):
+                for frac in (0.2, 0.6, 0.999):
+                    d = m * frac / 6_371_000.0
+                    la0, lo0 = math.radians(lat0), math.radians(lon0)
+                    b = math.radians(brg)
+                    la1 = math.asin(math.sin(la0) * math.cos(d) +
+                                    math.cos(la0) * math.sin(d) * math.cos(b))
+                    lo1 = lo0 + math.atan2(
+                        math.sin(b) * math.sin(d) * math.cos(la0),
+                        math.cos(d) - math.sin(la0) * math.sin(la1))
+                    lon1 = (math.degrees(lo1) + 540) % 360 - 180
+                    lat1 = math.degrees(la1)
+                    self.assertLessEqual(
+                        _haversine_m(lon0, lat0, lon1, lat1), m * 1.001)
+                    self.assertTrue(self._contains(boxes, lon1, lat1),
+                                    (lon0, lat0, brg, frac, lon1, lat1))
+
+    def test_antimeridian_splits_into_two_boxes(self):
+        from meridian.search.geocode import _nearby_boxes
+        boxes = _nearby_boxes(179.95, -17.0, 100_000)
+        self.assertEqual(len(boxes), 2)
+        self.assertEqual(boxes[0][2], 180.0)
+        self.assertEqual(boxes[1][0], -180.0)
+
+    def test_polar_cap_degrades_to_full_longitude_band(self):
+        from meridian.search.geocode import _nearby_boxes
+        self.assertEqual(_nearby_boxes(10, 89.99, 100_000)[0][:3:2],
+                         (-180.0, 180.0))
