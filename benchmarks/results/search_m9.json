@@ -304,10 +304,10 @@
       },
       "not_in_corpus": 0,
       "latency_ms": {
-        "p50": 156.07,
-        "p95": 551.9,
-        "p99": 1104.58,
-        "mean": 201.5
+        "p50": 142.52,
+        "p95": 438.98,
+        "p99": 635.38,
+        "mean": 170.21
       },
       "misses": [
         {
@@ -318,7 +318,7 @@
           "query": "tal ",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 8.74,
+          "latency_ms": 10.14,
           "namesake": false,
           "top": "Taranaki"
         },
@@ -330,7 +330,7 @@
           "query": "Okiawa",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 140.55,
+          "latency_ms": 125.21,
           "namesake": false,
           "top": "Okia"
         },
@@ -342,7 +342,7 @@
           "query": "Shiata",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 1267.14,
+          "latency_ms": 613.63,
           "namesake": false,
           "top": "Minoru"
         },
@@ -354,7 +354,7 @@
           "query": "honcho",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 268.14,
+          "latency_ms": 195.86,
           "namesake": true,
           "top": "Honcho"
         }
@@ -552,10 +552,10 @@
       },
       "not_in_corpus": 0,
       "latency_ms": {
-        "p50": 27.59,
-        "p95": 172.0,
-        "p99": 787.64,
-        "mean": 52.92
+        "p50": 11.16,
+        "p95": 35.85,
+        "p99": 93.92,
+        "mean": 14.61
       },
       "misses": [
         {
@@ -566,7 +566,7 @@
           "query": "mann",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 1.41,
+          "latency_ms": 1.03,
           "namesake": false,
           "top": "Manno"
         },
@@ -578,7 +578,7 @@
           "query": "tsur",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 1.14,
+          "latency_ms": 1.0,
           "namesake": false,
           "top": "Tsur Itshak"
         },
@@ -590,7 +590,7 @@
           "query": "hama",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 2.54,
+          "latency_ms": 1.15,
           "namesake": false,
           "top": "H̱amam"
         },
@@ -602,7 +602,7 @@
           "query": "Okiawa",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 42.5,
+          "latency_ms": 28.74,
           "namesake": false,
           "top": "Hatchō-muta"
         },
@@ -614,7 +614,7 @@
           "query": "Shiata",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 828.32,
+          "latency_ms": 171.0,
           "namesake": false,
           "top": "Tsuji"
         },
@@ -626,7 +626,7 @@
           "query": "shib",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 56.73,
+          "latency_ms": 44.86,
           "namesake": false,
           "top": "Shibuya-ku"
         },
@@ -638,7 +638,7 @@
           "query": "tait",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 7.62,
+          "latency_ms": 4.66,
           "namesake": false,
           "top": "Taito"
         },
@@ -650,7 +650,7 @@
           "query": "honcho",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 129.11,
+          "latency_ms": 29.23,
           "namesake": true,
           "top": "Honcho"
         },
@@ -662,7 +662,7 @@
           "query": "rose",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 1.07,
+          "latency_ms": 0.63,
           "namesake": false,
           "top": "Rosedale"
         },
@@ -674,7 +674,7 @@
           "query": "chur",
           "entity_found_in_corpus": true,
           "rank": null,
-          "latency_ms": 0.87,
+          "latency_ms": 0.41,
           "namesake": false,
           "top": "Churton Park"
         }
