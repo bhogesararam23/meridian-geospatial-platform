@@ -1,0 +1,56 @@
+# GEO-0011 — Worklog
+
+Ledger of commits and verification evidence. Format: SHA — scope —
+validation — push status.
+
+## 2025-12-04 (continued thread)
+
+- `9cac36d` fix(GEO-0011): merge all zoom partitions in PMTiles assembly
+  — `tile_assemble` overwrote `tiles` per partition so only the last
+  zoom survived. Streaming k-way merge + dup/conflict detection +
+  actual-zoom metadata. Validated: `tests/test_tile_assemble.py` 7/7.
+- `bf73465` feat(GEO-0011): optional `tileset_key` base override for
+  rebuilds — needed because single-matrix `register_tileset` doesn't
+  return keys; deterministic `{release_key}-{matrix}` fallback added
+  to `tile_activate`. Validated: `test_tile_jobs_db.py` additions.
+- `198d4b2` feat(GEO-0011): pilot archive rebuilt multi-zoom; deploy DB
+  port + E2E — `tile_build` workflow produced
+  `rel-m5-pilot-01-v2-webmerc` (1235 tiles z0–8, sha 74bdbc1a…;
+  previous active had 776 tiles z0–3 sparse). Old row retired.
+  Verified: PMTiles reader zoom histogram, tile server 200s,
+  gateway `/v1/tiles/.../tilejson` + tile fetch, Playwright world-view
+  render, `node e2e/run.mjs` world-zoom vector assertion.
+  compose: postgis → `127.0.0.1:55432` for operator CLI.
+- `57d8ef4` fix(GEO-0011): isolate deploy compose project; Postgres
+  port 55433 — `name: meridian-deploy` prevents container/network/
+  volume collision with dev project (previously deploy `up` replaced
+  dev postgis and shared `pgdata`). Verified clean install on fresh
+  volumes: migrate exit 0, all services healthy, `apikey create`,
+  `/v1/system/capabilities` + `/v1/data/datasets` 200 via :8080.
+  NOTE: first `up` had migrate race postgis init (exit 1, connection
+  refused); second `up` succeeded — depends_on already
+  `service_healthy`; likely postgis healthcheck passed during initdb.
+  Watch item: may need migrate retry or postgis init completeness.
+
+## Verification commands (actual)
+
+- `python -m pytest tests/test_tile_assemble.py` — 7 passed
+- `python -m pytest tests/test_tile_jobs_db.py` — 10 passed (container,
+  `meridian_test` DB)
+- PMTiles zoom histogram of `rel-m5-pilot-01-v2-webmerc` — entries at
+  z0–z8 (1235 tiles)
+- `node e2e/run.mjs` against local stack — 17/17 incl. world-zoom
+- `docker compose -f docker-compose.deploy.yml --env-file .env.deploy
+  up -d` — all healthy; gateway 401 without key; 200 with key
+
+## Known issues
+
+- Deploy-stack E2E (E2E_APP/E2E_API pointed at :8080/:8080) showed
+  raster tile 503s/timeouts and DEM decode=0 during burst; a manual
+  30-concurrent curl showed 4×200/26×404 (edge tiles legitimately
+  404), no 503 — suggests cold-cache stampede or transient CPU
+  contention, NOT yet root-caused. Workstream F.
+- `docker-compose.deploy.yml` migrate raced postgis on first boot of
+  a fresh volume (see above).
+- e2e/artifacts*.png show local modifications (screenshots) — not
+  committed.
