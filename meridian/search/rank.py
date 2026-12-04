@@ -50,6 +50,9 @@ _PRECISION_BY_TYPE = {
     "water": "place", "infrastructure": "place", "place": "place",
 }
 
+# feature types that receive the exact-match prior
+_PLACE_PRIOR_TYPES = frozenset({"locality", "neighbourhood", "country"})
+
 # minimum score for the top result to be reported as a confident match
 CONFIDENT_SCORE = 55.0
 # fuzzy-only candidates capped below this unless corroborated
@@ -190,8 +193,18 @@ def rank_candidates(candidates: dict, query: str, *,
         if doc.get("importance"):
             signals["importance"] = WEIGHTS["importance"] * min(
                 1.0, doc["importance"])
-        # feature-type prior: penalize poi/natural for bare place queries?
-        # keep neutral — type filters are explicit.
+        # feature-type prior (ranking 1.1): when the query EXACTLY names
+        # the candidate, prefer populated places over admin areas that
+        # merely share the name. Measured on the M9 golden set: for
+        # alt-name queries the log-scaled population term (<= 4 pts)
+        # decided the tie, so "Lucerne" returned the Kanton (416k) above
+        # the city (82k), "Berne" -> Canton de Berne, "Losanna" ->
+        # Lausanne District, "Κως" -> Dodecanese. The prior only applies
+        # with an exact name match, so a query that names the region
+        # ("Kanton Luzern") still returns it first.
+        if "exact_name" in signals and \
+                doc.get("feature_type") in _PLACE_PRIOR_TYPES:
+            signals["feature_prior"] = WEIGHTS["feature_prior"]
 
         total = sum(signals.values())
         # fuzzy-only results capped — a name-only fuzzy hit is not a

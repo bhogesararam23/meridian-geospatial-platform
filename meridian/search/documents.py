@@ -24,7 +24,7 @@ import json
 from datetime import date
 
 SEARCH_SCHEMA_VERSION = "1.0"
-RANKING_VERSION = "1.0"
+RANKING_VERSION = "1.1"
 
 # assertion predicates treated as name claims
 _NAME_PRIMARY = {"name"}
