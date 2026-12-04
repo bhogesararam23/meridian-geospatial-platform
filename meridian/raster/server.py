@@ -11,6 +11,8 @@ from __future__ import annotations
 import hashlib
 import io
 import math
+import os
+import threading
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -29,6 +31,15 @@ app.add_middleware(
 
 MAX_TILE_PX = 1024
 WEBMERC_MAX_LAT = 85.05112878
+
+# Bound concurrent COG renders: each miss is CPU-heavy (windowed
+# rasterio read + numpy/PIL encode), and the endpoint runs in FastAPI's
+# threadpool. Without a bound, a cold-cache burst saturates all cores
+# and every request blows the gateway's read timeout -> 503s. Excess
+# requests queue here instead; the gateway allows raster tiles 120s
+# (BIG_READ) so a modest queue still completes.
+_RENDER_SLOTS = int(os.environ.get("MERIDIAN_RASTER_MAX_RENDERS", "4"))
+_render_sem = threading.BoundedSemaphore(max(1, _RENDER_SLOTS))
 
 
 def _svc() -> RasterService:
@@ -327,8 +338,9 @@ def raster_tile(tileset_key: str, z: int, x: int, y: int, fmt: str,
         cache = get_cache()
         ckey = render_key(ts, z, x, y, fmt)
         try:
-            data = cache.get_or_render(
-                ckey, lambda: _render_tile(ts, z, x, y, fmt))
+            with _render_sem:
+                data = cache.get_or_render(
+                    ckey, lambda: _render_tile(ts, z, x, y, fmt))
         except HTTPException:
             raise
         except Exception as exc:

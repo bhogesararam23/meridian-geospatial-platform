@@ -136,7 +136,8 @@ async def open_request(method: str, path: str, query: str,
     base = UPSTREAMS[ukey]
     url = base + upath + (("?" + query) if query else "")
     family = family_for(path) or ""
-    is_big = family == "tiles" and ".pmtiles" in path
+    is_big = (family == "tiles" and ".pmtiles" in path) or (
+        family == "raster" and "/tilesets/" in path)
 
     fwd = {"x-request-id": request_id,
            "accept-encoding": "identity"}

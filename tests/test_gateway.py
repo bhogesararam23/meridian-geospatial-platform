@@ -268,6 +268,37 @@ class GatewayHardeningTests(unittest.TestCase):
         finally:
             proxy._client = old
 
+    def test_raster_tiles_get_big_read_timeout(self):
+        """Raster tile renders are CPU-heavy on cold cache; they must
+        get the 120s upstream timeout, not the 30s default — GEO-0011
+        workstream F: cold-cache bursts were surfacing as gateway 503s
+        at the read timeout."""
+        import asyncio
+        import httpx
+        from meridian.gateway import proxy
+
+        seen = {}
+
+        async def handler(request):
+            seen["timeout"] = dict(request.extensions["timeout"])
+            return httpx.Response(200, content=b"\x89PNGfake")
+
+        old = proxy._client
+        proxy._client = httpx.AsyncClient(
+            transport=httpx.MockTransport(handler))
+        try:
+            async def go(path):
+                s = await proxy.open_request(
+                    "GET", path, "", {}, b"", "rid-t")
+                async for _ in s.aiter():
+                    pass
+            asyncio.run(go("/v1/raster/tilesets/s2/10/1/2.png"))
+            self.assertEqual(seen["timeout"]["read"], 120.0)
+            asyncio.run(go("/v1/raster/assets"))
+            self.assertEqual(seen["timeout"]["read"], 30.0)
+        finally:
+            proxy._client = old
+
     def test_range_request_forwarded(self):
         import asyncio
         import httpx
