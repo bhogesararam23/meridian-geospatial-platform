@@ -134,3 +134,17 @@ validation — push status.
 - Ships whole active artifacts intersecting bounds — no tile/COG
   subsetting; remote (s3://) locators read fully into memory (§8.4
   caveat). Region registry/release-of-regions not modeled.
+- `872e7a2` feat: coverage grid + gaps (M9-D) — catalogue.
+  coverage_grid/coverage_gaps (slippy-tile cell math, per-family
+  bounds union, cap 500k cells/zoom≤10) + GET /v1/data/coverage/
+  grid|gaps. Live: vector 33 cells, raster 1, routing 1 @z4.
+  7/7 DB tests.
+
+### Verification this session (cont.)
+- pytest tests/test_coverage_grid.py: 7/7 (meridian_test)
+- live coverage_grid z4 + gaps query on dev DB: sane output
+
+### Known limitation (coverage)
+- Grid computed per-request from bounds (not a persisted cell
+  index); cell = intersects-bounds (conservative). Explorer UI and
+  per-dataset gap attribution still open (M9-D remainder).

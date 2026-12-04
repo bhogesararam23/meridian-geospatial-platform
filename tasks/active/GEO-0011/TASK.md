@@ -15,7 +15,7 @@ starting-state classification).
 | M9-A | Inherited closeout: PMTiles verify, deploy bootstrap, raster concurrency | partial — see below |
 | M9-B | Source intelligence / admissions | not started |
 | M9-C | Global ingestion (GeoNames full, pilots) | not started |
-| M9-D | Spatial coverage model + APIs + explorer | partial — `/v1/data/coverage` family-level done; cell index/gaps/explorer open |
+| M9-D | Spatial coverage model + APIs + explorer | partial — coverage + grid/gaps endpoints done (computed, not persisted); explorer UI open |
 | M9-E | Vector scale: spatial partitioning, bounded-memory assembly | partial — per-(matrix,zoom) partitions exist; no spatial subdivision; archive buffer not bounded |
 | M9-F | Renderer: labels, geometry correctness, visual regression | partial — E2E 18/18; line labels, centroid fallback, fixtures open |
 | M9-G | Search: multilingual eval (300 queries), regional generations | partial — engine works; no golden set |
