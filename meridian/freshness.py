@@ -175,3 +175,135 @@ def _summary(rows: list[dict]) -> dict:
     for r in rows:
         s[r["state"]] = s.get(r["state"], 0) + 1
     return s
+
+
+# ----------------------------------------------------------------------
+# Snapshot-anchored freshness (GEO-0011 M9-J): is upstream still the
+# bytes we archived? Derived from the acquisition manifests, so it works
+# for sources whose landing URL carries no version headers.
+# ----------------------------------------------------------------------
+
+def archived_snapshots(archive_root: str) -> list[dict]:
+    """Latest acquisition manifest per (dataset_id, requested_url) from
+    the immutable archive (read-only)."""
+    from pathlib import Path
+    mdir = Path(archive_root) / "manifests"
+    latest: dict[tuple, dict] = {}
+    if not mdir.is_dir():
+        return []
+    for p in sorted(mdir.glob("*.json")):
+        try:
+            m = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        key = (m.get("dataset_id"), m.get("requested_url"))
+        if not all(key) or not m.get("blob_sha256"):
+            continue
+        cur = latest.get(key)
+        if cur is None or (m.get("acquired_at") or "") >= \
+                (cur.get("acquired_at") or ""):
+            latest[key] = m
+    return sorted(latest.values(),
+                  key=lambda m: (m["dataset_id"], m["requested_url"]))
+
+
+def _http_date(v):
+    from email.utils import parsedate_to_datetime
+    try:
+        return parsedate_to_datetime(v) if v else None
+    except (TypeError, ValueError):
+        return None
+
+
+def classify_snapshot(manifest: dict, probe: dict) -> tuple[str, list]:
+    """('current'|'changed'|'unavailable', reasons). Changed when the
+    upstream size differs from the archived bytes, or upstream was
+    modified AFTER we acquired it (when it reports a date)."""
+    if "error" in probe:
+        return "unavailable", [probe["error"]]
+    hs = probe.get("http_status") or 0
+    if not 200 <= hs < 400:
+        return "unavailable", [f"http {hs}"]
+    reasons = []
+    up_len = probe.get("content_length")
+    if up_len is not None and manifest.get("size_bytes") is not None \
+            and int(up_len) != int(manifest["size_bytes"]):
+        reasons.append(f"size {manifest['size_bytes']} -> {up_len}")
+    from datetime import datetime, timezone
+    lm = _http_date(probe.get("last_modified"))
+    acq = manifest.get("acquired_at")
+    try:
+        acq_dt = datetime.strptime(acq, "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=timezone.utc) if acq else None
+    except ValueError:
+        acq_dt = None
+    if lm and acq_dt and lm > acq_dt:
+        reasons.append(f"modified {probe['last_modified']} after "
+                       f"acquisition {acq}")
+    return ("changed" if reasons else "current"), reasons
+
+
+def check_snapshots(conn, archive_root: str, *, timeout: float = 15.0,
+                    opener=None, only_dataset: str | None = None
+                    ) -> list[dict]:
+    """HEAD each archived snapshot's source URL once (sequential, no
+    body download) and record snapshot_checks rows."""
+    out = []
+    for m in archived_snapshots(archive_root):
+        if only_dataset and m["dataset_id"] != only_dataset:
+            continue
+        probe = (opener or _probe)(m["requested_url"], timeout)
+        status, reasons = classify_snapshot(m, probe)
+        conn.execute(
+            "INSERT INTO snapshot_checks (dataset_id, snapshot_sha256,"
+            " url, status, reasons, snapshot_size_bytes,"
+            " snapshot_acquired_at, upstream_size_bytes,"
+            " upstream_last_modified, upstream_etag, http_status, detail)"
+            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (m["dataset_id"], m["blob_sha256"], m["requested_url"],
+             status, reasons, m.get("size_bytes"), m.get("acquired_at"),
+             probe.get("content_length"), probe.get("last_modified"),
+             probe.get("etag"), probe.get("http_status"),
+             probe.get("error")))
+        out.append({"dataset_id": m["dataset_id"],
+                    "url": m["requested_url"],
+                    "snapshot_sha256": m["blob_sha256"],
+                    "status": status, "reasons": reasons,
+                    "snapshot_size_bytes": m.get("size_bytes"),
+                    "upstream_size_bytes": probe.get("content_length"),
+                    "upstream_last_modified": probe.get("last_modified")})
+    conn.commit()
+    return out
+
+
+def rebuild_plan(conn) -> dict:
+    """Refresh plan from the LATEST check per (dataset, url): every
+    'changed' snapshot gets a concrete, ordered action list. Staging is
+    automatable (see `submit_refresh`); promotion/activation are listed
+    as operator-gated steps — nothing here publishes data."""
+    rows = conn.execute(
+        "SELECT DISTINCT ON (dataset_id, url) dataset_id, url,"
+        " snapshot_sha256, status, reasons, checked_at FROM"
+        " snapshot_checks ORDER BY dataset_id, url, checked_at DESC"
+    ).fetchall()
+    items = []
+    for did, url, sha, status, reasons, at in rows:
+        item = {"dataset_id": did, "url": url, "snapshot_sha256": sha,
+                "status": status, "reasons": list(reasons or []),
+                "checked_at": at.isoformat()}
+        if status == "changed":
+            item["actions"] = [
+                {"step": "refresh_snapshot", "automated": True,
+                 "detail": "acquire the new bytes, stage resumably, "
+                           "reconcile (workflow refresh_snapshot)"},
+                {"step": "promote_regions", "automated": False,
+                 "detail": "re-run promote_region for regions whose "
+                           "source rows changed"},
+                {"step": "build_release_and_search", "automated": False,
+                 "detail": "new release + regional search generations; "
+                           "activation is policy-gated"},
+                {"step": "coverage_rebuild", "automated": True,
+                 "detail": "coverage build-staged / build-search"}]
+        items.append(item)
+    return {"changed": sum(1 for i in items if i["status"] == "changed"),
+            "items": items}

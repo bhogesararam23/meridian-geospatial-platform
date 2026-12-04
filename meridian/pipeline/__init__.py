@@ -53,9 +53,10 @@ def build_engine(conn):
     from ..search.jobs import search_pipelines
     from ..routing.jobs import routing_pipelines
     from ..raster.jobs import RASTER_PIPELINES
+    from ..ingest.refresh import refresh_pipelines
     e = Engine(conn)
     for kind, defs in {**default_pipelines(), **tile_pipelines(),
                        **search_pipelines(), **routing_pipelines(),
-                       **RASTER_PIPELINES}.items():
+                       **RASTER_PIPELINES, **refresh_pipelines()}.items():
         e.register_pipeline(kind, defs)
     return e

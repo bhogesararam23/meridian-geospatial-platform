@@ -410,6 +410,14 @@ def cmd_freshness(args) -> int:
                 conn, timeout=args.timeout,
                 only=args.dataset or None)
             print(json.dumps(res, indent=2, default=str))
+        elif args.sub == "snapshots":
+            res = freshness.check_snapshots(
+                conn, args.root, timeout=args.timeout,
+                only_dataset=args.dataset)
+            print(json.dumps(res, indent=2, default=str))
+        elif args.sub == "plan":
+            print(json.dumps(freshness.rebuild_plan(conn), indent=2,
+                             default=str))
         else:
             print(json.dumps(freshness.report(conn), indent=2,
                              default=str))
@@ -675,6 +683,14 @@ def main(argv=None) -> int:
     fc.set_defaults(fn=cmd_freshness)
     fr = fsub.add_parser("report", help="freshness report")
     fr.set_defaults(fn=cmd_freshness)
+    fsn = fsub.add_parser("snapshots", help="compare each ARCHIVED "
+                          "snapshot's source URL with the bytes we hold")
+    fsn.add_argument("--root", default="data/archive")
+    fsn.add_argument("--dataset", default=None)
+    fsn.add_argument("--timeout", type=float, default=15.0)
+    fsn.set_defaults(fn=cmd_freshness)
+    fpl = fsub.add_parser("plan", help="refresh plan for changed snapshots")
+    fpl.set_defaults(fn=cmd_freshness)
 
     p = sub.add_parser("ingest", help="bulk resumable GeoNames staging "
                        "(GEO-0011 M9-C)")
