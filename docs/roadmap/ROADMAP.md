@@ -11,6 +11,6 @@ This is a dependency-oriented sequence, not a delivery-date promise.
 - **M6 — Routing/navigation:** network graph, restrictions, pathfinding, map matching, offline routing.
 - **M7 — Visual geographic engine:** raster/COG pipeline, raster + DEM tile serving, terrain/hillshade, multilingual typography, renderer raster sources.
 - **M8 — Public provider & developer platform:** unified API gateway, API keys/scopes/rate limits, usage accounting, TypeScript + Python SDKs, web map, self-hosted deployment.
-- **M9 — Global expansion:** quality, freshness, advanced layers, coverage, scale, performance.
+- **M9 — Global expansion:** quality, freshness, advanced layers, coverage, scale, performance. **Status (2026-12-04): in progress.** Delivered and measured: resumable global GeoNames staging (13.5 M features / 19.3 M alt names), 7 governed regional pilots (114,631 entities), regional search generations with federation, persistent measured coverage, snapshot-anchored freshness, load/backup benchmarks. Open: dataset admissions, routing regions, raster/EO regional products, spatial tile partitioning, region registry + subsetted offline packages, renderer visual regression, metrics/PITR. Not complete; see `tasks/active/GEO-0011/TASK.md`.
 
 Research and prototypes can overlap, but production engines must consume versioned data contracts.

@@ -156,3 +156,161 @@ validation — push status.
 ### Verification this session (cont.)
 - pytest tests/test_openapi.py: 4/4; tests/test_gateway.py: 20/20
 - app.openapi(): 25 paths, 29 ops, all operationIds unique
+
+---
+
+# Session 3 — continuation run (2026-12-04, branch `task/GEO-0011-global-expansion`)
+
+Starting point: `15a4841` (remote head, verified equal to `origin/…`);
+`main` = `539518b`. Local branch was missing, created as a **tracking** branch
+of the existing remote branch (no replacement branch, no force-push, no reset;
+working tree was clean). Authorship: commits are authored as the repository
+owner with Claude as `Co-Authored-By`, per instruction. Work stayed on the
+task branch (the later "push to main" line was not repeated in the final
+instruction and conflicts with "PR against main, do not merge"; nothing was
+pushed to `main`).
+
+## Part 1 — Diagnosis of "the current error"
+
+**Instruction:** find the unresolved error in the remote Claude Code
+execution/logs; identify, reproduce, root-cause, fix, test, record.
+
+**What I could actually inspect and what it showed (observed facts):**
+
+1. `list_sessions`: the only GEO-0011 session is this one; no earlier session
+   transcript or log for this task exists in the account, so there was no
+   remote actor output to read.
+2. GitHub Actions on `15a4841`: registry-quality, documentation-quality and
+   canonical-quality **success**. `provider-quality` and `renderer-quality`
+   had **never run** on any GEO-0011 commit.
+3. Local reproduction in a fresh container: no Docker daemon, no PostgreSQL
+   with PostGIS (`failed to connect to the docker API`; `db migrate` →
+   `MERIDIAN_PG_PASSWORD is not set`; without a DB 202 tests are skipped).
+   With PostGIS 3.4 installed (operator-approved) and a scratch cluster:
+   pytest **506 passed / 5 skipped**; CI-style `python -m unittest discover`
+   **511 OK (skipped=5)**. No failing command, traceback or failing test was
+   reproducible at the start.
+
+**Conclusion (not overstated):** I did **not** find a single failing command
+that matches "an unresolved error in the remote execution". The concrete,
+reproducible defects found while diagnosing are listed below, each fixed at its
+root cause with a regression test. If the original error was something I
+cannot see (e.g. a transient runner failure or a log outside this account), it
+remains unidentified.
+
+| # | exact failure | root cause | fix | verification |
+|---|---|---|---|---|
+| 1 | CI never ran gateway/SDK/deploy/renderer checks on task branches | `provider-quality`/`renderer-quality` triggered only on `push: main` and PRs | `075a860` add `task/**` | `provider-quality` ran green on `4fafedd`, `048dc54` |
+| 2 | `python -m meridian <cmd>` hung forever (3 processes blocked > 700 s in `pg_advisory_lock`) | `migrate()` took a *session-level* advisory lock "released on connection close"; a worker daemon keeps its connection open → never released (introduced by `3a2e1ae`) | `acd445a` transaction-scoped lock, table creation inside it, `migrate()` ends its own transaction | 2 regression tests failed on old code (`LockNotAvailable`), pass now; `pg_locks` shows 0 held |
+| 3 | `/v1/data/coverage/grid?zoom=99` → opaque 500 | `HTTPException` never imported in `gateway/server.py` (since `872e7a2`) | `d16a03d` | new HTTP tests (400s) incl. grid/gaps |
+| 4 | `ProgramLimitExceeded: total size of jsonb object elements exceeds 268435455 bytes` building a 114,631-entity release | whole manifest stored in one jsonb row | `621a73c` compact DB manifest + artifact ref | real release built in 43 s; 4 tests |
+| 5 | regional workflows blocked each other (`pg_blocking_pids`) | all regions shared one adapter identity → scope = every region | `0944005` region-specific adapter id | regression test (disjoint scopes) |
+| 6 | match stage: 3 workers minutes in one query | unindexed regexp name-blocking scan, O(records × assertions): 20.3 ms/lookup | `53bc628` bounded-prefix expression index | EXPLAIN 0.26 ms (79×); oracle test |
+| 7 | (found by review) freshness probe fetched private/metadata addresses and followed redirects blindly | no SSRF controls | `e6a939f` | 4 of 5 tests failed before |
+
+Environmental cause recorded: this container lacks Docker and PostGIS; the
+compose deploy path was **NOT RUN** this session.
+
+## Part 2 — Stages executed
+
+Stage A (stabilisation): migrate race fixed properly (#2); bounded-memory
+archive publication (`3aca27f`); coverage endpoint errors fixed (#3).
+**NOT re-run:** deploy clean-install (no Docker), raster concurrency stress,
+browser E2E.
+Stage B: full resumable GeoNames + alt names (`d630c4d`), regional pilots
+(`2b12d72`, `0944005`, `c37ef89`), 7 regions / 114,631 governed entities.
+Stage C: regional search generations (`048dc54`), measured coverage
+(`a0df087`), multilingual golden set + evaluator (`b648dc3`), ranking and
+autocomplete fixes (`5e55c9a`, `6c2da32`), retrieval/reverse cost
+(`f5338ce`, `21ce0ca`).
+Stage D: snapshot-anchored freshness + `refresh_snapshot` (`1e5f2f6`), SDK
+(`afb7282`).
+Stage E: workflow cancel (`0e8e8f8`), SSRF (`e6a939f`), load benchmark
+(`a57934f`), backup drill (`64e39fa`), reviews G1–G3 (REVIEWS.md).
+
+## Commit ledger (this session; all pushed to the branch)
+
+| SHA | scope | validation |
+|---|---|---|
+| `075a860` | CI: task/** push trigger | workflow YAML; later runs green |
+| `59966eb` | GeoNames card: declare allCountries.zip | `registry_check` 0 errors |
+| `d630c4d` | bulk staging + migration 0015 | 12 tests; real 13.48 M rows, kill-9 resume |
+| `2b12d72` | promote_region + migration 0016 | 7 tests |
+| `3aca27f` | `put_file` bounded publish | 6 tests (peak < 6 MiB @ 48 MiB) |
+| `0e8e8f8` | `Engine.cancel` | 6 tests; used for real on 6 workflows |
+| `53bc628` | name-blocking index (migration 0017) | 16 match tests; EXPLAIN 20.3→0.26 ms |
+| `0944005` | region-specific adapter id | regression test |
+| `048dc54` | regional search generations (0018) | 11 tests; 62 existing unchanged |
+| `d16a03d` | HTTPException import | HTTP tests |
+| `a0df087` | coverage index (0019) + API/CLI | 7+1 tests; real 5.78 M features, 18.2 s |
+| `4fafedd` | process-pool workers | measured GIL cause |
+| `acd445a` | migrate lock leak | 3 tests (2 failed before) |
+| `621a73c` | compact release manifest | 4 tests; real release 43 s |
+| `5e55c9a` | ranking 1.1 prior | 5 tests; golden 66.8→76.7 % hit@1 |
+| `6c2da32` | autocomplete candidates | 4 tests (3 failed before); prefix hit@10 69→97.6 % |
+| `b648dc3` | golden set + evaluator | 331 queries, reproducible byte-for-byte |
+| `1e5f2f6` | snapshot freshness + refresh_snapshot (0020) | 22 tests; live upstream = current |
+| `afb7282` | TS SDK | 17/17, tsc clean |
+| `c37ef89` | review G1 fixes | 3 of 4 tests failed before |
+| `fa5e995` | review G2: AmbiguousGeneration | test failed before |
+| `e6a939f` | review G2: freshness SSRF | 4 of 5 failed before |
+| `f5338ce` | retrieval cost bounds | quality identical; p95 648→401 ms |
+| `21ce0ca` | reverse prefilter | geometry + antimeridian tests; 8.3→47.8 req/s |
+| `a57934f` | load benchmark | `benchmarks/results/load_m9.json` |
+| `64e39fa` | backup drill | 15/15 fingerprints, dump 56.6 s / restore 195 s |
+
+Documentation commits (TASK/WORKLOG/HANDOFF/RESULTS/REVIEWS/DECISIONS/
+BLOCKERS/STATUS/ROADMAP) follow this ledger in git history.
+
+## Verification commands (actual results)
+
+```
+python -m pytest tests -q            # 633 passed, 5 skipped, 40 subtests (S3 endpoint)
+python -m unittest discover -s tests # run at session start: OK (skipped=5), 511 tests
+cd sdks/typescript && npm test       # 17 pass
+python scripts/check_docs.py         # 0 errors, 12 pre-existing warnings
+python scripts/registry_check.py     # 0 errors, 0 warnings
+python -m meridian ingest reconcile …# ok: true
+python scripts/backup_drill.py …     # ok: true (15/15 fingerprints)
+```
+Unresolved test flake: 1 of 11 full-suite runs showed one failure whose name
+was not captured; 7 later runs (2 under CPU saturation) passed. See
+"Final code-head verification" below for the last run, captured whole.
+
+## Findings that changed the plan during the run
+
+* Measured throughput of the governed canonical path (~120 rows/s) ruled out
+  promoting all 13.5 M features; promotion is region-bounded (D7).
+* Orphan derived rows (100,010) from the cancelled first regional attempt cannot
+  be deleted (immutability trigger) — documented, inert.
+* The pilot entities were promoted **before** the review-G1 fixes, so their
+  derived records lack the `alt_snapshot` attribute (recoverable from workflow
+  input). Not re-promoted.
+* The first load run's Postgres CPU/RSS accounting was wrong and was replaced;
+  the first run is kept as a labelled baseline.
+
+## State NOT reached (explicitly)
+
+Routing regions/adapters/alternatives (M9-H), spatially subsetted `.mrregion`
+and a region registry (M9-K), EO indices and regional raster pilots (M9-I),
+renderer label/visual-regression (M9-F), new lawful dataset admissions
+(M9-B), coverage explorer UI, spatial tile partitioning (z0–7 build ≈ 37 min),
+metrics endpoint/TLS profile, scheduled freshness runs, independent (non-self)
+adversarial review. **M9 is NOT complete and no PR was opened.**
+
+## Final code-head verification (code checkpoint `64e39fa`, docs after it)
+
+Run locally against real PostGIS 16 / PostGIS 3.4 (scratch cluster), output
+captured in full, no filtering:
+
+```
+python -m pytest tests -q               -> 633 passed, 5 skipped, 4 warnings, 40 subtests passed in 57.98 s
+python -m unittest discover -s tests    -> Ran 638 tests in 54.4 s — OK (skipped=5)   (what CI executes)
+python scripts/registry_check.py        -> 0 error(s), 0 warning(s)
+python scripts/check_docs.py            -> 0 error(s), 12 warning(s) (pre-existing TBD markers)
+cd sdks/typescript && npm test          -> pass 17, fail 0
+```
+The 5 skips are S3/MinIO tests (`MERIDIAN_S3_ENDPOINT` unset) — **NOT RUN**.
+CI evidence for the final pushed head is recorded in HANDOFF/summary after the
+last push (GitHub Actions: registry-quality, documentation-quality,
+canonical-quality, provider-quality).
