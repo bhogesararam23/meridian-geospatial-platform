@@ -408,6 +408,61 @@ def cmd_freshness(args) -> int:
         conn.close()
 
 
+def cmd_ingest(args) -> int:
+    """Bulk, resumable GeoNames staging (GEO-0011 M9-C). Reads archived,
+    hash-verified snapshots by sha256; never writes canonical entities."""
+    from .ingest import geonames_bulk as gb
+    from .acquire.engine import load_card
+    from .archive.store import ArchiveStore
+    from .canonical.service import CanonicalService
+    conn = _pg()
+    try:
+        if args.sub == "status":
+            print(json.dumps(gb.list_jobs(conn, args.dataset_id),
+                             indent=2, default=str))
+            return 0
+        if args.sub == "reconcile":
+            res = gb.reconcile(conn, dataset_id=args.dataset_id,
+                               feature_snapshot=args.features_sha,
+                               alt_snapshot=args.alt_sha)
+            print(json.dumps(res, indent=2))
+            return 0 if res["ok"] else 1
+        card = load_card("source-manifests/datasets", args.dataset_id)
+        CanonicalService(conn, actor="ingest/cli").upsert_dataset(
+            args.dataset_id, card.get("provider_id", "unknown"), card)
+        conn.commit()
+        store = ArchiveStore(args.root)
+        domain = card["licence_domain"]
+
+        def prog(key, lines, secs):
+            if lines % (args.batch_size * 10) == 0:
+                print(f"[{secs:8.1f}s] {key.split('|')[0]} "
+                      f"lines={lines:,} ({lines / max(secs, 1e-9):,.0f}/s)",
+                      file=sys.stderr)
+        out = {}
+        if args.features_sha:
+            path = store.blob_path(args.features_sha)
+            out["features"] = gb.stage_features(
+                conn, path, dataset_id=args.dataset_id,
+                snapshot_sha256=args.features_sha, licence_domain=domain,
+                country_filter=args.country or None,
+                feature_classes=args.feature_class or None,
+                min_population=args.min_population,
+                batch_size=args.batch_size, max_batches=args.max_batches,
+                progress=prog)
+        if args.alt_sha:
+            path = store.blob_path(args.alt_sha)
+            out["alt_names"] = gb.stage_alt_names(
+                conn, path, dataset_id=args.dataset_id,
+                snapshot_sha256=args.alt_sha, licence_domain=domain,
+                batch_size=args.batch_size, max_batches=args.max_batches,
+                progress=prog)
+        print(json.dumps(out, indent=2, default=str))
+        return 0
+    finally:
+        conn.close()
+
+
 def cmd_region(args) -> int:
     from .region import package as rp
     if args.sub == "verify":
@@ -581,6 +636,33 @@ def main(argv=None) -> int:
     fc.set_defaults(fn=cmd_freshness)
     fr = fsub.add_parser("report", help="freshness report")
     fr.set_defaults(fn=cmd_freshness)
+
+    p = sub.add_parser("ingest", help="bulk resumable GeoNames staging "
+                       "(GEO-0011 M9-C)")
+    isub = p.add_subparsers(dest="sub", required=True)
+    ig = isub.add_parser("geonames", help="stage features and/or alt names")
+    ig.add_argument("--dataset-id", default="geonames")
+    ig.add_argument("--root", default="data/archive")
+    ig.add_argument("--features-sha", help="sha256 of archived "
+                    "allCountries/per-country zip")
+    ig.add_argument("--alt-sha", help="sha256 of archived "
+                    "alternateNamesV2 zip")
+    ig.add_argument("--country", action="append")
+    ig.add_argument("--feature-class", action="append")
+    ig.add_argument("--min-population", type=int, default=None)
+    ig.add_argument("--batch-size", type=int, default=20000)
+    ig.add_argument("--max-batches", type=int, default=None,
+                    help="stop after N batches (resume later)")
+    ig.set_defaults(fn=cmd_ingest)
+    ist = isub.add_parser("status", help="show ingest checkpoints")
+    ist.add_argument("--dataset-id", default=None)
+    ist.set_defaults(fn=cmd_ingest)
+    irc = isub.add_parser("reconcile", help="verify staged data against "
+                          "checkpoints; exit 1 on any broken invariant")
+    irc.add_argument("--dataset-id", default="geonames")
+    irc.add_argument("--features-sha", required=True)
+    irc.add_argument("--alt-sha")
+    irc.set_defaults(fn=cmd_ingest)
 
     p = sub.add_parser("region", help="regional offline packages "
                        "(.mrregion, GEO-0011 M9-K)")
