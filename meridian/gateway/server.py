@@ -38,7 +38,8 @@ from fastapi.responses import (JSONResponse, Response,
 from ..db import connect
 from . import auth, catalogue, ratelimit
 from .proxy import (FAMILY_ROUTES, UPSTREAMS, UpstreamError,
-                    aclose_client, open_request, required_scope)
+                    aclose_client, get_client, open_request,
+                    required_scope)
 
 GATEWAY_VERSION = "0.1.0"
 

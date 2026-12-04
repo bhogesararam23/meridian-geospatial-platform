@@ -127,7 +127,9 @@ class GatewayHardeningTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import os
-        os.environ.setdefault("MERIDIAN_ADMIN_TOKEN", "test-admin")
+        # force, not setdefault: a deployed env may already define a
+        # different token and the admin-gate test must be deterministic
+        os.environ["MERIDIAN_ADMIN_TOKEN"] = "test-admin"
         from meridian.gateway import server
         from fastapi.testclient import TestClient
         cls.server = server
@@ -154,6 +156,14 @@ class GatewayHardeningTests(unittest.TestCase):
         if admin:
             h["X-Admin-Token"] = "test-admin"
         return h
+
+    def test_system_health_200(self):
+        # regression: get_client import was dropped in the streaming
+        # rewrite -> NameError -> sanitized 500 (found in deploy smoke)
+        r = self.client.get("/v1/system/health",
+                            headers=self._h(self.full))
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("services", r.json())
 
     def test_no_key_401(self):
         r = self.client.get("/v1/search?q=x")
