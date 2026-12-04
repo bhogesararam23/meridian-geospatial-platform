@@ -132,12 +132,47 @@ def _pg():
 
 
 def cmd_db_migrate(args) -> int:
+    """Apply migrations with bounded connect retry.
+
+    Fresh Postgres containers accept-then-refuse connections while
+    initdb scripts run (the docker-entrypoint temp-server phase passes
+    pg_isready before the real postmaster starts). Retry only the
+    connect/migrate-availability window; deterministic migration
+    errors (checksum mismatch, bad SQL) still fail immediately.
+    """
+    import os
+    import time
     from . import db as meridian_db
-    conn = meridian_db.connect()
-    applied = meridian_db.migrate(conn)
-    conn.commit()
+    wait_s = float(os.environ.get("MERIDIAN_MIGRATE_WAIT_S", "60"))
+    interval = 2.0
+    deadline = time.monotonic() + wait_s
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            conn = meridian_db.connect()
+            try:
+                applied = meridian_db.migrate(conn)
+                conn.commit()
+            finally:
+                conn.close()
+            break
+        except Exception as exc:
+            # retry only connection-level failures; migration content
+            # errors are deterministic and must surface immediately
+            from psycopg import OperationalError
+            retryable = isinstance(exc, OperationalError) or (
+                "connection" in str(exc).lower()
+                and "failed" in str(exc).lower())
+            if not retryable or time.monotonic() >= deadline:
+                print(f"db migrate failed after {attempt} attempt(s): "
+                      f"{type(exc).__name__}: {exc}", file=sys.stderr)
+                return 1
+            print(f"db migrate: connect attempt {attempt} failed "
+                  f"({type(exc).__name__}); retrying in "
+                  f"{interval:.0f}s", file=sys.stderr)
+            time.sleep(interval)
     print(json.dumps({"applied": applied}, indent=2))
-    conn.close()
     return 0
 
 

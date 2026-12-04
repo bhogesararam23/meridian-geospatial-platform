@@ -49,6 +49,12 @@ def migrate(conn, migrations_dir: Path = MIGRATIONS_DIR) -> list[str]:
     A checksum mismatch on an already-applied version is a hard error.
     """
     files = sorted(migrations_dir.glob("*.sql"))
+    # serialise concurrent migrators (e.g. compose one-shot racing a
+    # manual `db migrate`): session-level advisory lock, released on
+    # connection close. Without it two runners can both pass the
+    # applied-check and collide on the schema_migrations PK.
+    conn.execute("SELECT pg_advisory_lock(%s)",
+                 (0x4D455249,))  # 'MERI'
     applied = applied_versions(conn)
     done: list[str] = []
     for path in files:
