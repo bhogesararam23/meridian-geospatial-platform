@@ -284,3 +284,136 @@ class StageAltNamesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@requires_pg
+class MaterializeRegionTest(unittest.TestCase):
+    """Region-scoped derived staging (ingest/region.py)."""
+
+    def setUp(self):
+        from meridian.ingest import region
+        self.region = region
+        self.conn = fresh_conn()
+        truncate_canonical(self.conn)
+        _seed(self.conn)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        feats = [_feature(1, "Zurich", 47.37, 8.54, cc="CH", pop=400000),
+                 _feature(2, "Bern", 46.95, 7.45, cc="CH", pop=130000),
+                 _feature(3, "Hamlet", 46.5, 7.0, cc="CH", pop=12),
+                 _feature(4, "Lake", 46.4, 6.5, cc="CH", fc="H",
+                          code="LK", pop=0),
+                 _feature(5, "Paris", 48.85, 2.35, cc="FR", pop=2000000)]
+        fz = Path(self.tmp.name) / "all.zip"
+        self.fsha = _zip(fz, "allCountries.txt", feats)
+        alts, n = [], 100
+
+        def alt(gid, lang, name, pref="", short="", hist=""):
+            nonlocal n
+            n += 1
+            alts.append("\t".join([str(n), str(gid), lang, name, pref,
+                                   short, "", hist, "", ""]))
+        for i in range(5):                       # 5 'de' names for Zurich
+            alt(1, "de", f"Zürich{i}", pref="1" if i == 4 else "")
+        alt(1, "ja", "チューリッヒ")
+        alt(1, "wkdt", "Q72")                    # identifier — excluded
+        alt(1, "link", "https://en.wikipedia.org/wiki/Z")
+        alt(1, "post", "8000")                   # postal — excluded
+        alt(1, "iata", "ZRH")                    # kept, untagged
+        alt(2, "fr", "Berne", hist="1")
+        az = Path(self.tmp.name) / "alt.zip"
+        self.asha = _zip(az, "alternateNamesV2.txt", alts)
+        gb.stage_features(self.conn, fz, dataset_id=DS,
+                          snapshot_sha256=self.fsha, licence_domain="open")
+        gb.stage_alt_names(self.conn, az, dataset_id=DS,
+                           snapshot_sha256=self.asha, licence_domain="open")
+
+    def tearDown(self):
+        self.conn.close()
+
+    def _mat(self, **kw):
+        kw.setdefault("feature_classes", ["P"])
+        kw.setdefault("alt_snapshot", self.asha)
+        return self.region.materialize_region(
+            self.conn, dataset_id=DS, feature_snapshot=self.fsha,
+            licence_domain="open", countries=["CH"], **kw)
+
+    def _attrs(self, gid):
+        return self.conn.execute(
+            "SELECT attributes FROM source_records WHERE dataset_id=%s AND"
+            " adapter='geonames-staged' AND source_native_id=%s",
+            (DS, gid)).fetchone()[0]
+
+    def test_scope_filters_country_and_class(self):
+        out = self._mat()
+        self.assertEqual(out["records_in_region"], 3)   # CH, class P only
+        self.assertEqual(out["adapter"], "geonames-staged")
+        ids_ = {r[0] for r in self.conn.execute(
+            "SELECT source_native_id FROM source_records WHERE"
+            " adapter='geonames-staged'").fetchall()}
+        self.assertEqual(ids_, {"1", "2", "3"})         # no FR, no lake
+
+    def test_min_population_floor_only_for_populated_places(self):
+        out = self._mat(feature_classes=["P", "H"], min_population=100)
+        ids_ = {r[0] for r in self.conn.execute(
+            "SELECT source_native_id FROM source_records WHERE"
+            " adapter='geonames-staged'").fetchall()}
+        self.assertEqual(ids_, {"1", "2", "4"})   # hamlet out, lake kept
+        self.assertEqual(out["records_in_region"], 3)
+
+    def test_alt_name_selection_policy(self):
+        self._mat()
+        a = self._attrs("1")
+        names = a["alt_names_v2"]
+        got = {(e.get("lang"), e["name"]) for e in names}
+        self.assertNotIn(("wkdt", "Q72"), got)
+        self.assertNotIn(("link", "https://en.wikipedia.org/wiki/Z"), got)
+        self.assertFalse(any(e["name"] == "8000" for e in names))
+        self.assertIn((None, "ZRH"), got)                # iata untagged
+        self.assertIn(("ja", "チューリッヒ"), got)
+        de = [e for e in names if e.get("lang") == "de"]
+        self.assertEqual(len(de), 3)                     # per-lang cap
+        self.assertTrue(de[0].get("preferred"))          # preferred first
+        self.assertEqual(a["alt_names_v2_total"], 7)     # pre-cap count
+        self.assertEqual(a["alt_policy"], "geonames-staged/1.0")
+        berne = self._attrs("2")["alt_names_v2"][0]
+        self.assertEqual(berne["kind"], "historic")
+
+    def test_feature_without_alt_names_has_no_alt_keys(self):
+        self._mat()
+        a = self._attrs("3")
+        self.assertNotIn("alt_names_v2", a)
+        self.assertNotIn("alt_names_v2_total", a)
+
+    def test_without_alt_snapshot_still_materializes(self):
+        out = self._mat(alt_snapshot=None)
+        self.assertEqual(out["records_in_region"], 3)
+        self.assertNotIn("alt_names_v2", self._attrs("1"))
+
+    def test_idempotent_and_staging_untouched(self):
+        before = self.conn.execute(
+            "SELECT count(*), md5(string_agg(attributes::text, ''"
+            " ORDER BY source_native_id)) FROM source_records WHERE"
+            " adapter='geonames'").fetchone()
+        first = self._mat()
+        second = self._mat()
+        self.assertEqual(first["records_accepted"], 3)
+        self.assertEqual(second["records_accepted"], 0)
+        self.assertEqual(second["records_in_region"], 3)
+        after = self.conn.execute(
+            "SELECT count(*), md5(string_agg(attributes::text, ''"
+            " ORDER BY source_native_id)) FROM source_records WHERE"
+            " adapter='geonames'").fetchone()
+        self.assertEqual(before, after)
+
+    def test_provenance_binding(self):
+        self._mat()
+        row = self.conn.execute(
+            "SELECT snapshot_sha256, licence_domain, record_locator,"
+            " geometry_format FROM source_records WHERE"
+            " adapter='geonames-staged' AND source_native_id='1'"
+        ).fetchone()
+        self.assertEqual(row[0], self.fsha)
+        self.assertEqual(row[1], "open")
+        self.assertTrue(row[2].startswith("geonames-staged:"))
+        self.assertEqual(row[3], "geojson")

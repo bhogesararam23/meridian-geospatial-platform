@@ -178,6 +178,49 @@ def _resolve_archived_path(store, root: str, spec: dict) -> str | None:
     return None
 
 
+# ---------------- stage: extract (regional promotion) ----------------
+
+def materialize_region_stage(ctx) -> dict:
+    """First stage of ``promote_region``: derive region-scoped staged
+    records from bulk-staged snapshots (see ingest/region.py). Plays the
+    role of ``extract`` for scoping; licence_domain is bound to the
+    dataset card exactly like the normal extract stage."""
+    _require(ctx, "dataset_id", "licence_domain", "feature_snapshot",
+             "countries")
+    from ..acquire.engine import load_card
+    from ..canonical.policy import KNOWN_LICENCE_DOMAINS
+    from ..ingest import region as reg
+    inp = ctx.input
+    card = load_card(inp.get("datasets_dir", "source-manifests/datasets"),
+                     inp["dataset_id"])
+    if inp["licence_domain"] != card.get("licence_domain"):
+        raise PermanentError(
+            f"licence_domain {inp['licence_domain']!r} does not match "
+            f"dataset card {card.get('licence_domain')!r}")
+    if inp["licence_domain"] not in KNOWN_LICENCE_DOMAINS:
+        raise PermanentError(
+            f"unknown licence_domain {inp['licence_domain']!r}")
+    try:
+        out = reg.materialize_region(
+            ctx.conn, dataset_id=inp["dataset_id"],
+            feature_snapshot=inp["feature_snapshot"],
+            alt_snapshot=inp.get("alt_snapshot"),
+            licence_domain=inp["licence_domain"],
+            countries=list(inp["countries"]),
+            feature_classes=inp.get("feature_classes"),
+            min_population=inp.get("min_population"),
+            actor=f"pipeline/{ctx.workflow_id}")
+    except ValueError as exc:
+        raise PermanentError(str(exc)) from exc
+    if not out["records_in_region"]:
+        raise PermanentError(
+            f"region {inp['countries']} has no staged features for "
+            f"snapshot {inp['feature_snapshot'][:12]} — run `ingest "
+            "geonames` first")
+    ctx.engine.conn.commit()
+    return out
+
+
 # ---------------- stage: map ----------------
 
 def map_records(ctx) -> dict:
