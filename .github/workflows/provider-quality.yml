@@ -1,0 +1,92 @@
+name: provider-quality
+
+# GEO-0010 — gateway, SDKs and deployment surface.
+# DB tests run against a disposable PostGIS service database
+# (meridian_test); the persistent pilot DB is never touched.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "meridian/gateway/**"
+      - "meridian/raster/**"
+      - "sdks/**"
+      - "e2e/**"
+      - "tests/test_gateway.py"
+      - "db/migrations/**"
+      - "Dockerfile"
+      - "docker-compose.deploy.yml"
+      - "deploy/**"
+      - ".github/workflows/provider-quality.yml"
+  pull_request:
+    paths:
+      - "meridian/gateway/**"
+      - "meridian/raster/**"
+      - "sdks/**"
+      - "e2e/**"
+      - "tests/test_gateway.py"
+      - "db/migrations/**"
+      - "Dockerfile"
+      - "docker-compose.deploy.yml"
+      - "deploy/**"
+      - ".github/workflows/provider-quality.yml"
+
+jobs:
+  gateway-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: meridian
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+          POSTGRES_DB: meridian_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U meridian -d meridian_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      MERIDIAN_PG_USER: meridian
+      MERIDIAN_PG_PASSWORD: ci-only-not-a-secret
+      MERIDIAN_PG_DB: meridian_test
+      MERIDIAN_PG_HOST: 127.0.0.1
+      MERIDIAN_PG_PORT: "5432"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt -r requirements-raster.txt pytest
+      - name: Gateway + raster tests (scratch DB)
+        run: python -m pytest tests/test_gateway.py tests/test_raster.py -x -q
+
+  typescript-sdk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdks/typescript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: sdks/typescript/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  deployment-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose file validates
+        env:
+          MERIDIAN_PG_PASSWORD: ci-only-not-a-secret
+          MERIDIAN_ADMIN_TOKEN: ci-only-not-a-secret
+        run: >-
+          docker compose -f docker-compose.deploy.yml config --quiet
+      - name: Dockerfile builds (web stage smoke)
+        run: docker build -f Dockerfile --target webbuild -t meridian-webbuild-ci .
