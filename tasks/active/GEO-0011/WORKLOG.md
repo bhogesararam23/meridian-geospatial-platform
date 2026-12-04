@@ -311,6 +311,19 @@ python scripts/check_docs.py            -> 0 error(s), 12 warning(s) (pre-existi
 cd sdks/typescript && npm test          -> pass 17, fail 0
 ```
 The 5 skips are S3/MinIO tests (`MERIDIAN_S3_ENDPOINT` unset) — **NOT RUN**.
-CI evidence for the final pushed head is recorded in HANDOFF/summary after the
-last push (GitHub Actions: registry-quality, documentation-quality,
-canonical-quality, provider-quality).
+
+### CI evidence (GitHub Actions, branch `task/GEO-0011-global-expansion`)
+
+* `canonical-quality` (PostGIS service, Python 3.12, `unittest discover`,
+  migrations 0001–0020 on a fresh DB) — **success on every pushed head checked,
+  including `9435155`** (`075a860`, `d630c4d`, `048dc54`, `4fafedd`, `acd445a`,
+  `621a73c`, `b648dc3`, `1e5f2f6`, `afb7282`, `e6a939f`, `21ce0ca`, `a57934f`,
+  `64e39fa`, `9435155`).
+* `registry-quality`, `documentation-quality` — success on `9435155`.
+* `provider-quality` (gateway/SDK/deploy checks; path-filtered) — success on
+  every head where it triggers: `075a860`, `d630c4d`, `2b12d72`, `0944005`,
+  `048dc54`, `4fafedd`, `1e5f2f6`, `afb7282` (the last commit touching its
+  paths). It had never run on this branch before `075a860`.
+* `renderer-quality` — not triggered (no `renderer/**` change).
+* Not covered by CI: S3/MinIO tests, browser E2E, Docker deploy bring-up beyond
+  what `provider-quality` itself does.
