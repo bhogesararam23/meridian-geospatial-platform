@@ -18,6 +18,7 @@
     "download_urls": [
       {"url": "https://download.geonames.org/export/dump/", "format": "tab-delimited text", "access": "direct"},
       {"url": "https://download.geonames.org/export/dump/alternateNamesV2.zip", "format": "tab-delimited text (zip)", "access": "direct"},
+      {"url": "https://download.geonames.org/export/dump/allCountries.zip", "format": "tab-delimited text (zip)", "access": "direct"},
       {"url": "https://download.geonames.org/export/dump/FR.zip", "format": "tab-delimited text (zip)", "access": "direct"},
       {"url": "https://download.geonames.org/export/dump/DE.zip", "format": "tab-delimited text (zip)", "access": "direct"},
       {"url": "https://download.geonames.org/export/dump/GR.zip", "format": "tab-delimited text (zip)", "access": "direct"},
