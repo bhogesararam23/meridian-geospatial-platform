@@ -31,7 +31,9 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import os
 import struct
+import tempfile
 import time
 
 from ..workflow.engine import StageDef
@@ -405,7 +407,23 @@ def _child_outputs(ctx, children: list[dict]) -> list[dict]:
 
 
 def tile_assemble(ctx) -> dict:
-    """Collect partition artifacts and build the PMTiles archives."""
+    """Collect partition artifacts and build the PMTiles archives.
+
+    Archives are built on disk and published with ``put_file`` (bounded
+    memory). Temp files are always removed, including on failure and on
+    the all-empty-partition path."""
+    tmp_paths: list[str] = []
+    try:
+        return _tile_assemble(ctx, tmp_paths)
+    finally:
+        for tp in tmp_paths:
+            try:
+                os.unlink(tp)
+            except OSError:
+                pass
+
+
+def _tile_assemble(ctx, tmp_paths: list) -> dict:
     from ..tile.engine import TileBuildService, TileBuildError, \
         TILE_SCHEMA_VERSION, BUILD_VERSION
     from ..tile import geom as tgeom
@@ -470,8 +488,13 @@ def tile_assemble(ctx) -> dict:
         # bytes each — a documented ceiling for truly global builds).
         ordered = sorted(parts, key=lambda p: (int(p["zoom"]),
                                                p["part_locator"]))
-        buf = io.BytesIO()
-        w = Writer(buf)
+        # bounded memory (GEO-0011 §8.4): the PMTiles writer already
+        # spools tile payloads to its own temp file; give it an on-disk
+        # sink too and publish via put_file (streaming hash + upload)
+        out_f = tempfile.NamedTemporaryFile(
+            prefix="mr-assemble-", suffix=".pmtiles", delete=False)
+        tmp_paths.append(out_f.name)
+        w = Writer(out_f)
         total = 0
         zooms_seen: set[int] = set()
         # union of served tile footprints in lon/lat per zoom (webmerc
@@ -541,10 +564,11 @@ def tile_assemble(ctx) -> dict:
             },
         }
         w.finalize(header, meta)
-        data = buf.getvalue()
-        from ..storage import content_key
-        ref = store.put(content_key("tilesets", data, "pmtiles"), data,
-                        content_type="application/vnd.pmtiles")
+        out_f.flush()
+        out_f.close()
+        ref = store.put_file("tilesets", out_f.name, ext="pmtiles",
+                             content_type="application/vnd.pmtiles")
+        os.unlink(out_f.name)
         finest = acc_by_z.get(max(zs)) if acc_by_z else None
         bounds = ({"west": finest[0], "south": finest[1],
                    "east": finest[2], "north": finest[3],
