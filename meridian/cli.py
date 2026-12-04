@@ -408,6 +408,30 @@ def cmd_freshness(args) -> int:
         conn.close()
 
 
+def cmd_region(args) -> int:
+    from .region import package as rp
+    if args.sub == "verify":
+        print(json.dumps(rp.verify_package(args.package), indent=2))
+        return 0
+    conn = _pg()
+    try:
+        if args.raster_only and args.vector_only:
+            raise SystemExit("--raster-only and --vector-only are exclusive")
+        include = (["raster"] if args.raster_only else
+                   ["vector"] if args.vector_only else
+                   ["vector", "raster"])
+        bounds = [float(v) for v in args.bbox.split(",")]
+        manifest = rp.build_region(
+            conn, region_id=args.region_id, name=args.name,
+            bounds=bounds, out_path=args.out, include=include)
+        print(json.dumps({"out": args.out,
+                          "contents": len(manifest["contents"]),
+                          "manifest": manifest}, indent=2, default=str))
+        return 0
+    finally:
+        conn.close()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="meridian", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -557,6 +581,22 @@ def main(argv=None) -> int:
     fc.set_defaults(fn=cmd_freshness)
     fr = fsub.add_parser("report", help="freshness report")
     fr.set_defaults(fn=cmd_freshness)
+
+    p = sub.add_parser("region", help="regional offline packages "
+                       "(.mrregion, GEO-0011 M9-K)")
+    rsub = p.add_subparsers(dest="sub", required=True)
+    rb = rsub.add_parser("build", help="build a .mrregion package")
+    rb.add_argument("--region-id", required=True)
+    rb.add_argument("--name", required=True)
+    rb.add_argument("--bbox", required=True,
+                    help="west,south,east,north")
+    rb.add_argument("--out", required=True, help="output .mrregion path")
+    rb.add_argument("--raster-only", action="store_true")
+    rb.add_argument("--vector-only", action="store_true")
+    rb.set_defaults(fn=cmd_region)
+    rv = rsub.add_parser("verify", help="verify a .mrregion package")
+    rv.add_argument("package")
+    rv.set_defaults(fn=cmd_region)
 
     args = ap.parse_args(argv)
     return args.fn(args)
