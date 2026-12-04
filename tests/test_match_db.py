@@ -158,3 +158,61 @@ class MatchEngineDbTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@requires_pg
+class NameBlockingIndexTest(MatchEngineDbTest):
+    """GEO-0011: name blocking must stay correct AND index-supported.
+    Inherits the helpers; its own tests only."""
+
+    def test_blocking_semantics_unchanged_for_punctuation(self):
+        """New bounded-prefix query == the original unbounded query."""
+        from meridian.match.engine import MatchEngine, DEFAULT_CONFIG
+        from meridian.match.engine import normalize_name
+        names = ["St. Paul's Cathedral", "Stockholm", "Zurich", "St Pauls",
+                 "Saint-Étienne", "  Zürich  Airport", "ZÜRICH", "x"]
+        for n in names:
+            self._entity(name=n)
+        eng = MatchEngine(self.conn, actor="t")
+        cfg = dict(DEFAULT_CONFIG)
+
+        def reference(src_name):
+            prefix = normalize_name(src_name)[: int(cfg["name_block_prefix"])]
+            return {str(r[0]) for r in self.conn.execute(
+                "SELECT DISTINCT a.subject_id FROM assertions a WHERE"
+                " a.subject_type='entity' AND a.predicate='name' AND"
+                " a.status='current' AND btrim(regexp_replace("
+                "regexp_replace(lower(btrim(a.value #>> '{}')),"
+                " '[^\\w\\s]', ' ', 'g'), '\\s+', ' ', 'g')) LIKE %s",
+                (prefix + "%",)).fetchall()}
+        for probe in ["St Pauls cathedral", "Stockholm", "zurich", "Saint",
+                      "x", "Zürich"]:
+            got = eng._name_candidates(
+                {"attributes": {cfg["name_field"]: probe}}, cfg)
+            self.assertEqual(set(got), reference(probe), probe)
+        # and the punctuation case really does block on 'st p'
+        got = eng._name_candidates(
+            {"attributes": {cfg["name_field"]: "St Pauls cathedral"}}, cfg)
+        self.assertEqual(len(got), 2)       # St. Paul's Cathedral, St Pauls
+
+    def test_long_names_do_not_break_blocking(self):
+        from meridian.match.engine import MatchEngine, DEFAULT_CONFIG
+        long = "Alpha " + ("very long name segment " * 200)
+        eid = self._entity(name=long)               # >> btree row limit
+        eng = MatchEngine(self.conn, actor="t")
+        cfg = dict(DEFAULT_CONFIG)
+        got = eng._name_candidates(
+            {"attributes": {cfg["name_field"]: "Alpha centauri"}}, cfg)
+        self.assertEqual(got, [eid])
+
+    def test_block_index_exists_and_is_usable(self):
+        self._entity(name="Zurich")
+        self.conn.execute("SET LOCAL enable_seqscan = off")
+        plan = "\n".join(r[0] for r in self.conn.execute(
+            "EXPLAIN SELECT a.subject_id FROM assertions a WHERE"
+            " a.subject_type='entity' AND a.predicate='name' AND"
+            " a.status='current' AND left(btrim(regexp_replace("
+            "regexp_replace(lower(btrim(a.value #>> '{}')), '[^\\w\\s]',"
+            " ' ', 'g'), '\\s+', ' ', 'g')), 32) LIKE 'zur%'",
+            prepare=False).fetchall())
+        self.assertIn("assertions_entity_name_block_idx", plan)
