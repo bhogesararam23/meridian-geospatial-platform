@@ -1,0 +1,120 @@
+# Self-Hosted Deployment (M8 / GEO-0010)
+
+Meridian deploys as one Docker image with per-service commands, fronted
+by a single nginx origin. Only the `web` service publishes a host port.
+
+## Architecture
+
+```
+browser ──> web (nginx :8080) ──static──> renderer dist + config.js
+                │
+                └──/v1/*──> gateway :8800 ──> tile :8787
+                                          ──> search :8790
+                                          ──> routing :8791
+                                          ──> raster :8792
+                        all ──> postgis (canonical DB, api_keys, usage)
+                        app services ──> /data volume (artifacts + raster cache)
+```
+
+## Prerequisites
+
+- Docker + Compose v2.
+- ~4 GB RAM recommended (rasterio/GDAL image is large).
+
+## Quickstart
+
+```bash
+git clone <repo> && cd meridian-geospatial-platform
+cp .env.deploy.example .env.deploy
+$EDITOR .env.deploy          # set MERIDIAN_PG_PASSWORD, MERIDIAN_ADMIN_TOKEN
+docker compose -f docker-compose.deploy.yml --env-file .env.deploy up -d --build
+```
+
+`migrate` runs once and exits; app services wait for it. Open
+`http://localhost:8080` (or `MERIDIAN_WEB_PORT`).
+
+## First-run checklist
+
+1. **Apply migrations** — automatic via the `migrate` service.
+   Verify: `docker compose -f docker-compose.deploy.yml exec postgis \
+     psql -U meridian -d meridian -c '\dt'`
+2. **Issue an operator key** — inside any app container or locally with
+   the same env:
+   ```bash
+   docker compose -f docker-compose.deploy.yml exec gateway \
+     python -m meridian apikey create --label operator \
+       --scopes map:read search:read geocode:read routing:read data:read \
+       --rate-limit-rpm 6000
+   ```
+   The raw `mrk_live_*`/`mrk_d_*` secret is printed **once**.
+3. **Issue a browser key** — same command with
+   `--scopes map:read search:read geocode:read routing:read` and a
+   generous `--rate-limit-rpm` (interactive maps issue hundreds of tile
+   requests per minute; 300 rpm is too low — use ≥6000 for dev).
+4. **Set `MERIDIAN_BROWSER_API_KEY`** in `.env.deploy`, then
+   `docker compose -f docker-compose.deploy.yml up -d webdist web` to
+   re-render `config.js`.
+5. **Load pilot data** — nothing is preloaded. Use the documented
+   acquisition/extract/propose/publish workflows
+   (`docs/architecture/INTERNAL_API.md`, task packets) or restore a
+   backup (below). Without data the map boots but has no tiles.
+
+## Configuration
+
+See `.env.deploy.example`. Notable:
+
+| Var | Purpose |
+|---|---|
+| `MERIDIAN_ADMIN_TOKEN` | `/v1/admin/*`, `/v1/usage`, `/v1/raster/cache` stats |
+| `MERIDIAN_GATEWAY_AUTH` | `on` required outside local dev |
+| `MERIDIAN_GATEWAY_WORKERS` | uvicorn workers (rate limits are Postgres-backed, safe >1) |
+| `MERIDIAN_CORS_ORIGINS` | browser origins allowed by the gateway |
+| `MERIDIAN_USAGE_RETENTION_DAYS` | usage-event retention (default 30) |
+| `MERIDIAN_MAX_BODY_BYTES` | request body cap (default 4 MiB) |
+| `MERIDIAN_RASTER_CACHE_MAX_MB` | per-worker raster tile cache cap |
+| `MERIDIAN_BROWSER_API_KEY` | restricted key rendered into `config.js` |
+| `MERIDIAN_PUBLIC_API_URL` | `""` = same origin (recommended) |
+
+`config.js` is generated at container start — API keys are never baked
+into the image. The admin token must never appear in browser config.
+
+## Persistence & backup
+
+- `pgdata` — canonical DB. Backup: `pg_dump` inside the postgis
+  container; restore: `psql` into a fresh volume.
+- `meridian-data` — `/data/artifacts` (object-store root,
+  `MERIDIAN_STORE=local:///data/artifacts`) and `/data/raster-cache`.
+  Artifacts are content-addressed; back up the whole volume.
+- `webroot` — generated static files; disposable, rebuilt by `webdist`.
+
+Migrations are forward-only and recorded in `schema_migrations`;
+roll back by restoring a DB backup, not by editing applied files.
+
+## Operations
+
+- Health: `GET /healthz` (nginx), `GET /health` and `/v1/system/health`
+  (gateway), per-service `/health` on the internal network.
+- Logs: `docker compose -f docker-compose.deploy.yml logs -f <svc>`.
+- Usage retention (cron on the host or a scheduled container):
+  ```bash
+  docker compose -f docker-compose.deploy.yml exec gateway \
+    python -m meridian usage prune --days 30
+  ```
+- Graceful shutdown: compose `stop` sends SIGTERM; uvicorn drains.
+- Do **not** run the pytest suite inside the deployment database —
+  tests require a disposable `*_test` database.
+
+## Data and licence boundaries
+
+Only publish datasets whose licence evidence permits the intended
+use (`docs/data/DATA_AND_LICENSING_POLICY.md`). Raster attribution is
+served per tileset (`X-Attribution` header, tileset metadata) and
+shown in the map UI — do not strip it.
+
+## Limitations
+
+- Fixed-window rate limiting allows ~2× burst at window boundaries
+  (ADR-0015); move to sliding-window if that matters.
+- Single-node compose deployment; no HA, no TLS termination (put a
+  reverse proxy in front for production HTTPS).
+- Pilot coverage only — see `benchmarks/RESULTS_M8.md`.

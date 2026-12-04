@@ -9,7 +9,8 @@ This is a dependency-oriented sequence, not a delivery-date promise.
 - **M4 — Map infrastructure:** vector tile pipeline and original renderer prototype.
 - **M5 — Search/geocoding:** multilingual names, addresses, matching, ranking.
 - **M6 — Routing/navigation:** network graph, restrictions, pathfinding, map matching, offline routing.
-- **M7 — Public provider:** web/mobile clients, developer APIs, SDKs, downloads, hosted operations.
-- **M8 — Global expansion:** quality, freshness, advanced layers, scale, performance.
+- **M7 — Visual geographic engine:** raster/COG pipeline, raster + DEM tile serving, terrain/hillshade, multilingual typography, renderer raster sources.
+- **M8 — Public provider & developer platform:** unified API gateway, API keys/scopes/rate limits, usage accounting, TypeScript + Python SDKs, web map, self-hosted deployment.
+- **M9 — Global expansion:** quality, freshness, advanced layers, coverage, scale, performance.
 
 Research and prototypes can overlap, but production engines must consume versioned data contracts.

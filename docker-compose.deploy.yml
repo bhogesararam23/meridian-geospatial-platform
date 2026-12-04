@@ -1,0 +1,192 @@
+# Meridian public-provider deployment (GEO-0010).
+#
+#   cp .env.deploy.example .env.deploy   # or export the vars
+#   docker compose -f docker-compose.deploy.yml --env-file .env.deploy up -d --build
+#
+# Only the `web` service publishes a host port. All Meridian services
+# communicate over the internal `meridian` network; the gateway is the
+# single public API surface (/v1/* is proxied to web -> gateway).
+#
+# Data persistence:
+#   pgdata      -> PostGIS (canonical data, api_keys, usage, rate counters)
+#   meridian-data -> /data: object-store root (MERIDIAN_STORE=local:///data/artifacts)
+#                    + raster tile cache (MERIDIAN_RASTER_CACHE_DIR=/data/raster-cache)
+
+# Shared environment for all Meridian app services.
+x-app-env: &app-env
+  MERIDIAN_PG_USER: ${MERIDIAN_PG_USER:-meridian}
+  MERIDIAN_PG_PASSWORD: ${MERIDIAN_PG_PASSWORD:?set MERIDIAN_PG_PASSWORD}
+  MERIDIAN_PG_DB: ${MERIDIAN_PG_DB:-meridian}
+  MERIDIAN_PG_HOST: postgis
+  MERIDIAN_PG_PORT: "5432"
+  MERIDIAN_STORE: local:///data/artifacts
+  MERIDIAN_RASTER_CACHE_DIR: /data/raster-cache
+  MERIDIAN_RASTER_CACHE_MAX_MB: ${MERIDIAN_RASTER_CACHE_MAX_MB:-512}
+
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${MERIDIAN_PG_USER:-meridian}
+      POSTGRES_PASSWORD: ${MERIDIAN_PG_PASSWORD:?set MERIDIAN_PG_PASSWORD}
+      POSTGRES_DB: ${MERIDIAN_PG_DB:-meridian}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [meridian]
+    restart: unless-stopped
+
+  migrate:
+    build: .
+    command: ["python", "-m", "meridian", "db", "migrate"]
+    environment: *app-env
+    depends_on:
+      postgis:
+        condition: service_healthy
+    networks: [meridian]
+    restart: "no"
+
+  tile:
+    build: .
+    command: ["python", "-m", "uvicorn", "meridian.tile.server:app",
+              "--host", "0.0.0.0", "--port", "8787"]
+    environment: *app-env
+    volumes: [meridian-data:/data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [meridian]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8787/health',timeout=3).status==200 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  search:
+    build: .
+    command: ["python", "-m", "uvicorn", "meridian.search.server:app",
+              "--host", "0.0.0.0", "--port", "8790"]
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [meridian]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8790/health',timeout=3).status==200 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  routing:
+    build: .
+    command: ["python", "-m", "uvicorn", "meridian.routing.server:app",
+              "--host", "0.0.0.0", "--port", "8791"]
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [meridian]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8791/health',timeout=3).status==200 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  raster:
+    build: .
+    command: ["python", "-m", "uvicorn", "meridian.raster.server:app",
+              "--host", "0.0.0.0", "--port", "8792"]
+    environment: *app-env
+    volumes: [meridian-data:/data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [meridian]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8792/health',timeout=3).status==200 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  gateway:
+    build: .
+    command: ["python", "-m", "uvicorn", "meridian.gateway.server:app",
+              "--host", "0.0.0.0", "--port", "8800",
+              "--workers", "${MERIDIAN_GATEWAY_WORKERS:-2}"]
+    environment:
+      <<: *app-env
+      MERIDIAN_TILE_URL: http://tile:8787
+      MERIDIAN_SEARCH_URL: http://search:8790
+      MERIDIAN_ROUTING_URL: http://routing:8791
+      MERIDIAN_RASTER_URL: http://raster:8792
+      MERIDIAN_CORS_ORIGINS: ${MERIDIAN_CORS_ORIGINS:-http://localhost}
+      MERIDIAN_ADMIN_TOKEN: ${MERIDIAN_ADMIN_TOKEN:?set MERIDIAN_ADMIN_TOKEN}
+      MERIDIAN_GATEWAY_AUTH: ${MERIDIAN_GATEWAY_AUTH:-on}
+      MERIDIAN_USAGE_RETENTION_DAYS: ${MERIDIAN_USAGE_RETENTION_DAYS:-30}
+      MERIDIAN_MAX_BODY_BYTES: ${MERIDIAN_MAX_BODY_BYTES:-4194304}
+    depends_on:
+      tile:
+        condition: service_started
+      search:
+        condition: service_started
+      routing:
+        condition: service_started
+      raster:
+        condition: service_started
+    networks: [meridian]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8800/health',timeout=3).status==200 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # seeds /usr/share/nginx/html from the image's built web map and
+  # renders config.js from env (no secrets baked into the image)
+  webdist:
+    build: .
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        printf 'window.MERIDIAN_CONFIG={apiUrl:"${MERIDIAN_PUBLIC_API_URL:-}",apiKey:"${MERIDIAN_BROWSER_API_KEY:-}"};\n'
+        > /app/web/config.js &&
+        cp -r /app/web/. /out/
+    environment:
+      MERIDIAN_PUBLIC_API_URL: ${MERIDIAN_PUBLIC_API_URL:-}
+      MERIDIAN_BROWSER_API_KEY: ${MERIDIAN_BROWSER_API_KEY:-}
+    volumes:
+      - webroot:/out
+    networks: [meridian]
+    restart: "no"
+
+  web:
+    image: nginx:1.27-alpine
+    volumes:
+      - webroot:/usr/share/nginx/html:ro
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${MERIDIAN_WEB_PORT:-8080}:80"
+    depends_on:
+      webdist:
+        condition: service_completed_successfully
+      gateway:
+        condition: service_started
+    networks: [meridian]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  meridian-data:
+  webroot:
+
+networks:
+  meridian:
+    driver: bridge

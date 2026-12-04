@@ -51,6 +51,55 @@ Postgres fixed-window counters (`api_rate_counters`), per-key
 `GET /v1/usage?since_hours=24` (admin token) returns the rollup.
 Fixed windows allow ~2× burst at boundaries — documented limitation.
 
+Usage retention is operator-controlled: `api_usage_events` and stale
+`api_rate_counters` windows grow without bound otherwise. Run
+periodically (cron/systemd):
+
+```bash
+python -m meridian usage prune --days 30 --batch 5000   # MERIDIAN_USAGE_RETENTION_DAYS default
+python -m meridian usage prune --dry-run               # report only
+```
+
+Deletion is batched and transaction-safe; active keys and current
+rate windows are never touched.
+
+## Request limits & streaming
+
+- Request bodies are capped at `MERIDIAN_MAX_BODY_BYTES`
+  (default 4 MiB). Oversized bodies are rejected with `413` before
+  buffering; `Content-Length` is not trusted — the body is counted
+  as it streams.
+- Proxied responses are **true streaming** (`StreamingResponse`):
+  upstream bytes are forwarded incrementally, never fully buffered.
+  `Content-Length`, `ETag`, `Accept-Ranges`, `Content-Range`,
+  `Cache-Control` and 206/304 semantics are preserved; HEAD works;
+  upstream streams close on completion, client disconnect and
+  cancellation. Usage metering finalizes only after the stream ends.
+
+## Information exposure
+
+- `/v1/raster/cache` statistics are restricted to the admin token —
+  ordinary `map:read` keys receive `403`. Public stats contain no
+  filesystem paths.
+- Proxied upstream errors are sanitized: no stack traces, storage
+  locators, absolute paths or secrets. Every response carries
+  `x-request-id`; error payloads include `request_id`.
+- Admin token comparison is constant-time.
+
+## TypeScript SDK
+
+`sdks/typescript/` — typed `MeridianClient` (search, geocode,
+autocomplete, route, matrix, isochrone, map-match, tilesets, raster,
+catalogue, styles, system). Node + browser, `fetch` injectable,
+`AbortSignal`, typed errors, idempotent-only retries. Not published
+to npm.
+
+```ts
+import { MeridianClient } from "@meridian/sdk"; // or ./dist
+const mc = new MeridianClient({ baseUrl, apiKey });
+await mc.search("Zurich");
+```
+
 ## Endpoint map
 
 Gateway-owned:
