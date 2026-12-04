@@ -49,13 +49,19 @@ when raster API is down. Search + routing + inspect already wired
 - `python benchmarks/pilot_raster.py` — exit 0, both tilesets active,
   tile render verified (PNG magic + decoded elevation).
 - `uvicorn meridian.raster.server:app` — boots clean.
+- UPDATED 2026-12-04: bounded raster tile cache implemented and
+  verified (`meridian/raster/cache.py`, 9/9 cache tests); browser E2E
+  executed — `e2e/run.mjs` 17/17 incl. raster PNG + Terrarium DEM
+  decode and hillshade elevation (GEO-0010 closeout).
 - NOT RUN: full repo suite this session; load/benchmark of raster
-  serving; browser-verified raster overlay (engine path unit-tested
-  via hillshade.test.mjs + raster texture code from workstream E).
+  serving; hardware-GPU render timings (E2E used software WebGL).
 
 ## Known limitations (honest)
-- Raster tiles are computed per request (windowed read); no tile
-  cache/CDM — production needs caching layer (R1-3).
+- ~~Raster tiles are computed per request; no tile cache~~ RESOLVED
+  2026-12-04: bounded content-addressed LRU cache in
+  `meridian/raster/cache.py` (per-process dirs, atomic writes,
+  admin-gated stats). Multi-worker deployments get per-process caches;
+  a shared cache/CDN remains future work (R1-3 partially addressed).
 - Hillshade is client-side from terrarium DEM; no server-side
   shaded-relief or multi-band compositing yet.
 - Sentinel-2 pilot used TCI true-colour JP2 (single asset) rather

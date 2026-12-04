@@ -44,3 +44,33 @@
 - RESULTS_M8.md + TASK.md acceptance checklist updated.
 - Commits this session: 76b701b, 1487bc7, 64f748d, 2f62ba3 (+9f84c5e
   raster attribution fix under GEO-0009).
+
+## 2026-12-04 — continuation packet execution (Stages A–H)
+
+- Stage A: reconciled M7 doc drift; cache audit of
+  `meridian/raster/cache.py` (per-process byte metrics, overwrite
+  double-count, stats path leak — all fixed earlier this session).
+- Stage C gateway hardening committed: `2a69ef6` streaming/body-limits/
+  scopes/retention; `d10ed3e` CORS outermost; `620fc57` get_client
+  import fix + deterministic admin-token test.
+- Stage D: TS SDK `50b2ebf` (15 tests, tsc clean).
+- Stage E: web map gateway-only `5a3ff1a`, dist build `06e9705`/`c1e5214`;
+  engine minzoom fix `016a72e`; E2E harness `d0b775a` — 17/17 green.
+- Stage F: deployment `453938e` — Dockerfile, compose.deploy, nginx,
+  SELF_HOSTED.md. Live verified: all services healthy, /v1 proxied,
+  /v1/system/health aggregates 4 upstreams, 18/18 tests in-container.
+- Stage G/H: REVIEWS G1-update/G2/G3 written; RESULTS_M8 rewritten;
+  HANDOFF.md created; GEO-0009 HANDOFF/RESULTS_M7 stale cache/E2E
+  claims corrected; ROADMAP milestone names fixed.
+- Incidents: deploy compose shares project name with dev compose —
+  `up` recreated postgis without host port (dev :55432 went away);
+  tests then ran inside deploy postgis `meridian_test` instead.
+  Local gateway :8800 died at some point (not restarted — deploy stack
+  supersedes for verification).
+- Browser key `browser-dev` rate_limit_rpm 300→6000 (G2-1): real map
+  tile load exceeds 300 rpm.
+- Commits this session: d10ed3e, 016a72e, d0b775a, 620fc57, 453938e
+  (+ earlier 06e9705, 5a3ff1a, 50b2ebf, 2a69ef6).
+- NOT RUN: formal load benchmark; TLS; data reload into deploy DB
+  (catalogue metadata present via migrations; tile/raster pilots not
+  imported — documented).

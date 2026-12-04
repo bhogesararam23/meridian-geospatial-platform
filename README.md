@@ -32,7 +32,11 @@ GNIS ingestion — see `PROJECT_STATUS.md`. A unified public API gateway
 (M8, `meridian.gateway`, ADR-0014/0015) fronts tiles, search, geocoding,
 routing and raster services under one `/v1` namespace with API-key auth,
 scopes and Postgres rate limiting: `uvicorn meridian.gateway.server:app
---port 8800` — see `docs/architecture/PUBLIC_API.md`. Not
+--port 8800` — see `docs/architecture/PUBLIC_API.md`. SDKs: Python
+(`meridian.gateway.client`) and TypeScript (`sdks/typescript`).
+Self-hosted deployment: `docker compose -f docker-compose.deploy.yml
+--env-file .env.deploy up -d --build` — see
+`docs/deployment/SELF_HOSTED.md`. Developer preview, not
 production-ready.
 
 Search & geocoding API (dev): `uvicorn meridian.search.server:app
