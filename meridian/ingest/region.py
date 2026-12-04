@@ -20,7 +20,7 @@ import json
 
 from ..extract import adapters
 
-ADAPTER = "geonames-staged"
+ADAPTER = "geonames-staged"          # family; actual adapter id is per region
 ADAPTER_VERSION = "1.0"
 
 # GeoNames isolanguage values that are identifiers/links, not names.
@@ -65,17 +65,22 @@ def materialize_region(conn, *, dataset_id: str, feature_snapshot: str,
         raise ValueError("countries required")
     from ..canonical.service import CanonicalService
     svc = CanonicalService(conn, actor=actor)
-    run_id = svc.begin_extraction(feature_snapshot, dataset_id, ADAPTER,
+    ccs = [c.upper() for c in countries]
+    # Scope identity downstream is (dataset, snapshot, adapter, version).
+    # Regions share dataset+snapshot, so the adapter id MUST be
+    # region-specific or every region's workflow would re-process every
+    # other region's records (observed during the first pilot attempt).
+    adapter_id = f"{ADAPTER}:{region_key(countries, feature_classes, min_population)}"
+    run_id = svc.begin_extraction(feature_snapshot, dataset_id, adapter_id,
                                   ADAPTER_VERSION,
                                   adapters.SCHEMA_MAP_VERSION)
-    ccs = [c.upper() for c in countries]
     fcs = [c.upper() for c in feature_classes] if feature_classes else None
     params = {
         "run": run_id, "ds": dataset_id, "fsnap": feature_snapshot,
         "asnap": alt_snapshot, "dom": licence_domain, "ccs": ccs,
         "fcs": fcs, "minpop": min_population,
         "ver": adapters.ADAPTERS["geonames"]["version"],
-        "adapter": ADAPTER, "aver": ADAPTER_VERSION,
+        "adapter": adapter_id, "aver": ADAPTER_VERSION,
         "nonname": NON_NAME_CODES, "untagged": UNTAGGED_NAME_CODES,
         "maxl": MAX_ALT_PER_LANG, "maxf": MAX_ALT_PER_FEATURE,
         "polid": f"{ADAPTER}/{ADAPTER_VERSION}",
@@ -149,13 +154,13 @@ def materialize_region(conn, *, dataset_id: str, feature_snapshot: str,
         "SELECT count(*) FROM source_records WHERE dataset_id=%s AND"
         " snapshot_sha256=%s AND adapter=%s AND adapter_version=%s"
         " AND attributes->>'country_code' = ANY(%s)",
-        (dataset_id, feature_snapshot, ADAPTER, ADAPTER_VERSION, ccs)
+        (dataset_id, feature_snapshot, adapter_id, ADAPTER_VERSION, ccs)
     ).fetchone()[0]
     svc.finish_extraction(run_id, "completed", total, inserted, 0,
                           warnings=[])
     conn.commit()
     return {"run_id": run_id, "snapshot_sha256": feature_snapshot,
-            "dataset_id": dataset_id, "adapter": ADAPTER,
+            "dataset_id": dataset_id, "adapter": adapter_id,
             "adapter_version": ADAPTER_VERSION,
             "records_accepted": inserted, "records_rejected": 0,
             "records_in_region": total, "alt_snapshot_sha256": alt_snapshot,

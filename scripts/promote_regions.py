@@ -53,7 +53,7 @@ def main() -> int:
         key = region_key(ccs, classes, args.min_population)
         sub = eng.submit("promote_region", {
             "dataset_id": "geonames", "licence_domain": "open",
-            "adapter": "geonames-staged",
+            "adapter": f"geonames-staged:{key}",
             "feature_snapshot": args.features_sha,
             "alt_snapshot": args.alt_sha,
             "countries": ccs, "feature_classes": classes,

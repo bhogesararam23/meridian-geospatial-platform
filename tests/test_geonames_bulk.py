@@ -341,23 +341,23 @@ class MaterializeRegionTest(unittest.TestCase):
     def _attrs(self, gid):
         return self.conn.execute(
             "SELECT attributes FROM source_records WHERE dataset_id=%s AND"
-            " adapter='geonames-staged' AND source_native_id=%s",
+            " adapter LIKE 'geonames-staged:%%' AND source_native_id=%s",
             (DS, gid)).fetchone()[0]
 
     def test_scope_filters_country_and_class(self):
         out = self._mat()
         self.assertEqual(out["records_in_region"], 3)   # CH, class P only
-        self.assertEqual(out["adapter"], "geonames-staged")
+        self.assertTrue(out["adapter"].startswith("geonames-staged:"))
         ids_ = {r[0] for r in self.conn.execute(
             "SELECT source_native_id FROM source_records WHERE"
-            " adapter='geonames-staged'").fetchall()}
+            " adapter LIKE 'geonames-staged:%'").fetchall()}
         self.assertEqual(ids_, {"1", "2", "3"})         # no FR, no lake
 
     def test_min_population_floor_only_for_populated_places(self):
         out = self._mat(feature_classes=["P", "H"], min_population=100)
         ids_ = {r[0] for r in self.conn.execute(
             "SELECT source_native_id FROM source_records WHERE"
-            " adapter='geonames-staged'").fetchall()}
+            " adapter LIKE 'geonames-staged:%'").fetchall()}
         self.assertEqual(ids_, {"1", "2", "4"})   # hamlet out, lake kept
         self.assertEqual(out["records_in_region"], 3)
 
@@ -406,12 +406,37 @@ class MaterializeRegionTest(unittest.TestCase):
             " adapter='geonames'").fetchone()
         self.assertEqual(before, after)
 
+    def test_regions_have_disjoint_downstream_scopes(self):
+        """Regression: regions share dataset+snapshot, so the adapter id
+        must be region-specific — otherwise a workflow's scope query
+        (dataset, snapshot, adapter, version) re-processes every other
+        region's records."""
+        ch = self._mat()
+        fr = self.region.materialize_region(
+            self.conn, dataset_id=DS, feature_snapshot=self.fsha,
+            licence_domain="open", countries=["FR"],
+            feature_classes=["P"], alt_snapshot=self.asha)
+        self.assertNotEqual(ch["adapter"], fr["adapter"])
+
+        def scope(o):
+            return {r[0] for r in self.conn.execute(
+                "SELECT source_native_id FROM source_records WHERE"
+                " dataset_id=%s AND snapshot_sha256=%s AND adapter=%s AND"
+                " adapter_version=%s",
+                (DS, o["snapshot_sha256"], o["adapter"],
+                 o["adapter_version"])).fetchall()}
+        self.assertEqual(scope(ch), {"1", "2", "3"})
+        self.assertEqual(scope(fr), {"5"})
+        # same region definition -> same adapter id (idempotent identity)
+        again = self._mat()
+        self.assertEqual(again["adapter"], ch["adapter"])
+
     def test_provenance_binding(self):
         self._mat()
         row = self.conn.execute(
             "SELECT snapshot_sha256, licence_domain, record_locator,"
             " geometry_format FROM source_records WHERE"
-            " adapter='geonames-staged' AND source_native_id='1'"
+            " adapter LIKE 'geonames-staged:%' AND source_native_id='1'"
         ).fetchone()
         self.assertEqual(row[0], self.fsha)
         self.assertEqual(row[1], "open")
