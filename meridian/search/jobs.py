@@ -57,20 +57,28 @@ def search_plan(ctx) -> dict:
     release_id = _release_id(ctx)
     # idempotent: reuse an existing 'building' generation for this
     # release+versions rather than duplicating work
+    inp = ctx.input or {}
+    scope = inp.get("scope") or "global"
+    countries = inp.get("countries")
+    want = (sorted({c.upper() for c in countries}) if countries else None)
     row = ctx.conn.execute(
         "SELECT generation_id FROM search_index_generations"
-        " WHERE release_id=%s AND status='building'"
-        " ORDER BY created_at DESC LIMIT 1", (release_id,)).fetchone()
+        " WHERE release_id=%s AND status='building' AND scope=%s"
+        "   AND scope_countries IS NOT DISTINCT FROM %s::text[]"
+        " ORDER BY created_at DESC LIMIT 1",
+        (release_id, scope, want)).fetchone()
     if row:
         gid = str(row[0])
     else:
         try:
             gid = start_generation(ctx.conn, release_id,
-                                   actor=f"search/{ctx.workflow_id}")
+                                   actor=f"search/{ctx.workflow_id}",
+                                   scope=scope, countries=want)
         except SearchIndexError as exc:
             raise PermanentError(str(exc)) from exc
     ctx.engine.conn.commit()
-    return {"release_id": release_id, "generation_id": gid}
+    return {"release_id": release_id, "generation_id": gid,
+            "scope": scope, "countries": want}
 
 
 def search_build(ctx) -> dict:

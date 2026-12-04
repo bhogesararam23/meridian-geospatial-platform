@@ -1,0 +1,190 @@
+"""GEO-0011 M9-G: regional search generations — scope, independent
+activation/rollback, overlap guard, federated queries. Real Postgres."""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from db_util import requires_pg, truncate_canonical, fresh_conn  # noqa: E402
+from test_search_db import _seed_rich_entity, _build_release  # noqa: E402
+
+
+@requires_pg
+class RegionalGenerationTest(unittest.TestCase):
+    def setUp(self):
+        self.conn = fresh_conn()
+        truncate_canonical(self.conn)
+        from meridian.canonical.service import CanonicalService
+        from meridian.search.service import SearchService
+        self.csvc = CanonicalService(self.conn, actor="test")
+        self.csvc.trusted = True
+        self.tmp = tempfile.TemporaryDirectory()
+        self.conn.commit()
+
+        def place(name, cc, pt, pop, **extra):
+            return _seed_rich_entity(
+                self.conn, self.csvc, name=name, cls="city", point=pt,
+                extra_asserts={"country_code": cc, "feature_class": "P",
+                               "feature_code": "PPL", "population": pop,
+                               **extra})
+        place("Zurich", "CH", (8.54, 47.37), 400000,
+              alt_names=[{"name": "Zürich", "lang": "de"}])
+        place("Bern", "CH", (7.45, 46.95), 130000)
+        place("Tokyo", "JP", (139.69, 35.69), 13000000,
+              alt_names=[{"name": "東京", "lang": "ja"}])
+        place("Osaka", "JP", (135.50, 34.69), 2700000)
+        place("Paris", "FR", (2.35, 48.85), 2100000)
+        self.conn.commit()
+        self.rel = _build_release(self.conn, self.tmp.name)
+        self.conn.commit()
+        self.rid = self.rel["release_id"]
+        self.s = SearchService(self.conn)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+        self.conn.close()
+
+    def _gen(self, scope, countries, activate=True):
+        gid = self.s.start_generation(self.rid, scope=scope,
+                                      countries=countries)
+        self.conn.commit()
+        self.s.build_generation(gid)
+        self.s.validate_generation(gid)
+        if activate:
+            self.s.activate_generation(gid)
+        return gid
+
+    def _docs(self, gid):
+        return {r[0] for r in self.conn.execute(
+            "SELECT display_name FROM search_documents WHERE"
+            " generation_id=%s", (gid,)).fetchall()}
+
+    # ---- scope content + validation ----
+
+    def test_regional_generation_contains_only_its_countries(self):
+        ch = self._gen("ch", ["CH"], activate=False)
+        jp = self._gen("jp", ["jp"], activate=False)       # case-folded
+        self.assertEqual(self._docs(ch), {"Zurich", "Bern"})
+        self.assertEqual(self._docs(jp), {"Tokyo", "Osaka"})
+        row = self.conn.execute(
+            "SELECT scope, scope_countries FROM search_index_generations"
+            " WHERE generation_id=%s", (jp,)).fetchone()
+        self.assertEqual(row, ("jp", ["JP"]))
+
+    def test_scope_validation(self):
+        from meridian.search.index import SearchIndexError
+        for scope, ccs in [("x", None), ("x", []), ("x", ["XXX"]),
+                           ("x", ["1A"]), ("global", ["CH"]),
+                           ("x", ["ZZ"])]:     # no entities in ZZ
+            with self.assertRaises(SearchIndexError, msg=(scope, ccs)):
+                self.s.start_generation(self.rid, scope=scope,
+                                        countries=ccs)
+            self.conn.rollback()
+
+    # ---- independent activation / rollback ----
+
+    def test_regions_activate_independently_one_active_per_scope(self):
+        ch1 = self._gen("ch", ["CH"])
+        jp = self._gen("jp", ["JP"])
+        act = {g["scope"] for g in self.s.active_generations()}
+        self.assertEqual(act, {"ch", "jp"})
+        ch2 = self._gen("ch", ["CH"])             # replaces ch only
+        status = dict(self.conn.execute(
+            "SELECT generation_id::text, status FROM"
+            " search_index_generations").fetchall())
+        self.assertEqual(status[ch2], "active")
+        self.assertEqual(status[ch1], "retired")
+        self.assertEqual(status[jp], "active")     # untouched
+        # per-scope rollback
+        self.s.activate_generation(ch1)
+        status = dict(self.conn.execute(
+            "SELECT generation_id::text, status FROM"
+            " search_index_generations").fetchall())
+        self.assertEqual((status[ch1], status[ch2], status[jp]),
+                         ("active", "retired", "active"))
+
+    def test_overlapping_scopes_refused(self):
+        from meridian.search.index import SearchIndexError
+        self._gen("ch", ["CH"])
+        overlap = self._gen("dach", ["CH", "JP"], activate=False)
+        with self.assertRaises(SearchIndexError):
+            self.s.activate_generation(overlap)
+        self.conn.rollback()
+        glob = self._gen("global", None, activate=False)
+        with self.assertRaises(SearchIndexError):
+            self.s.activate_generation(glob)       # global overlaps all
+        self.conn.rollback()
+        self.assertEqual({g["scope"] for g in self.s.active_generations()},
+                         {"ch"})
+
+    def test_db_enforces_single_active_per_scope(self):
+        import psycopg
+        a = self._gen("ch", ["CH"])
+        b = self._gen("ch", ["CH"], activate=False)
+        with self.assertRaises(psycopg.errors.UniqueViolation):
+            self.conn.execute(
+                "UPDATE search_index_generations SET status='active'"
+                " WHERE generation_id=%s", (b,))
+        self.conn.rollback()
+        self.assertTrue(a)
+
+    # ---- federated queries ----
+
+    def test_default_query_federates_across_active_regions(self):
+        ch = self._gen("ch", ["CH"])
+        jp = self._gen("jp", ["JP"])
+        r = self.s.search("Tokyo")
+        self.assertEqual(r["results"][0]["name"], "Tokyo")
+        self.assertEqual(r["results"][0]["generation_id"], jp)
+        self.assertEqual(set(r["generation_ids"]), {ch, jp})
+        r = self.s.search("zürich")
+        self.assertEqual(r["results"][0]["name"], "Zurich")
+        r = self.s.search("東京")
+        self.assertEqual(r["results"][0]["name"], "Tokyo")
+        a = self.s.autocomplete("to")
+        self.assertIn("Tokyo", [x["name"] for x in a["suggestions"]])
+
+    def test_region_param_restricts_and_unknown_region_warns(self):
+        self._gen("ch", ["CH"])
+        self._gen("jp", ["JP"])
+        self.assertEqual(self.s.search("Tokyo", region="ch")["results"], [])
+        self.assertEqual(
+            self.s.search("Tokyo", region="jp")["results"][0]["name"],
+            "Tokyo")
+        r = self.s.search("Tokyo", region="atlantis")
+        self.assertEqual(r["results"], [])
+        self.assertIn("atlantis", r["warnings"][0])
+
+    def test_uncovered_country_is_not_found_not_hallucinated(self):
+        self._gen("ch", ["CH"])
+        self._gen("jp", ["JP"])
+        r = self.s.search("Paris")                  # FR is in no region
+        self.assertEqual(r["results"], [])
+
+    def test_federated_reverse_picks_nearest_across_regions(self):
+        self._gen("ch", ["CH"])
+        self._gen("jp", ["JP"])
+        r = self.s.geocode_reverse(35.70, 139.70)
+        self.assertEqual(r["results"][0]["name"], "Tokyo")
+        r = self.s.geocode_reverse(47.36, 8.55)
+        self.assertEqual(r["results"][0]["name"], "Zurich")
+
+    def test_single_active_generation_behaves_like_before(self):
+        gid = self._gen("global", None)
+        r = self.s.search("Paris")
+        self.assertEqual(r["results"][0]["name"], "Paris")
+        self.assertEqual(r["generation_id"], gid)
+        self.assertNotIn("generation_ids", r)
+
+    def test_no_active_index_still_reports(self):
+        r = self.s.search("Paris")
+        self.assertEqual(r["results"], [])
+        self.assertEqual(r["warnings"], ["no active search index"])
+
+
+if __name__ == "__main__":
+    unittest.main()
