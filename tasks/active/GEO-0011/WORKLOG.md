@@ -119,3 +119,18 @@ validation — push status.
   per-file download_urls (e.g. geonames allCountries.zip) — registry
   data fix, not code. M9-J remaining: scheduled runs, change→
   re-ingest trigger, per-dataset file URLs.
+- `946d56a` feat: `.mrregion` packages (M9-K) — meridian/region/
+  package.py + CLI `region build|verify`; ZIP w/ manifest.json
+  (schema 1.0) + vector PMTiles + raster source COGs, bounds
+  intersection filter, sha256 self-check. Live-built
+  data/artifacts/ch-pilot-v1.mrregion (vector z0-8 + DEM/S2/slope
+  COGs), verify ok. 5/5 DB tests.
+
+### Verification this session (cont.)
+- pytest tests/test_region_pkg.py: 5/5 (meridian_test)
+- `region build` + `region verify` on dev DB: ok=true, 4 entries
+
+### Known limitation (.mrregion)
+- Ships whole active artifacts intersecting bounds — no tile/COG
+  subsetting; remote (s3://) locators read fully into memory (§8.4
+  caveat). Region registry/release-of-regions not modeled.

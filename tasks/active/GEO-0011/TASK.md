@@ -22,7 +22,7 @@ starting-state classification).
 | M9-H | Routing: regional generations, 2+ adapters, alternatives, eval | partial — Delaware TIGER only; alternatives stub |
 | M9-I | Raster: terrain derivatives, EO indices, regional pilots, scale | partial — COG+tiles+hillshade/slope/aspect live; no EO indices/regional pilots |
 | M9-J | Freshness: monitors, change detection, APIs | partial — source_checks+CLI+/v1/data/freshness live; scheduled runs + re-ingest trigger pending |
-| M9-K | Regional releases + `.mrregion` offline packages | not started |
+| M9-K | Regional releases + `.mrregion` offline packages | partial — .mrregion build/verify live; no spatial subsetting, no region registry |
 | M9-L | Public platform: OpenAPI, SDKs, docs | partial — gateway+TS SDK+docs exist; no curated OpenAPI |
 | M9-M | Scale: DB/storage/worker review | not started |
 | M9-N | Ops: security, metrics, backup/restore, deploy hardening | partial — auth/RL/limits done; no metrics/backup drill |
