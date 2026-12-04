@@ -231,3 +231,11 @@ def coverage(conn) -> dict:
             "status": search[0], "documents": search[1],
             "scope": "global"} if search else None),
     }
+
+
+def freshness_report(conn) -> dict:
+    """Source freshness summary for /v1/data/freshness (GEO-0011 §12).
+    Delegates to meridian.freshness.report — single implementation for
+    CLI and API."""
+    from .. import freshness
+    return freshness.report(conn)

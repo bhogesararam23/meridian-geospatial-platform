@@ -366,6 +366,15 @@ def data_coverage():
         conn.close()
 
 
+@app.get("/v1/data/freshness")
+def data_freshness():
+    conn = connect()
+    try:
+        return catalogue.freshness_report(conn)
+    finally:
+        conn.close()
+
+
 # ---------------- styles ----------------
 
 BASEMAP_STYLES = {

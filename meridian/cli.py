@@ -391,6 +391,23 @@ def cmd_usage(args) -> int:
         conn.close()
 
 
+def cmd_freshness(args) -> int:
+    from . import freshness
+    conn = _pg()
+    try:
+        if args.sub == "check":
+            res = freshness.check_all(
+                conn, timeout=args.timeout,
+                only=args.dataset or None)
+            print(json.dumps(res, indent=2, default=str))
+        else:
+            print(json.dumps(freshness.report(conn), indent=2,
+                             default=str))
+        return 0
+    finally:
+        conn.close()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="meridian", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -528,6 +545,18 @@ def main(argv=None) -> int:
     pp2.add_argument("--batch", type=int, default=5000)
     pp2.add_argument("--dry-run", action="store_true")
     pp2.set_defaults(fn=cmd_usage)
+
+    p = sub.add_parser("freshness",
+                       help="source freshness checks (GEO-0011 M9)")
+    fsub = p.add_subparsers(dest="sub", required=True)
+    fc = fsub.add_parser("check", help="probe upstream sources")
+    fc.add_argument("--dataset", action="append", default=None,
+                    help="dataset_id to check (repeatable; "
+                         "default: all)")
+    fc.add_argument("--timeout", type=float, default=15.0)
+    fc.set_defaults(fn=cmd_freshness)
+    fr = fsub.add_parser("report", help="freshness report")
+    fr.set_defaults(fn=cmd_freshness)
 
     args = ap.parse_args(argv)
     return args.fn(args)
