@@ -36,19 +36,41 @@ def _dataset_record(conn, dataset_id: str) -> dict:
     return row[0] or {}
 
 
-def _probe(url: str, timeout: float = 15.0) -> dict:
+MAX_PROBE_REDIRECTS = 5
+
+
+def _probe(url: str, timeout: float = 15.0, resolver=None) -> dict:
     """HEAD with GET-range fallback. Returns header facts only —
-    never downloads a body."""
+    never downloads a body.
+
+    SSRF controls mirror acquisition (acquire.urlsafety): https only, no
+    credentials, hostname must resolve to public addresses, and redirects
+    are followed MANUALLY with every hop re-validated (a public URL that
+    redirects to 169.254.169.254 / loopback is refused)."""
+    from .acquire import urlsafety
+    resolver = resolver or urlsafety.resolve_host_ips   # test seam
     try:
-        with httpx.Client(timeout=timeout, follow_redirects=True) as cl:
-            r = cl.head(url)
-            if r.status_code in (405, 403, 501):
-                r = cl.get(url, headers={"Range": "bytes=0-0"})
-            return {"http_status": r.status_code,
-                    "etag": r.headers.get("etag"),
-                    "last_modified": r.headers.get("last-modified"),
-                    "content_length": _len(r.headers.get("content-length")),
-                    "final_url": str(r.url)}
+        urlsafety.validate_url(url, resolver=resolver)
+        with httpx.Client(timeout=timeout, follow_redirects=False) as cl:
+            cur = url
+            for _ in range(MAX_PROBE_REDIRECTS + 1):
+                r = cl.head(cur)
+                if r.status_code in (405, 403, 501):
+                    r = cl.get(cur, headers={"Range": "bytes=0-0"})
+                if r.status_code in (301, 302, 303, 307, 308) and \
+                        r.headers.get("location"):
+                    from urllib.parse import urljoin
+                    nxt = urljoin(cur, r.headers["location"])
+                    urlsafety.validate_redirect(nxt, resolver=resolver)
+                    cur = nxt
+                    continue
+                return {"http_status": r.status_code,
+                        "etag": r.headers.get("etag"),
+                        "last_modified": r.headers.get("last-modified"),
+                        "content_length": _len(
+                            r.headers.get("content-length")),
+                        "final_url": cur}
+            return {"error": "too many redirects"}
     except Exception as exc:  # noqa: BLE001 — network failure is data
         return {"error": f"{type(exc).__name__}: {exc}"}
 
