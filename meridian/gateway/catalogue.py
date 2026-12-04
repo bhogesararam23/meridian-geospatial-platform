@@ -177,3 +177,57 @@ def raster_catalogue(conn) -> dict:
                       "created_at": t[5].isoformat() if t[5] else None}
                      for t in tilesets],
     }
+
+
+def coverage(conn) -> dict:
+    """Per-family coverage summary (GEO-0011 workstream B).
+
+    Reports what is servable and where. Bounds semantics differ per
+    family and are never guessed:
+    - vector tiles: bounds come from tile_tilesets.manifest->'bounds',
+      the union of tile footprints at the archive's finest zoom
+      (tightest honest data-extent proxy, padded to tile edges;
+      includes a "zoom" key). NULL means the archive predates bounds
+      recording.
+    - raster: bounds from the source asset metadata (asset footprint,
+      not necessarily tile coverage).
+    - routing: bounds from the active graph generation extent.
+    - search: global gazetteer — no spatial bound; doc_count only.
+    """
+    tiles = conn.execute(
+        "SELECT tileset_key, matrix_id, min_zoom, max_zoom, tile_count,"
+        " manifest->'bounds' FROM tile_tilesets"
+        " WHERE status='active' ORDER BY tileset_key").fetchall()
+    raster = conn.execute(
+        "SELECT t.tileset_key, t.generation, t.min_zoom, t.max_zoom,"
+        " t.config->>'format', a.asset_key, a.metadata->'bounds'"
+        " FROM raster_tilesets t JOIN raster_assets a"
+        " ON a.asset_id = t.asset_id"
+        " WHERE t.status='active' ORDER BY t.tileset_key").fetchall()
+    route = conn.execute(
+        "SELECT status, node_count, edge_count, minx, miny, maxx, maxy"
+        " FROM routing_graph_generations WHERE status='active'"
+        " ORDER BY created_at DESC LIMIT 1").fetchone()
+    search = conn.execute(
+        "SELECT status, doc_count FROM search_index_generations"
+        " WHERE status='active' ORDER BY created_at DESC LIMIT 1"
+        ).fetchone()
+    return {
+        "vector_tiles": [{
+            "tileset_key": t[0], "matrix": t[1],
+            "min_zoom": t[2], "max_zoom": t[3], "tile_count": t[4],
+            "bounds": t[5]} for t in tiles],
+        "raster_tiles": [{
+            "tileset_key": r[0], "generation": r[1],
+            "min_zoom": r[2], "max_zoom": r[3], "format": r[4],
+            "asset_key": r[5], "bounds": r[6]} for r in raster],
+        "routing": ({
+            "status": route[0], "node_count": route[1],
+            "edge_count": route[2],
+            "bounds": {"west": route[3], "south": route[4],
+                       "east": route[5], "north": route[6]}}
+            if route else None),
+        "search": ({
+            "status": search[0], "documents": search[1],
+            "scope": "global"} if search else None),
+    }

@@ -43,6 +43,26 @@ validation — push status.
 - `docker compose -f docker-compose.deploy.yml --env-file .env.deploy
   up -d` — all healthy; gateway 401 without key; 200 with key
 
+## 2025-12-04 (cont.)
+
+- `45c4ce6` docs(GEO-0011): task packet + worklog — reconstructed M9
+  scope (no milestone brief in-repo; workstreams self-derived).
+- `ac69686` fix(GEO-0011): bound raster renders; 120s gateway timeout
+  for tiles — root cause of deploy-stack raster 503s: unbounded
+  CPU-heavy COG renders in FastAPI threadpool blew the 30s proxy read
+  timeout under cold-cache bursts. `MERIDIAN_RASTER_MAX_RENDERS`
+  semaphore (default 4) + raster tile paths now use BIG_READ.
+  Tests: 36/36 on meridian_test.
+- `56b5f40` test(GEO-0011): waitDecodeIdle before search UI checks —
+  SwiftShader decode of z0-8 archive starved DOM updates; E2E 18/18.
+- (uncommitted->committed next) feat(GEO-0011): /v1/data/coverage +
+  tile-build bounds — catalogue.coverage() per-family summary;
+  tile_assemble accumulates per-zoom tile-footprint unions and
+  register_tileset persists manifest.bounds (finest-zoom union);
+  pilot archive backfilled (z8 union: W-81.56 S5.62 E140.63 N54.98).
+  Live-verified via gateway with data:read key; scope denial verified
+  with map-only key (403). 27 tests pass.
+
 ## Known issues
 
 - Deploy-stack E2E (E2E_APP/E2E_API pointed at :8080/:8080) showed

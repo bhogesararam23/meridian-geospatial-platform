@@ -383,6 +383,9 @@ class TileBuildService:
                                          "matrix": mid,
                                          "zooms": r["zooms"],
                                          "layers": r.get("layers", []),
+                                         # served-tile footprint for
+                                         # /v1/data/coverage (GEO-0011 B)
+                                         "bounds": r.get("bounds"),
                                          **(build_result.get(
                                              "build_meta") or {})}),
                  self.actor))

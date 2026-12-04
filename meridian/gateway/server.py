@@ -9,7 +9,7 @@ Public surface (all under /v1 unless noted):
   GET  /v1/system/version
   ANY  /v1/{tiles,search,indexes,geocode,autocomplete,routing,raster}/*
                                              proxied to internal services
-  GET  /v1/data/datasets|releases|releases/{key}|raster
+  GET  /v1/data/datasets|releases|releases/{key}|raster|coverage
   GET  /v1/data/artifacts/{id}              immutable download + sha256
   GET  /v1/styles[/{name}]                  basemap style documents
   GET  /v1/usage                            operator usage summary
@@ -353,6 +353,15 @@ def data_raster():
     conn = connect()
     try:
         return catalogue.raster_catalogue(conn)
+    finally:
+        conn.close()
+
+
+@app.get("/v1/data/coverage")
+def data_coverage():
+    conn = connect()
+    try:
+        return catalogue.coverage(conn)
     finally:
         conn.close()
 

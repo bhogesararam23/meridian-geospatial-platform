@@ -44,6 +44,23 @@ ASSEMBLE_MAX_ATTEMPTS = 60
 CHILD_WAIT_S = 45.0
 CHILD_POLL_S = 2.0
 
+_WEBMERC_MAX_LAT = 85.05112878
+
+
+def _webmerc_tile_bounds_deg(z: int, x: int, y: int):
+    """XYZ tile -> (west, south, east, north) in degrees (Web Mercator).
+    Same math as raster.server._tile_lonlat_bounds."""
+    import math
+    n = 2 ** z
+    west = x / n * 360 - 180
+    east = (x + 1) / n * 360 - 180
+
+    def lat(ty):
+        return math.degrees(math.atan(math.sinh(math.pi *
+                           (1 - 2 * ty / n))))
+    return (west, max(lat(y + 1), -_WEBMERC_MAX_LAT),
+            east, min(lat(y), _WEBMERC_MAX_LAT))
+
 
 def _store(ctx):
     from ..storage import open_store
@@ -457,11 +474,26 @@ def tile_assemble(ctx) -> dict:
         w = Writer(buf)
         total = 0
         zooms_seen: set[int] = set()
+        # union of served tile footprints in lon/lat per zoom (webmerc
+        # only — polar matrices have no WGS84 tile mapping). Low-zoom
+        # tiles are ancestors spanning huge areas, so the reported
+        # bounds use the FINEST zoom's union — the tightest honest
+        # data-extent proxy (padded to tile edges). Persisted to
+        # tile_tilesets.manifest.bounds for /v1/data/coverage.
+        acc_by_z: dict[int, list[float]] = {}
+        webmerc = matrix.matrix_id == "webmerc"
         for tid, mvt_bytes in _merged_part_tiles(
                 _verified_part_datas(ordered)):
             w.write_tile(tid, gzip.compress(mvt_bytes, mtime=0))
-            zooms_seen.add(tileid_to_zxy(tid)[0])
+            z2, x2, y2 = tileid_to_zxy(tid)
+            zooms_seen.add(z2)
             total += 1
+            if webmerc:
+                tb = _webmerc_tile_bounds_deg(z2, x2, y2)
+                acc = acc_by_z.get(z2)
+                acc_by_z[z2] = tb if acc is None else (
+                    min(acc[0], tb[0]), min(acc[1], tb[1]),
+                    max(acc[2], tb[2]), max(acc[3], tb[3]))
         if total == 0:
             # every partition empty — no archive, no tileset row;
             # metadata must not claim zooms that have no tiles.
@@ -513,9 +545,14 @@ def tile_assemble(ctx) -> dict:
         from ..storage import content_key
         ref = store.put(content_key("tilesets", data, "pmtiles"), data,
                         content_type="application/vnd.pmtiles")
+        finest = acc_by_z.get(max(zs)) if acc_by_z else None
+        bounds = ({"west": finest[0], "south": finest[1],
+                   "east": finest[2], "north": finest[3],
+                   "zoom": max(zs)}
+                  if finest is not None else None)
         results[mid] = {"matrix": mid, "locator": str(ref),
                         "sha256": ref.sha256, "tile_count": total,
-                        "zooms": zs}
+                        "zooms": zs, "bounds": bounds}
 
     build_result = {"release_id": release_id, "release_key": rkey,
                     "manifest_sha256": msha, "results": results,

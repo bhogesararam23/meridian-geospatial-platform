@@ -330,6 +330,17 @@ class GatewayHardeningTests(unittest.TestCase):
         finally:
             proxy._client = old
 
+    def test_coverage_endpoint_shape(self):
+        """GEO-0011 B: /v1/data/coverage reports per-family coverage;
+        empty DB still yields the full shape with empty/null families."""
+        from meridian.gateway import catalogue
+        cov = catalogue.coverage(self.conn)
+        self.assertEqual(set(cov), {"vector_tiles", "raster_tiles",
+                                    "routing", "search"})
+        self.assertEqual(cov["vector_tiles"], [])
+        self.assertIsNone(cov["routing"])
+        self.assertIsNone(cov["search"])
+
     def test_usage_prune_dry_run_and_real(self):
         from meridian.gateway import ratelimit, auth
         c = self.conn
