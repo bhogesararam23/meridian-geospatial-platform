@@ -201,3 +201,41 @@ test("rasterTileUrl builds public path", () => {
     "http://gw.test/v1/raster/tilesets/cop-dem-glo-30-pilot" +
     "/12/2145/1430.terrarium");
 });
+
+test("coverage, freshness and region methods hit the right paths", async () => {
+  const seen = [];
+  const f = makeFetch((url) => {
+    seen.push(String(url));
+    return jsonResponse(200, { ok: true });
+  });
+  const mc = client(f);
+  await mc.coverageCells({ zoom: 6, bbox: "5,45,11,48" });
+  await mc.coverageAttribution({ zoom: 6, limit: 5 });
+  await mc.coverageGrid({ zoom: 4 });
+  await mc.coverageGaps("1,2,3,4", { zoom: 4, family: "routing" });
+  await mc.coverage();
+  await mc.freshness();
+  await mc.regions();
+  const path = (u) => new URL(u).pathname;
+  assert.deepEqual(seen.map(path), [
+    "/v1/data/coverage/cells", "/v1/data/coverage/attribution",
+    "/v1/data/coverage/grid", "/v1/data/coverage/gaps",
+    "/v1/data/coverage", "/v1/data/freshness", "/v1/indexes/active"]);
+  const q = (u) => Object.fromEntries(new URL(u).searchParams);
+  assert.deepEqual(q(seen[0]), { zoom: "6", bbox: "5,45,11,48" });
+  assert.deepEqual(q(seen[1]), { zoom: "6", limit: "5" });
+  assert.deepEqual(q(seen[3]), { bbox: "1,2,3,4", zoom: "4",
+                                 family: "routing" });
+});
+
+test("region option is forwarded by search, autocomplete, geocode, reverse", async () => {
+  const f = makeFetch(() => jsonResponse(200, { results: [] }));
+  const mc = client(f);
+  await mc.search("tokyo", { region: "jp" });
+  await mc.autocomplete("to", { region: "jp", country: "JP" });
+  await mc.geocodeForward("tokyo", { region: "jp" });
+  await mc.geocodeReverse(35.7, 139.7, { region: "jp" });
+  for (const c of f.calls) {
+    assert.equal(new URL(c.url).searchParams.get("region"), "jp", c.url);
+  }
+});

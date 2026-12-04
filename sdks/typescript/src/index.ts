@@ -65,6 +65,69 @@ export interface SearchResponse {
   [k: string]: unknown;
 }
 
+export interface CoverageCell {
+  x: number; y: number;
+  /** promotable source features in the cell */
+  staged: number;
+  /** features served by the active search generations */
+  served: number;
+  /** dominant country (ISO alpha-2) of the cell, if known */
+  country: string | null;
+}
+
+export interface CoverageCells {
+  zoom: number;
+  cells: CoverageCell[];
+  summary: {
+    cells: number; served_cells: number; unserved_cells: number;
+    staged_features: number; served_features: number;
+  };
+}
+
+export interface CoverageAttribution {
+  zoom: number;
+  countries: Array<{
+    country: string; staged_features: number; served_features: number;
+    unserved_features: number; served_ratio: number;
+    staged_cells: number; unserved_cells: number;
+  }>;
+  /** ranked list of countries to promote next (most unserved first) */
+  promote_next: string[];
+  staged_features_indexed: number;
+  [k: string]: unknown;
+}
+
+export interface FreshnessEntry {
+  dataset_id: string;
+  /** current | changed | stale | unavailable | not_monitorable | unknown */
+  state: string;
+  last_check: string | null;
+  [k: string]: unknown;
+}
+
+export interface FreshnessReport {
+  datasets: FreshnessEntry[];
+  summary: Record<string, number>;
+}
+
+/** One active regional search generation (one per scope). */
+export interface SearchRegion {
+  generation_id: string;
+  scope: string;
+  /** ISO alpha-2 country codes the region covers; null for 'global' */
+  scope_countries: string[] | null;
+  release_id: string;
+  doc_count: number;
+  name_count: number;
+  activated_at: string | null;
+}
+
+export interface ActiveIndexes {
+  generation_id: string | null;
+  regions?: SearchRegion[];
+  [k: string]: unknown;
+}
+
 export interface SystemCapabilities {
   version: string;
   families: Record<string, { scope?: string; description?: string }>;
@@ -333,12 +396,14 @@ export class MeridianClient {
     lang?: string; country?: string; type?: string;
     category?: string; limit?: number;
     bbox?: string; proximity?: string; viewbox?: string;
+    /** restrict to one regional search generation (see regions()) */
+    region?: string;
   } = {}, signal?: AbortSignal): Promise<SearchResponse> {
     return this.get("/v1/search", { q, ...params }, signal);
   }
 
   autocomplete(q: string, params: {
-    lang?: string; limit?: number;
+    lang?: string; limit?: number; country?: string; region?: string;
   } = {}, signal?: AbortSignal): Promise<SearchResponse> {
     return this.get("/v1/autocomplete", { q, ...params }, signal);
   }
@@ -346,7 +411,7 @@ export class MeridianClient {
   geocodeForward(q: string, params: {
     lang?: string; country?: string; type?: string;
     category?: string; limit?: number; bbox?: string;
-    proximity?: string;
+    proximity?: string; region?: string;
   } = {}, signal?: AbortSignal): Promise<SearchResponse> {
     return this.get("/v1/geocode/forward", { q, ...params }, signal);
   }
@@ -361,7 +426,7 @@ export class MeridianClient {
   }
 
   geocodeReverse(lat: number, lon: number,
-                 params: { limit?: number } = {},
+                 params: { limit?: number; region?: string } = {},
                  signal?: AbortSignal): Promise<SearchResponse> {
     return this.get("/v1/geocode/reverse",
                     { lat, lon, ...params }, signal);
@@ -429,6 +494,48 @@ export class MeridianClient {
   }
 
   // ---------------- data catalogue ----------------
+
+  // ---------------- regions / coverage / freshness ----------------
+
+  /** Active regional search generations (federated by default). */
+  regions(signal?: AbortSignal): Promise<ActiveIndexes> {
+    return this.get("/v1/indexes/active", undefined, signal);
+  }
+
+  /** Family-level coverage summary (tiles, raster, routing, search). */
+  coverage(signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return this.get("/v1/data/coverage", undefined, signal);
+  }
+
+  /** Measured per-cell coverage: staged vs served feature counts.
+   *  bbox = "west,south,east,north" (optional). */
+  coverageCells(params: { zoom?: number; bbox?: string } = {},
+                signal?: AbortSignal): Promise<CoverageCells> {
+    return this.get("/v1/data/coverage/cells", params, signal);
+  }
+
+  /** Per-country gap attribution and ranked "promote next" list. */
+  coverageAttribution(params: { zoom?: number; limit?: number } = {},
+                      signal?: AbortSignal): Promise<CoverageAttribution> {
+    return this.get("/v1/data/coverage/attribution", params, signal);
+  }
+
+  /** Artifact-bounds grid for one family (vector_tiles|raster_tiles|
+   *  routing). Conservative: a cell counts if it intersects the bounds. */
+  coverageGrid(params: { zoom?: number } = {},
+               signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return this.get("/v1/data/coverage/grid", params, signal);
+  }
+
+  coverageGaps(bbox: string, params: { zoom?: number; family?: string } = {},
+               signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return this.get("/v1/data/coverage/gaps", { bbox, ...params }, signal);
+  }
+
+  /** Source freshness per dataset (current/changed/stale/unknown...). */
+  freshness(signal?: AbortSignal): Promise<FreshnessReport> {
+    return this.get("/v1/data/freshness", undefined, signal);
+  }
 
   datasets(signal?: AbortSignal): Promise<{ datasets: DatasetInfo[] }> {
     return this.get("/v1/data/datasets", undefined, signal);
