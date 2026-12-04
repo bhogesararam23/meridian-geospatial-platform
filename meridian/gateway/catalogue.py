@@ -233,6 +233,108 @@ def coverage(conn) -> dict:
     }
 
 
+def _parse_bbox(bbox) -> dict:
+    if isinstance(bbox, dict):
+        return {k: float(bbox[k]) for k in
+                ("west", "south", "east", "north")}
+    w, s, e, n = (float(v) for v in bbox)
+    return {"west": w, "south": s, "east": e, "north": n}
+
+
+def _deg2tile(lon: float, lat: float, zoom: int) -> tuple[int, int]:
+    """Web-mercator slippy tile for a lon/lat point."""
+    import math
+    n = 2 ** zoom
+    x = int((lon + 180.0) / 360.0 * n)
+    lat = max(-85.05112878, min(85.05112878, lat))
+    y = int((1.0 - math.asinh(math.tan(math.radians(lat))) / math.pi)
+            / 2.0 * n)
+    return (min(max(x, 0), n - 1), min(max(y, 0), n - 1))
+
+
+def _bounds_cells(bounds: dict, zoom: int,
+                  cap: int = 500_000) -> set[tuple[int, int]]:
+    """All grid cells a lon/lat bounds dict intersects at `zoom`.
+    Raises ValueError when the span would exceed `cap` cells — callers
+    must pick a coarser zoom rather than silently truncating."""
+    if not bounds:
+        return set()
+    x0, y1 = _deg2tile(bounds["west"], bounds["south"], zoom)
+    x1, y0 = _deg2tile(bounds["east"], bounds["north"], zoom)
+    # _deg2tile clamps latitude; y0 is the northern (smaller) row
+    if x1 < x0:
+        x0, x1 = x1, x0
+    if y1 < y0:
+        y0, y1 = y1, y0
+    count = (x1 - x0 + 1) * (y1 - y0 + 1)
+    if count > cap:
+        raise ValueError(
+            f"bounds span {count} cells at zoom {zoom} "
+            f"(cap {cap}); use a coarser zoom")
+    return {(x, y) for x in range(x0, x1 + 1)
+            for y in range(y0, y1 + 1)}
+
+
+def _family_bounds(conn) -> dict[str, list[dict]]:
+    """lon/lat bounds per coverage family, same sources as coverage()."""
+    tiles = conn.execute(
+        "SELECT manifest->'bounds' FROM tile_tilesets"
+        " WHERE status='active'").fetchall()
+    raster = conn.execute(
+        "SELECT a.metadata->'bounds' FROM raster_tilesets t"
+        " JOIN raster_assets a ON a.asset_id = t.asset_id"
+        " WHERE t.status='active' AND a.status='published'").fetchall()
+    route = conn.execute(
+        "SELECT minx, miny, maxx, maxy FROM routing_graph_generations"
+        " WHERE status='active' ORDER BY created_at DESC LIMIT 1"
+    ).fetchone()
+    fam = {
+        "vector_tiles": [t[0] for t in tiles if t[0]],
+        "raster_tiles": [r[0] for r in raster if r[0]],
+        "routing": ([{"west": route[0], "south": route[1],
+                      "east": route[2], "north": route[3]}]
+                    if route else []),
+    }
+    return {k: [b for b in v if b] for k, v in fam.items()}
+
+
+def coverage_grid(conn, zoom: int = 4) -> dict:
+    """Coverage as a set of web-mercator grid cells per family
+    (GEO-0011 M9-D). Computed on the fly from artifact bounds — no
+    persistent cell index yet; adequate at pilot scale, flagged for
+    the scale work package. Search is global and reported separately.
+    """
+    if not (0 <= zoom <= 10):
+        raise ValueError("zoom must be 0..10")
+    fams = _family_bounds(conn)
+    out = {}
+    for name, bounds_list in fams.items():
+        cells = set()
+        for b in bounds_list:
+            cells |= _bounds_cells(b, zoom)
+        out[name] = sorted([x, y] for x, y in cells)
+    return {"zoom": zoom, "families": out,
+            "cell_counts": {k: len(v) for k, v in out.items()},
+            "search": "global"}
+
+
+def coverage_gaps(conn, bbox, zoom: int = 4,
+                  family: str = "vector_tiles") -> dict:
+    """Grid cells inside `bbox` (w,s,e,n or dict) NOT covered by the
+    given family's union of artifact bounds."""
+    b = _parse_bbox(bbox)
+    cells = _bounds_cells(b, zoom)
+    fams = _family_bounds(conn)
+    covered = set()
+    for bb in fams.get(family, []):
+        covered |= _bounds_cells(bb, zoom)
+    gaps = sorted(cells - covered)
+    return {"zoom": zoom, "family": family, "bbox": b,
+            "cells_in_bbox": len(cells), "covered": len(cells & covered),
+            "gaps": [[x, y] for x, y in gaps],
+            "gap_count": len(gaps)}
+
+
 def freshness_report(conn) -> dict:
     """Source freshness summary for /v1/data/freshness (GEO-0011 §12).
     Delegates to meridian.freshness.report — single implementation for

@@ -375,6 +375,33 @@ def data_freshness():
         conn.close()
 
 
+@app.get("/v1/data/coverage/grid")
+def data_coverage_grid(zoom: int = 4):
+    conn = connect()
+    try:
+        return catalogue.coverage_grid(conn, zoom=zoom)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+
+
+@app.get("/v1/data/coverage/gaps")
+def data_coverage_gaps(bbox: str, zoom: int = 4,
+                       family: str = "vector_tiles"):
+    """bbox = west,south,east,north. family ∈ vector_tiles|raster_tiles|
+    routing."""
+    conn = connect()
+    try:
+        return catalogue.coverage_gaps(
+            conn, [float(v) for v in bbox.split(",")],
+            zoom=zoom, family=family)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+
+
 # ---------------- styles ----------------
 
 BASEMAP_STYLES = {
