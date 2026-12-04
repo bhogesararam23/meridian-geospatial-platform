@@ -1,0 +1,2295 @@
+{
+  "zoom": 6,
+  "countries": [
+    {
+      "country": "CN",
+      "staged_features": 915193,
+      "served_features": 0,
+      "unserved_features": 915193,
+      "served_ratio": 0.0,
+      "staged_cells": 62,
+      "unserved_cells": 62
+    },
+    {
+      "country": "IN",
+      "staged_features": 565778,
+      "served_features": 0,
+      "unserved_features": 565778,
+      "served_ratio": 0.0,
+      "staged_cells": 26,
+      "unserved_cells": 26
+    },
+    {
+      "country": "ID",
+      "staged_features": 348157,
+      "served_features": 0,
+      "unserved_features": 348157,
+      "served_ratio": 0.0,
+      "staged_cells": 28,
+      "unserved_cells": 28
+    },
+    {
+      "country": "MX",
+      "staged_features": 310060,
+      "served_features": 0,
+      "unserved_features": 310060,
+      "served_ratio": 0.0,
+      "staged_cells": 17,
+      "unserved_cells": 17
+    },
+    {
+      "country": "US",
+      "staged_features": 249617,
+      "served_features": 0,
+      "unserved_features": 249617,
+      "served_ratio": 0.0,
+      "staged_cells": 105,
+      "unserved_cells": 105
+    },
+    {
+      "country": "RU",
+      "staged_features": 206868,
+      "served_features": 0,
+      "unserved_features": 206868,
+      "served_ratio": 0.0,
+      "staged_cells": 264,
+      "unserved_cells": 264
+    },
+    {
+      "country": "PK",
+      "staged_features": 150629,
+      "served_features": 0,
+      "unserved_features": 150629,
+      "served_ratio": 0.0,
+      "staged_cells": 11,
+      "unserved_cells": 11
+    },
+    {
+      "country": "NP",
+      "staged_features": 129800,
+      "served_features": 0,
+      "unserved_features": 129800,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "FR",
+      "staged_features": 118734,
+      "served_features": 0,
+      "unserved_features": 118734,
+      "served_ratio": 0.0,
+      "staged_cells": 10,
+      "unserved_cells": 10
+    },
+    {
+      "country": "TH",
+      "staged_features": 95711,
+      "served_features": 0,
+      "unserved_features": 95711,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "DE",
+      "staged_features": 95313,
+      "served_features": 0,
+      "unserved_features": 95313,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "YE",
+      "staged_features": 83703,
+      "served_features": 0,
+      "unserved_features": 83703,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "IR",
+      "staged_features": 82458,
+      "served_features": 0,
+      "unserved_features": 82458,
+      "served_ratio": 0.0,
+      "staged_cells": 15,
+      "unserved_cells": 15
+    },
+    {
+      "country": "BR",
+      "staged_features": 78068,
+      "served_features": 0,
+      "unserved_features": 78068,
+      "served_ratio": 0.0,
+      "staged_cells": 40,
+      "unserved_cells": 40
+    },
+    {
+      "country": "IT",
+      "staged_features": 71603,
+      "served_features": 0,
+      "unserved_features": 71603,
+      "served_ratio": 0.0,
+      "staged_cells": 9,
+      "unserved_cells": 9
+    },
+    {
+      "country": "KR",
+      "staged_features": 69742,
+      "served_features": 0,
+      "unserved_features": 69742,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "NG",
+      "staged_features": 65444,
+      "served_features": 0,
+      "unserved_features": 65444,
+      "served_ratio": 0.0,
+      "staged_cells": 9,
+      "unserved_cells": 9
+    },
+    {
+      "country": "PH",
+      "staged_features": 65304,
+      "served_features": 0,
+      "unserved_features": 65304,
+      "served_ratio": 0.0,
+      "staged_cells": 9,
+      "unserved_cells": 9
+    },
+    {
+      "country": "TR",
+      "staged_features": 57713,
+      "served_features": 0,
+      "unserved_features": 57713,
+      "served_ratio": 0.0,
+      "staged_cells": 10,
+      "unserved_cells": 10
+    },
+    {
+      "country": "MM",
+      "staged_features": 55770,
+      "served_features": 0,
+      "unserved_features": 55770,
+      "served_ratio": 0.0,
+      "staged_cells": 8,
+      "unserved_cells": 8
+    },
+    {
+      "country": "GB",
+      "staged_features": 55608,
+      "served_features": 0,
+      "unserved_features": 55608,
+      "served_ratio": 0.0,
+      "staged_cells": 11,
+      "unserved_cells": 11
+    },
+    {
+      "country": "BD",
+      "staged_features": 54331,
+      "served_features": 0,
+      "unserved_features": 54331,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "VN",
+      "staged_features": 53416,
+      "served_features": 0,
+      "unserved_features": 53416,
+      "served_ratio": 0.0,
+      "staged_cells": 10,
+      "unserved_cells": 10
+    },
+    {
+      "country": "PL",
+      "staged_features": 50937,
+      "served_features": 0,
+      "unserved_features": 50937,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "MA",
+      "staged_features": 49618,
+      "served_features": 0,
+      "unserved_features": 49618,
+      "served_ratio": 0.0,
+      "staged_cells": 10,
+      "unserved_cells": 10
+    },
+    {
+      "country": "PE",
+      "staged_features": 49591,
+      "served_features": 0,
+      "unserved_features": 49591,
+      "served_ratio": 0.0,
+      "staged_cells": 9,
+      "unserved_cells": 9
+    },
+    {
+      "country": "MG",
+      "staged_features": 43368,
+      "served_features": 0,
+      "unserved_features": 43368,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "ES",
+      "staged_features": 39253,
+      "served_features": 0,
+      "unserved_features": 39253,
+      "served_ratio": 0.0,
+      "staged_cells": 10,
+      "unserved_cells": 10
+    },
+    {
+      "country": "CD",
+      "staged_features": 37670,
+      "served_features": 0,
+      "unserved_features": 37670,
+      "served_ratio": 0.0,
+      "staged_cells": 14,
+      "unserved_cells": 14
+    },
+    {
+      "country": "CO",
+      "staged_features": 37464,
+      "served_features": 0,
+      "unserved_features": 37464,
+      "served_ratio": 0.0,
+      "staged_cells": 12,
+      "unserved_cells": 12
+    },
+    {
+      "country": "KP",
+      "staged_features": 36643,
+      "served_features": 0,
+      "unserved_features": 36643,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "UA",
+      "staged_features": 36496,
+      "served_features": 0,
+      "unserved_features": 36496,
+      "served_ratio": 0.0,
+      "staged_cells": 13,
+      "unserved_cells": 13
+    },
+    {
+      "country": "AF",
+      "staged_features": 33008,
+      "served_features": 0,
+      "unserved_features": 33008,
+      "served_ratio": 0.0,
+      "staged_cells": 9,
+      "unserved_cells": 9
+    },
+    {
+      "country": "SE",
+      "staged_features": 33007,
+      "served_features": 0,
+      "unserved_features": 33007,
+      "served_ratio": 0.0,
+      "staged_cells": 16,
+      "unserved_cells": 16
+    },
+    {
+      "country": "LK",
+      "staged_features": 32242,
+      "served_features": 0,
+      "unserved_features": 32242,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "FI",
+      "staged_features": 29756,
+      "served_features": 0,
+      "unserved_features": 29756,
+      "served_ratio": 0.0,
+      "staged_cells": 14,
+      "unserved_cells": 14
+    },
+    {
+      "country": "BY",
+      "staged_features": 27129,
+      "served_features": 0,
+      "unserved_features": 27129,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "BO",
+      "staged_features": 26567,
+      "served_features": 0,
+      "unserved_features": 26567,
+      "served_ratio": 0.0,
+      "staged_cells": 10,
+      "unserved_cells": 10
+    },
+    {
+      "country": "CA",
+      "staged_features": 26473,
+      "served_features": 0,
+      "unserved_features": 26473,
+      "served_ratio": 0.0,
+      "staged_cells": 129,
+      "unserved_cells": 129
+    },
+    {
+      "country": "VE",
+      "staged_features": 26005,
+      "served_features": 0,
+      "unserved_features": 26005,
+      "served_ratio": 0.0,
+      "staged_cells": 8,
+      "unserved_cells": 8
+    },
+    {
+      "country": "TW",
+      "staged_features": 24384,
+      "served_features": 0,
+      "unserved_features": 24384,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "IQ",
+      "staged_features": 24037,
+      "served_features": 0,
+      "unserved_features": 24037,
+      "served_ratio": 0.0,
+      "staged_cells": 7,
+      "unserved_cells": 7
+    },
+    {
+      "country": "AT",
+      "staged_features": 23610,
+      "served_features": 0,
+      "unserved_features": 23610,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "CZ",
+      "staged_features": 23066,
+      "served_features": 0,
+      "unserved_features": 23066,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "MZ",
+      "staged_features": 22901,
+      "served_features": 0,
+      "unserved_features": 22901,
+      "served_ratio": 0.0,
+      "staged_cells": 10,
+      "unserved_cells": 10
+    },
+    {
+      "country": "DO",
+      "staged_features": 22642,
+      "served_features": 0,
+      "unserved_features": 22642,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "BA",
+      "staged_features": 22155,
+      "served_features": 0,
+      "unserved_features": 22155,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "MY",
+      "staged_features": 22117,
+      "served_features": 0,
+      "unserved_features": 22117,
+      "served_ratio": 0.0,
+      "staged_cells": 9,
+      "unserved_cells": 9
+    },
+    {
+      "country": "PT",
+      "staged_features": 22116,
+      "served_features": 0,
+      "unserved_features": 22116,
+      "served_ratio": 0.0,
+      "staged_cells": 7,
+      "unserved_cells": 7
+    },
+    {
+      "country": "RO",
+      "staged_features": 21483,
+      "served_features": 0,
+      "unserved_features": 21483,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "LT",
+      "staged_features": 21412,
+      "served_features": 0,
+      "unserved_features": 21412,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "AU",
+      "staged_features": 19977,
+      "served_features": 0,
+      "unserved_features": 19977,
+      "served_ratio": 0.0,
+      "staged_cells": 44,
+      "unserved_cells": 44
+    },
+    {
+      "country": "AO",
+      "staged_features": 19913,
+      "served_features": 0,
+      "unserved_features": 19913,
+      "served_ratio": 0.0,
+      "staged_cells": 11,
+      "unserved_cells": 11
+    },
+    {
+      "country": "GT",
+      "staged_features": 17363,
+      "served_features": 0,
+      "unserved_features": 17363,
+      "served_ratio": 0.0,
+      "staged_cells": 5,
+      "unserved_cells": 5
+    },
+    {
+      "country": "GH",
+      "staged_features": 16290,
+      "served_features": 0,
+      "unserved_features": 16290,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "CU",
+      "staged_features": 16270,
+      "served_features": 0,
+      "unserved_features": 16270,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "HU",
+      "staged_features": 16245,
+      "served_features": 0,
+      "unserved_features": 16245,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "ML",
+      "staged_features": 16089,
+      "served_features": 0,
+      "unserved_features": 16089,
+      "served_ratio": 0.0,
+      "staged_cells": 10,
+      "unserved_cells": 10
+    },
+    {
+      "country": "AR",
+      "staged_features": 15496,
+      "served_features": 0,
+      "unserved_features": 15496,
+      "served_ratio": 0.0,
+      "staged_cells": 31,
+      "unserved_cells": 31
+    },
+    {
+      "country": "LA",
+      "staged_features": 15417,
+      "served_features": 0,
+      "unserved_features": 15417,
+      "served_ratio": 0.0,
+      "staged_cells": 5,
+      "unserved_cells": 5
+    },
+    {
+      "country": "UG",
+      "staged_features": 15403,
+      "served_features": 0,
+      "unserved_features": 15403,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "PY",
+      "staged_features": 15369,
+      "served_features": 0,
+      "unserved_features": 15369,
+      "served_ratio": 0.0,
+      "staged_cells": 7,
+      "unserved_cells": 7
+    },
+    {
+      "country": "SL",
+      "staged_features": 14602,
+      "served_features": 0,
+      "unserved_features": 14602,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "CM",
+      "staged_features": 14469,
+      "served_features": 0,
+      "unserved_features": 14469,
+      "served_ratio": 0.0,
+      "staged_cells": 5,
+      "unserved_cells": 5
+    },
+    {
+      "country": "NO",
+      "staged_features": 14309,
+      "served_features": 0,
+      "unserved_features": 14309,
+      "served_ratio": 0.0,
+      "staged_cells": 19,
+      "unserved_cells": 19
+    },
+    {
+      "country": "PA",
+      "staged_features": 14043,
+      "served_features": 0,
+      "unserved_features": 14043,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "KZ",
+      "staged_features": 13952,
+      "served_features": 0,
+      "unserved_features": 13952,
+      "served_ratio": 0.0,
+      "staged_cells": 28,
+      "unserved_cells": 28
+    },
+    {
+      "country": "ZA",
+      "staged_features": 13828,
+      "served_features": 0,
+      "unserved_features": 13828,
+      "served_ratio": 0.0,
+      "staged_cells": 11,
+      "unserved_cells": 11
+    },
+    {
+      "country": "ZM",
+      "staged_features": 13422,
+      "served_features": 0,
+      "unserved_features": 13422,
+      "served_ratio": 0.0,
+      "staged_cells": 7,
+      "unserved_cells": 7
+    },
+    {
+      "country": "BE",
+      "staged_features": 13342,
+      "served_features": 0,
+      "unserved_features": 13342,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "HN",
+      "staged_features": 13286,
+      "served_features": 0,
+      "unserved_features": 13286,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "NE",
+      "staged_features": 13197,
+      "served_features": 0,
+      "unserved_features": 13197,
+      "served_ratio": 0.0,
+      "staged_cells": 8,
+      "unserved_cells": 8
+    },
+    {
+      "country": "KH",
+      "staged_features": 13182,
+      "served_features": 0,
+      "unserved_features": 13182,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "RW",
+      "staged_features": 12894,
+      "served_features": 0,
+      "unserved_features": 12894,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "EC",
+      "staged_features": 12746,
+      "served_features": 0,
+      "unserved_features": 12746,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "TD",
+      "staged_features": 12438,
+      "served_features": 0,
+      "unserved_features": 12438,
+      "served_ratio": 0.0,
+      "staged_cells": 10,
+      "unserved_cells": 10
+    },
+    {
+      "country": "CI",
+      "staged_features": 12377,
+      "served_features": 0,
+      "unserved_features": 12377,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "IE",
+      "staged_features": 12271,
+      "served_features": 0,
+      "unserved_features": 12271,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "HR",
+      "staged_features": 12228,
+      "served_features": 0,
+      "unserved_features": 12228,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "EE",
+      "staged_features": 12138,
+      "served_features": 0,
+      "unserved_features": 12138,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "SY",
+      "staged_features": 12095,
+      "served_features": 0,
+      "unserved_features": 12095,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "SN",
+      "staged_features": 11991,
+      "served_features": 0,
+      "unserved_features": 11991,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "TZ",
+      "staged_features": 11883,
+      "served_features": 0,
+      "unserved_features": 11883,
+      "served_ratio": 0.0,
+      "staged_cells": 7,
+      "unserved_cells": 7
+    },
+    {
+      "country": "PG",
+      "staged_features": 11781,
+      "served_features": 0,
+      "unserved_features": 11781,
+      "served_ratio": 0.0,
+      "staged_cells": 8,
+      "unserved_cells": 8
+    },
+    {
+      "country": "HT",
+      "staged_features": 11716,
+      "served_features": 0,
+      "unserved_features": 11716,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "ET",
+      "staged_features": 11588,
+      "served_features": 0,
+      "unserved_features": 11588,
+      "served_ratio": 0.0,
+      "staged_cells": 10,
+      "unserved_cells": 10
+    },
+    {
+      "country": "BF",
+      "staged_features": 10535,
+      "served_features": 0,
+      "unserved_features": 10535,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "DZ",
+      "staged_features": 10493,
+      "served_features": 0,
+      "unserved_features": 10493,
+      "served_ratio": 0.0,
+      "staged_cells": 16,
+      "unserved_cells": 16
+    },
+    {
+      "country": "BG",
+      "staged_features": 10186,
+      "served_features": 0,
+      "unserved_features": 10186,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "BI",
+      "staged_features": 9746,
+      "served_features": 0,
+      "unserved_features": 9746,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "RS",
+      "staged_features": 9716,
+      "served_features": 0,
+      "unserved_features": 9716,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "LV",
+      "staged_features": 8500,
+      "served_features": 0,
+      "unserved_features": 8500,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "SD",
+      "staged_features": 8390,
+      "served_features": 0,
+      "unserved_features": 8390,
+      "served_ratio": 0.0,
+      "staged_cells": 12,
+      "unserved_cells": 12
+    },
+    {
+      "country": "UZ",
+      "staged_features": 8306,
+      "served_features": 0,
+      "unserved_features": 8306,
+      "served_ratio": 0.0,
+      "staged_cells": 8,
+      "unserved_cells": 8
+    },
+    {
+      "country": "NL",
+      "staged_features": 8272,
+      "served_features": 0,
+      "unserved_features": 8272,
+      "served_ratio": 0.0,
+      "staged_cells": 5,
+      "unserved_cells": 5
+    },
+    {
+      "country": "SK",
+      "staged_features": 8088,
+      "served_features": 0,
+      "unserved_features": 8088,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "MW",
+      "staged_features": 8017,
+      "served_features": 0,
+      "unserved_features": 8017,
+      "served_ratio": 0.0,
+      "staged_cells": 5,
+      "unserved_cells": 5
+    },
+    {
+      "country": "MR",
+      "staged_features": 7726,
+      "served_features": 0,
+      "unserved_features": 7726,
+      "served_ratio": 0.0,
+      "staged_cells": 8,
+      "unserved_cells": 8
+    },
+    {
+      "country": "DK",
+      "staged_features": 7412,
+      "served_features": 0,
+      "unserved_features": 7412,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "CL",
+      "staged_features": 7392,
+      "served_features": 0,
+      "unserved_features": 7392,
+      "served_ratio": 0.0,
+      "staged_cells": 18,
+      "unserved_cells": 18
+    },
+    {
+      "country": "LR",
+      "staged_features": 7187,
+      "served_features": 0,
+      "unserved_features": 7187,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "GN",
+      "staged_features": 7165,
+      "served_features": 0,
+      "unserved_features": 7165,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "SI",
+      "staged_features": 6877,
+      "served_features": 0,
+      "unserved_features": 6877,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "CR",
+      "staged_features": 6466,
+      "served_features": 0,
+      "unserved_features": 6466,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "OM",
+      "staged_features": 6071,
+      "served_features": 0,
+      "unserved_features": 6071,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "CG",
+      "staged_features": 5925,
+      "served_features": 0,
+      "unserved_features": 5925,
+      "served_ratio": 0.0,
+      "staged_cells": 5,
+      "unserved_cells": 5
+    },
+    {
+      "country": "CF",
+      "staged_features": 5800,
+      "served_features": 0,
+      "unserved_features": 5800,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "GE",
+      "staged_features": 5524,
+      "served_features": 0,
+      "unserved_features": 5524,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "SS",
+      "staged_features": 5416,
+      "served_features": 0,
+      "unserved_features": 5416,
+      "served_ratio": 0.0,
+      "staged_cells": 7,
+      "unserved_cells": 7
+    },
+    {
+      "country": "AZ",
+      "staged_features": 5397,
+      "served_features": 0,
+      "unserved_features": 5397,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "SA",
+      "staged_features": 5260,
+      "served_features": 0,
+      "unserved_features": 5260,
+      "served_ratio": 0.0,
+      "staged_cells": 13,
+      "unserved_cells": 13
+    },
+    {
+      "country": "SV",
+      "staged_features": 5211,
+      "served_features": 0,
+      "unserved_features": 5211,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "AL",
+      "staged_features": 5176,
+      "served_features": 0,
+      "unserved_features": 5176,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "JM",
+      "staged_features": 4711,
+      "served_features": 0,
+      "unserved_features": 4711,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "TN",
+      "staged_features": 4630,
+      "served_features": 0,
+      "unserved_features": 4630,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "SO",
+      "staged_features": 4620,
+      "served_features": 0,
+      "unserved_features": 4620,
+      "served_ratio": 0.0,
+      "staged_cells": 9,
+      "unserved_cells": 9
+    },
+    {
+      "country": "BJ",
+      "staged_features": 4391,
+      "served_features": 0,
+      "unserved_features": 4391,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "GW",
+      "staged_features": 4356,
+      "served_features": 0,
+      "unserved_features": 4356,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "TG",
+      "staged_features": 4254,
+      "served_features": 0,
+      "unserved_features": 4254,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "ME",
+      "staged_features": 4067,
+      "served_features": 0,
+      "unserved_features": 4067,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "GA",
+      "staged_features": 3995,
+      "served_features": 0,
+      "unserved_features": 3995,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "TL",
+      "staged_features": 3940,
+      "served_features": 0,
+      "unserved_features": 3940,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "LB",
+      "staged_features": 3769,
+      "served_features": 0,
+      "unserved_features": 3769,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "PR",
+      "staged_features": 3635,
+      "served_features": 0,
+      "unserved_features": 3635,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "SB",
+      "staged_features": 3273,
+      "served_features": 0,
+      "unserved_features": 3273,
+      "served_ratio": 0.0,
+      "staged_cells": 7,
+      "unserved_cells": 7
+    },
+    {
+      "country": "NA",
+      "staged_features": 2977,
+      "served_features": 0,
+      "unserved_features": 2977,
+      "served_ratio": 0.0,
+      "staged_cells": 7,
+      "unserved_cells": 7
+    },
+    {
+      "country": "TJ",
+      "staged_features": 2919,
+      "served_features": 0,
+      "unserved_features": 2919,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "CV",
+      "staged_features": 2901,
+      "served_features": 0,
+      "unserved_features": 2901,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "MK",
+      "staged_features": 2870,
+      "served_features": 0,
+      "unserved_features": 2870,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "AE",
+      "staged_features": 2855,
+      "served_features": 0,
+      "unserved_features": 2855,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "NI",
+      "staged_features": 2818,
+      "served_features": 0,
+      "unserved_features": 2818,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "XK",
+      "staged_features": 2651,
+      "served_features": 0,
+      "unserved_features": 2651,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "KG",
+      "staged_features": 2629,
+      "served_features": 0,
+      "unserved_features": 2629,
+      "served_ratio": 0.0,
+      "staged_cells": 5,
+      "unserved_cells": 5
+    },
+    {
+      "country": "AM",
+      "staged_features": 2428,
+      "served_features": 0,
+      "unserved_features": 2428,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "FJ",
+      "staged_features": 2351,
+      "served_features": 0,
+      "unserved_features": 2351,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "ZW",
+      "staged_features": 2188,
+      "served_features": 0,
+      "unserved_features": 2188,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "GQ",
+      "staged_features": 2166,
+      "served_features": 0,
+      "unserved_features": 2166,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "GM",
+      "staged_features": 2082,
+      "served_features": 0,
+      "unserved_features": 2082,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "MN",
+      "staged_features": 1955,
+      "served_features": 0,
+      "unserved_features": 1955,
+      "served_ratio": 0.0,
+      "staged_cells": 18,
+      "unserved_cells": 18
+    },
+    {
+      "country": "VU",
+      "staged_features": 1931,
+      "served_features": 0,
+      "unserved_features": 1931,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "BW",
+      "staged_features": 1866,
+      "served_features": 0,
+      "unserved_features": 1866,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "JO",
+      "staged_features": 1860,
+      "served_features": 0,
+      "unserved_features": 1860,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "MD",
+      "staged_features": 1859,
+      "served_features": 0,
+      "unserved_features": 1859,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "GP",
+      "staged_features": 1616,
+      "served_features": 0,
+      "unserved_features": 1616,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "TM",
+      "staged_features": 1580,
+      "served_features": 0,
+      "unserved_features": 1580,
+      "served_ratio": 0.0,
+      "staged_cells": 8,
+      "unserved_cells": 8
+    },
+    {
+      "country": "CY",
+      "staged_features": 1450,
+      "served_features": 0,
+      "unserved_features": 1450,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "ER",
+      "staged_features": 1437,
+      "served_features": 0,
+      "unserved_features": 1437,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "HK",
+      "staged_features": 1361,
+      "served_features": 0,
+      "unserved_features": 1361,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "MQ",
+      "staged_features": 1335,
+      "served_features": 0,
+      "unserved_features": 1335,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "PS",
+      "staged_features": 1291,
+      "served_features": 0,
+      "unserved_features": 1291,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "UY",
+      "staged_features": 1234,
+      "served_features": 0,
+      "unserved_features": 1234,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "GY",
+      "staged_features": 969,
+      "served_features": 0,
+      "unserved_features": 969,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "LY",
+      "staged_features": 969,
+      "served_features": 0,
+      "unserved_features": 969,
+      "served_ratio": 0.0,
+      "staged_cells": 14,
+      "unserved_cells": 14
+    },
+    {
+      "country": "LC",
+      "staged_features": 896,
+      "served_features": 0,
+      "unserved_features": 896,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "LU",
+      "staged_features": 837,
+      "served_features": 0,
+      "unserved_features": 837,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "RE",
+      "staged_features": 814,
+      "served_features": 0,
+      "unserved_features": 814,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "NC",
+      "staged_features": 786,
+      "served_features": 0,
+      "unserved_features": 786,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "GF",
+      "staged_features": 782,
+      "served_features": 0,
+      "unserved_features": 782,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "SZ",
+      "staged_features": 755,
+      "served_features": 0,
+      "unserved_features": 755,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "SR",
+      "staged_features": 632,
+      "served_features": 0,
+      "unserved_features": 632,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "BB",
+      "staged_features": 600,
+      "served_features": 0,
+      "unserved_features": 600,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "MU",
+      "staged_features": 574,
+      "served_features": 0,
+      "unserved_features": 574,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "ST",
+      "staged_features": 573,
+      "served_features": 0,
+      "unserved_features": 573,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "VI",
+      "staged_features": 572,
+      "served_features": 0,
+      "unserved_features": 572,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "LS",
+      "staged_features": 560,
+      "served_features": 0,
+      "unserved_features": 560,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "FM",
+      "staged_features": 555,
+      "served_features": 0,
+      "unserved_features": 555,
+      "served_ratio": 0.0,
+      "staged_cells": 7,
+      "unserved_cells": 7
+    },
+    {
+      "country": "BZ",
+      "staged_features": 537,
+      "served_features": 0,
+      "unserved_features": 537,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "TT",
+      "staged_features": 512,
+      "served_features": 0,
+      "unserved_features": 512,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "PF",
+      "staged_features": 502,
+      "served_features": 0,
+      "unserved_features": 502,
+      "served_ratio": 0.0,
+      "staged_cells": 13,
+      "unserved_cells": 13
+    },
+    {
+      "country": "WS",
+      "staged_features": 447,
+      "served_features": 0,
+      "unserved_features": 447,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "IS",
+      "staged_features": 441,
+      "served_features": 0,
+      "unserved_features": 441,
+      "served_ratio": 0.0,
+      "staged_cells": 7,
+      "unserved_cells": 7
+    },
+    {
+      "country": "BN",
+      "staged_features": 421,
+      "served_features": 0,
+      "unserved_features": 421,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "KM",
+      "staged_features": 398,
+      "served_features": 0,
+      "unserved_features": 398,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "BS",
+      "staged_features": 397,
+      "served_features": 0,
+      "unserved_features": 397,
+      "served_ratio": 0.0,
+      "staged_cells": 5,
+      "unserved_cells": 5
+    },
+    {
+      "country": "SG",
+      "staged_features": 388,
+      "served_features": 0,
+      "unserved_features": 388,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "LI",
+      "staged_features": 378,
+      "served_features": 0,
+      "unserved_features": 378,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "MT",
+      "staged_features": 362,
+      "served_features": 0,
+      "unserved_features": 362,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "AX",
+      "staged_features": 358,
+      "served_features": 0,
+      "unserved_features": 358,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "GD",
+      "staged_features": 308,
+      "served_features": 0,
+      "unserved_features": 308,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "BT",
+      "staged_features": 301,
+      "served_features": 0,
+      "unserved_features": 301,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "QA",
+      "staged_features": 288,
+      "served_features": 0,
+      "unserved_features": 288,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "GL",
+      "staged_features": 282,
+      "served_features": 0,
+      "unserved_features": 282,
+      "served_ratio": 0.0,
+      "staged_cells": 29,
+      "unserved_cells": 29
+    },
+    {
+      "country": "GG",
+      "staged_features": 275,
+      "served_features": 0,
+      "unserved_features": 275,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "AS",
+      "staged_features": 249,
+      "served_features": 0,
+      "unserved_features": 249,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "KI",
+      "staged_features": 248,
+      "served_features": 0,
+      "unserved_features": 248,
+      "served_ratio": 0.0,
+      "staged_cells": 11,
+      "unserved_cells": 11
+    },
+    {
+      "country": "KW",
+      "staged_features": 243,
+      "served_features": 0,
+      "unserved_features": 243,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "FO",
+      "staged_features": 225,
+      "served_features": 0,
+      "unserved_features": 225,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "AG",
+      "staged_features": 199,
+      "served_features": 0,
+      "unserved_features": 199,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "TO",
+      "staged_features": 178,
+      "served_features": 0,
+      "unserved_features": 178,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "YT",
+      "staged_features": 176,
+      "served_features": 0,
+      "unserved_features": 176,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "AW",
+      "staged_features": 173,
+      "served_features": 0,
+      "unserved_features": 173,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "VC",
+      "staged_features": 172,
+      "served_features": 0,
+      "unserved_features": 172,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "MH",
+      "staged_features": 160,
+      "served_features": 0,
+      "unserved_features": 160,
+      "served_ratio": 0.0,
+      "staged_cells": 8,
+      "unserved_cells": 8
+    },
+    {
+      "country": "GU",
+      "staged_features": 151,
+      "served_features": 0,
+      "unserved_features": 151,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "MV",
+      "staged_features": 149,
+      "served_features": 0,
+      "unserved_features": 149,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "KN",
+      "staged_features": 144,
+      "served_features": 0,
+      "unserved_features": 144,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "DM",
+      "staged_features": 143,
+      "served_features": 0,
+      "unserved_features": 143,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "VG",
+      "staged_features": 143,
+      "served_features": 0,
+      "unserved_features": 143,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "WF",
+      "staged_features": 142,
+      "served_features": 0,
+      "unserved_features": 142,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "BH",
+      "staged_features": 139,
+      "served_features": 0,
+      "unserved_features": 139,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "CK",
+      "staged_features": 128,
+      "served_features": 0,
+      "unserved_features": 128,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "BQ",
+      "staged_features": 123,
+      "served_features": 0,
+      "unserved_features": 123,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "PW",
+      "staged_features": 104,
+      "served_features": 0,
+      "unserved_features": 104,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "CW",
+      "staged_features": 102,
+      "served_features": 0,
+      "unserved_features": 102,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "JE",
+      "staged_features": 99,
+      "served_features": 0,
+      "unserved_features": 99,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "KY",
+      "staged_features": 95,
+      "served_features": 0,
+      "unserved_features": 95,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "MS",
+      "staged_features": 87,
+      "served_features": 0,
+      "unserved_features": 87,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "SC",
+      "staged_features": 82,
+      "served_features": 0,
+      "unserved_features": 82,
+      "served_ratio": 0.0,
+      "staged_cells": 4,
+      "unserved_cells": 4
+    },
+    {
+      "country": "AD",
+      "staged_features": 81,
+      "served_features": 0,
+      "unserved_features": 81,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "DJ",
+      "staged_features": 80,
+      "served_features": 0,
+      "unserved_features": 80,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "MP",
+      "staged_features": 73,
+      "served_features": 0,
+      "unserved_features": 73,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "IM",
+      "staged_features": 69,
+      "served_features": 0,
+      "unserved_features": 69,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "MF",
+      "staged_features": 64,
+      "served_features": 0,
+      "unserved_features": 64,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "SX",
+      "staged_features": 63,
+      "served_features": 0,
+      "unserved_features": 63,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "AI",
+      "staged_features": 60,
+      "served_features": 0,
+      "unserved_features": 60,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "FK",
+      "staged_features": 58,
+      "served_features": 0,
+      "unserved_features": 58,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "EH",
+      "staged_features": 51,
+      "served_features": 0,
+      "unserved_features": 51,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "NU",
+      "staged_features": 51,
+      "served_features": 0,
+      "unserved_features": 51,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "TC",
+      "staged_features": 44,
+      "served_features": 0,
+      "unserved_features": 44,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "BM",
+      "staged_features": 43,
+      "served_features": 0,
+      "unserved_features": 43,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "TV",
+      "staged_features": 37,
+      "served_features": 0,
+      "unserved_features": 37,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "AQ",
+      "staged_features": 35,
+      "served_features": 0,
+      "unserved_features": 35,
+      "served_ratio": 0.0,
+      "staged_cells": 23,
+      "unserved_cells": 23
+    },
+    {
+      "country": "SM",
+      "staged_features": 34,
+      "served_features": 0,
+      "unserved_features": 34,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "MC",
+      "staged_features": 33,
+      "served_features": 0,
+      "unserved_features": 33,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "SH",
+      "staged_features": 32,
+      "served_features": 0,
+      "unserved_features": 32,
+      "served_ratio": 0.0,
+      "staged_cells": 3,
+      "unserved_cells": 3
+    },
+    {
+      "country": "NR",
+      "staged_features": 31,
+      "served_features": 0,
+      "unserved_features": 31,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "BL",
+      "staged_features": 30,
+      "served_features": 0,
+      "unserved_features": 30,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "UM",
+      "staged_features": 21,
+      "served_features": 0,
+      "unserved_features": 21,
+      "served_ratio": 0.0,
+      "staged_cells": 7,
+      "unserved_cells": 7
+    },
+    {
+      "country": "MO",
+      "staged_features": 20,
+      "served_features": 0,
+      "unserved_features": 20,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "SJ",
+      "staged_features": 20,
+      "served_features": 0,
+      "unserved_features": 20,
+      "served_ratio": 0.0,
+      "staged_cells": 6,
+      "unserved_cells": 6
+    },
+    {
+      "country": "PM",
+      "staged_features": 16,
+      "served_features": 0,
+      "unserved_features": 16,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "TF",
+      "staged_features": 15,
+      "served_features": 0,
+      "unserved_features": 15,
+      "served_ratio": 0.0,
+      "staged_cells": 9,
+      "unserved_cells": 9
+    },
+    {
+      "country": "GI",
+      "staged_features": 11,
+      "served_features": 0,
+      "unserved_features": 11,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "TK",
+      "staged_features": 9,
+      "served_features": 0,
+      "unserved_features": 9,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "CX",
+      "staged_features": 8,
+      "served_features": 0,
+      "unserved_features": 8,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "IO",
+      "staged_features": 7,
+      "served_features": 0,
+      "unserved_features": 7,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "GS",
+      "staged_features": 5,
+      "served_features": 0,
+      "unserved_features": 5,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "NF",
+      "staged_features": 5,
+      "served_features": 0,
+      "unserved_features": 5,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "CC",
+      "staged_features": 3,
+      "served_features": 0,
+      "unserved_features": 3,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "CS",
+      "staged_features": 2,
+      "served_features": 0,
+      "unserved_features": 2,
+      "served_ratio": 0.0,
+      "staged_cells": 2,
+      "unserved_cells": 2
+    },
+    {
+      "country": "PN",
+      "staged_features": 2,
+      "served_features": 0,
+      "unserved_features": 2,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "VA",
+      "staged_features": 2,
+      "served_features": 0,
+      "unserved_features": 2,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "AN",
+      "staged_features": 1,
+      "served_features": 0,
+      "unserved_features": 1,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "BV",
+      "staged_features": 1,
+      "served_features": 0,
+      "unserved_features": 1,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "HM",
+      "staged_features": 1,
+      "served_features": 0,
+      "unserved_features": 1,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "YU",
+      "staged_features": 1,
+      "served_features": 0,
+      "unserved_features": 1,
+      "served_ratio": 0.0,
+      "staged_cells": 1,
+      "unserved_cells": 1
+    },
+    {
+      "country": "CH",
+      "staged_features": 16008,
+      "served_features": 16008,
+      "unserved_features": 0,
+      "served_ratio": 1.0,
+      "staged_cells": 1,
+      "unserved_cells": 0
+    },
+    {
+      "country": "EG",
+      "staged_features": 12289,
+      "served_features": 12289,
+      "unserved_features": 0,
+      "served_ratio": 1.0,
+      "staged_cells": 8,
+      "unserved_cells": 0
+    },
+    {
+      "country": "GR",
+      "staged_features": 16128,
+      "served_features": 16128,
+      "unserved_features": 0,
+      "served_ratio": 1.0,
+      "staged_cells": 7,
+      "unserved_cells": 0
+    },
+    {
+      "country": "IL",
+      "staged_features": 1906,
+      "served_features": 1906,
+      "unserved_features": 0,
+      "served_ratio": 1.0,
+      "staged_cells": 2,
+      "unserved_cells": 0
+    },
+    {
+      "country": "JP",
+      "staged_features": 55497,
+      "served_features": 55497,
+      "unserved_features": 0,
+      "served_ratio": 1.0,
+      "staged_cells": 20,
+      "unserved_cells": 0
+    },
+    {
+      "country": "KE",
+      "staged_features": 9381,
+      "served_features": 9381,
+      "unserved_features": 0,
+      "served_ratio": 1.0,
+      "staged_cells": 4,
+      "unserved_cells": 0
+    },
+    {
+      "country": "NZ",
+      "staged_features": 3422,
+      "served_features": 3422,
+      "unserved_features": 0,
+      "served_ratio": 1.0,
+      "staged_cells": 11,
+      "unserved_cells": 0
+    }
+  ],
+  "promote_next": [
+    "CN",
+    "IN",
+    "ID",
+    "MX",
+    "US",
+    "RU",
+    "PK",
+    "NP",
+    "FR",
+    "TH"
+  ],
+  "staged_features_indexed": 5779369
+}

@@ -1,0 +1,92 @@
+{
+  "builds": [
+    {
+      "layer": "search:ch",
+      "dataset_id": "search",
+      "snapshot": "01a241c7-5e17-7b78-adf1-32aaf9fbf26d",
+      "base_zoom": 8,
+      "features_seen": 16008,
+      "features_binned": 16008,
+      "features_out_of_range": 0,
+      "cells_at_base": 10,
+      "built_at": "2026-12-04T16:13:58.162142+00:00"
+    },
+    {
+      "layer": "search:eg",
+      "dataset_id": "search",
+      "snapshot": "01a241c7-86fd-7093-a492-fe8d1c5dc07a",
+      "base_zoom": 8,
+      "features_seen": 12289,
+      "features_binned": 12289,
+      "features_out_of_range": 0,
+      "cells_at_base": 50,
+      "built_at": "2026-12-04T16:13:58.194690+00:00"
+    },
+    {
+      "layer": "search:gr",
+      "dataset_id": "search",
+      "snapshot": "01a241c7-a138-7954-96ff-e4a06f7e762d",
+      "base_zoom": 8,
+      "features_seen": 16128,
+      "features_binned": 16128,
+      "features_out_of_range": 0,
+      "cells_at_base": 38,
+      "built_at": "2026-12-04T16:13:58.222795+00:00"
+    },
+    {
+      "layer": "search:il",
+      "dataset_id": "search",
+      "snapshot": "01a241c7-5e15-78b0-b63b-f15c521583db",
+      "base_zoom": 8,
+      "features_seen": 1906,
+      "features_binned": 1906,
+      "features_out_of_range": 0,
+      "cells_at_base": 7,
+      "built_at": "2026-12-04T16:13:58.228888+00:00"
+    },
+    {
+      "layer": "search:jp",
+      "dataset_id": "search",
+      "snapshot": "01a241c7-c46f-7c3b-8d12-93574e14816b",
+      "base_zoom": 8,
+      "features_seen": 55497,
+      "features_binned": 55497,
+      "features_out_of_range": 0,
+      "cells_at_base": 86,
+      "built_at": "2026-12-04T16:13:58.315506+00:00"
+    },
+    {
+      "layer": "search:ke",
+      "dataset_id": "search",
+      "snapshot": "01a241c7-5e14-7d12-afc2-6c835d2076f8",
+      "base_zoom": 8,
+      "features_seen": 9381,
+      "features_binned": 9381,
+      "features_out_of_range": 0,
+      "cells_at_base": 38,
+      "built_at": "2026-12-04T16:13:58.332208+00:00"
+    },
+    {
+      "layer": "search:nz",
+      "dataset_id": "search",
+      "snapshot": "01a241c7-5e5c-7e63-960f-9734f4de5deb",
+      "base_zoom": 8,
+      "features_seen": 3422,
+      "features_binned": 3422,
+      "features_out_of_range": 0,
+      "cells_at_base": 44,
+      "built_at": "2026-12-04T16:13:58.341595+00:00"
+    },
+    {
+      "layer": "staged",
+      "dataset_id": "geonames",
+      "snapshot": "5e8b02a08bbc32d10af0120e66af98094526c80d39e6eb1ed105ba5cfca57505",
+      "base_zoom": 8,
+      "features_seen": 5779369,
+      "features_binned": 5779369,
+      "features_out_of_range": 0,
+      "cells_at_base": 10793,
+      "built_at": "2026-12-04T15:42:12.890894+00:00"
+    }
+  ]
+}

@@ -1,0 +1,452 @@
+{
+  "config": {
+    "duration_s": 15.0,
+    "levels": [
+      1,
+      8,
+      32
+    ],
+    "services": "one uvicorn worker per service (as deployed)",
+    "loop": "closed (no coordinated-omission correction)",
+    "queries": 289,
+    "prefixes": 42,
+    "points": 500,
+    "host": {
+      "cpus": 4
+    },
+    "tileset": "rel-m9-regional-01-webmerc",
+    "tiles_sampled": 178
+  },
+  "workloads": {
+    "search": [
+      {
+        "concurrency": 1,
+        "requests": 72,
+        "ok": 72,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 4.8,
+        "p50_ms": 188.48,
+        "p95_ms": 392.04,
+        "p99_ms": 492.02,
+        "max_ms": 620.8,
+        "mean_ms": 210.12,
+        "cpu_s": {
+          "search": 1.38,
+          "tile": 0.03,
+          "gateway": 0.33,
+          "load_generator": 1.06,
+          "postgres_and_other": 15.06,
+          "machine_total": 17.86,
+          "machine_util_pct": 29.5
+        },
+        "peak_rss_mb": {
+          "search": 59,
+          "tile": 73,
+          "gateway": 65,
+          "postgres_pss": 2255
+        }
+      },
+      {
+        "concurrency": 8,
+        "requests": 284,
+        "ok": 284,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 18.6,
+        "p50_ms": 393.09,
+        "p95_ms": 763.54,
+        "p99_ms": 910.12,
+        "max_ms": 1323.9,
+        "mean_ms": 426.64,
+        "cpu_s": {
+          "search": 4.24,
+          "tile": 0.01,
+          "gateway": 1.0,
+          "load_generator": 1.38,
+          "postgres_and_other": 50.97,
+          "machine_total": 57.6,
+          "machine_util_pct": 94.1
+        },
+        "peak_rss_mb": {
+          "search": 66,
+          "tile": 73,
+          "gateway": 65,
+          "postgres_pss": 2398
+        }
+      },
+      {
+        "concurrency": 32,
+        "requests": 301,
+        "ok": 301,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 17.8,
+        "p50_ms": 1714.32,
+        "p95_ms": 2731.71,
+        "p99_ms": 3084.58,
+        "max_ms": 3254.8,
+        "mean_ms": 1717.77,
+        "cpu_s": {
+          "search": 4.85,
+          "tile": 0.01,
+          "gateway": 1.28,
+          "load_generator": 2.17,
+          "postgres_and_other": 55.9,
+          "machine_total": 64.21,
+          "machine_util_pct": 95.2
+        },
+        "peak_rss_mb": {
+          "search": 83,
+          "tile": 73,
+          "gateway": 67,
+          "postgres_pss": 2572
+        }
+      }
+    ],
+    "autocomplete": [
+      {
+        "concurrency": 1,
+        "requests": 366,
+        "ok": 366,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 24.3,
+        "p50_ms": 35.4,
+        "p95_ms": 78.91,
+        "p99_ms": 102.07,
+        "max_ms": 139.9,
+        "mean_ms": 41.02,
+        "cpu_s": {
+          "search": 1.8,
+          "tile": 0.02,
+          "gateway": 1.54,
+          "load_generator": 1.39,
+          "postgres_and_other": 14.02,
+          "machine_total": 18.77,
+          "machine_util_pct": 31.2
+        },
+        "peak_rss_mb": {
+          "search": 84,
+          "tile": 73,
+          "gateway": 67,
+          "postgres_pss": 2265
+        }
+      },
+      {
+        "concurrency": 8,
+        "requests": 1145,
+        "ok": 1145,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 75.9,
+        "p50_ms": 97.43,
+        "p95_ms": 172.31,
+        "p99_ms": 208.2,
+        "max_ms": 252.6,
+        "mean_ms": 104.94,
+        "cpu_s": {
+          "search": 4.53,
+          "tile": 0.02,
+          "gateway": 3.87,
+          "load_generator": 1.77,
+          "postgres_and_other": 34.39,
+          "machine_total": 44.58,
+          "machine_util_pct": 73.9
+        },
+        "peak_rss_mb": {
+          "search": 82,
+          "tile": 73,
+          "gateway": 67,
+          "postgres_pss": 2263
+        }
+      },
+      {
+        "concurrency": 32,
+        "requests": 1081,
+        "ok": 1081,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 70.6,
+        "p50_ms": 346.62,
+        "p95_ms": 1127.7,
+        "p99_ms": 1880.86,
+        "max_ms": 3249.4,
+        "mean_ms": 446.69,
+        "cpu_s": {
+          "search": 4.35,
+          "tile": 0.02,
+          "gateway": 4.63,
+          "load_generator": 2.34,
+          "postgres_and_other": 32.78,
+          "machine_total": 44.12,
+          "machine_util_pct": 72.0
+        },
+        "peak_rss_mb": {
+          "search": 83,
+          "tile": 73,
+          "gateway": 67,
+          "postgres_pss": 2312
+        }
+      }
+    ],
+    "reverse": [
+      {
+        "concurrency": 1,
+        "requests": 260,
+        "ok": 260,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 17.3,
+        "p50_ms": 56.09,
+        "p95_ms": 84.71,
+        "p99_ms": 90.63,
+        "max_ms": 107.9,
+        "mean_ms": 57.87,
+        "cpu_s": {
+          "search": 1.08,
+          "tile": 0.01,
+          "gateway": 1.01,
+          "load_generator": 1.14,
+          "postgres_and_other": 19.45,
+          "machine_total": 22.69,
+          "machine_util_pct": 37.7
+        },
+        "peak_rss_mb": {
+          "search": 83,
+          "tile": 73,
+          "gateway": 67,
+          "postgres_pss": 2295
+        }
+      },
+      {
+        "concurrency": 8,
+        "requests": 722,
+        "ok": 722,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 47.8,
+        "p50_ms": 160.69,
+        "p95_ms": 253.33,
+        "p99_ms": 307.14,
+        "max_ms": 363.1,
+        "mean_ms": 166.66,
+        "cpu_s": {
+          "search": 2.76,
+          "tile": 0.02,
+          "gateway": 2.35,
+          "load_generator": 1.43,
+          "postgres_and_other": 49.26,
+          "machine_total": 55.82,
+          "machine_util_pct": 92.4
+        },
+        "peak_rss_mb": {
+          "search": 80,
+          "tile": 73,
+          "gateway": 67,
+          "postgres_pss": 2290
+        }
+      },
+      {
+        "concurrency": 32,
+        "requests": 697,
+        "ok": 697,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 44.8,
+        "p50_ms": 629.11,
+        "p95_ms": 1582.69,
+        "p99_ms": 2243.82,
+        "max_ms": 3750.2,
+        "mean_ms": 699.2,
+        "cpu_s": {
+          "search": 2.71,
+          "tile": 0.01,
+          "gateway": 3.15,
+          "load_generator": 1.87,
+          "postgres_and_other": 47.79,
+          "machine_total": 55.53,
+          "machine_util_pct": 89.1
+        },
+        "peak_rss_mb": {
+          "search": 81,
+          "tile": 73,
+          "gateway": 68,
+          "postgres_pss": 2377
+        }
+      }
+    ],
+    "search_direct": [
+      {
+        "concurrency": 1,
+        "requests": 76,
+        "ok": 76,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 5.0,
+        "p50_ms": 181.53,
+        "p95_ms": 394.54,
+        "p99_ms": 433.33,
+        "max_ms": 602.8,
+        "mean_ms": 199.82,
+        "cpu_s": {
+          "search": 1.38,
+          "tile": 0.02,
+          "gateway": 0.02,
+          "load_generator": 0.99,
+          "postgres_and_other": 15.39,
+          "machine_total": 17.8,
+          "machine_util_pct": 29.3
+        },
+        "peak_rss_mb": {
+          "search": 81,
+          "tile": 73,
+          "gateway": 68,
+          "postgres_pss": 2251
+        }
+      },
+      {
+        "concurrency": 8,
+        "requests": 300,
+        "ok": 300,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 19.4,
+        "p50_ms": 367.07,
+        "p95_ms": 765.96,
+        "p99_ms": 965.41,
+        "max_ms": 1307.8,
+        "mean_ms": 404.75,
+        "cpu_s": {
+          "search": 4.41,
+          "tile": 0.02,
+          "gateway": 0.01,
+          "load_generator": 1.36,
+          "postgres_and_other": 52.72,
+          "machine_total": 58.52,
+          "machine_util_pct": 94.5
+        },
+        "peak_rss_mb": {
+          "search": 83,
+          "tile": 73,
+          "gateway": 68,
+          "postgres_pss": 2288
+        }
+      },
+      {
+        "concurrency": 32,
+        "requests": 305,
+        "ok": 305,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 18.9,
+        "p50_ms": 1576.75,
+        "p95_ms": 2439.0,
+        "p99_ms": 2922.8,
+        "max_ms": 3055.2,
+        "mean_ms": 1615.16,
+        "cpu_s": {
+          "search": 4.86,
+          "tile": 0.01,
+          "gateway": 0.01,
+          "load_generator": 2.06,
+          "postgres_and_other": 54.34,
+          "machine_total": 61.28,
+          "machine_util_pct": 95.0
+        },
+        "peak_rss_mb": {
+          "search": 86,
+          "tile": 73,
+          "gateway": 68,
+          "postgres_pss": 2453
+        }
+      }
+    ],
+    "tiles": [
+      {
+        "concurrency": 1,
+        "requests": 435,
+        "ok": 435,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 29.0,
+        "p50_ms": 33.79,
+        "p95_ms": 39.3,
+        "p99_ms": 43.75,
+        "max_ms": 62.6,
+        "mean_ms": 34.49,
+        "cpu_s": {
+          "search": 0.01,
+          "tile": 1.68,
+          "gateway": 4.07,
+          "load_generator": 1.82,
+          "postgres_and_other": 11.96,
+          "machine_total": 19.54,
+          "machine_util_pct": 32.5
+        },
+        "peak_rss_mb": {
+          "search": 86,
+          "tile": 73,
+          "gateway": 68,
+          "postgres_pss": 2216
+        }
+      },
+      {
+        "concurrency": 8,
+        "requests": 571,
+        "ok": 571,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 37.8,
+        "p50_ms": 194.79,
+        "p95_ms": 356.45,
+        "p99_ms": 448.82,
+        "max_ms": 605.1,
+        "mean_ms": 211.04,
+        "cpu_s": {
+          "search": 0.02,
+          "tile": 2.19,
+          "gateway": 6.0,
+          "load_generator": 2.37,
+          "postgres_and_other": 16.11,
+          "machine_total": 26.69,
+          "machine_util_pct": 44.1
+        },
+        "peak_rss_mb": {
+          "search": 86,
+          "tile": 73,
+          "gateway": 68,
+          "postgres_pss": 2224
+        }
+      },
+      {
+        "concurrency": 32,
+        "requests": 523,
+        "ok": 523,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 34.0,
+        "p50_ms": 851.73,
+        "p95_ms": 1721.17,
+        "p99_ms": 2123.71,
+        "max_ms": 2539.1,
+        "mean_ms": 925.79,
+        "cpu_s": {
+          "search": 0.01,
+          "tile": 1.97,
+          "gateway": 6.3,
+          "load_generator": 2.82,
+          "postgres_and_other": 15.17,
+          "machine_total": 26.27,
+          "machine_util_pct": 42.7
+        },
+        "peak_rss_mb": {
+          "search": 86,
+          "tile": 72,
+          "gateway": 68,
+          "postgres_pss": 2264
+        }
+      }
+    ]
+  }
+}
