@@ -74,3 +74,19 @@ validation — push status.
   a fresh volume (see above).
 - e2e/artifacts*.png show local modifications (screenshots) — not
   committed.
+
+## 2025-12-04 (mandate received)
+
+- `c272fdd` docs: BASELINE_AUDIT.md + TASK.md rewritten for full M9
+  mandate (packages M9-A..O; all inherited items classified).
+- `3a2e1ae` fix: migrate connect-retry (MERIDIAN_MIGRATE_WAIT_S=60s)
+  + pg_advisory_lock — closes §5.2 fresh-volume race.
+- `4f6a47b` test: PMTiles edge cases — bad version, short header,
+  entry overrun, checksum mismatch, z0+z5+z12 merge, z/x/y readback.
+  12/12 pass.
+- `1dcd128` docs: DECISIONS.md (D1–D5) + BLOCKERS.md gap register.
+
+### Verification this session
+- pytest test_tile_assemble.py: 12/12
+- pytest test_e2e_db.py -k migrat: 1/1; `db migrate` idempotent
+- Prior: 36/36 gateway+raster, E2E 18/18, deploy clean-install
