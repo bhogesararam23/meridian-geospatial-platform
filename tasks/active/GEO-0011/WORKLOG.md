@@ -148,3 +148,11 @@ validation — push status.
 - Grid computed per-request from bounds (not a persisted cell
   index); cell = intersects-bounds (conservative). Explorer UI and
   per-dataset gap attribution still open (M9-D remainder).
+- `232d408` feat: curated OpenAPI (M9-L) — per-method proxy routes
+  (unique operationIds, warnings gone), scripts/export_openapi.py →
+  docs/api/openapi.json snapshot, drift test, docs/api/OPENAPI.md.
+  openapi 4/4 + gateway 20/20 pass.
+
+### Verification this session (cont.)
+- pytest tests/test_openapi.py: 4/4; tests/test_gateway.py: 20/20
+- app.openapi(): 25 paths, 29 ops, all operationIds unique
