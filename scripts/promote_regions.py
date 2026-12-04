@@ -17,7 +17,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import threading
 import time
 from pathlib import Path
 
@@ -34,6 +33,9 @@ def main() -> int:
                          "region (repeatable)")
     ap.add_argument("--classes", default="P,A")
     ap.add_argument("--min-population", type=int, default=None)
+    ap.add_argument("--run-tag", default="1",
+                    help="part of the idempotency key; bump to resubmit "
+                         "after a cancelled/failed run")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--timeout-s", type=int, default=6 * 3600)
     args = ap.parse_args()
@@ -41,7 +43,6 @@ def main() -> int:
     from meridian.db import connect
     from meridian.ingest.region import region_key
     from meridian.pipeline import build_engine
-    from meridian.workflow.worker import Worker
 
     classes = [c.strip().upper() for c in args.classes.split(",")
                if c.strip()] or None
@@ -61,30 +62,24 @@ def main() -> int:
             "mapping_path": "mappings/geonames.mapping.json",
             "entity_class": "place", "quality_profile": "default",
             "match_config": {"entity_class": "place"},
-        }, idempotency_key=f"promote-geonames-{key}-{args.features_sha[:8]}")
+        }, idempotency_key=f"promote-geonames-{key}-{args.features_sha[:8]}"
+                        f"-r{args.run_tag}")
         wfs[sub["workflow_id"]] = "+".join(ccs)
         print(f"submitted {'+'.join(ccs)} -> {sub['workflow_id']}",
               flush=True)
     conn.commit()
 
-    stop = threading.Event()
-    workers = [Worker(build_engine(connect()), worker_id=f"promote-w{i}",
-                      lease_ttl=1800) for i in range(args.workers)]
-
-    def loop(w):
-        while not stop.is_set():
-            try:
-                if w.run_once() is None:
-                    time.sleep(0.3)
-            except Exception as exc:  # noqa: BLE001 — worker survives
-                print(f"worker error: {type(exc).__name__}: {exc}",
-                      file=sys.stderr, flush=True)
-                time.sleep(1.0)
-
-    threads = [threading.Thread(target=loop, args=(w,), daemon=True)
-               for w in workers]
-    for t in threads:
-        t.start()
+    # Workers are separate PROCESSES: threads in one interpreter share a
+    # GIL, so 4 threads used ~1 core while Postgres idled (measured:
+    # ~105% CPU for the driver, backends 'idle in transaction').
+    import os
+    import subprocess
+    procs = [subprocess.Popen(
+        [sys.executable, "-m", "meridian", "workflow", "run", "--daemon",
+         "--worker-id", f"promote-p{i}-{os.getpid()}",
+         "--lease-ttl", "1800", "--poll", "0.5"],
+        cwd=str(ROOT), stdout=subprocess.DEVNULL)
+        for i in range(args.workers)]
     t0 = time.time()
     try:
         while True:
@@ -103,9 +98,13 @@ def main() -> int:
                 return 2
             time.sleep(10)
     finally:
-        stop.set()
-        for t in threads:
-            t.join(timeout=30)
+        for p_ in procs:
+            p_.terminate()
+        for p_ in procs:
+            try:
+                p_.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                p_.kill()
 
     rc = 0
     for wf, name in wfs.items():
