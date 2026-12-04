@@ -324,6 +324,43 @@ class Engine:
         self.conn.commit()
         return {"stage_id": stage_id, "status": "pending"}
 
+    def cancel(self, workflow_id: str, reason: str) -> dict:
+        """Operator cancel: open (pending/claimed) stages become
+        'skipped' and the workflow ends 'failed' with an explicit
+        "cancelled" error — nothing is silently marked successful.
+
+        Safe against zombie workers: complete()/fail() both require the
+        stage to still be 'claimed' with a live lease, so an in-flight
+        worker cannot resurrect a cancelled workflow. Completed stages
+        keep their outputs; the workflow can be resubmitted under a new
+        idempotency key. Refuses workflows that already finished."""
+        if not reason or not reason.strip():
+            raise WorkflowError("cancel requires a reason")
+        row = self.conn.execute(
+            "SELECT status FROM workflows WHERE workflow_id=%s FOR UPDATE",
+            (workflow_id,)).fetchone()
+        if not row:
+            self.conn.rollback()
+            raise WorkflowError(f"workflow {workflow_id} not found")
+        if row[0] in ("completed", "failed"):
+            self.conn.rollback()
+            raise WorkflowError(
+                f"workflow {workflow_id} already {row[0]} — not cancellable")
+        cur = self.conn.execute(
+            "UPDATE workflow_stages SET status='skipped', lease_owner=NULL,"
+            " lease_expires_at=NULL, error=%s"
+            " WHERE workflow_id=%s AND status IN ('pending','claimed')",
+            (Jsonb({"cancelled": reason}), workflow_id))
+        skipped = cur.rowcount
+        self.conn.execute(
+            "UPDATE workflows SET status='failed',"
+            " finished_at=clock_timestamp(), error=%s WHERE workflow_id=%s",
+            (Jsonb({"cancelled": True, "reason": reason}), workflow_id))
+        self.conn.commit()
+        incr("workflow.cancelled")
+        return {"workflow_id": workflow_id, "status": "failed",
+                "cancelled": True, "stages_skipped": skipped}
+
     # ---------------- inspection ----------------
 
     def get_workflow(self, workflow_id: str) -> dict | None:

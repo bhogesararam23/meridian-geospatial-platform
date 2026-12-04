@@ -326,6 +326,16 @@ def cmd_wf_explain(args) -> int:
         conn.close()
 
 
+def cmd_wf_cancel(args) -> int:
+    conn, engine = _engine()
+    try:
+        print(json.dumps(engine.cancel(args.workflow_id, args.reason),
+                         indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
 def cmd_wf_retry(args) -> int:
     conn, engine = _engine()
     try:
@@ -583,6 +593,10 @@ def main(argv=None) -> int:
     pr = wsub.add_parser("retry", help="retry a dead/failed stage")
     pr.add_argument("stage_id")
     pr.set_defaults(fn=cmd_wf_retry)
+    pc = wsub.add_parser("cancel", help="cancel an unfinished workflow")
+    pc.add_argument("workflow_id")
+    pc.add_argument("--reason", required=True)
+    pc.set_defaults(fn=cmd_wf_cancel)
     prun = wsub.add_parser("run", help="run a worker (drain or daemon)")
     prun.add_argument("--worker-id", default=None)
     prun.add_argument("--lease-ttl", type=float, default=60.0)
