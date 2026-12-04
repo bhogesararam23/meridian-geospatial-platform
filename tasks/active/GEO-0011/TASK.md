@@ -30,17 +30,20 @@ advanced layers, scale and performance.
   `name: meridian-deploy` (separate containers/networks/volumes from
   dev project); Postgres host port 55433. Verified as clean install:
   fresh pgdata → migrate → all healthy → apikey → `/v1` 200s.
-- [ ] **B — Coverage model.** Spatial coverage table + `/v1` coverage
-  endpoint surfacing tileset/search/routing/raster extents and gaps.
+- [~] **B — Coverage model.** `/v1/data/coverage` endpoint live
+  (per-family zooms/counts/bounds, `data:read`); tile builds now
+  persist `manifest.bounds` (finest-zoom tile-footprint union);
+  pilot archive backfilled. Remaining: bounds for pre-existing
+  archives generally, coverage diff/gap reporting.
 - [ ] **C — Freshness.** Source-record staleness surfacing, release
   cadence docs, `last_acquired` exposure in catalogue.
 - [ ] **D — Advanced layers.** Hillshade/terrain derivatives, additional
   raster pilots beyond Sentinel-2.
 - [ ] **E — Scale.** Formal load benchmark (p50/p95/p99, multi-worker)
   deferred from GEO-0010; gateway + tile + search capacity numbers.
-- [ ] **F — Performance.** Renderer/raster cold-cache stampede
-  behaviour (observed raster 503/timeouts under burst on deploy
-  stack); caching strategy review.
+- [~] **F — Performance.** Raster cold-cache stampede FIXED: global
+  render semaphore (`MERIDIAN_RASTER_MAX_RENDERS`=4) + raster tiles
+  get 120s BIG_READ; E2E 18/18 green. Remaining: formal numbers (E).
 - [ ] **G — Reviews/closeout.** Adversarial reviews, RESULTS_M9,
   HANDOFF, PROJECT_STATUS.
 

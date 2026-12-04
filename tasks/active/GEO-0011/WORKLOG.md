@@ -55,7 +55,7 @@ validation — push status.
   Tests: 36/36 on meridian_test.
 - `56b5f40` test(GEO-0011): waitDecodeIdle before search UI checks —
   SwiftShader decode of z0-8 archive starved DOM updates; E2E 18/18.
-- (uncommitted->committed next) feat(GEO-0011): /v1/data/coverage +
+- `3414cb9` feat(GEO-0011): /v1/data/coverage + tile-build bounds —
   tile-build bounds — catalogue.coverage() per-family summary;
   tile_assemble accumulates per-zoom tile-footprint unions and
   register_tileset persists manifest.bounds (finest-zoom union);
