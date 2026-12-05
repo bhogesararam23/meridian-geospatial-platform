@@ -122,7 +122,9 @@ function buildStyle(tilesetKey, meta, rasterTilesets = []) {
         { id: `${lname}-labels`, type: "symbol", source: "ts",
           "source-layer": lname, minzoom: 4, maxzoom: 14,
           layout: { "text-field": ["get", "name"], "text-size": 11,
-                    "text-allow-overlap": false },
+                    "text-allow-overlap": false,
+                    // bigger places win label collisions
+                    "text-priority": ["get", "population"] },
           paint: { "text-color": "#1b263b",
                    "text-halo-color": "#ffffff",
                    "text-halo-width": 1.5 } });

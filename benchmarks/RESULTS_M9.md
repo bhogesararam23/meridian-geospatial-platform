@@ -384,3 +384,36 @@ and routing processes keep their own counters un-exported. Stock Prometheus
 needs `http_headers` (v2.55+) or a sidecar to send `X-Admin-Token`. No
 alerting rules or dashboards were written.
 
+## 15. Renderer labels and visual regression (M9-F)
+
+`renderer/test/visual/run.mjs` — real Chromium + SwiftShader, real engine,
+fixture `scene.pmtiles` (37 real-coordinate places in 8 scripts, 3 polygons, 1
+road; byte-deterministic). **22/22 checks pass**; two deliberate mutations
+(inverting label priority; widening the road 2.5→4 px) each make it fail.
+
+Alps view (z6, 1000×600): 26 candidate labels → 14 placed, 0 overlapping pairs,
+every dropped label is blocked by a placed label of ≥ priority; Zürich (402k)
+displaces the neighbouring Dübendorf (28k); Milano (1.37M) placed. World view
+with overlap allowed: all 37 places labelled; scripts with real glyphs in this
+environment: arabic, armenian, cjk, cyrillic, georgian, greek, hebrew, indic,
+latin, thai. Layer pixel contribution (Alps): regions-fill 111,331, road 375,
+points 858, region outline 0 (see below).
+
+Defects found and fixed: (1) label collisions within a layer were resolved by
+tile feature order, so a hamlet could suppress a city — now `text-priority`
+(higher wins; the demo style uses population) and tiles carry a validated
+`population` property (`BUILD_VERSION` 1.1 so partitions regenerate);
+(2) the label-texture cache key concatenated fields without separators
+(("X",11) and ("X1",1) collided); (3) `textCoverage()` counted scripts whose
+glyphs were absent (tofu boxes) as rendered — missing glyphs are now detected
+(canvas comparison against .notdef) and reported via `textMissing()`.
+
+Found, NOT changed: a `line` layer over polygon features draws nothing. That is
+the deliberate guard from the GEO-0006 review (finding #1), so I left it and
+pinned it with a test; but the demo style (`renderer/src/main.js`) adds
+`-line` layers over polygon classes expecting outlines, so those layers are
+inert. Needs a spec decision (explicit polygon-outline opt-in).
+
+Limits: not in CI; geometry golden bound to this Chromium/SwiftShader; pilot
+tiles not rebuilt with `population`; no glyph-quality/shaping judgement.
+

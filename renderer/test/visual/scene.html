@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>visual scene</title>
+<script type="importmap">{ "imports": { "earcut": "/vendor/earcut.js" } }</script>
+<style>html,body{margin:0;background:#101828}canvas{display:block}</style></head>
+<body><canvas id="map" width="1000" height="600" style="width:1000px;height:600px"></canvas>
+<script type="module">
+import { Renderer } from "/src/engine.js";
+import { validateStyle } from "/src/style.js";
+const q = new URLSearchParams(location.search);
+const labels = q.get("labels") !== "0";
+const style = validateStyle({
+  version: 1, name: "visual-scene", background: "#101828",
+  sources: { s: { type: "pmtiles", url: "/fixtures/scene.pmtiles", minzoom: 3, maxzoom: 6 } },
+  layers: [
+    { id: "regions-fill", type: "fill", source: "s", "source-layer": "regions",
+      paint: { "fill-color": "#3d5a80", "fill-opacity": 0.55 } },
+    { id: "regions-line", type: "line", source: "s", "source-layer": "regions",
+      paint: { "line-color": "#98c1d9", "line-width": 1.5, "line-opacity": 0.9 } },
+    { id: "roads", type: "line", source: "s", "source-layer": "roads",
+      paint: { "line-color": "#e0a458", "line-width": 2.5 } },
+    { id: "places-pts", type: "circle", source: "s", "source-layer": "places",
+      paint: { "circle-radius": 3, "circle-color": "#ee6c4d" } },
+    ...(labels ? [{ id: "places-labels", type: "symbol", source: "s", "source-layer": "places",
+      layout: { "text-field": ["get", "name"], "text-size": 12, "text-allow-overlap": q.get("overlap") === "1",
+                "text-priority": ["get", "population"] },
+      paint: { "text-color": "#ffffff", "text-halo-color": "#101828", "text-halo-width": 2 } }] : []),
+  ],
+});
+const canvas = document.getElementById("map");
+const r = new Renderer(canvas, style, {});
+r.resize(1000, 600, 1);
+const view = q.get("view") || "alps";
+if (view === "alps") { r.setCenter(8.6, 47.2); r.setZoom(6); } else { r.setCenter(72, 33); r.setZoom(3); }
+window.__meridian = { renderer: r };
+window.__ready = false;
+// render until the tile cache stops changing (tiles arrive asynchronously)
+let last = "", stable = 0;
+const t = setInterval(() => {
+  r.render();
+  const sig = JSON.stringify(r._lastPlacedLabels ?? []) + (r.tileCount?.() ?? "") + (r.tiles?.size ?? "");
+  stable = sig === last ? stable + 1 : 0; last = sig;
+  if (stable >= 8) { clearInterval(t); window.__ready = true; }
+}, 150);
+</script></body></html>

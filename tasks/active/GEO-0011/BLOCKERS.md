@@ -72,3 +72,11 @@
 - **EO offset provenance (M9-I):** the NDVI pilot used `--assume-offset 0` on
   evidence from pixel statistics; confirm against ESA/Sinergise product
   documentation for each processing baseline before scaling EO products.
+
+- **Polygon outlines (M9-F):** `line` layers skip polygon features by an accepted
+  guard (GEO-0006 review #1); the demo style's `-line` layers over polygon
+  classes therefore draw nothing. Decide an explicit opt-in (e.g. a
+  `line-geometry: "outline"` layout key) via the style spec before changing it.
+- **Label priority needs rebuilt tiles (M9-F):** tiles built before BUILD_VERSION
+  1.1 lack `population`; rebuild the pilot tileset for priority-ordered labels.
+- **Visual harness is not in CI:** needs a Chromium install on the runner.
