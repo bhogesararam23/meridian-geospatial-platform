@@ -268,10 +268,18 @@ def main() -> int:
     ap.add_argument("--levels", default="1,8,32")
     ap.add_argument("--out", default=None)
     ap.add_argument("--skip-tiles", action="store_true")
+    ap.add_argument("--allow-non-scratch", action="store_true",
+                    help="permit a database whose name does not contain "
+                         "'test' (the benchmark creates then revokes an "
+                         "all-scope API key and writes usage rows)")
     ap.add_argument("--only", default=None,
                     help="comma-separated workload names to run")
     a = ap.parse_args()
     levels = [int(x) for x in a.levels.split(",")]
+    dbname = os.environ.get("MERIDIAN_PG_DB", "meridian")
+    if "test" not in dbname.lower() and not a.allow_non_scratch:
+        sys.exit(f"refusing: database {dbname!r} is not a scratch database "
+                 "(name lacks 'test'); pass --allow-non-scratch to override")
 
     env = dict(os.environ)
     env.update({

@@ -398,6 +398,44 @@ def activate_generation(conn, generation_id: str, actor: str) -> dict:
             "scope": scope, "actor": actor}
 
 
+def retire_generation(conn, generation_id: str, actor: str,
+                      force: bool = False) -> dict:
+    """Supported way to take a generation out of service (e.g. retiring a
+    'global' generation so regional ones can be activated). Refuses to
+    retire the ONLY active generation unless force=True, so search is not
+    taken down by accident. Rollback = activate_generation on it again."""
+    with conn.transaction():
+        conn.execute("SELECT pg_advisory_xact_lock("
+                     "hashtext('search_gen_activate'))")
+        row = conn.execute(
+            "SELECT status, scope FROM search_index_generations"
+            " WHERE generation_id=%s FOR UPDATE", (generation_id,)
+        ).fetchone()
+        if not row:
+            raise SearchIndexError("generation not found")
+        if row[0] != "active":
+            raise SearchIndexError(
+                f"only an active generation can be retired "
+                f"(status {row[0]!r})")
+        others = conn.execute(
+            "SELECT count(*) FROM search_index_generations WHERE"
+            " status='active' AND generation_id <> %s",
+            (generation_id,)).fetchone()[0]
+        if not others and not force:
+            raise SearchIndexError(
+                "refusing to retire the only active generation (search "
+                "would have no index); activate its replacement first or "
+                "pass force")
+        conn.execute(
+            "UPDATE search_index_generations SET status='retired',"
+            " retired_at=clock_timestamp() WHERE generation_id=%s",
+            (generation_id,))
+    conn.commit()
+    return {"generation_id": generation_id, "status": "retired",
+            "scope": row[1], "actor": actor, "forced": bool(force),
+            "remaining_active": others}
+
+
 def active_generation(conn, scope: str | None = None):
     """The active generation row. With `scope`, that scope's generation;
     without, the sole active generation (or the 'global' one if several

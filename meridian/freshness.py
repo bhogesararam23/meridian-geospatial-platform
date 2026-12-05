@@ -46,7 +46,15 @@ def _probe(url: str, timeout: float = 15.0, resolver=None) -> dict:
     SSRF controls mirror acquisition (acquire.urlsafety): https only, no
     credentials, hostname must resolve to public addresses, and redirects
     are followed MANUALLY with every hop re-validated (a public URL that
-    redirects to 169.254.169.254 / loopback is refused)."""
+    redirects to 169.254.169.254 / loopback is refused).
+
+    KNOWN RESIDUAL RISK: unlike acquisition (which pins the validated IP),
+    the hostname is resolved once by validate_url and again by httpx when
+    connecting, so a hostile DNS server could answer differently (DNS
+    rebinding). Accepted because probed URLs come from the operator-
+    controlled registry / acquisition manifests and only HEAD or a 1-byte
+    ranged GET (streamed, never read) is sent; do not point this at
+    untrusted URLs."""
     from .acquire import urlsafety
     resolver = resolver or urlsafety.resolve_host_ips   # test seam
     try:

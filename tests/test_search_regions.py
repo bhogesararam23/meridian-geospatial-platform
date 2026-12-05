@@ -505,3 +505,46 @@ class FederatedWarningsTest(RegionalGenerationTest):
         self._gen("jp", ["JP"])
         r = self.s.search("Tokyo")
         self.assertNotIn("top match is low-confidence", r["warnings"])
+
+
+@requires_pg
+class RetireGenerationTest(RegionalGenerationTest):
+    """Review finding: a supported way to retire a generation."""
+
+    def test_retire_global_so_regions_can_activate(self):
+        from meridian.search.index import SearchIndexError
+        glob = self._gen("global", None)
+        ch = self._gen("ch", ["CH"], activate=False)
+        with self.assertRaises(SearchIndexError):
+            self.s.activate_generation(ch)             # overlaps global
+        self.conn.rollback()
+        self._gen("jp", ["JP"], activate=False)
+        # global is the ONLY active one -> refused without force
+        with self.assertRaises(SearchIndexError):
+            self.s.retire_generation(glob)
+        self.conn.rollback()
+        res = self.s.retire_generation(glob, force=True)
+        self.assertEqual(res["status"], "retired")
+        self.s.activate_generation(ch)                 # now allowed
+        self.assertEqual({g["scope"] for g in self.s.active_generations()},
+                         {"ch"})
+
+    def test_retire_refuses_non_active_and_unknown(self):
+        from meridian.search.index import SearchIndexError
+        ch = self._gen("ch", ["CH"], activate=False)
+        with self.assertRaises(SearchIndexError):
+            self.s.retire_generation(ch)               # building/validating
+        self.conn.rollback()
+        with self.assertRaises(SearchIndexError):
+            self.s.retire_generation("00000000-0000-0000-0000-000000000000")
+
+    def test_retire_one_of_several_needs_no_force_and_is_reversible(self):
+        ch = self._gen("ch", ["CH"])
+        jp = self._gen("jp", ["JP"])
+        res = self.s.retire_generation(jp)
+        self.assertEqual(res["remaining_active"], 1)
+        self.assertEqual(self.s.search("Tokyo")["results"], [])
+        self.s.activate_generation(jp)                 # rollback
+        self.assertEqual(self.s.search("Tokyo")["results"][0]["name"],
+                         "Tokyo")
+        self.assertTrue(ch)

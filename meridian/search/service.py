@@ -116,6 +116,11 @@ class SearchService:
         return index.activate_generation(self.conn, generation_id,
                                          self.actor)
 
+    def retire_generation(self, generation_id: str,
+                          force: bool = False) -> dict:
+        return index.retire_generation(self.conn, generation_id, self.actor,
+                                       force=force)
+
     def active_generations(self) -> list[dict]:
         out = index.active_generations(self.conn)
         for g in out:

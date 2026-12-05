@@ -506,6 +506,24 @@ def cmd_coverage(args) -> int:
         conn.close()
 
 
+def cmd_search(args) -> int:
+    from .search.index import SearchIndexError
+    from .search.service import SearchService
+    conn = _pg()
+    try:
+        svc = SearchService(conn, actor="operator/cli")
+        try:
+            res = svc.retire_generation(args.generation_id,
+                                        force=args.force)
+        except SearchIndexError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(res, indent=2, default=str))
+        return 0
+    finally:
+        conn.close()
+
+
 def cmd_region(args) -> int:
     from .region import package as rp
     if args.sub == "verify":
@@ -739,6 +757,14 @@ def main(argv=None) -> int:
     ca.set_defaults(fn=cmd_coverage)
     cst = csub.add_parser("status", help="latest coverage builds")
     cst.set_defaults(fn=cmd_coverage)
+
+    p = sub.add_parser("search", help="search index operations")
+    ssub = p.add_subparsers(dest="sub", required=True)
+    sr = ssub.add_parser("retire", help="retire an ACTIVE search generation")
+    sr.add_argument("generation_id")
+    sr.add_argument("--force", action="store_true",
+                    help="allow retiring the only active generation")
+    sr.set_defaults(fn=cmd_search)
 
     p = sub.add_parser("region", help="regional offline packages "
                        "(.mrregion, GEO-0011 M9-K)")

@@ -150,6 +150,34 @@ class CoverageCellsTest(unittest.TestCase):
                           for c in att["countries"]},
                          {"CH": 0.0, "JP": 0.0})
 
+    def test_non_point_geometry_is_not_reported_as_out_of_range(self):
+        """Review finding: polygons/lines have no ST_X/ST_Y; they must be
+        counted as non-point, not as polar-latitude points (and must not
+        crash the build)."""
+        from meridian.canonical.geometry import geojson_to_wkb
+        run = self.conn.execute(
+            "SELECT run_id FROM extraction_runs LIMIT 1").fetchone()[0]
+        poly = geojson_to_wkb({"type": "Polygon", "coordinates": [[
+            [8, 46], [9, 46], [9, 47], [8, 47], [8, 46]]]})
+        self.conn.execute(
+            "INSERT INTO source_records (run_id, dataset_id,"
+            " snapshot_sha256, source_native_id, attributes, geometry_wkb,"
+            " licence_domain, adapter, adapter_version) VALUES"
+            " (%s,%s,%s,'poly1','{\"country_code\":\"CH\","
+            "\"feature_class\":\"A\"}'::jsonb,%s,'open','geonames',%s)",
+            (run, DS, self.fsha, poly,
+             __import__("meridian.extract.adapters",
+                        fromlist=["x"]).ADAPTERS["geonames"]["version"]))
+        self.conn.commit()
+        res = self._staged()
+        self.assertEqual(res["features_seen"], 8)
+        self.assertEqual(res["features_non_point"], 1)
+        self.assertEqual(res["features_out_of_range"], 1)     # Alert only
+        self.assertEqual(res["features_binned"], 6)
+        self.assertEqual(res["features_seen"], res["features_binned"]
+                         + res["features_out_of_range"]
+                         + res["features_non_point"])
+
     def test_bbox_filter_and_validation(self):
         self._staged()
         g = self.cov.cell_grid(self.conn, zoom=6, bbox=[130, 30, 145, 40])

@@ -42,8 +42,9 @@ def _bin_points(conn, layer, dataset_id, snapshot, points_sql, params,
         conn.execute(
             "DELETE FROM coverage_cells WHERE layer=%s AND dataset_id=%s"
             " AND snapshot_sha256=%s", (layer, dataset_id, snapshot))
-        seen, = conn.execute(
-            f"SELECT count(*) FROM ({points_sql}) q", params).fetchone()
+        seen, non_point = conn.execute(
+            f"SELECT count(*), count(*) FILTER (WHERE lon IS NULL OR"
+            f" lat IS NULL) FROM ({points_sql}) q", params).fetchone()
         conn.execute(
             f"INSERT INTO coverage_cells (layer, dataset_id,"
             f" snapshot_sha256, zoom, x, y, country_code, feature_count)"
@@ -80,13 +81,17 @@ def _bin_points(conn, layer, dataset_id, snapshot, points_sql, params,
             " snapshot_sha256, base_zoom, filter, features_seen,"
             " features_binned, features_out_of_range, cells_at_base)"
             " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-            (layer, dataset_id, snapshot, base_zoom, json.dumps(filt),
-             seen, int(binned), seen - int(binned), cells))
+            (layer, dataset_id, snapshot, base_zoom, json.dumps({**filt, "features_non_point": non_point}),
+             seen, int(binned), seen - int(binned) - non_point, cells))
     conn.commit()
     return {"layer": layer, "dataset_id": dataset_id,
             "snapshot": snapshot, "base_zoom": base_zoom,
             "features_seen": seen, "features_binned": int(binned),
-            "features_out_of_range": seen - int(binned),
+            # |lat| > 85.0511 or |lon| > 180 — NOT non-point geometry
+            "features_out_of_range": seen - int(binned) - non_point,
+            # polygons/lines have no ST_X/ST_Y: unsupported here, counted
+            # separately rather than reported as out-of-range points
+            "features_non_point": non_point,
             "cells_at_base": cells}
 
 
@@ -96,7 +101,11 @@ def build_staged(conn, *, dataset_id: str, snapshot_sha256: str,
                  base_zoom: int = BASE_ZOOM) -> dict:
     """Index bulk-staged source points (optionally only the feature
     classes eligible for promotion, e.g. ['P','A'])."""
-    sql = ("SELECT ST_X(g) AS lon, ST_Y(g) AS lat, cc FROM ("
+    # ST_X/ST_Y RAISE on non-point geometry: guard with GeometryType so a
+    # polygon/line source yields NULL lon/lat (counted as non-point)
+    sql = ("SELECT CASE WHEN GeometryType(g)='POINT' THEN ST_X(g) END AS lon,"
+           " CASE WHEN GeometryType(g)='POINT' THEN ST_Y(g) END AS lat,"
+           " cc FROM ("
            " SELECT ST_GeomFromWKB(geometry_wkb, 4326) AS g,"
            "        attributes->>'country_code' AS cc"
            "   FROM source_records WHERE dataset_id=%s AND"
