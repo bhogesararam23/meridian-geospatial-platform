@@ -402,6 +402,33 @@ def data_coverage_gaps(bbox: str, zoom: int = 4,
         conn.close()
 
 
+@app.get("/v1/data/regions")
+def data_regions():
+    conn = connect()
+    try:
+        return catalogue.regions(conn)
+    finally:
+        conn.close()
+
+
+@app.get("/v1/data/regions/{region_id}")
+def data_region(region_id: str):
+    conn = connect()
+    try:
+        return catalogue.region_detail(conn, region_id)
+    finally:
+        conn.close()
+
+
+@app.get("/v1/data/regions/{region_id}/package")
+def data_region_package(region_id: str):
+    conn = connect()
+    try:
+        return catalogue.region_package(conn, region_id)
+    finally:
+        conn.close()
+
+
 @app.get("/v1/data/coverage/cells")
 def data_coverage_cells(zoom: int = 4, bbox: str | None = None):
     """Measured coverage index: per-cell staged vs served feature counts

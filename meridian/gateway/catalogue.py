@@ -341,3 +341,52 @@ def freshness_report(conn) -> dict:
     CLI and API."""
     from .. import freshness
     return freshness.report(conn)
+
+
+def regions(conn) -> dict:
+    """Regional products: each region's ACTIVE release (subset package
+    identity + contents) and whether it is current vs its sources."""
+    from ..region import registry
+    return {"regions": registry.list_regions(conn)}
+
+
+def region_detail(conn, region_id: str) -> dict:
+    from ..region import registry
+    for r in registry.list_regions(conn):
+        if r["region_id"] == region_id:
+            r["releases"] = registry.list_releases(conn, region_id)
+            return r
+    raise HTTPException(404, {"error": {"code": "not_found",
+                                        "message": "region not found"}})
+
+
+def region_package(conn, region_id: str):
+    """Stream the ACTIVE region package. The locator stays server-side;
+    integrity is carried in X-Checksum-Sha256 (verified at activation)."""
+    from ..region import registry
+    from ..storage import _local_path
+    rel = registry.active_release(conn, region_id)
+    if not rel:
+        raise HTTPException(404, {"error": {
+            "code": "not_found",
+            "message": "region has no active release"}})
+    headers = {"X-Checksum-Sha256": rel["package_sha256"],
+               "X-Region-Release-Version": str(rel["version"]),
+               "Cache-Control": "public, max-age=31536000, immutable",
+               "ETag": f'"{rel["package_sha256"]}"'}
+    loc = rel["locator"]
+    if loc.startswith("s3://"):
+        data = read_ref(loc)
+        if hashlib.sha256(data).hexdigest() != rel["package_sha256"]:
+            raise HTTPException(500, {"error": {
+                "code": "checksum_mismatch",
+                "message": "stored package failed integrity verification"}})
+        return Response(data, media_type="application/zip", headers=headers)
+    path = _local_path(loc)
+    if not path.is_file() or path.stat().st_size != rel["size_bytes"]:
+        raise HTTPException(502, {"error": {
+            "code": "artifact_unavailable",
+            "message": "package bytes could not be read"}})
+    from fastapi.responses import FileResponse
+    return FileResponse(path, media_type="application/zip",
+                        filename=f"{region_id}.mrregion", headers=headers)
