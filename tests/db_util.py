@@ -75,7 +75,7 @@ def truncate_canonical(conn) -> None:
         "raster_tilesets", "raster_assets",
         "source_checks", "ingest_checkpoints", "source_alt_names",
         "coverage_cells", "coverage_builds", "snapshot_checks",
-        "region_releases", "regions",
+        "region_releases", "regions", "unit_admissions",
         "api_usage_events", "api_rate_counters", "api_keys",
     ]
     conn.execute("TRUNCATE " + ", ".join(tables) + " CASCADE")

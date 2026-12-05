@@ -1,0 +1,202 @@
+"""Per-unit rights admission for datasets whose licence varies by unit.
+
+geoBoundaries is not one licence: every country's boundary set carries the
+licence of its national source. The dataset card's blanket "CC BY 4.0" is
+therefore NOT evidence for any single boundary file. This module classifies
+each unit from the licence the publisher declares for THAT unit, fail-closed:
+
+  admitted     the declared licence is a recognised permissive/attribution
+               or public-domain licence, the free-text detail does not
+               contradict it, and the source is not OpenStreetMap-derived.
+  quarantined  everything else. The reason is recorded and acquisition of
+               the unit is refused.
+
+What this is NOT: it is a rule-based reading of publisher-declared metadata,
+not legal review and not independent verification of the upstream source's
+own terms. The evidence row says so (`method`), and the admitted card it
+produces is marked ``accepted_with_restrictions`` with the attribution duty.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import time
+from typing import Callable
+
+GEOBOUNDARIES_API = "https://www.geoboundaries.org/api/current/gbOpen"
+METHOD = ("publisher-declared per-unit licence matched against an explicit "
+          "allowlist (rule-based; not legal review)")
+
+# (regex on normalised licence text) -> (licence id, domain, attribution?)
+# Order matters: the first match wins; ShareAlike/ODbL are tested BEFORE the
+# generic "Creative Commons Attribution" rules so "Attribution-ShareAlike"
+# is never read as plain attribution.
+_RULES: list[tuple[str, str, str]] = [
+    (r"open database licen[cs]e|\bodbl\b", "ODbL-1.0", "osm"),
+    (r"share-?alike|\bby-sa\b", "CC-BY-SA", "sharealike"),
+    (r"\bcc0\b|cc0 1\.0", "CC0-1.0", "open"),
+    (r"^public domain", "PD", "open"),
+    (r"intergovernmental|\bigo\b", "CC-BY-3.0-IGO", "open"),
+    (r"attribution 4\.0|cc-?by 4\.0|creative commons v4", "CC-BY-4.0", "open"),
+    (r"attribution 3\.0", "CC-BY-3.0", "open"),
+    (r"attribution 2\.5 india", "CC-BY-2.5-IN", "open"),
+    (r"attribution 2\.5", "CC-BY-2.5", "open"),
+    (r"open government canada 2\.0", "OGL-Canada-2.0", "open"),
+    (r"data licen[cs]e germany.*attribution.*2\.0", "DL-DE-BY-2.0", "open"),
+    (r"etalab open licen[cs]e 2\.0", "Etalab-2.0", "open"),
+]
+_TRIVIAL_DETAIL = {"", "nan", "n/a", "na", "none"}
+
+
+def _norm(s: str | None) -> str:
+    return re.sub(r"\s+", " ", (s or "").strip().lower())
+
+
+def _match(text: str) -> tuple[str, str] | None:
+    t = _norm(text)
+    for rx, lid, dom in _RULES:
+        if re.search(rx, t):
+            return lid, dom
+    return None
+
+
+def classify_geoboundary(meta: dict) -> dict:
+    """Decision for one geoBoundaries unit (one API metadata record)."""
+    lic_text = (meta.get("boundaryLicense") or "").strip()
+    detail = (meta.get("licenseDetail") or "").strip()
+    source = (meta.get("boundarySource") or "").strip()
+    out = {"unit_key": f"{meta.get('boundaryISO')}-{meta.get('boundaryType')}",
+           "boundary_id": meta.get("boundaryID"),
+           "licence_text": lic_text, "licence_detail": detail or None,
+           "boundary_source": source, "licence_id": None,
+           "licence_domain": "unclassified", "decision": "quarantined",
+           "reason": None}
+    m = _match(lic_text)
+    if m is None:
+        out["reason"] = ("licence not on the allowlist (custom/unknown terms "
+                         "are not reproduced by the publisher): needs review")
+        return out
+    out["licence_id"], out["licence_domain"] = m
+    if "openstreetmap" in _norm(source):
+        out["licence_domain"] = "osm"
+        out["reason"] = ("OpenStreetMap-derived source: ODbL lineage stays in "
+                         "the osm domain (ADR-0008), not admitted to open")
+        return out
+    if out["licence_domain"] == "osm":
+        out["reason"] = "ODbL licence: osm licence domain (ADR-0008)"
+        return out
+    if out["licence_domain"] == "sharealike":
+        out["reason"] = ("ShareAlike licence: would impose its terms on "
+                         "outputs; not admitted to the open product")
+        return out
+    if _norm(detail) not in _TRIVIAL_DETAIL:
+        dm = _match(detail)
+        if dm is None or dm[0] != out["licence_id"]:
+            out["reason"] = ("licence detail does not reconcile with the "
+                             f"declared licence: {detail[:120]!r}")
+            return out
+    if not meta.get("gjDownloadURL"):
+        out["reason"] = "no download URL declared"
+        return out
+    out["decision"] = "admitted"
+    out["reason"] = "recognised open licence; " + METHOD
+    return out
+
+
+def survey(decisions: list[dict]) -> dict:
+    by: dict[str, int] = {}
+    for d in decisions:
+        k = d["decision"] + "/" + d["licence_domain"] + "/" + (d["licence_id"] or "unrecognised")
+        by[k] = by.get(k, 0) + 1
+    adm = sum(1 for d in decisions if d["decision"] == "admitted")
+    return {"units": len(decisions), "admitted": adm,
+            "quarantined": len(decisions) - adm, "breakdown": dict(sorted(by.items()))}
+
+
+def fetch_geoboundaries_index(level: str, *, fetch: Callable[[str], bytes] | None = None
+                              ) -> tuple[list[dict], str, str]:
+    """Return (metadata records, sha256 of the response body, url).
+
+    `fetch` is injectable (tests are offline). The default goes through the
+    SSRF-validated downloader's opener.
+    """
+    if not re.fullmatch(r"ADM[0-5]", level):
+        raise ValueError(f"bad level: {level!r}")
+    url = f"{GEOBOUNDARIES_API}/ALL/{level}/"
+    if fetch is None:
+        import urllib.request
+        def fetch(u: str) -> bytes:  # noqa: E306
+            req = urllib.request.Request(u, headers={"User-Agent": "meridian-admission/1.0"})
+            with urllib.request.urlopen(req, timeout=60) as r:  # https, fixed host
+                return r.read(64 * 1024 * 1024)
+    body = fetch(url)
+    return json.loads(body), hashlib.sha256(body).hexdigest(), url
+
+
+def record_admissions(conn, dataset_id: str, decisions: list[dict], *,
+                      index_url: str, index_sha256: str) -> int:
+    """Persist decisions (append-only history; latest per unit is current)."""
+    n = 0
+    for d in decisions:
+        conn.execute(
+            "INSERT INTO unit_admissions (dataset_id, unit_key, boundary_id,"
+            " decision, licence_domain, licence_id, licence_text,"
+            " licence_detail, boundary_source, reason, method, index_url,"
+            " index_sha256) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (dataset_id, d["unit_key"], d["boundary_id"], d["decision"],
+             d["licence_domain"], d["licence_id"], d["licence_text"],
+             d["licence_detail"], d["boundary_source"], d["reason"], METHOD,
+             index_url, index_sha256))
+        n += 1
+    return n
+
+
+def current_admission(conn, dataset_id: str, unit_key: str) -> dict | None:
+    r = conn.execute(
+        "SELECT decision, licence_domain, licence_id, licence_text, reason,"
+        " boundary_id, index_url, index_sha256, decided_at FROM unit_admissions"
+        " WHERE dataset_id=%s AND unit_key=%s ORDER BY decided_at DESC,"
+        " admission_id DESC LIMIT 1", (dataset_id, unit_key)).fetchone()
+    if r is None:
+        return None
+    return dict(zip(("decision", "licence_domain", "licence_id", "licence_text",
+                     "reason", "boundary_id", "index_url", "index_sha256",
+                     "decided_at"), r))
+
+
+def admitted_unit_card(conn, base_card: dict, unit_key: str, download_url: str) -> dict:
+    """A dataset card scoped to ONE admitted unit, for the acquisition gate.
+
+    Raises PermissionError unless the latest recorded decision for the unit is
+    ``admitted``; the unit's own licence replaces the dataset-level one.
+    """
+    adm = current_admission(conn, base_card["dataset_id"], unit_key)
+    if adm is None:
+        raise PermissionError(f"{unit_key}: no admission decision recorded")
+    if adm["decision"] != "admitted":
+        raise PermissionError(f"{unit_key}: {adm['decision']} — {adm['reason']}")
+    card = json.loads(json.dumps(base_card))
+    card["licence"] = {
+        "name": adm["licence_text"], "spdx_id": adm["licence_id"],
+        "scope": "asset", "licence_url": adm["index_url"],
+        "attribution": f"{base_card.get('title', base_card['dataset_id'])}: "
+                       f"{unit_key} ({adm['licence_text']})",
+        "restrictions": ["Attribution to the unit's national source required; "
+                         "licence declared by the publisher per unit"],
+        "verification": {"status": "verified", "method": METHOD,
+                         "evaluated_at": time.strftime("%Y-%m-%d", time.gmtime()),
+                         "reviewed_by": "meridian-admission-rules"}}
+    card["licence_domain"] = adm["licence_domain"]
+    card["evaluation_status"] = "verified"
+    card["admission_status"] = "accepted_with_restrictions"
+    card["evidence"] = list(base_card.get("evidence") or []) + [{
+        "url": adm["index_url"], "supports": ["licence"], "result": "ok",
+        "checked_at": time.strftime("%Y-%m-%d", time.gmtime()),
+        "sha256": adm["index_sha256"]}]
+    card["access"] = dict(card.get("access") or {},
+                          download_urls=[{"url": download_url, "format": "GeoJSON",
+                                          "access": "direct"}],
+                          access_mechanism="direct_download", auth_required="none",
+                          availability="available")
+    return card

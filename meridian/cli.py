@@ -106,6 +106,63 @@ def cmd_acquire(args) -> int:
     return 0
 
 
+def cmd_admit(args) -> int:
+    """Per-unit rights admission (M9-B)."""
+    import urllib.parse
+    from .admission import units as U
+    from .db import connect
+    if args.sub == "survey":
+        recs, sha, url = U.fetch_geoboundaries_index(args.level)
+        dec = [U.classify_geoboundary(m) for m in recs]
+        out = {"index_url": url, "index_sha256": sha, **U.survey(dec)}
+        if args.record:
+            conn = connect()
+            n = U.record_admissions(conn, "geoboundaries", dec,
+                                    index_url=url, index_sha256=sha)
+            conn.commit()
+            out["recorded"] = n
+        if args.out:
+            Path(args.out).write_text(json.dumps(
+                {**out, "decisions": dec}, indent=1, sort_keys=True))
+        print(json.dumps(out, indent=2, sort_keys=True))
+        return 0
+    if args.sub == "acquire":
+        iso, level = args.unit.split("-", 1)
+        api = f"{U.GEOBOUNDARIES_API}/{iso}/{level}/"
+        import urllib.request
+        meta = json.loads(urllib.request.urlopen(urllib.request.Request(
+            api, headers={"User-Agent": "meridian-admission/1.0"}), timeout=60).read())
+        gj = meta["simplifiedGeometryGeoJSON" if args.simplified else "gjDownloadURL"]
+        host = urllib.parse.urlparse(gj).hostname
+        if host != "www.geoboundaries.org":
+            print(json.dumps({"error": f"unexpected host {host!r}"}))
+            return 1
+        conn = connect()
+        try:
+            card = U.admitted_unit_card(conn, load_card(DATASETS_DIR, "geoboundaries"),
+                                        args.unit, gj)
+        except PermissionError as e:
+            print(json.dumps({"denied": True, "unit": args.unit, "reason": str(e)}, indent=2))
+            return 2
+        try:
+            result = acquire("geoboundaries", _store(args.root), card=card,
+                             url_override=gj, max_bytes=args.max_bytes)
+        except PolicyDenied as e:
+            print(json.dumps({"denied": True, "reasons": e.reasons}, indent=2))
+            return 2
+        print(json.dumps(result["manifest"], indent=2, sort_keys=True))
+        return 0
+    rows = connect().execute(
+        "SELECT DISTINCT ON (unit_key) unit_key, decision, licence_domain,"
+        " licence_id, reason FROM unit_admissions WHERE dataset_id='geoboundaries'"
+        " ORDER BY unit_key, decided_at DESC, admission_id DESC").fetchall()
+    for r in rows:
+        if args.decision and r[1] != args.decision:
+            continue
+        print(json.dumps(dict(zip(("unit", "decision", "domain", "licence", "reason"), r))))
+    return 0
+
+
 def cmd_eligibility(args) -> int:
     if args.dataset_id:
         cards = [load_card(DATASETS_DIR, args.dataset_id)]
@@ -793,6 +850,22 @@ def main(argv=None) -> int:
     sr.add_argument("--force", action="store_true",
                     help="allow retiring the only active generation")
     sr.set_defaults(fn=cmd_search)
+
+    p = sub.add_parser("admit", help="per-unit rights admission (GEO-0011 M9-B)")
+    asub = p.add_subparsers(dest="sub", required=True)
+    a1 = asub.add_parser("survey", help="classify every geoBoundaries unit from its own licence")
+    a1.add_argument("--level", default="ADM1")
+    a1.add_argument("--record", action="store_true", help="persist decisions")
+    a1.add_argument("--out", help="write the full decision list as JSON")
+    a2 = asub.add_parser("acquire", help="acquire ONE admitted unit (e.g. NZL-ADM1)")
+    a2.add_argument("--unit", required=True)
+    a2.add_argument("--root", default="data/archive")
+    a2.add_argument("--simplified", action="store_true",
+                    help="the publisher's simplified geometry (display grade)")
+    a2.add_argument("--max-bytes", type=int, default=256 * 1024 * 1024)
+    a3 = asub.add_parser("list", help="latest recorded decision per unit")
+    a3.add_argument("--decision", choices=["admitted", "quarantined"])
+    p.set_defaults(fn=cmd_admit)
 
     p = sub.add_parser("region", help="regional offline packages "
                        "(.mrregion, GEO-0011 M9-K)")
