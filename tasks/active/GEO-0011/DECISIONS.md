@@ -183,3 +183,18 @@ declared licence quarantines the unit. Only a unit with a latest `admitted`
 row can pass the acquisition gate. Alternative considered: trusting the
 dataset-level CC BY claim — rejected, it was false for 98 of 198 units.
 Limitation: rule-based, not legal review (recorded as the method on each row).
+
+## D17 — Spectral indices fail closed on inconsistent scale/offset (M9-I)
+
+A raster derived from declared metadata that the pixels contradict looks
+plausible and is wrong. `compute_index_cog` raises `OffsetInconsistent` when
+> 10 % of usable pixels have negative reflectance; an analyst may override with
+an explicit offset, recorded in the asset metadata with the reason. Negative
+reflectance is masked (not clamped) so the ratio is mathematically in [-1, 1].
+
+## D18 — Raster workflow stages merge prior outputs (M9-I)
+
+The engine passes each stage only the workflow input; earlier results arrive
+in `ctx.prior_outputs`. Raster stages now overlay completed outputs on the
+input (`jobs._inp`). Alternative (changing the engine to chain outputs) was
+rejected: every other pipeline already reads `prior_outputs` explicitly.

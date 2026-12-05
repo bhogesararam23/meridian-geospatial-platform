@@ -317,3 +317,49 @@ alternatives (multi-waypoint is disclosed in `warnings`). This is ONE lawful
 road adapter (TIGER) with Delaware as three merged county regions; a second
 lawful road source was not added.
 
+## 13. Raster / EO: NDVI from a real Sentinel-2 scene (M9-I)
+
+`scripts/publish_s2_index.py` → governed `raster_index` workflow
+(`index_compute` → COG ingest → tileset → activate), pilot DB.
+
+| quantity | value |
+|---|---|
+| scene | `S2C_32TNT_20260930_0_L2A` (Sentinel-2C, L2A, baseline 05.13, scene cloud cover 0.06 %) via Earth Search STAC; licence: Copernicus free & open (card verified, policy-gated) |
+| window | lon 9.0–9.3, lat 46.87–47.1 (eastern Switzerland), 2,286 × 2,560 px at 10 m = 5,852,160 px |
+| read | windowed range reads of B04/B08/SCL COGs, no scene download; compute + COG write ≈ 6 s |
+| result | 4,386,335 valid px (75.0 %); masked: 928,657 by SCL (shadow/cloud/snow classes), 537,168 nodata/other, 0 negative reflectance |
+| NDVI | mean 0.665, std 0.220, range [−0.93, 1.00] |
+| published | asset `eo/ndvi/S2C_32TNT_20260930/ch-east/v1` (published), tileset active, provenance (scene id, band URLs, scale/offset, masks, quality) in asset metadata |
+| tiles | z10/z12/z13 → 200 in 67–170 ms, 256×256 PNG, masked pixels transparent, fixed colour range (−0.2…0.9) so a value has the same colour in every tile; outside the asset → 404 |
+
+**Finding — declared metadata contradicted the pixels.** STAC declares
+`scale 0.0001, offset −0.1` (the +1000 DN offset of baseline ≥ 04.00), but in
+this scene 85 % of red DNs are < 1000 and vegetation red has a median DN of
+421: the pixels carry **no** offset. Applying the declared one first produced
+NDVI values up to 1,927 (impossible), then, after masking negative
+reflectance, left only 11.8 % of pixels. The module now raises
+`OffsetInconsistent` when > 10 % of usable pixels go negative (84.2 % here);
+the declared-offset workflow run FAILED permanently, and the published run
+used an explicit `--assume-offset 0` recorded in the asset metadata. This
+override rests on pixel statistics only — **ESA's product documentation was
+not consulted**, and the provider's metadata may be right for other scenes.
+
+Independent plausibility check (SCL class, a different algorithm over the same
+scene, read by separate code): vegetation (n = 3.81 M) mean NDVI 0.727
+(p10/p90 0.52/0.89); not-vegetated (n = 0.56 M) 0.253; water (n = 7.8 k) 0.105
+with a wide spread (−0.32…0.67 — shoreline/turbid pixels; water is the weakest
+class); unclassified 0.08.
+
+Honest limits: one scene, one date, one window; no ground-truth validation;
+SCL shares the scene's processing so it is a consistency check, not
+independent truth; topographic shadow (SCL 2) removes 15 % of this alpine
+window; no time series, no EVI/SWIR indices; **regional DEM/terrain pilots
+were not done**.
+
+**Two latent defects found by this first real run, fixed:** (1) the raster
+workflows' later stages read the previous stage's output from `ctx.input`,
+which the engine never provides — `raster_register`/`raster_activate` (and the
+derivative pipelines) could not complete in a real workflow run; they had only
+been unit-tested per stage. (2) COG conversion hard-coded `predictor=3`
+(float-only), so every integer raster (e.g. uint16 Sentinel bands) failed.
+

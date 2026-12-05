@@ -343,3 +343,5 @@ figures are in RESULTS_M9 §6. (2) The commit body of `840ea06` lost the word
 "admitted" in one sentence (unquoted shell heredoc swallowed backticks);
 published, not rewritten. (3) M9-B survey used the metadata API only; the
 licence of each unit's *upstream* source was not independently re-verified.
+| `dd9a012` | M9-H: penalty-method route alternatives; TIGER 3-county Delaware region eval | 724 passed, 5 skipped; 60-pair independent validator clean |
+| (next) | M9-I: NDVI/NDWI + `raster_index` workflow; raster stage-chaining and integer-COG fixes; real S2C scene published | 743 passed, 5 skipped; declared-offset run failed closed, override run completed; tiles rendered |

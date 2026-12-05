@@ -262,12 +262,15 @@ def _apply_colormap(gray, name, nodata):
     with an unknown name means corrupt config (500-class), not a
     client typo."""
     import numpy as np
-    from .model import KNOWN_COLORMAPS
+    from .model import FIXED_COLORMAP_RANGE, KNOWN_COLORMAPS
     ramps = {
         "terrain": [(48, 36, 24), (110, 90, 60), (140, 120, 80),
                     (90, 130, 70), (60, 110, 60), (220, 220, 210),
                     (240, 240, 240)],
         "gray": [(0, 0, 0), (255, 255, 255)],
+        # NDVI: bare/water browns -> sparse yellow-green -> dense green
+        "ndvi": [(120, 90, 60), (190, 170, 110), (235, 225, 150),
+                 (170, 205, 90), (90, 165, 60), (30, 115, 45), (0, 70, 30)],
     }
     if name not in KNOWN_COLORMAPS:
         raise ValueError(f"unknown colormap {name!r}")
@@ -275,8 +278,11 @@ def _apply_colormap(gray, name, nodata):
     valid = gray[np.isfinite(gray)]
     if nodata is not None:
         valid = valid[valid != nodata]
-    lo = float(np.percentile(valid, 2)) if valid.size else 0
-    hi = float(np.percentile(valid, 98)) if valid.size else 1
+    if name in FIXED_COLORMAP_RANGE:
+        lo, hi = FIXED_COLORMAP_RANGE[name]
+    else:
+        lo = float(np.percentile(valid, 2)) if valid.size else 0
+        hi = float(np.percentile(valid, 98)) if valid.size else 1
     t = np.clip((gray - lo) / max(hi - lo, 1e-9), 0, 1)
     pos = t * (len(stops) - 1)
     i0 = np.floor(pos).astype(int)

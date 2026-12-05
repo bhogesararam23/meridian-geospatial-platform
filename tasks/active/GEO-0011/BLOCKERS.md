@@ -68,3 +68,7 @@
   spatially subsetted `.mrregion` + region registry (M9-K), EO indices and
   regional raster pilots (M9-I), renderer label/visual-regression (M9-F),
   new lawful dataset admissions (M9-B).
+
+- **EO offset provenance (M9-I):** the NDVI pilot used `--assume-offset 0` on
+  evidence from pixel statistics; confirm against ESA/Sinergise product
+  documentation for each processing baseline before scaling EO products.
