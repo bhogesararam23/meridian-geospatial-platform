@@ -48,7 +48,12 @@ class SearchService:
         for p_, t in zip(parts, targets):
             for r in p_.get("results") or p_.get("suggestions") or []:
                 r["generation_id"] = t
-        warnings = [w for p_ in parts for w in p_.get("warnings", [])]
+        # a per-region warning ("no candidates matched") only holds for
+        # the whole request when EVERY region reports it; the
+        # low-confidence note is recomputed from the merged top result
+        sets = [set(p_.get("warnings", [])) for p_ in parts]
+        warnings = set.intersection(*sets) if sets else set()
+        warnings.discard("top match is low-confidence")
         if kind == "autocomplete":
             sugg = [x for p_ in parts for x in p_.get("suggestions", [])]
             q = (args[0] or "").lower().strip()
@@ -68,7 +73,10 @@ class SearchService:
         out["generation_id"] = (
             (out.get("results") or out.get("suggestions") or [{}])[0]
             .get("generation_id") or targets[0])
-        out["warnings"] = sorted(set(warnings))
+        top = (out.get("results") or [{}])[0]
+        if kind == "forward" and top.get("confidence") == "low":
+            warnings.add("top match is low-confidence")
+        out["warnings"] = sorted(warnings)
         return out
 
     def search(self, q: str, **kw) -> dict:

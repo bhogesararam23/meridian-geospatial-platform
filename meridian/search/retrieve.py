@@ -93,15 +93,29 @@ def retrieve(conn, query: str, *, generation_id: str | None = None,
     # ---- prefix (bounded index) ----
     pre = q[:3] if len(q) >= 3 else (q[:2] if len(q) == 2 else None)
     if pre and len(q) >= 2:
+        # the request filters belong BEFORE the prominence cut: applied
+        # afterwards, the 300 most populous names of the 3-char key could
+        # all be excluded and a filtered query would find no prefix match
+        extra, params = "", [gid, pre]
+        if country:
+            extra += " AND upper(d.country_code)=%s"
+            params.append(country.upper()[:3])
+        if feature_types:
+            extra += " AND d.feature_type = ANY(%s)"
+            params.append(feature_types)
+        if bbox:
+            extra += (" AND d.minx <= %s AND d.maxx >= %s"
+                      " AND d.miny <= %s AND d.maxy >= %s")
+            params += [bbox[2], bbox[0], bbox[3], bbox[1]]
+        params.append(PREFIX_CANDIDATE_LIMIT)
         rows = conn.execute(
             "SELECT n.name_id, n.doc_id FROM"
             " search_name_prefixes p JOIN search_names n"
             "  ON n.name_id=p.name_id AND n.generation_id=p.generation_id"
             " JOIN search_documents d ON d.doc_id=n.doc_id"
-            " WHERE p.generation_id=%s AND p.prefix=%s"
+            " WHERE p.generation_id=%s AND p.prefix=%s" + extra +
             " ORDER BY d.population DESC NULLS LAST, n.norm"
-            " LIMIT %s",
-            (gid, pre, PREFIX_CANDIDATE_LIMIT)).fetchall()
+            " LIMIT %s", params).fetchall()
         for nid, did in rows:
             add(str(did), "prefix", str(nid))
 

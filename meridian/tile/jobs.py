@@ -520,6 +520,7 @@ def _tile_assemble(ctx, tmp_paths: list) -> dict:
         if total == 0:
             # every partition empty — no archive, no tileset row;
             # metadata must not claim zooms that have no tiles.
+            out_f.close()
             continue
         zs = sorted(zooms_seen)
         # write PMTiles (gzipped tiles, deterministic)

@@ -457,6 +457,9 @@ def _nearby_boxes(lon: float, lat: float, meters: float) -> list[tuple]:
     return [(w, south, e, north)]
 
 
+AUTOCOMPLETE_CANDIDATE_LIMIT = 400
+
+
 def _escape_like(s: str) -> str:
     """Escape LIKE wildcards in user text (default escape char is \\)."""
     return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -480,6 +483,12 @@ def autocomplete(conn, query: str, *, generation_id=None, lang=None,
     # common 3-char key was truncated to its first 400 names by norm, so
     # "shib" returned Shia000.. and never the populous Shibuya.
     like = _escape_like(q)
+    # country filter goes into the SQL: applied after the LIMIT the
+    # prominence cut could discard every candidate of the requested country
+    cfilter, cparams = "", []
+    if country:
+        cfilter = " AND upper(d.country_code)=%s"
+        cparams = [country.upper()[:3]]
     rows = conn.execute(
         "SELECT n.name_id, n.doc_id, n.name, n.norm, n.kind, n.lang,"
         " n.script FROM search_name_prefixes p"
@@ -487,10 +496,11 @@ def autocomplete(conn, query: str, *, generation_id=None, lang=None,
         "  AND n.generation_id=p.generation_id"
         " JOIN search_documents d ON d.doc_id=n.doc_id"
         " WHERE p.generation_id=%s AND p.prefix=%s"
-        "   AND (n.norm LIKE %s OR n.norm LIKE %s)"
+        "   AND (n.norm LIKE %s OR n.norm LIKE %s)" + cfilter +
         " ORDER BY (n.norm LIKE %s) DESC,"
-        "          d.population DESC NULLS LAST, n.norm LIMIT 400",
-        (gid, pre, like + "%", "% " + like + "%", like + "%")).fetchall()
+        "          d.population DESC NULLS LAST, n.norm LIMIT %s",
+        (gid, pre, like + "%", "% " + like + "%", *cparams, like + "%",
+         AUTOCOMPLETE_CANDIDATE_LIMIT)).fetchall()
     # group by doc, keep best (primary > alt) name per doc
     by_doc: dict[str, dict] = {}
     for nid, did, name, norm, kind, lang_, script in rows:

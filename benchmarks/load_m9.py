@@ -369,6 +369,16 @@ def main() -> int:
                     "concurrency", "rps", "p50_ms", "p95_ms", "p99_ms",
                     "errors", "error_kinds")}), flush=True)
     finally:
+        # the key is throw-away: never leave an all-scope credential behind
+        try:
+            from meridian.db import connect as _c
+            _conn = _c()
+            auth.revoke_key(_conn, key["key_id"], actor="load-m9")
+            _conn.commit()
+            _conn.close()
+        except Exception as exc:  # noqa: BLE001
+            print(f"WARNING: could not revoke load key: {exc}",
+                  file=sys.stderr)
         for p in procs.values():
             p.terminate()
         for p in procs.values():

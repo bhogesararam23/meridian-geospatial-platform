@@ -56,7 +56,11 @@ def _probe(url: str, timeout: float = 15.0, resolver=None) -> dict:
             for _ in range(MAX_PROBE_REDIRECTS + 1):
                 r = cl.head(cur)
                 if r.status_code in (405, 403, 501):
-                    r = cl.get(cur, headers={"Range": "bytes=0-0"})
+                    # stream and close WITHOUT reading: a server that
+                    # ignores Range would otherwise send the whole file
+                    with cl.stream("GET", cur,
+                                   headers={"Range": "bytes=0-0"}) as resp:
+                        r = resp
                 if r.status_code in (301, 302, 303, 307, 308) and \
                         r.headers.get("location"):
                     from urllib.parse import urljoin

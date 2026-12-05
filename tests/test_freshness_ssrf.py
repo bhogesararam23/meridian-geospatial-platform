@@ -99,5 +99,47 @@ class ProbeSafetyTest(unittest.TestCase):
         self.assertEqual(r["content_length"], 42)
 
 
+class RangeFallbackStreamsTest(unittest.TestCase):
+    """Code review finding: the GET fallback must not read a body."""
+
+    def test_fallback_does_not_download_the_body(self):
+        state = {"read": False}
+
+        class Body(_Resp):
+            @property
+            def content(self):               # reading it is the failure
+                state["read"] = True
+                return b"x" * 10
+
+        class FakeClient:
+            def __init__(self, *a, **kw):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def head(self, url):
+                return _Resp(405, {}, url)
+
+            def get(self, *a, **kw):
+                raise AssertionError("non-streaming GET would read the body")
+
+            def stream(self, method, url, headers=None):
+                from contextlib import contextmanager
+
+                @contextmanager
+                def cm():
+                    yield Body(200, {"content-length": "422584291"}, url)
+                return cm()
+        with mock.patch.object(freshness.httpx, "Client", FakeClient):
+            r = freshness._probe("https://pub.example/x", resolver=PUBLIC)
+        self.assertEqual(r["http_status"], 200)
+        self.assertEqual(r["content_length"], 422584291)
+        self.assertFalse(state["read"])
+
+
 if __name__ == "__main__":
     unittest.main()

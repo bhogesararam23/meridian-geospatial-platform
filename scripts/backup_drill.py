@@ -167,6 +167,10 @@ def main() -> int:
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
 
+    import re
+    for nm in (a.src, a.dst):
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,62}", nm):
+            sys.exit(f"refusing: unsafe database name {nm!r}")
     if a.dst == a.src:
         sys.exit("refusing: dst == src")
     exists = psql("postgres", f"SELECT 1 FROM pg_database WHERE"
@@ -286,9 +290,13 @@ def main() -> int:
                          res["excluded_table_dump_check"].values())
                  and (not a.verify_cmd
                       or res["verify"]["returncode"] == 0))
-    if not a.keep:
+    # clean up only after a PASS: a failed drill must leave the dump and
+    # the restored database behind for diagnosis
+    if not a.keep and res["ok"]:
         psql("postgres", f"DROP DATABASE {a.dst}")
         shutil.rmtree(dump, ignore_errors=True)
+    elif not res["ok"]:
+        res["left_for_diagnosis"] = {"database": a.dst, "dump": str(dump)}
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         Path(a.out).write_text(json.dumps(res, indent=2))

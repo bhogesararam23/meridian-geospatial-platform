@@ -411,3 +411,97 @@ class ReverseAcrossAntimeridianTest(unittest.TestCase):
             tmp.cleanup()
         finally:
             conn.close()
+
+
+@requires_pg
+class PrefixFilterOrderingTest(unittest.TestCase):
+    """Code review finding: the prefix candidate LIMIT must apply AFTER the
+    country filter, not before it."""
+
+    def setUp(self):
+        self.conn = fresh_conn()
+        truncate_canonical(self.conn)
+        from meridian.canonical.service import CanonicalService
+        from meridian.search.service import SearchService
+        csvc = CanonicalService(self.conn, actor="t")
+        csvc.trusted = True
+        self.tmp = tempfile.TemporaryDirectory()
+        for i in range(8):                       # prominent, other country
+            _seed_rich_entity(self.conn, csvc, name=f"Shiba{i}", cls="city",
+                              point=(139.0 + i / 100, 35.0), extra_asserts={
+                                  "country_code": "JP", "feature_class": "P",
+                                  "feature_code": "PPL",
+                                  "population": 1_000_000 + i})
+        _seed_rich_entity(self.conn, csvc, name="Shilo", cls="city",
+                          point=(174.0, -41.0), extra_asserts={
+                              "country_code": "NZ", "feature_class": "P",
+                              "feature_code": "PPL", "population": 10})
+        self.conn.commit()
+        rel = _build_release(self.conn, self.tmp.name)
+        self.conn.commit()
+        self.s = SearchService(self.conn)
+        gid = self.s.start_generation(rel["release_id"])      # global scope
+        self.conn.commit()
+        self.s.build_generation(gid)
+        self.s.validate_generation(gid)
+        self.s.activate_generation(gid)
+        self.gid = gid
+
+    def tearDown(self):
+        self.tmp.cleanup()
+        self.conn.close()
+
+    def test_country_filter_is_applied_before_the_prefix_limit(self):
+        from meridian.search import retrieve
+        from unittest import mock
+        with mock.patch.object(retrieve, "PREFIX_CANDIDATE_LIMIT", 3):
+            res = retrieve.retrieve(self.conn, "shi", generation_id=self.gid,
+                                    country="NZ")
+        got = {c["doc"]["display_name"]: set(c["paths"])
+               for c in res["candidates"].values()}
+        self.assertEqual(set(got), {"Shilo"})
+        # found via the PREFIX path itself, not rescued by fuzzy matching
+        self.assertIn("prefix", got["Shilo"])
+
+    def test_feature_type_filter_is_applied_before_the_prefix_limit(self):
+        from meridian.search import retrieve
+        from unittest import mock
+        with mock.patch.object(retrieve, "PREFIX_CANDIDATE_LIMIT", 3):
+            res = retrieve.retrieve(self.conn, "shi", generation_id=self.gid,
+                                    feature_types=["poi"])
+        self.assertEqual(res["candidates"], {})      # none are POIs
+
+    def test_autocomplete_country_filter_precedes_the_limit(self):
+        from meridian.search import geocode
+        from unittest import mock
+        with mock.patch.object(geocode, "AUTOCOMPLETE_CANDIDATE_LIMIT", 3):
+            got = geocode.autocomplete(
+                self.conn, "shi", generation_id=self.gid, country="NZ",
+                limit=3)["suggestions"]
+        self.assertEqual([x["name"] for x in got], ["Shilo"])
+
+
+@requires_pg
+class FederatedWarningsTest(RegionalGenerationTest):
+    """Code review finding: per-region 'no candidates' warnings must not
+    leak into a federated response that has a good result."""
+
+    def test_no_spurious_warnings_when_some_region_matches(self):
+        self._gen("ch", ["CH"])
+        self._gen("jp", ["JP"])
+        r = self.s.search("Tokyo")
+        self.assertEqual(r["results"][0]["name"], "Tokyo")
+        self.assertNotIn("no candidates matched", r["warnings"])
+
+    def test_warning_kept_when_every_region_is_empty(self):
+        self._gen("ch", ["CH"])
+        self._gen("jp", ["JP"])
+        r = self.s.search("Atlantis")
+        self.assertEqual(r["results"], [])
+        self.assertIn("no candidates matched", r["warnings"])
+
+    def test_low_confidence_warning_follows_the_merged_top_result(self):
+        self._gen("ch", ["CH"])
+        self._gen("jp", ["JP"])
+        r = self.s.search("Tokyo")
+        self.assertNotIn("top match is low-confidence", r["warnings"])
