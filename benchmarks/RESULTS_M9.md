@@ -363,3 +363,24 @@ derivative pipelines) could not complete in a real workflow run; they had only
 been unit-tested per stage. (2) COG conversion hard-coded `predictor=3`
 (float-only), so every integer raster (e.g. uint16 Sentinel bands) failed.
 
+## 14. Metrics (M9-N)
+
+Gateway `GET /metrics` (Prometheus text 0.0.4; `X-Admin-Token` required and
+the token must be configured — otherwise 403): `meridian_gateway_requests_total{family,status}`
+and `meridian_gateway_request_seconds` (histogram, 12 buckets 5 ms–30 s, measured to
+response headers) from an outermost middleware, so 401/403/429 rejections
+returned early by auth/rate limiting are counted; all existing
+`incr`/`timed` counters are exported. Labels are the route *family*, never
+the path (60 bogus paths created no new series; tested). Cost: 1.7 µs per
+request for one labelled counter + one histogram; a render is 0.16 ms.
+
+Defects found while building it: `TIMINGS` stored one float per observation
+for the life of the process (unbounded growth in a gateway/worker) — now fixed-size histograms;
+a hostile metric *name* could inject a forged `# TYPE` line through the HELP text
+(found by a strict parser test) — HELP no longer embeds caller-supplied names.
+
+Limits: only the gateway process exposes the endpoint; worker, search, tile
+and routing processes keep their own counters un-exported. Stock Prometheus
+needs `http_headers` (v2.55+) or a sidecar to send `X-Admin-Token`. No
+alerting rules or dashboards were written.
+
