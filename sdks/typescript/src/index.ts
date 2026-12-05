@@ -568,6 +568,11 @@ export class MeridianClient {
     return this.get("/v1/data/coverage/gaps", { bbox, ...params }, signal);
   }
 
+  /** Raster datasets/assets in the data catalogue. */
+  rasterCatalogue(signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return this.get("/v1/data/raster", undefined, signal);
+  }
+
   /** Source freshness per dataset (current/changed/stale/unknown...). */
   freshness(signal?: AbortSignal): Promise<FreshnessReport> {
     return this.get("/v1/data/freshness", undefined, signal);

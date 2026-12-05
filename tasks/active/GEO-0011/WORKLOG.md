@@ -346,4 +346,4 @@ licence of each unit's *upstream* source was not independently re-verified.
 | `dd9a012` | M9-H: penalty-method route alternatives; TIGER 3-county Delaware region eval | 724 passed, 5 skipped; 60-pair independent validator clean |
 | (next) | M9-I: NDVI/NDWI + `raster_index` workflow; raster stage-chaining and integer-COG fixes; real S2C scene published | 743 passed, 5 skipped; declared-offset run failed closed, override run completed; tiles rendered |
 | (next) | test flake root-caused: `ApiKeyDBTests.test_create_verify_list_revoke` built its "wrong key" by replacing the last character with `"x"`; keys are `token_urlsafe(30)` so the last char is uniform over 64 symbols and 1 run in 64 the "wrong" key IS the key (CI `canonical-quality` on 503d262 caught it: "AuthError not raised"). Test now always changes the character. | gateway tests 21 passed |
-
+| (next) | M9-L: Python SDK (stdlib-only) + parity/OpenAPI-coverage tests; `/v1/data/raster` added to both SDKs | 44 Python SDK tests (incl. real gateway), TS 18/18 |

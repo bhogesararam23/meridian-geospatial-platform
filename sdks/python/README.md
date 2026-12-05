@@ -1,0 +1,31 @@
+# meridian-client (Python)
+
+Standard-library-only client for the Meridian API gateway; mirrors the
+TypeScript SDK (`sdks/typescript`).
+
+```python
+from meridian_client import MeridianClient
+
+mc = MeridianClient("https://maps.example.com", "mrk_...")
+mc.search("Zürich", country="CH", region="ch")
+mc.route([(8.54, 47.37), (9.37, 47.42)], profile="car", alternatives=2)
+mc.download_region_package("ch", "ch.mrregion")      # SHA-256 verified
+```
+
+Behaviour you can rely on (all covered by `tests/test_python_sdk.py`):
+
+* the API key travels only in `Authorization: Bearer …`, never in a URL or `repr()`;
+* redirects are refused (`MeridianError(code="redirect_refused")`) so the key
+  cannot be forwarded to another host;
+* only GET/HEAD are retried (429/503, exponential backoff, `Retry-After`
+  honoured up to 30 s); POST is never retried;
+* downloads stream to `<dest>.part`, are checked against the published
+  SHA-256 (`X-Checksum-Sha256` and the region record), and the file is removed
+  on mismatch — an unverifiable download is reported `verified: False`;
+* a parity test fails if the TypeScript SDK gains an endpoint the Python SDK
+  lacks, or if the gateway's OpenAPI snapshot has a client endpoint with no
+  method.
+
+Not covered: async I/O, pagination helpers, operator endpoints (`/v1/admin/*`).
+Run the tests: `python -m pytest tests/test_python_sdk.py` (the gateway
+contract tests need the PostGIS test database).

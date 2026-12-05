@@ -216,11 +216,13 @@ test("coverage, freshness and region methods hit the right paths", async () => {
   await mc.coverage();
   await mc.freshness();
   await mc.regions();
+  await mc.rasterCatalogue();
   const path = (u) => new URL(u).pathname;
   assert.deepEqual(seen.map(path), [
     "/v1/data/coverage/cells", "/v1/data/coverage/attribution",
     "/v1/data/coverage/grid", "/v1/data/coverage/gaps",
-    "/v1/data/coverage", "/v1/data/freshness", "/v1/indexes/active"]);
+    "/v1/data/coverage", "/v1/data/freshness", "/v1/indexes/active",
+    "/v1/data/raster"]);
   const q = (u) => Object.fromEntries(new URL(u).searchParams);
   assert.deepEqual(q(seen[0]), { zoom: "6", bbox: "5,45,11,48" });
   assert.deepEqual(q(seen[1]), { zoom: "6", limit: "5" });
