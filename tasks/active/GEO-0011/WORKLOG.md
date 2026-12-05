@@ -327,3 +327,19 @@ The 5 skips are S3/MinIO tests (`MERIDIAN_S3_ENDPOINT` unset) — **NOT RUN**.
 * `renderer-quality` — not triggered (no `renderer/**` change).
 * Not covered by CI: S3/MinIO tests, browser E2E, Docker deploy bring-up beyond
   what `provider-quality` itself does.
+
+## Session 4 — remaining packages (branch `task/GEO-0011-m9-remaining`)
+
+| commit | what | verification |
+|---|---|---|
+| `8527f42` | M9-K: region registry (migration 0021), spatial subset `.mrregion` 2.0, deep verify, gateway `/v1/regions*`, CLI, TS SDK | 689 pass at that head; real CH/JP/NZ packages built/activated |
+| `c90f7c4` | M9-E: per-thread pyproj Transformer cache (tile prep 26×); content-identity region staleness | 694 passed, 5 skipped; part sha256 identical on real release |
+| `840ea06` | M9-B: per-unit admission (migration 0022), geoBoundaries blanket claim withdrawn; live survey 198 units → 100 admitted / 98 quarantined | 17 new tests; CHE/JPN/CAN refused, NZL-ADM1 acquired (live) |
+| `4634ae3` | M9-B: pipeline `unit_key` gate; NZL-ADM1 → 17 governed entities on the pilot DB | 712 passed, 5 skipped; pilot DB: 17 source_records, 0 for quarantined units |
+
+Corrections recorded honestly: (1) the first rebuild timing "18 s" replayed
+completed partitions via idempotency keys and is not a measurement; the real
+figures are in RESULTS_M9 §6. (2) The commit body of `840ea06` lost the word
+"admitted" in one sentence (unquoted shell heredoc swallowed backticks);
+published, not rewritten. (3) M9-B survey used the metadata API only; the
+licence of each unit's *upstream* source was not independently re-verified.

@@ -1,7 +1,7 @@
 # GEO-0011 — Handoff (M9 continuation checkpoint)
 
-**Branch:** `task/GEO-0011-global-expansion` (tracks `origin/…`). **Base:**
-`main@539518b`. **Code checkpoint:** `64e39fa`; documentation commits follow it
+**Branch:** `task/GEO-0011-m9-remaining` (follow-on to merged PR #2). **Base:**
+`main@9fbcc4d`. **Code checkpoint:** `64e39fa`; documentation commits follow it
 (`git log --oneline 64e39fa..HEAD`). The next agent must verify this file
 against `git status`, `git log` and a test run — do not assume it is right
 (AGENTS.md §8).
@@ -108,12 +108,14 @@ API additions: `GET /v1/data/coverage/cells`, `/coverage/attribution`;
 
 ## 4. Known limitations and risks (verify, do not trust)
 
-1. **Not complete:** M9-B/F/H/I not started; see TASK.md.
+1. **Not complete:** M9-F/H/I not started, M9-B partial (per-unit admission, 1 unit ingested); see TASK.md.
 2. **Search is Postgres-CPU-bound**: ~18 req/s on 4 cores with 7 regions
    (federation is sequential: ~7× the index queries). Needs parallel/pruned
    fan-out or read replicas before real traffic.
-3. **Tile builds do not scale:** each zoom partition costs a fixed ~645 s at
-   114k features (no spatial subdivision); a global build is infeasible as is.
+3. **Tile builds were slow for a fixable reason:** each zoom partition cost ~645 s at
+   114k features because a pyproj Transformer was built per feature; fixed in
+   c90f7c4 (~24–25 s per partition, identical output). Partitions still parse the
+   whole release (no spatial subdivision), so a global build still needs M9-E work.
 4. **Staging grows without bound:** a refreshed snapshot stages another full
    copy (immutability trigger forbids pruning) — design snapshot partition +
    detach before the second refresh.

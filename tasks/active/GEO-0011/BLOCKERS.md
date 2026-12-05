@@ -8,9 +8,10 @@
   (operator-approved) and a scratch cluster run locally, so the compose
   deploy path (`docker-compose.deploy.yml`) was **NOT RE-RUN** this session
   (only unit/CI-level evidence for it).
-- New dataset admissions (§6.1) not attempted this run: no candidate was
-  rights-verified, so none was admitted; nothing was added to the registry
-  beyond declaring `allCountries.zip` on the existing GeoNames card.
+- Dataset admissions (§6.1): geoBoundaries is now admitted per unit (100 of 198
+  ADM1 units, 98 quarantined — see RESULTS_M9 §6c); its blanket card claim was
+  withdrawn. Who's On First, HDX COD-AB and other candidates are not yet
+  evaluated; the per-unit rules are metadata-based, not legal review.
 
 ## Known gaps (not blockers — scheduled work)
 
@@ -49,11 +50,10 @@
 
 ## Added this session (measured, open)
 
-- **Tile partitions re-read the whole release** (§8.3): z0–z2 partitions of
-  the 114,631-entity release each took ≥ 9 minutes at ~700 MB RSS per worker;
-  there is no spatial subdivision, so cost grows with total features per
-  partition. Spatial partitioning + bounded per-tile feature reads is the
-  next M9-E item.
+- **Tile partitions re-read the whole release** (§8.3): the "fixed ~645 s per
+  partition" was a per-feature pyproj Transformer construction — fixed
+  (~24–25 s now, c90f7c4). Each partition still parses the whole release at
+  ~700 MB RSS; spatial partitioning + bounded per-tile feature reads remain.
 - **Federated search latency** grows with active regions (sequential fan-out).
 - **Staged-snapshot retention:** each refreshed snapshot stages another full
   copy of rows (new snapshot sha); the immutability trigger prevents pruning.

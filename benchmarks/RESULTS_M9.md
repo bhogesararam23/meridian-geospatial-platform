@@ -130,14 +130,62 @@ unchanged.
 | quantity | value |
 |---|---|
 | tiles / archive | 209 tiles, 39.3 MB PMTiles, active tileset `rel-m9-regional-01-webmerc` |
-| partitions | 8 (one per zoom), each **642–659 s** regardless of zoom |
-| wall clock | **2,205 s ≈ 37 min** with 3 worker processes (8 partitions = 3 waves × ~645 s, then assembly) |
+| partitions | 8 (one per zoom), each **642–659 s** in the original run (see correction below) |
+| wall clock | **2,205 s ≈ 37 min** with 3 worker processes (8 partitions = 3 waves × ~645 s, then assembly) — *before* the transformer fix |
 | memory | peak 820 MB per worker, 2.2 GB across 3 |
 | bounded-memory publish | `put_file` (48 MiB file → < 6 MiB traced peak, test) |
 
-Finding: cost per partition is a fixed ~645 s (loading and preparing all
-114,631 geometries) paid once per zoom — there is no spatial subdivision, so
-cost grows with total features × zooms. This is the main open item in M9-E.
+Finding (original, **superseded**): cost per partition was a fixed ~645 s.
+
+**Correction / root cause (M9-E, c90f7c4).** Profiling one partition showed
+96 % of its time in `pyproj.Transformer.from_crs`, which `geom._to_projected`
+constructed once *per feature* (≈4.2 ms × 114,631). The "fixed per-zoom cost"
+was therefore not tile work. The transformer is now cached per thread per CRS
+pair (pyproj transformers are not thread-safe).
+
+| partition (real release, 114,631 features) | before | after |
+|---|---|---|
+| z0 | ~645 s | 25.4 s |
+| z4 | ~645 s | 23.6 s |
+| z7 | ~645 s | 25.1 s |
+
+`tile_partition_encode` was run directly on the real release; every part's
+sha256 is **identical** to the stored part from the slow run (output
+unchanged), so the speed-up (~26×) costs no correctness. An earlier attempt to
+time a rebuild through the workflow engine measured nothing: partition
+idempotency keys replayed the already-completed parts (an "18 s" figure from
+that run is **not** used). A full z0–7 end-to-end rebuild was not re-timed.
+Each partition still parses the whole release; spatial subdivision remains
+open.
+
+## 6b. Regional packages (`region` registry + subset `.mrregion`, M9-K)
+
+Real artifacts, pilot DB. Subsetting copies only tiles whose bounds intersect
+the region (verbatim bytes) and windows the COG; low-zoom tiles carry the
+whole dataset, so tile *counts* shrink far more than *bytes* (CH: 14.8 of
+39.3 MB). Deep verification of a package ≈ 0.16 s. Regions ch/jp/nz have
+active v1 releases (state `current`); staleness is content identity, so a
+rebuild that produces identical bytes under a new tileset key does not stale
+a region (test `test_identical_bytes_under_a_new_key_are_not_stale`).
+
+## 6c. Dataset admission (`meridian admit`, M9-B)
+
+Live survey 2026-12-05 of the geoBoundaries `gbOpen` ADM1 index (198 units,
+response sha256 `2a2a91ffde18…`): the licence is declared per unit.
+
+| decision | domain / licence | units |
+|---|---|---|
+| admitted | open: CC BY 2.5/3.0/4.0, CC BY 3.0 IGO, CC0, PD, DL-DE-BY-2.0, Etalab-2.0 | 100 |
+| quarantined | osm (ODbL; or OSM-derived source) | 80 + 4 (OSM source, CC BY-SA) |
+| quarantined | sharealike (CC BY-SA 2.0/3.0) | 9 |
+| quarantined | detail does not reconcile with the declared licence (incl. CAN) | 4 |
+| quarantined | custom licence, terms not given (CHE, swisstopo) | 1 |
+
+Full decision list: `benchmarks/results/admission_geoboundaries_adm1.json`.
+The former dataset-level "CC BY 4.0, verified" claim was **wrong for 98 of 198
+units** and was withdrawn. Pilot: NZL-ADM1 (CC BY 4.0, NZ Stats) → 17 governed
+entities (simplified geometry, display grade); CHE/JPN/CAN refused. The rules
+read publisher-declared metadata; they are not legal review.
 
 ## 7. Backup / restore drill (`scripts/backup_drill.py`)
 
