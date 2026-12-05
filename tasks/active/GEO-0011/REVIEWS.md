@@ -83,3 +83,26 @@ independently activatable search generations, persistent measured coverage,
 snapshot-anchored freshness) and several latent production defects were found
 and fixed by testing. The evaluation numbers are circular-by-construction and
 must not be read as external quality evidence.
+
+
+---
+
+## Pre-merge code review (high effort, `origin/main...HEAD`)
+
+Four angles (line-by-line, removed-behaviour, cross-file, conventions); 10
+findings. Four were `important`; all four were fixed before merge with tests.
+
+| # | Finding | Sev | Outcome |
+|---|---|---|---|
+| 1 | Prefix LIMIT 300 (and autocomplete's 400) applied before country/type/bbox filters, so filtered queries could lose all prefix candidates | important | **Fixed** — filters moved into the candidate SQL; discriminating test fails on old code |
+| 2 | Federated responses unioned per-region "no candidates matched" warnings | important | **Fixed** — intersection + recomputed low-confidence note; 3 tests |
+| 3 | Load benchmark left an all-scope API key behind | important | **Fixed** — revoked in `finally` |
+| 4 | Freshness Range-fallback GET could read a whole file into memory | important | **Fixed** — streamed and closed unread; test fails on old code |
+| 5 | Freshness SSRF check is not DNS-pinned (TOCTOU), unlike acquisition | nit | **Open** — documented residual risk; registry URLs are operator-controlled |
+| 6 | No supported way to retire a generation (global → regional migration) | nit | **Open** — procedure/CLI to add |
+| 7 | `coverage build_staged` counts non-point geometries as "out of range" | nit | **Open** — current data is all points |
+| 8 | Backup drill deleted dump/restore on failure; unquoted identifiers | nit | **Fixed** |
+| 9 | `tile_assemble` leaked a temp-file handle on the empty-matrix path | nit | **Fixed** |
+| 10 | Commit types `ci`/`perf` are not in AGENTS.md §9.2's list (3 published commits) | nit | **Accepted** — history is published; only listed types used from here |
+
+Verification after the fixes: `python -m pytest tests` → 651 passed, 5 skipped.
