@@ -1,0 +1,13 @@
+{
+  "mapping_version": "1.0",
+  "entity_class": "first_order_admin",
+  "attributes": {
+    "name": "shapeName",
+    "shape_iso": "shapeISO",
+    "shape_group": "shapeGroup",
+    "shape_type": "shapeType"
+  },
+  "geometry": {"required": true},
+  "external_ids": [{"namespace": "geoboundaries", "field": "shapeID"}],
+  "licence_domain": "open"
+}

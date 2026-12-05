@@ -128,6 +128,25 @@ export interface ActiveIndexes {
   [k: string]: unknown;
 }
 
+/** One regional product: the active spatially-subset `.mrregion` package. */
+export interface RegionInfo {
+  region_id: string;
+  name: string;
+  bounds: { west: number; south: number; east: number; north: number };
+  countries: string[];
+  /** unreleased | current | stale (sources rebuilt/replaced since release) */
+  state: "unreleased" | "current" | "stale";
+  stale_reasons?: string[];
+  active_release: null | {
+    release_id: string; version: number; package_sha256: string;
+    size_bytes: number; built_at: string; activated_at: string | null;
+    contents: Array<{ id: string; kind: string; tile_count?: number;
+                      pixels?: number; size_bytes: number; sha256: string }>;
+  };
+  releases?: Array<{ release_id: string; version: number; status: string;
+                     package_sha256: string; size_bytes: number }>;
+}
+
 export interface SystemCapabilities {
   version: string;
   families: Record<string, { scope?: string; description?: string }>;
@@ -502,6 +521,23 @@ export class MeridianClient {
     return this.get("/v1/indexes/active", undefined, signal);
   }
 
+  /** Regional products with their active offline package + staleness. */
+  regionPackages(signal?: AbortSignal): Promise<{ regions: RegionInfo[] }> {
+    return this.get("/v1/data/regions", undefined, signal);
+  }
+
+  regionPackage(regionId: string,
+                signal?: AbortSignal): Promise<RegionInfo> {
+    return this.get(`/v1/data/regions/${encodeURIComponent(regionId)}`,
+                    undefined, signal);
+  }
+
+  /** Download path of the active package (verify against the
+   *  X-Checksum-Sha256 response header / RegionInfo.package_sha256). */
+  regionPackagePath(regionId: string): string {
+    return `/v1/data/regions/${encodeURIComponent(regionId)}/package`;
+  }
+
   /** Family-level coverage summary (tiles, raster, routing, search). */
   coverage(signal?: AbortSignal): Promise<Record<string, unknown>> {
     return this.get("/v1/data/coverage", undefined, signal);
@@ -530,6 +566,11 @@ export class MeridianClient {
   coverageGaps(bbox: string, params: { zoom?: number; family?: string } = {},
                signal?: AbortSignal): Promise<Record<string, unknown>> {
     return this.get("/v1/data/coverage/gaps", { bbox, ...params }, signal);
+  }
+
+  /** Raster datasets/assets in the data catalogue. */
+  rasterCatalogue(signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return this.get("/v1/data/raster", undefined, signal);
   }
 
   /** Source freshness per dataset (current/changed/stale/unknown...). */

@@ -130,14 +130,62 @@ unchanged.
 | quantity | value |
 |---|---|
 | tiles / archive | 209 tiles, 39.3 MB PMTiles, active tileset `rel-m9-regional-01-webmerc` |
-| partitions | 8 (one per zoom), each **642–659 s** regardless of zoom |
-| wall clock | **2,205 s ≈ 37 min** with 3 worker processes (8 partitions = 3 waves × ~645 s, then assembly) |
+| partitions | 8 (one per zoom), each **642–659 s** in the original run (see correction below) |
+| wall clock | **2,205 s ≈ 37 min** with 3 worker processes (8 partitions = 3 waves × ~645 s, then assembly) — *before* the transformer fix |
 | memory | peak 820 MB per worker, 2.2 GB across 3 |
 | bounded-memory publish | `put_file` (48 MiB file → < 6 MiB traced peak, test) |
 
-Finding: cost per partition is a fixed ~645 s (loading and preparing all
-114,631 geometries) paid once per zoom — there is no spatial subdivision, so
-cost grows with total features × zooms. This is the main open item in M9-E.
+Finding (original, **superseded**): cost per partition was a fixed ~645 s.
+
+**Correction / root cause (M9-E, c90f7c4).** Profiling one partition showed
+96 % of its time in `pyproj.Transformer.from_crs`, which `geom._to_projected`
+constructed once *per feature* (≈4.2 ms × 114,631). The "fixed per-zoom cost"
+was therefore not tile work. The transformer is now cached per thread per CRS
+pair (pyproj transformers are not thread-safe).
+
+| partition (real release, 114,631 features) | before | after |
+|---|---|---|
+| z0 | ~645 s | 25.4 s |
+| z4 | ~645 s | 23.6 s |
+| z7 | ~645 s | 25.1 s |
+
+`tile_partition_encode` was run directly on the real release; every part's
+sha256 is **identical** to the stored part from the slow run (output
+unchanged), so the speed-up (~26×) costs no correctness. An earlier attempt to
+time a rebuild through the workflow engine measured nothing: partition
+idempotency keys replayed the already-completed parts (an "18 s" figure from
+that run is **not** used). A full z0–7 end-to-end rebuild was not re-timed.
+Each partition still parses the whole release; spatial subdivision remains
+open.
+
+## 6b. Regional packages (`region` registry + subset `.mrregion`, M9-K)
+
+Real artifacts, pilot DB. Subsetting copies only tiles whose bounds intersect
+the region (verbatim bytes) and windows the COG; low-zoom tiles carry the
+whole dataset, so tile *counts* shrink far more than *bytes* (CH: 14.8 of
+39.3 MB). Deep verification of a package ≈ 0.16 s. Regions ch/jp/nz have
+active v1 releases (state `current`); staleness is content identity, so a
+rebuild that produces identical bytes under a new tileset key does not stale
+a region (test `test_identical_bytes_under_a_new_key_are_not_stale`).
+
+## 6c. Dataset admission (`meridian admit`, M9-B)
+
+Live survey 2026-12-05 of the geoBoundaries `gbOpen` ADM1 index (198 units,
+response sha256 `2a2a91ffde18…`): the licence is declared per unit.
+
+| decision | domain / licence | units |
+|---|---|---|
+| admitted | open: CC BY 2.5/3.0/4.0, CC BY 3.0 IGO, CC0, PD, DL-DE-BY-2.0, Etalab-2.0 | 100 |
+| quarantined | osm (ODbL; or OSM-derived source) | 80 + 4 (OSM source, CC BY-SA) |
+| quarantined | sharealike (CC BY-SA 2.0/3.0) | 9 |
+| quarantined | detail does not reconcile with the declared licence (incl. CAN) | 4 |
+| quarantined | custom licence, terms not given (CHE, swisstopo) | 1 |
+
+Full decision list: `benchmarks/results/admission_geoboundaries_adm1.json`.
+The former dataset-level "CC BY 4.0, verified" claim was **wrong for 98 of 198
+units** and was withdrawn. Pilot: NZL-ADM1 (CC BY 4.0, NZ Stats) → 17 governed
+entities (simplified geometry, display grade); CHE/JPN/CAN refused. The rules
+read publisher-declared metadata; they are not legal review.
 
 ## 7. Backup / restore drill (`scripts/backup_drill.py`)
 
@@ -234,3 +282,138 @@ python benchmarks/load_m9.py --duration 15 --levels 1,8,32 --out benchmarks/resu
 python scripts/backup_drill.py --src <db> --dst <db>_restore --dump-dir <empty dir> --exclude-data source_alt_names
 python benchmarks/render_results_m9.py   # regenerates tables 5 and 8
 ```
+
+## 12. Routing alternatives (M9-H) — `benchmarks/eval_alternatives_m9.py`
+
+Penalty-method alternatives (`meridian/routing/alternatives.py`): re-route
+with ×1.6 per-call edge penalties on every route found; accept a candidate
+only if true cost ≤ 1.5× best, no edge repeated, and ≤ 70 % of its length
+shared with any accepted route. The shared graph is never mutated.
+
+Real network: Census TIGER 2025 roads (public domain), policy-gated acquisition
+(archive sha256 in the result JSON). Seeded random edge-midpoint pairs
+(seed 9), 2 alternatives requested.
+
+| region | graph | pairs | with ≥1 alt | with 2 alt | stretch p50 / p90 / max | shared p50 / p90 / max | latency p50 / p95 (best only → with alts) |
+|---|---|---|---|---|---|---|---|
+| New Castle Co. (10003) | 44,257 nodes / 81,874 edges | 300 (3–20 km) | 300 | 299 | 1.08 / 1.18 / 1.48 | 0.11 / 0.42 / 0.70 | 89 / 231 ms → 310 / 774 ms |
+| Delaware, 3 counties merged | 167,746 nodes / 334,879 edges, 99.93 % in the largest component | 120 (20–120 km) | 120 | 120 | 1.03 / 1.07 / 1.13 | 0.07 / 0.32 / 0.57 | 651 / 1,308 ms → 1,948 / 4,059 ms |
+
+Independent validation (60 pairs, separate code path): every best and
+alternative path is connected node-to-node, starts/ends on the requested
+edges, and its cost recomputed from raw edges equals the engine's; no
+problems found. Some alternatives have stretch exactly 1.0 (equal-cost,
+distinct routes).
+
+Honest limits: (1) these are dense road grids in which near-equal parallel
+streets exist — results say nothing about sparse networks (rural/mountain);
+(2) TIGER has no direction data, so edges are routed both ways under the
+documented exploratory assumption, which inflates the alternative count;
+(3) costs are road-class speed estimates, no traffic; (4) alternatives are not
+checked for local optimality; (5) latency is pure-Python A*: a statewide
+query with alternatives takes ~2 s p50, which is too slow for interactive use
+without goal-directed preprocessing (CH/ALT). Only two-waypoint requests get
+alternatives (multi-waypoint is disclosed in `warnings`). This is ONE lawful
+road adapter (TIGER) with Delaware as three merged county regions; a second
+lawful road source was not added.
+
+## 13. Raster / EO: NDVI from a real Sentinel-2 scene (M9-I)
+
+`scripts/publish_s2_index.py` → governed `raster_index` workflow
+(`index_compute` → COG ingest → tileset → activate), pilot DB.
+
+| quantity | value |
+|---|---|
+| scene | `S2C_32TNT_20260930_0_L2A` (Sentinel-2C, L2A, baseline 05.13, scene cloud cover 0.06 %) via Earth Search STAC; licence: Copernicus free & open (card verified, policy-gated) |
+| window | lon 9.0–9.3, lat 46.87–47.1 (eastern Switzerland), 2,286 × 2,560 px at 10 m = 5,852,160 px |
+| read | windowed range reads of B04/B08/SCL COGs, no scene download; compute + COG write ≈ 6 s |
+| result | 4,386,335 valid px (75.0 %); masked: 928,657 by SCL (shadow/cloud/snow classes), 537,168 nodata/other, 0 negative reflectance |
+| NDVI | mean 0.665, std 0.220, range [−0.93, 1.00] |
+| published | asset `eo/ndvi/S2C_32TNT_20260930/ch-east/v1` (published), tileset active, provenance (scene id, band URLs, scale/offset, masks, quality) in asset metadata |
+| tiles | z10/z12/z13 → 200 in 67–170 ms, 256×256 PNG, masked pixels transparent, fixed colour range (−0.2…0.9) so a value has the same colour in every tile; outside the asset → 404 |
+
+**Finding — declared metadata contradicted the pixels.** STAC declares
+`scale 0.0001, offset −0.1` (the +1000 DN offset of baseline ≥ 04.00), but in
+this scene 85 % of red DNs are < 1000 and vegetation red has a median DN of
+421: the pixels carry **no** offset. Applying the declared one first produced
+NDVI values up to 1,927 (impossible), then, after masking negative
+reflectance, left only 11.8 % of pixels. The module now raises
+`OffsetInconsistent` when > 10 % of usable pixels go negative (84.2 % here);
+the declared-offset workflow run FAILED permanently, and the published run
+used an explicit `--assume-offset 0` recorded in the asset metadata. This
+override rests on pixel statistics only — **ESA's product documentation was
+not consulted**, and the provider's metadata may be right for other scenes.
+
+Independent plausibility check (SCL class, a different algorithm over the same
+scene, read by separate code): vegetation (n = 3.81 M) mean NDVI 0.727
+(p10/p90 0.52/0.89); not-vegetated (n = 0.56 M) 0.253; water (n = 7.8 k) 0.105
+with a wide spread (−0.32…0.67 — shoreline/turbid pixels; water is the weakest
+class); unclassified 0.08.
+
+Honest limits: one scene, one date, one window; no ground-truth validation;
+SCL shares the scene's processing so it is a consistency check, not
+independent truth; topographic shadow (SCL 2) removes 15 % of this alpine
+window; no time series, no EVI/SWIR indices; **regional DEM/terrain pilots
+were not done**.
+
+**Two latent defects found by this first real run, fixed:** (1) the raster
+workflows' later stages read the previous stage's output from `ctx.input`,
+which the engine never provides — `raster_register`/`raster_activate` (and the
+derivative pipelines) could not complete in a real workflow run; they had only
+been unit-tested per stage. (2) COG conversion hard-coded `predictor=3`
+(float-only), so every integer raster (e.g. uint16 Sentinel bands) failed.
+
+## 14. Metrics (M9-N)
+
+Gateway `GET /metrics` (Prometheus text 0.0.4; `X-Admin-Token` required and
+the token must be configured — otherwise 403): `meridian_gateway_requests_total{family,status}`
+and `meridian_gateway_request_seconds` (histogram, 12 buckets 5 ms–30 s, measured to
+response headers) from an outermost middleware, so 401/403/429 rejections
+returned early by auth/rate limiting are counted; all existing
+`incr`/`timed` counters are exported. Labels are the route *family*, never
+the path (60 bogus paths created no new series; tested). Cost: 1.7 µs per
+request for one labelled counter + one histogram; a render is 0.16 ms.
+
+Defects found while building it: `TIMINGS` stored one float per observation
+for the life of the process (unbounded growth in a gateway/worker) — now fixed-size histograms;
+a hostile metric *name* could inject a forged `# TYPE` line through the HELP text
+(found by a strict parser test) — HELP no longer embeds caller-supplied names.
+
+Limits: only the gateway process exposes the endpoint; worker, search, tile
+and routing processes keep their own counters un-exported. Stock Prometheus
+needs `http_headers` (v2.55+) or a sidecar to send `X-Admin-Token`. No
+alerting rules or dashboards were written.
+
+## 15. Renderer labels and visual regression (M9-F)
+
+`renderer/test/visual/run.mjs` — real Chromium + SwiftShader, real engine,
+fixture `scene.pmtiles` (37 real-coordinate places in 8 scripts, 3 polygons, 1
+road; byte-deterministic). **22/22 checks pass**; two deliberate mutations
+(inverting label priority; widening the road 2.5→4 px) each make it fail.
+
+Alps view (z6, 1000×600): 26 candidate labels → 14 placed, 0 overlapping pairs,
+every dropped label is blocked by a placed label of ≥ priority; Zürich (402k)
+displaces the neighbouring Dübendorf (28k); Milano (1.37M) placed. World view
+with overlap allowed: all 37 places labelled; scripts with real glyphs in this
+environment: arabic, armenian, cjk, cyrillic, georgian, greek, hebrew, indic,
+latin, thai. Layer pixel contribution (Alps): regions-fill 111,331, road 375,
+points 858, region outline 0 (see below).
+
+Defects found and fixed: (1) label collisions within a layer were resolved by
+tile feature order, so a hamlet could suppress a city — now `text-priority`
+(higher wins; the demo style uses population) and tiles carry a validated
+`population` property (`BUILD_VERSION` 1.1 so partitions regenerate);
+(2) the label-texture cache key concatenated fields without separators
+(("X",11) and ("X1",1) collided); (3) `textCoverage()` counted scripts whose
+glyphs were absent (tofu boxes) as rendered — missing glyphs are now detected
+(canvas comparison against .notdef) and reported via `textMissing()`.
+
+Found, NOT changed: a `line` layer over polygon features draws nothing. That is
+the deliberate guard from the GEO-0006 review (finding #1), so I left it and
+pinned it with a test; but the demo style (`renderer/src/main.js`) adds
+`-line` layers over polygon classes expecting outlines, so those layers are
+inert. Needs a spec decision (explicit polygon-outline opt-in).
+
+Limits: not in CI; geometry golden bound to this Chromium/SwiftShader; pilot
+tiles not rebuilt with `population`; no glyph-quality/shaping judgement.
+

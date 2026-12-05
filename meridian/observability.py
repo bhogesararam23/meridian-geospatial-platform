@@ -5,10 +5,13 @@ in-process counters. No external stack — production can swap the emitter.
 """
 from __future__ import annotations
 
+import bisect
 import contextvars
 import json
 import logging
+import re
 import sys
+import threading
 import time
 import uuid
 from collections import Counter
@@ -19,7 +22,36 @@ transaction_id: contextvars.ContextVar[str] = contextvars.ContextVar(
     "transaction_id", default="")
 
 METRICS: Counter = Counter()
-TIMINGS: dict[str, list[float]] = {}
+# Timings are fixed-size histograms (bucket counts + sum + count + max), NOT
+# lists of observations: the former `list[float]` per metric grew without
+# bound for the life of a gateway/worker process.
+BUCKETS = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0)
+_LOCK = threading.Lock()
+LABELLED: dict[tuple, int] = {}                  # (name, labels-tuple) -> count
+
+
+class Histogram:
+    __slots__ = ("counts", "sum", "count", "max")
+
+    def __init__(self):
+        self.counts = [0] * (len(BUCKETS) + 1)   # last = +Inf overflow
+        self.sum = 0.0
+        self.count = 0
+        self.max = 0.0
+
+    def observe(self, v: float) -> None:
+        self.counts[bisect.bisect_left(BUCKETS, v)] += 1
+        self.sum += v
+        self.count += 1
+        if v > self.max:
+            self.max = v
+
+
+TIMINGS: dict[tuple, Histogram] = {}             # (name, labels-tuple) -> Histogram
+
+
+def _labels(labels: dict) -> tuple:
+    return tuple(sorted((str(k), str(v)) for k, v in labels.items()))
 
 
 def new_correlation_id() -> str:
@@ -59,12 +91,18 @@ def get_logger(name: str) -> logging.Logger:
     return log
 
 
-def incr(metric: str, n: int = 1) -> None:
-    METRICS[metric] += n
+def incr(metric: str, n: int = 1, **labels) -> None:
+    if labels:
+        with _LOCK:
+            k = (metric, _labels(labels))
+            LABELLED[k] = LABELLED.get(k, 0) + n
+    else:
+        METRICS[metric] += n
 
 
-def observe_timing(metric: str, seconds: float) -> None:
-    TIMINGS.setdefault(metric, []).append(seconds)
+def observe_timing(metric: str, seconds: float, **labels) -> None:
+    with _LOCK:
+        TIMINGS.setdefault((metric, _labels(labels)), Histogram()).observe(seconds)
 
 
 class timed:
@@ -88,14 +126,80 @@ class timed:
 
 def metrics_snapshot() -> dict:
     out = {"counters": dict(METRICS), "timings": {}}
-    for k, v in TIMINGS.items():
-        if v:
-            out["timings"][k] = {
-                "count": len(v),
-                "mean_ms": round(1000 * sum(v) / len(v), 3),
-                "max_ms": round(1000 * max(v), 3),
+    with _LOCK:
+        items = list(TIMINGS.items())
+    for (name, lab), h in items:
+        if h.count and not lab:                  # unlabelled: historical shape
+            out["timings"][name] = {
+                "count": h.count,
+                "mean_ms": round(1000 * h.sum / h.count, 3),
+                "max_ms": round(1000 * h.max, 3),
             }
     return out
+
+
+_NAME_BAD = re.compile(r"[^a-zA-Z0-9_]")
+
+
+def _prom_name(name: str) -> str:
+    n = _NAME_BAD.sub("_", name)
+    return n if re.match(r"[a-zA-Z_]", n) else "_" + n
+
+
+def _esc(v: str) -> str:
+    return v.replace("\\", "\\\\").replace("\n", "\\n").replace('"', '\\"')
+
+
+def _lab(lab: tuple, extra: tuple = ()) -> str:
+    items = tuple(lab) + tuple(extra)
+    return "{" + ",".join(f'{_prom_name(k)}="{_esc(v)}"' for k, v in items) + "}" if items else ""
+
+
+def prometheus_text(info: dict | None = None) -> str:
+    """Prometheus text exposition (v0.0.4) of every counter and histogram.
+
+    Counters are exported as ``meridian_<name>_total``, timings as
+    ``meridian_<name>_seconds`` histograms. Metric and label names are
+    sanitised; label VALUES are escaped. ``info`` becomes a constant
+    ``meridian_build_info`` gauge.
+    """
+    lines: list[str] = []
+    with _LOCK:
+        plain = dict(METRICS)
+        labelled = dict(LABELLED)
+        hists = {k: (list(h.counts), h.sum, h.count) for k, h in TIMINGS.items()}
+    if info:
+        lines += ["# HELP meridian_build_info Build information.",
+                  "# TYPE meridian_build_info gauge",
+                  f"meridian_build_info{_lab(_labels(info))} 1"]
+    by_name: dict[str, list] = {}
+    for name, v in plain.items():
+        by_name.setdefault(name, []).append(((), v))
+    for (name, lab), v in labelled.items():
+        by_name.setdefault(name, []).append((lab, v))
+    for name in sorted(by_name):
+        pn = _prom_name(name)
+        pn = pn if pn.endswith("_total") else pn + "_total"
+        lines += [f"# HELP meridian_{pn} Counter.", f"# TYPE meridian_{pn} counter"]
+        for lab, v in sorted(by_name[name]):
+            lines.append(f"meridian_{pn}{_lab(lab)} {v}")
+    h_by: dict[str, list] = {}
+    for (name, lab), d in hists.items():
+        h_by.setdefault(name, []).append((lab, d))
+    for name in sorted(h_by):
+        pn = "meridian_" + _prom_name(name) + "_seconds"
+        lines += [f"# HELP {pn} Timing histogram.", f"# TYPE {pn} histogram"]
+        for lab, (counts, total, n) in sorted(h_by[name]):
+            cum = 0
+            for b, c in zip(BUCKETS, counts):
+                cum += c
+                lines.append(f"{pn}_bucket{_lab(lab, (('le', repr(b)),))} {cum}")
+            lines.append(f"{pn}_bucket{_lab(lab, (('le', '+Inf'),))} {n}")
+            lines.append(f"{pn}_sum{_lab(lab)} {total!r}")
+            lines.append(f"{pn}_count{_lab(lab)} {n}")
+    # HELP text is fixed and never embeds caller-supplied names: a raw name
+    # containing a newline could otherwise inject a forged "# TYPE" line.
+    return ("\n".join(lines) + "\n") if lines else ""
 
 
 def health_check(conn) -> dict:

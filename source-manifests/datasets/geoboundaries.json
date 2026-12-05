@@ -3,56 +3,118 @@
   "dataset_id": "geoboundaries",
   "provider_id": "wm-geolab",
   "title": "geoBoundaries global administrative boundaries",
-  "description": "Research-grade global database of political administrative boundaries (ADM0–ADM5 where available) aggregated from official government sources by the William & Mary geoLab. Released under CC BY 4.0.",
+  "description": "Research-grade global database of administrative boundaries (ADM0–ADM5 where available) aggregated from official government sources by the William & Mary geoLab. The licence is PER COUNTRY UNIT, not CC BY 4.0 for the whole product: a live survey (2026-12-05) of the ADM1 index found 198 units under ~12 distinct licences, 78 of them OpenStreetMap-derived (ODbL) and 9+ ShareAlike. Admission is decided per unit (`meridian admit`).",
   "category": "boundaries",
-  "feature_classes": ["admin_boundary_adm0_5", "political_boundary"],
+  "feature_classes": [
+    "admin_boundary_adm0_5",
+    "political_boundary"
+  ],
   "coverage": {
     "type": "global",
     "crs": "EPSG:4326",
     "crs_axis_order": "lon_lat"
   },
-  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "dates": {
+    "discovered": "2026-12-02",
+    "licence_evaluated": "2026-12-05"
+  },
   "access": {
     "landing_page": "https://www.geoboundaries.org/",
     "download_urls": [
-      {"url": "https://github.com/wmgeolab/geoBoundaries", "format": "GeoJSON/SHP/SQLite", "access": "direct"}
+      {
+        "url": "https://github.com/wmgeolab/geoBoundaries",
+        "format": "GeoJSON/SHP/SQLite",
+        "access": "direct"
+      }
     ],
-    "formats": ["GeoJSON", "Shapefile", "SQLite", "API"],
+    "formats": [
+      "GeoJSON",
+      "Shapefile",
+      "SQLite",
+      "API"
+    ],
     "access_mechanism": "direct_download",
     "auth_required": "none",
     "update_cadence": "irregular",
     "availability": "available"
   },
   "licence": {
-    "name": "Creative Commons Attribution 4.0 International",
-    "spdx_id": "CC-BY-4.0",
-    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-    "scope": "dataset",
-    "attribution": "geoBoundaries © William & Mary geoLab",
-    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "name": "Varies per unit (declared per boundary file by the publisher)",
+    "spdx_id": null,
+    "licence_url": "https://www.geoboundaries.org/api/current/gbOpen/ALL/ADM1/",
+    "scope": "mixed",
+    "attribution": "geoBoundaries © William & Mary geoLab, plus each unit's national source",
+    "permissions": {
+      "redistribution": "unknown",
+      "modification": "unknown",
+      "commercial_use": "unknown",
+      "share_alike": "unknown"
+    },
     "database_rights": "sui_generis_considered",
     "restrictions": [
-      "Attribution required",
-      "Upstream boundary sources vary per country; geoLab licence statement covers the compiled product — upstream provenance tracked per boundary"
+      "Licence differs per unit; the dataset-level card is NOT evidence for any unit",
+      "OpenStreetMap-derived units (ODbL) belong to the osm domain (ADR-0008)",
+      "Per-unit decisions are in unit_admissions; acquire only via `meridian admit acquire`"
     ],
-    "verification": {"status": "verified", "method": "geoBoundaries repository licence + geoboundaries.org", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+    "verification": {
+      "status": "unverified",
+      "method": "Live index survey 2026-12-05 showed the licence varies per unit; the former blanket CC BY 4.0 claim was withdrawn. See per-unit admissions.",
+      "evaluated_at": "2026-12-05",
+      "reviewed_by": "claude-m9-b"
+    }
   },
-  "licence_domain": "open",
-  "evaluation_status": "verified",
-  "admission_status": "accepted",
+  "licence_domain": "unclassified",
+  "evaluation_status": "under_evaluation",
+  "admission_status": "candidate",
   "provenance": {
     "original_publisher": "William & Mary geoLab (Daniel Runfola et al.)",
-    "upstream_datasets": ["Official government boundary sources per country (see geoBoundaries source registry)"],
+    "upstream_datasets": [
+      "Official government boundary sources per country (see geoBoundaries source registry)"
+    ],
     "lineage_notes": "Aggregated compilation; per-boundary source attribution tracked in gbOpen/gbHumanitarian release streams.",
     "confidence": "medium"
   },
   "quality": {
-    "publisher_reported": {"accuracy": "Research-validated against official sources", "completeness": "Global ADM0–ADM5 where available", "freshness": "Versioned releases", "notes": "Peer-reviewed methodology; widely cited."},
-    "known_limitations": ["Quality varies by country source", "ADM depth uneven globally"],
+    "publisher_reported": {
+      "accuracy": "Research-validated against official sources",
+      "completeness": "Global ADM0–ADM5 where available",
+      "freshness": "Versioned releases",
+      "notes": "Peer-reviewed methodology; widely cited."
+    },
+    "known_limitations": [
+      "Quality varies by country source",
+      "ADM depth uneven globally"
+    ],
     "last_verified": "2026-12-02"
   },
   "evidence": [
-    {"url": "https://www.geoboundaries.org/", "supports": ["licence", "identity", "coverage"], "checked_at": "2026-12-02", "result": "ok"},
-    {"url": "https://github.com/wmgeolab/geoBoundaries", "supports": ["access", "licence"], "checked_at": "2026-12-02", "result": "ok"}
+    {
+      "url": "https://www.geoboundaries.org/",
+      "supports": [
+        "licence",
+        "identity",
+        "coverage"
+      ],
+      "checked_at": "2026-12-02",
+      "result": "ok"
+    },
+    {
+      "url": "https://github.com/wmgeolab/geoBoundaries",
+      "supports": [
+        "access",
+        "licence"
+      ],
+      "checked_at": "2026-12-02",
+      "result": "ok"
+    },
+    {
+      "url": "https://www.geoboundaries.org/api/current/gbOpen/ALL/ADM1/",
+      "supports": [
+        "licence",
+        "coverage"
+      ],
+      "checked_at": "2026-12-05",
+      "result": "ok"
+    }
   ]
 }

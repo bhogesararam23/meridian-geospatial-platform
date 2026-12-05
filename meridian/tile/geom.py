@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from shapely.geometry import shape as shp_shape
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import transform as shp_transform
+import threading
+
 import pyproj
 
 from ..canonical.geometry import _has_antimeridian_edge
@@ -49,11 +51,30 @@ class PreparedFeature:
     excluded: str | None = None
 
 
+_tl = threading.local()
+
+
+def _transformer(src_crs: str, dst_crs: str):
+    """Cached Transformer (always_xy), one per thread per CRS pair.
+
+    GEO-0011 M9-E: this used to be constructed inside _to_projected, i.e.
+    once PER FEATURE — 4.2 ms each, 96 % of a tile partition (~645 s at
+    114,631 features, repeated for every zoom). pyproj transformers are
+    not thread-safe, hence thread-local rather than a shared lru_cache.
+    """
+    cache = _tl.__dict__.setdefault("cache", {})
+    key = (src_crs, dst_crs)
+    t = cache.get(key)
+    if t is None:
+        t = cache[key] = pyproj.Transformer.from_crs(
+            src_crs, dst_crs, always_xy=True)
+    return t
+
+
 def _to_projected(geom: BaseGeometry, matrix: TileMatrix) -> BaseGeometry:
     """Transform a lon/lat shapely geom into the matrix projected CRS.
     lon/lat order enforced via always_xy transformer."""
-    t = pyproj.Transformer.from_crs(matrix.lonlat_crs, matrix.proj_crs,
-                                    always_xy=True)
+    t = _transformer(matrix.lonlat_crs, matrix.proj_crs)
 
     def _fwd(x, y, z=None):
         xx, yy = t.transform(x, y)

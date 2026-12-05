@@ -29,6 +29,8 @@
 //   id, type: "fill"|"line"|"circle"|"symbol"|"raster"|"hillshade",
 //   source, "source-layer"?, filter?, minzoom?, maxzoom?,
 //   paint?: {...}, layout?: {...symbol only...}
+//   symbol layout: text-field, text-size, text-allow-overlap,
+//     text-priority (number or expression; HIGHER wins a label collision)
 // }
 // Expressions supported: literals, ["get",prop], ["zoom"],
 // ["==",a,b], ["!=",a,b], ["<",a,b], [">",a,b], ["<=",a,b], [">=",a,b],

@@ -116,6 +116,21 @@ def validate_cog(path: str) -> dict:
     return {"ok": all(c["ok"] for c in checks), "checks": checks}
 
 
+def _predictor_for(src_path: str) -> int:
+    """TIFF predictor valid for the source dtype: 3 (floating point) is ONLY
+    legal for float32/float64 — GDAL rejects it for integers (this made every
+    integer raster, e.g. uint16 Sentinel bands, fail COG conversion); 2
+    (horizontal differencing) for integers; 1 (none) otherwise."""
+    import rasterio
+    with rasterio.open(src_path) as src:
+        dt = src.dtypes[0]
+    if dt in ("float32", "float64"):
+        return 3
+    if dt in ("uint8", "int8", "uint16", "int16", "uint32", "int32"):
+        return 2
+    return 1
+
+
 def convert_to_cog(src_path: str, dst_path: str, **create_options) -> dict:
     """Copy a GeoTIFF to Cloud-Optimized layout via GDAL's COG driver.
     create_options pass through (e.g. COMPRESS, RESAMPLING, OVERVIEWS)."""
@@ -123,7 +138,8 @@ def convert_to_cog(src_path: str, dst_path: str, **create_options) -> dict:
     from rasterio.errors import RasterioError
     from rasterio import shutil as rio_shutil
     opts = {"driver": COG_DRIVER, "compress": "deflate",
-            "predictor": 3, "blocksize": 512, "overview_resampling": "average"}
+            "predictor": _predictor_for(src_path), "blocksize": 512,
+            "overview_resampling": "average"}
     opts.update(create_options)
     try:
         rio_shutil.copy(src_path, dst_path, **opts)
@@ -134,7 +150,7 @@ def convert_to_cog(src_path: str, dst_path: str, **create_options) -> dict:
             profile = src.profile.copy()
             profile.update(driver="GTiff", tiled=True, blockxsize=512,
                            blockysize=512, compress="deflate",
-                           predictor=3)
+                           predictor=_predictor_for(src_path))
             with rasterio.open(dst_path, "w", **profile) as dst:
                 dst.write(src.read())
                 factors = [2, 4, 8, 16, 32]

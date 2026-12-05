@@ -18,6 +18,8 @@ import { polygonsToTriangles, linesToSegments, pointsToCoords,
 import { decodeTerrarium, hillshade, hillshadeKey,
          metersPerPixel } from "./hillshade.js";
 import { textProfile } from "./text.js";
+import { placeLabels, labelKey } from "./labels.js";
+import { makeGlyphChecker } from "./fontcheck.js";
 
 const TILE_CACHE_MAX = 300;
 
@@ -761,9 +763,12 @@ export class Renderer {
       const color = parseColor(paint["text-color"] ?? "#000");
       const haloW = paint["text-halo-width"] ?? 0;
       const halo = parseColor(paint["text-halo-color"] ?? "#fff");
+      // higher text-priority wins a collision (e.g. ["get","population"])
+      const pr = Number(layout["text-priority"]);
+      const priority = Number.isFinite(pr) ? pr : 0;
       for (const [ux, uy] of pts) {
         labels.push({ ux, uy, text, sizePx, color, halo, haloW,
-                      allowOverlap, order: layerIdx });
+                      allowOverlap, order: layerIdx, priority });
       }
     }
   }
@@ -880,7 +885,7 @@ export class Renderer {
     const { fpx, font } = this._labelFont(sizePx);
     const fg = _cssColor(color), hg = _cssColor(halo);
     const hw = haloW ?? 0;
-    const key = `${text}${fpx}${fg}${hg}${hw}`;
+    const key = labelKey(text, fpx, fg, hg, hw);
     const cache = this._labelCache || (this._labelCache = new Map());
     const hit = cache.get(key);
     if (hit) return hit;
@@ -930,29 +935,23 @@ export class Renderer {
     if (!labels.length) return;
     const [w, h] = this.view;
     const dpr = this._dpr || 1;
-    const ppuCss = 256 * 2 ** this.zoom;   // css px per unit
-    // project anchors to css px for collision
-    const placed = [];
-    labels.sort((a, b) => a.order - b.order ||
-      (b.sizePx - a.sizePx));
-    for (const lb of labels) {
-      const sx = (lb.ux - this.center[0]) * ppuCss + w / dpr / 2;
-      const sy = (lb.uy - this.center[1]) * ppuCss + h / dpr / 2;
-      const m = this._measureLabel(lb.text, lb.sizePx);
-      const box = [sx - m.w / 2, sy - m.h / 2, sx + m.w / 2,
-                   sy + m.h / 2];
-      if (!lb.allowOverlap) {
-        let hit = false;
-        for (const p of placed) {
-          if (box[0] < p[2] && box[2] > p[0] &&
-              box[1] < p[3] && box[3] > p[1]) { hit = true; break; }
-        }
-        if (hit) continue;
+    const placed = placeLabels(
+      labels, (t, s) => this._measureLabel(t, s),
+      { center: this.center, zoom: this.zoom,
+        viewCssW: w / dpr, viewCssH: h / dpr });
+    // introspection for tests/diagnostics (small: one entry per candidate)
+    this._lastPlacedLabels = placed.map(p => ({ text: p.label.text,
+                                                box: p.box }));
+    this._lastCandidates = labels.map(l => ({ text: l.text, ux: l.ux, uy: l.uy,
+      sizePx: l.sizePx, priority: l.priority ?? 0, order: l.order }));
+    for (const { label: lb } of placed) {
+      // coverage disclosure: a script counts as rendered only if its glyphs
+      // exist in the host fonts — tofu boxes are reported separately
+      const gm = this._glyphs().check(lb.text);
+      for (const s of textProfile(lb.text).scripts) {
+        if (gm.scripts.includes(s)) (this._missingScripts ??= new Set()).add(s);
+        else (this._seenScripts ??= new Set()).add(s);
       }
-      placed.push(box);
-      // coverage disclosure: record which scripts reached the screen
-      for (const s of textProfile(lb.text).scripts)
-        (this._seenScripts ??= new Set()).add(s);
       // one textured quad per label, centered on the anchor; halo and
       // color are baked into the rasterized bitmap
       const bmp = this._labelBitmap(lb.text, lb.sizePx, lb.color,
@@ -967,6 +966,17 @@ export class Renderer {
         x0, y0, 0, 0, ...c,  x1, y1, 1, 1, ...c,  x0, y1, 0, 1, ...c);
       this._labelRuns.push({ tex: bmp.tex, start, count: 6 });
     }
+  }
+
+  _glyphs() {
+    return this._glyphChecker ??= makeGlyphChecker(
+      (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; });
+  }
+
+  /** Scripts whose label glyphs were absent from the host fonts (rendered as
+   *  tofu boxes). Not included in textCoverage(). */
+  textMissing() {
+    return [...(this._missingScripts ?? new Set())].sort();
   }
 
   /** Sorted list of scripts observed in rendered labels (G coverage). */

@@ -106,6 +106,21 @@ class RoutingServiceDbTest(unittest.TestCase):
         self.assertGreater(len(geom["coordinates"]), 2)
         self.assertTrue(r["waypoints"])
 
+    def test_route_alternatives_on_db_graph(self):
+        pts = [[-75.5000, 39.7005], [-75.4980, 39.7005]]
+        base = self.svc.route(pts, profile="car", generation_id=GID)
+        self.assertEqual(base["alternatives"], [])
+        r = self.svc.route(pts, profile="car", generation_id=GID, alternatives=2)
+        self.assertNotIn("error", r)
+        self.assertGreaterEqual(len(r["alternatives"]), 1)
+        self.assertEqual(r["distance_m"], base["distance_m"],
+                         "the primary route must not change when alternatives are requested")
+        for a in r["alternatives"]:
+            self.assertLessEqual(a["stretch"], 1.5)
+            self.assertLessEqual(a["shared_fraction"], 0.7)
+            self.assertNotEqual(a["legs"][0]["geometry"], r["legs"][0]["geometry"])
+        self.assertFalse(any("not implemented" in w for w in r["warnings"]))
+
     def test_route_oneway_detour(self):
         # Snap on e1 (oneway 1->2). Heading "back" west must detour
         # around the block via the top row: distance >> 85 m direct.
@@ -200,6 +215,13 @@ class RoutingServerDbTest(unittest.TestCase):
         j = r.json()
         self.assertGreater(j["distance_m"], 100.0)
         self.assertTrue(j["legs"])
+
+    def test_route_endpoint_alternatives(self):
+        r = self.client.post("/v1/routing/route", json={
+            "coordinates": [[-75.5000, 39.7005], [-75.4980, 39.7005]],
+            "profile": "car", "alternatives": 2})
+        self.assertEqual(r.status_code, 200)
+        self.assertGreaterEqual(len(r.json()["alternatives"]), 1)
 
     def test_route_validation_errors(self):
         r = self.client.post("/v1/routing/route", json={

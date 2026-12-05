@@ -106,6 +106,63 @@ def cmd_acquire(args) -> int:
     return 0
 
 
+def cmd_admit(args) -> int:
+    """Per-unit rights admission (M9-B)."""
+    import urllib.parse
+    from .admission import units as U
+    from .db import connect
+    if args.sub == "survey":
+        recs, sha, url = U.fetch_geoboundaries_index(args.level)
+        dec = [U.classify_geoboundary(m) for m in recs]
+        out = {"index_url": url, "index_sha256": sha, **U.survey(dec)}
+        if args.record:
+            conn = connect()
+            n = U.record_admissions(conn, "geoboundaries", dec,
+                                    index_url=url, index_sha256=sha)
+            conn.commit()
+            out["recorded"] = n
+        if args.out:
+            Path(args.out).write_text(json.dumps(
+                {**out, "decisions": dec}, indent=1, sort_keys=True))
+        print(json.dumps(out, indent=2, sort_keys=True))
+        return 0
+    if args.sub == "acquire":
+        iso, level = args.unit.split("-", 1)
+        api = f"{U.GEOBOUNDARIES_API}/{iso}/{level}/"
+        import urllib.request
+        meta = json.loads(urllib.request.urlopen(urllib.request.Request(
+            api, headers={"User-Agent": "meridian-admission/1.0"}), timeout=60).read())
+        gj = meta["simplifiedGeometryGeoJSON" if args.simplified else "gjDownloadURL"]
+        host = urllib.parse.urlparse(gj).hostname
+        if host != "www.geoboundaries.org":
+            print(json.dumps({"error": f"unexpected host {host!r}"}))
+            return 1
+        conn = connect()
+        try:
+            card = U.admitted_unit_card(conn, load_card(DATASETS_DIR, "geoboundaries"),
+                                        args.unit, gj)
+        except PermissionError as e:
+            print(json.dumps({"denied": True, "unit": args.unit, "reason": str(e)}, indent=2))
+            return 2
+        try:
+            result = acquire("geoboundaries", _store(args.root), card=card,
+                             url_override=gj, max_bytes=args.max_bytes)
+        except PolicyDenied as e:
+            print(json.dumps({"denied": True, "reasons": e.reasons}, indent=2))
+            return 2
+        print(json.dumps(result["manifest"], indent=2, sort_keys=True))
+        return 0
+    rows = connect().execute(
+        "SELECT DISTINCT ON (unit_key) unit_key, decision, licence_domain,"
+        " licence_id, reason FROM unit_admissions WHERE dataset_id='geoboundaries'"
+        " ORDER BY unit_key, decided_at DESC, admission_id DESC").fetchall()
+    for r in rows:
+        if args.decision and r[1] != args.decision:
+            continue
+        print(json.dumps(dict(zip(("unit", "decision", "domain", "licence", "reason"), r))))
+    return 0
+
+
 def cmd_eligibility(args) -> int:
     if args.dataset_id:
         cards = [load_card(DATASETS_DIR, args.dataset_id)]
@@ -526,23 +583,51 @@ def cmd_search(args) -> int:
 
 def cmd_region(args) -> int:
     from .region import package as rp
+    from .region import registry as rg
     if args.sub == "verify":
-        print(json.dumps(rp.verify_package(args.package), indent=2))
-        return 0
+        res = rp.verify_package(args.package, deep=args.deep)
+        print(json.dumps(res, indent=2))
+        return 0 if res["ok"] else 1
     conn = _pg()
     try:
-        if args.raster_only and args.vector_only:
-            raise SystemExit("--raster-only and --vector-only are exclusive")
-        include = (["raster"] if args.raster_only else
-                   ["vector"] if args.vector_only else
-                   ["vector", "raster"])
-        bounds = [float(v) for v in args.bbox.split(",")]
-        manifest = rp.build_region(
-            conn, region_id=args.region_id, name=args.name,
-            bounds=bounds, out_path=args.out, include=include)
-        print(json.dumps({"out": args.out,
-                          "contents": len(manifest["contents"]),
-                          "manifest": manifest}, indent=2, default=str))
+        try:
+            if args.sub == "define":
+                res = rg.define_region(
+                    conn, args.region_id, args.name,
+                    [float(v) for v in args.bbox.split(",")],
+                    args.country or [], args.description)
+            elif args.sub == "release":
+                res = rg.build_release(
+                    conn, args.region_id,
+                    include=(["vector"] if args.vector_only else
+                             ["raster"] if args.raster_only else
+                             ["vector", "raster"]))
+            elif args.sub == "activate":
+                res = rg.activate_release(conn, args.release_id,
+                                          reason=args.reason or "")
+            elif args.sub == "list":
+                res = {"regions": rg.list_regions(conn)}
+            elif args.sub == "releases":
+                res = {"releases": rg.list_releases(conn, args.region_id)}
+            else:                                   # build (v1/v2 file)
+                if args.raster_only and args.vector_only:
+                    raise SystemExit(
+                        "--raster-only and --vector-only are exclusive")
+                include = (["raster"] if args.raster_only else
+                           ["vector"] if args.vector_only else
+                           ["vector", "raster"])
+                manifest = rp.build_region(
+                    conn, region_id=args.region_id, name=args.name,
+                    bounds=[float(v) for v in args.bbox.split(",")],
+                    out_path=args.out, include=include,
+                    subset=args.subset)
+                res = {"out": args.out,
+                       "contents": len(manifest["contents"]),
+                       "manifest": manifest}
+        except (rg.RegionError, ValueError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(res, indent=2, default=str))
         return 0
     finally:
         conn.close()
@@ -766,6 +851,22 @@ def main(argv=None) -> int:
                     help="allow retiring the only active generation")
     sr.set_defaults(fn=cmd_search)
 
+    p = sub.add_parser("admit", help="per-unit rights admission (GEO-0011 M9-B)")
+    asub = p.add_subparsers(dest="sub", required=True)
+    a1 = asub.add_parser("survey", help="classify every geoBoundaries unit from its own licence")
+    a1.add_argument("--level", default="ADM1")
+    a1.add_argument("--record", action="store_true", help="persist decisions")
+    a1.add_argument("--out", help="write the full decision list as JSON")
+    a2 = asub.add_parser("acquire", help="acquire ONE admitted unit (e.g. NZL-ADM1)")
+    a2.add_argument("--unit", required=True)
+    a2.add_argument("--root", default="data/archive")
+    a2.add_argument("--simplified", action="store_true",
+                    help="the publisher's simplified geometry (display grade)")
+    a2.add_argument("--max-bytes", type=int, default=256 * 1024 * 1024)
+    a3 = asub.add_parser("list", help="latest recorded decision per unit")
+    a3.add_argument("--decision", choices=["admitted", "quarantined"])
+    p.set_defaults(fn=cmd_admit)
+
     p = sub.add_parser("region", help="regional offline packages "
                        "(.mrregion, GEO-0011 M9-K)")
     rsub = p.add_subparsers(dest="sub", required=True)
@@ -777,10 +878,39 @@ def main(argv=None) -> int:
     rb.add_argument("--out", required=True, help="output .mrregion path")
     rb.add_argument("--raster-only", action="store_true")
     rb.add_argument("--vector-only", action="store_true")
+    rb.add_argument("--subset", action="store_true",
+                    help="spatially subset artifacts to --bbox (schema 2.0)")
     rb.set_defaults(fn=cmd_region)
     rv = rsub.add_parser("verify", help="verify a .mrregion package")
     rv.add_argument("package")
+    rv.add_argument("--deep", action="store_true",
+                    help="also re-check subsetting (tiles inside bounds, "
+                         "counts, raster window)")
     rv.set_defaults(fn=cmd_region)
+    rd = rsub.add_parser("define", help="register a region")
+    rd.add_argument("--region-id", required=True)
+    rd.add_argument("--name", required=True)
+    rd.add_argument("--bbox", required=True, help="west,south,east,north")
+    rd.add_argument("--country", action="append",
+                    help="ISO alpha-2 (repeatable)")
+    rd.add_argument("--description")
+    rd.set_defaults(fn=cmd_region)
+    rr = rsub.add_parser("release", help="build + verify + register the "
+                         "next version of a region's package")
+    rr.add_argument("--region-id", required=True)
+    rr.add_argument("--raster-only", action="store_true")
+    rr.add_argument("--vector-only", action="store_true")
+    rr.set_defaults(fn=cmd_region)
+    ra = rsub.add_parser("activate", help="activate a region release "
+                         "(retires only that region's previous one)")
+    ra.add_argument("release_id")
+    ra.add_argument("--reason")
+    ra.set_defaults(fn=cmd_region)
+    rl = rsub.add_parser("list", help="regions + active release + state")
+    rl.set_defaults(fn=cmd_region)
+    rs = rsub.add_parser("releases", help="all releases of a region")
+    rs.add_argument("--region-id", required=True)
+    rs.set_defaults(fn=cmd_region)
 
     args = ap.parse_args(argv)
     return args.fn(args)
