@@ -278,3 +278,24 @@ class TileFanoutCapTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TilePropertyTests(unittest.TestCase):
+    def test_population_is_carried_as_a_number_for_label_priority(self):
+        from meridian.tile.engine import _tile_properties, BUILD_VERSION
+        f = _feat({"type": "Point", "coordinates": [0, 0]}, cls="city")
+        for raw, want in ((8000000, 8000000), ("8000000", 8000000), (1200.0, 1200), (0, 0), (" 42 ", 42)):
+            f["properties"]["attr:population"] = raw
+            self.assertEqual(_tile_properties(f, "city")["population"], want, raw)
+        self.assertEqual(BUILD_VERSION, "1.1",
+                         "changing the tile property set must bump the build version (partition idempotency)")
+
+    def test_malformed_population_is_dropped_not_trusted(self):
+        from meridian.tile.engine import _tile_properties
+        f = _feat({"type": "Point", "coordinates": [0, 0]}, cls="city")
+        for bad in (True, False, -5, "-5", "12.5", "1e6", "many", "", float("nan"), float("inf"),
+                    1.5, [1], {"a": 1}, 2**60, "١٢٣"):          # incl. non-ASCII digits
+            f["properties"]["attr:population"] = bad
+            self.assertNotIn("population", _tile_properties(f, "city"), repr(bad))
+        f["properties"].pop("attr:population")
+        self.assertNotIn("population", _tile_properties(f, "city"))

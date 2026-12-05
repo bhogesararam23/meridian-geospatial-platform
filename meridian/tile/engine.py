@@ -27,12 +27,15 @@ from . import geom as tgeom
 from .matrix import MATRICES, TileMatrix
 
 TILE_SCHEMA_VERSION = "meridian.tile/1.0"
-BUILD_VERSION = "1.0"
+# 1.1: tiles carry `population` (numeric) so the renderer can prioritise
+# label collisions; the build version is part of every partition's
+# idempotency key, so a rebuild regenerates parts instead of replaying 1.0 ones.
+BUILD_VERSION = "1.1"
 
 # properties allowed into tiles, per entity_class layer. Everything else
 # stays out — internal ids, licence internals, raw attrs.
 LAYER_PROPERTY_ALLOWLIST = {
-    "default": ["name", "name:*", "public_id"],
+    "default": ["name", "name:*", "public_id", "population"],
 }
 # predicate -> tile property name (first match wins per feature)
 _NAME_PREDICATES = ("name", "name:en", "label", "title")
@@ -52,7 +55,30 @@ def _tile_properties(feat: dict, entity_class: str) -> dict:
         pred = k[5:]
         if pred in _NAME_PREDICATES and "name" not in out:
             out["name"] = v
+    pop = _as_population(props.get("attr:population"))
+    if pop is not None:
+        out["population"] = pop
     return out
+
+
+def _as_population(v):
+    """Non-negative integer population, or None. Accepts ints, integral
+    floats and digit strings; rejects bools, NaN/inf, negatives and text — a
+    malformed assertion must not become a bogus label priority."""
+    if isinstance(v, bool) or v is None:
+        return None
+    if isinstance(v, str):
+        v = v.strip()
+        if not v.isascii() or not v.isdigit():
+            return None
+        v = int(v)
+    elif isinstance(v, float):
+        if v != v or v in (float("inf"), float("-inf")) or v != int(v):
+            return None
+        v = int(v)
+    elif not isinstance(v, int):
+        return None
+    return v if 0 <= v <= 2**53 else None
 
 
 def _layer_name(entity_class: str) -> str:
