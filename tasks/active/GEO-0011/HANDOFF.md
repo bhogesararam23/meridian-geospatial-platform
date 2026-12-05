@@ -127,8 +127,8 @@ API additions: `GET /v1/data/coverage/cells`, `/coverage/attribution`;
    excluded the data of one leaf table (`source_alt_names`) for disk space and
    proved it from the dump stream instead.
 8. **Gateway is the tile bottleneck** (per-request auth + usage DB work).
-9. **One unidentified intermittent full-suite failure** (1 in 11 runs, name not
-   captured; 7 later runs clean).
+9. ~~Unidentified intermittent failure~~ — **root-caused and fixed** (test bug, not a product
+   defect): the API-key test's tampered key equalled the real key 1 run in 64 (see WORKLOG).
 10. **Not re-run:** Docker deploy stack, S3/MinIO tests, browser E2E, raster
     stress. The renderer was not touched.
 11. Reviews G1–G3 were written by the code's author — repeat independently.

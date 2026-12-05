@@ -31,7 +31,12 @@ class ApiKeyDBTests(unittest.TestCase):
         self.assertEqual(sorted(info["scopes"]),
                          ["map:read", "search:read"])
         # wrong key / malformed / missing all rejected
-        for bad in (res["api_key"][:-1] + "x", "not-a-key", ""):
+        # corrupt the LAST character to something guaranteed to differ — a
+        # fixed replacement ("x") equals the real key whenever the random key
+        # already ends in it (~1 run in 64: the long-standing intermittent flake)
+        tampered = res["api_key"][:-1] + ("y" if res["api_key"][-1] == "x" else "x")
+        self.assertNotEqual(tampered, res["api_key"])
+        for bad in (tampered, "not-a-key", ""):
             with self.assertRaises(auth.AuthError):
                 auth.verify_key(c, bad)
         keys = auth.list_keys(c)
