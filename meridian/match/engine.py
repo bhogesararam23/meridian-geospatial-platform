@@ -161,14 +161,21 @@ class MatchEngine:
         # compare on the SAME normalization as scoring — raw lower() LIKE
         # misses names whose punctuation the normalizer strips
         # ("St. Paul's" -> "st paul s"-style prefixes; review 2 recall)
+        # default predicate is inlined as a literal so the planner can
+        # prove the partial-index condition (migration 0017); prepare=False
+        # keeps custom plans, since a bound LIKE pattern cannot use the
+        # btree range in a generic plan.
+        lit = pred == "name"
         rows = self.conn.execute(
             "SELECT DISTINCT a.subject_id FROM assertions a"
-            " WHERE a.subject_type='entity' AND a.predicate=%s"
+            " WHERE a.subject_type='entity' AND "
+            + ("a.predicate='name'" if lit else "a.predicate=%s") +
             "   AND a.status='current'"
-            "   AND btrim(regexp_replace(regexp_replace("
+            "   AND left(btrim(regexp_replace(regexp_replace("
             "       lower(btrim(a.value #>> '{}')), '[^\\w\\s]', ' ', 'g'),"
-            "       '\\s+', ' ', 'g')) LIKE %s",
-            (pred, prefix + "%"),
+            "       '\\s+', ' ', 'g')), 32) LIKE %s",
+            ((prefix[:32] + "%",) if lit else (pred, prefix[:32] + "%")),
+            prepare=False,
         ).fetchall()
         return [str(r[0]) for r in rows]
 

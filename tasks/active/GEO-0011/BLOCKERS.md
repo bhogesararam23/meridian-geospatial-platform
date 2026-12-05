@@ -1,0 +1,70 @@
+# GEO-0011 — Blockers, gaps and alternative paths
+
+## Genuine blockers
+
+- **No hard blocker.** Remaining scope is large, not blocked (see
+  TASK.md). One environmental fact shaped the run: the cloud container had
+  no Docker daemon and no PostGIS; PostGIS 3.4 was installed with apt
+  (operator-approved) and a scratch cluster run locally, so the compose
+  deploy path (`docker-compose.deploy.yml`) was **NOT RE-RUN** this session
+  (only unit/CI-level evidence for it).
+- New dataset admissions (§6.1) not attempted this run: no candidate was
+  rights-verified, so none was admitted; nothing was added to the registry
+  beyond declaring `allCountries.zip` on the existing GeoNames card.
+
+## Known gaps (not blockers — scheduled work)
+
+- ~~**§8.4 bounded-memory archive assembly**~~ — **closed** in `3aca27f`
+  (`put_file`, 48 MiB publish peak < 6 MiB). Remaining ceiling: each tile
+  partition worker still parses the whole release GeoJSON (see §8.3).
+- **§8.4 (historical note):** `store.put(key, data)`
+  requires full `bytes` (content-addressed key embeds sha256).
+  `tile_assemble` currently does `buf.getvalue()` → full archive as
+  bytes → 2× memory for large archives. Proper fix needs a
+  `put_file`/streaming protocol on `ObjectStore` (hash-while-write for
+  local; multipart upload for S3). Deferred to M9-E; pilot archives
+  (~MBs) unaffected.
+- **§8.1 centroid fallback:** `_degraded_point_entry` still converts
+  oversized polygons/lines to centroid points. Proper fix (clip +
+  zoom-dependent simplify + diagnostic accounting) is M9-E scope;
+  must not ship silently — tracked, not waived.
+- **§8.3 spatial tile partitioning:** current partitions are
+  (matrix, zoom); a zoom partition re-reads all release features.
+  Global scale needs spatial subdivision — M9-E.
+- **Full GeoNames ingest (§7.2):** ~400MB dump; feasible, scheduled
+  as dedicated work package with checkpointed batches.
+- **SwiftShader E2E:** software WebGL decode takes 15–45s per run;
+  visual-regression suite must use tolerant waits (waitDecodeIdle
+  pattern established).
+
+## Environment notes
+
+- Dev PG: `127.0.0.1:55432`, db `meridian` (pilot) / `meridian_test`
+  (scratch — tests TRUNCATE; never point tests at `meridian`).
+- Deploy PG: `127.0.0.1:55433`, project `meridian-deploy`, empty
+  post-clean-install.
+- Local services run via `python -m uvicorn meridian.<svc>.server:app`
+  with `MERIDIAN_PG_*` env; nohup-detached processes died once —
+  prefer foreground/background exec sessions for longevity.
+
+## Added this session (measured, open)
+
+- **Tile partitions re-read the whole release** (§8.3): z0–z2 partitions of
+  the 114,631-entity release each took ≥ 9 minutes at ~700 MB RSS per worker;
+  there is no spatial subdivision, so cost grows with total features per
+  partition. Spatial partitioning + bounded per-tile feature reads is the
+  next M9-E item.
+- **Federated search latency** grows with active regions (sequential fan-out).
+- **Staged-snapshot retention:** each refreshed snapshot stages another full
+  copy of rows (new snapshot sha); the immutability trigger prevents pruning.
+  A partition-by-snapshot + detach policy is needed before the second refresh.
+- **Release GeoJSON artifact** (90 MB) is still loaded whole by the tile
+  engine and by `ReleaseService.build` (peak 2.7 GB RSS at 114k entities).
+- **Unidentified intermittent test failure:** 1 of 11 full-suite runs showed
+  one failure whose name was not captured (output was filtered); 7 subsequent
+  runs incl. 2 under CPU saturation passed. Final-head run output is kept in
+  full.
+- **Not done at all:** routing regions/adapters/alternatives (M9-H),
+  spatially subsetted `.mrregion` + region registry (M9-K), EO indices and
+  regional raster pilots (M9-I), renderer label/visual-regression (M9-F),
+  new lawful dataset admissions (M9-B).

@@ -28,6 +28,22 @@ def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+_CHUNK = 1 << 20  # 1 MiB streaming chunk
+
+
+def sha256_file(path: str | Path) -> tuple[str, int]:
+    """Streaming sha256 + size of a file — O(chunk) memory."""
+    h = hashlib.sha256()
+    n = 0
+    with open(path, "rb") as fh:
+        while True:
+            b = fh.read(_CHUNK)
+            if not b:
+                return h.hexdigest(), n
+            h.update(b)
+            n += len(b)
+
+
 class StoreError(Exception):
     pass
 
@@ -56,6 +72,8 @@ class ObjectStore(Protocol):
 
     def put(self, key: str, data: bytes, content_type: str | None = None
             ) -> ObjectRef: ...
+    def put_file(self, kind: str, path: str | Path, ext: str | None = None,
+                 content_type: str | None = None) -> ObjectRef: ...
     def get(self, ref: str | ObjectRef) -> bytes: ...
     def get_range(self, ref: str | ObjectRef, start: int,
                   end: int) -> bytes: ...
@@ -132,6 +150,37 @@ class LocalStore:
             # legacy locator outside root: still readable as a plain path
             return ""
 
+    def put_file(self, kind: str, path: str | Path, ext: str | None = None,
+                 content_type: str | None = None) -> ObjectRef:
+        """Bounded-memory publish of an on-disk file: one hashing pass,
+        then a chunked copy into the content-addressed key (atomic
+        os.replace). Memory is O(chunk) regardless of file size."""
+        import shutil
+        digest, size = sha256_file(path)
+        key = f"{kind}/{digest}" + (f".{ext}" if ext else "")
+        p = self._path(key)
+        with self._lock:
+            if p.exists():
+                if sha256_file(p)[0] != digest:
+                    raise IntegrityError(f"existing object corrupt: {key}")
+                return self._ref(key, digest, size)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(dir=str(p.parent), prefix=".tmp-")
+            try:
+                with os.fdopen(fd, "wb") as out, open(path, "rb") as src:
+                    shutil.copyfileobj(src, out, _CHUNK)
+                if sha256_file(tmp)[0] != digest:
+                    raise IntegrityError(
+                        f"source file changed during publish: {path}")
+                os.replace(tmp, p)
+            except BaseException:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                raise
+        return self._ref(key, digest, size)
+
     def get(self, ref: str | ObjectRef) -> bytes:
         loc = ref.locator if isinstance(ref, ObjectRef) else ref
         p = _local_path(loc)
@@ -160,7 +209,7 @@ class LocalStore:
         if not p.is_file():
             raise NotFoundError(f"object not found: {loc}")
         st = p.stat()
-        return {"size": st.st_size, "sha256": sha256_hex(p.read_bytes()),
+        return {"size": st.st_size, "sha256": sha256_file(p)[0],
                 "etag": None, "content_type": None}
 
     def delete(self, ref: str | ObjectRef) -> None:
@@ -236,6 +285,25 @@ class S3Store:
         self._s3.put_object(Bucket=self.bucket, Key=full, Body=data, **extra)
         return ObjectRef("s3", f"s3://{self.bucket}/{full}", digest,
                          len(data))
+
+    def put_file(self, kind: str, path: str | Path, ext: str | None = None,
+                 content_type: str | None = None) -> ObjectRef:
+        """Bounded-memory upload: streaming hash, then boto3
+        upload_file (managed multipart; never reads the file whole)."""
+        digest, size = sha256_file(path)
+        key = f"{kind}/{digest}" + (f".{ext}" if ext else "")
+        full = self._key(key)
+        try:
+            head = self._s3.head_object(Bucket=self.bucket, Key=full)
+            if head.get("ContentLength") == size:
+                return ObjectRef("s3", f"s3://{self.bucket}/{full}",
+                                 digest, size)
+        except Exception:
+            pass  # 404 -> upload
+        extra = {"ExtraArgs": {"ContentType": content_type}} \
+            if content_type else {}
+        self._s3.upload_file(str(path), self.bucket, full, **extra)
+        return ObjectRef("s3", f"s3://{self.bucket}/{full}", digest, size)
 
     @staticmethod
     def _is_not_found(exc: Exception) -> bool:

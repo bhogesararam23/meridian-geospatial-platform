@@ -268,6 +268,37 @@ class GatewayHardeningTests(unittest.TestCase):
         finally:
             proxy._client = old
 
+    def test_raster_tiles_get_big_read_timeout(self):
+        """Raster tile renders are CPU-heavy on cold cache; they must
+        get the 120s upstream timeout, not the 30s default — GEO-0011
+        workstream F: cold-cache bursts were surfacing as gateway 503s
+        at the read timeout."""
+        import asyncio
+        import httpx
+        from meridian.gateway import proxy
+
+        seen = {}
+
+        async def handler(request):
+            seen["timeout"] = dict(request.extensions["timeout"])
+            return httpx.Response(200, content=b"\x89PNGfake")
+
+        old = proxy._client
+        proxy._client = httpx.AsyncClient(
+            transport=httpx.MockTransport(handler))
+        try:
+            async def go(path):
+                s = await proxy.open_request(
+                    "GET", path, "", {}, b"", "rid-t")
+                async for _ in s.aiter():
+                    pass
+            asyncio.run(go("/v1/raster/tilesets/s2/10/1/2.png"))
+            self.assertEqual(seen["timeout"]["read"], 120.0)
+            asyncio.run(go("/v1/raster/assets"))
+            self.assertEqual(seen["timeout"]["read"], 30.0)
+        finally:
+            proxy._client = old
+
     def test_range_request_forwarded(self):
         import asyncio
         import httpx
@@ -298,6 +329,48 @@ class GatewayHardeningTests(unittest.TestCase):
             self.assertEqual(seen["range"], "bytes=0-6")
         finally:
             proxy._client = old
+
+    def test_coverage_endpoint_shape(self):
+        """GEO-0011 B: /v1/data/coverage reports per-family coverage;
+        empty DB still yields the full shape with empty/null families."""
+        from meridian.gateway import catalogue
+        cov = catalogue.coverage(self.conn)
+        self.assertEqual(set(cov), {"vector_tiles", "raster_tiles",
+                                    "routing", "search"})
+        self.assertEqual(cov["vector_tiles"], [])
+        self.assertIsNone(cov["routing"])
+        self.assertIsNone(cov["search"])
+
+    def test_coverage_cells_and_attribution_endpoints(self):
+        """GEO-0011 M9-D: measured coverage endpoints — scope, shape and
+        input validation (empty index still answers honestly)."""
+        # no key -> 401; key without data:read -> 403
+        self.assertEqual(self.client.get(
+            "/v1/data/coverage/cells").status_code, 401)
+        self.assertEqual(self.client.get(
+            "/v1/data/coverage/cells",
+            headers=self._h(self.nomap)).status_code, 403)
+        r = self.client.get("/v1/data/coverage/cells?zoom=4",
+                            headers=self._h(self.full))
+        self.assertEqual(r.status_code, 200, r.text)
+        body = r.json()
+        self.assertEqual(body["zoom"], 4)
+        self.assertEqual(body["cells"], [])
+        self.assertEqual(body["summary"]["cells"], 0)
+        r = self.client.get("/v1/data/coverage/attribution?zoom=6",
+                            headers=self._h(self.full))
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json()["countries"], [])
+        # validation errors are 400, not 500
+        # (grid/gaps shipped in 872e7a2 with HTTPException never imported:
+        # every validation error was a 500 — regression-guarded here)
+        for url in ("/v1/data/coverage/cells?zoom=99",
+                    "/v1/data/coverage/cells?bbox=10,0,5,1",
+                    "/v1/data/coverage/attribution?zoom=99",
+                    "/v1/data/coverage/grid?zoom=99",
+                    "/v1/data/coverage/gaps?bbox=1,2,3,4&zoom=99"):
+            self.assertEqual(self.client.get(
+                url, headers=self._h(self.full)).status_code, 400, url)
 
     def test_usage_prune_dry_run_and_real(self):
         from meridian.gateway import ratelimit, auth

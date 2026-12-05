@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -34,6 +35,57 @@ from ..extract.mapping import MAPPING_SCHEMA_VERSION
 from ..storage import LocalStore, ObjectStore, content_key, open_store, read_ref
 
 RELEASE_SCHEMA_VERSION = "1.0"
+
+# ---- compact DB manifest (GEO-0011 scale fix) ------------------------
+# The full manifest (per-entity assertions, provenance, source records)
+# is always written as the content-addressed `manifest` artifact. It was
+# ALSO stored inline in releases.manifest (jsonb), which Postgres caps at
+# 256 MiB: a 114,631-entity release with alt-name assertions failed with
+# "total size of jsonb object elements exceeds the maximum of 268435455
+# bytes". Above the threshold the DB row keeps a COMPACT manifest holding
+# everything the DB-side readers use (entity ids, geometry-version
+# selection fields, licence, versions, exports) plus a verifiable
+# reference to the full artifact. Below it nothing changes.
+INLINE_MANIFEST_MAX_DEFAULT = 64 * 1024 * 1024
+JSONB_HARD_CAP = 200 * 1024 * 1024   # headroom under PG's 268,435,455
+
+
+def _inline_manifest_max() -> int:
+    try:
+        return int(os.environ.get("MERIDIAN_RELEASE_INLINE_MANIFEST_MAX",
+                                  INLINE_MANIFEST_MAX_DEFAULT))
+    except ValueError:
+        return INLINE_MANIFEST_MAX_DEFAULT
+
+
+def compact_manifest(manifest: dict, locator: str, sha256: str,
+                     size_bytes: int) -> dict:
+    """DB-resident manifest for large releases. Keeps exactly the fields
+    read by search (canonical_state keys), the tile server (geometry
+    version selection), the licence gates and the catalogue; bulk
+    per-entity detail lives only in the referenced artifact."""
+    keep_geom = ("geometry_version_id", "geom_type", "validity",
+                 "valid_from", "valid_to")
+    state = manifest.get("canonical_state") or {}
+    out = {k: v for k, v in manifest.items()
+           if k not in ("canonical_state", "provenance", "source_records")}
+    out["canonical_state"] = {
+        eid: {"assertions": len(st.get("assertions", [])),
+              "geometry_versions": [
+                  {k: g.get(k) for k in keep_geom}
+                  for g in st.get("geometry_versions", [])]}
+        for eid, st in state.items()}
+    out["provenance"] = {}
+    out["source_records"] = {}
+    out["manifest_storage"] = {
+        "mode": "artifact", "locator": locator, "sha256": sha256,
+        "size_bytes": size_bytes,
+        "provenance_entities": len(manifest.get("provenance") or {}),
+        "source_record_entities": len(manifest.get("source_records") or {}),
+        "note": "full manifest (assertions, provenance, source records) "
+                "is the content-addressed artifact at `locator`"}
+    return out
+
 
 _ALLOWED_DOMAINS = {"open", "sharealike", "osm", "restricted",
                     "original", "unclassified"}
@@ -351,6 +403,17 @@ class ReleaseService:
                     f"artifact checksum mismatch for {a['locator']}")
 
         # persist release + artifacts (built status)
+        db_manifest = manifest
+        if len(manifest_bytes) > _inline_manifest_max():
+            db_manifest = compact_manifest(manifest, mlocator, manifest_sha,
+                                           len(manifest_bytes))
+        approx = len(json.dumps(db_manifest, separators=(",", ":"),
+                                default=str))
+        if approx > JSONB_HARD_CAP:
+            raise ReleaseError(
+                f"release manifest ({approx} bytes even compacted) exceeds "
+                "what one jsonb row can hold; partition the release by "
+                "scope/region")
         rid = str(ids.uuid7())
         rkey = manifest["release_key"]
         version = self._next_version()
@@ -359,8 +422,9 @@ class ReleaseService:
             " scope, manifest, manifest_sha256, licence_domains,"
             " policy_version, quality_profile)"
             " VALUES (%s,%s,%s,'built',%s,%s,%s,%s,%s,%s)",
-            (rid, rkey, version, Jsonb(scope), Jsonb(manifest), manifest_sha,
-             domains, POLICY_VERSION, scope.get("quality_profile")))
+            (rid, rkey, version, Jsonb(scope), Jsonb(db_manifest),
+             manifest_sha, domains, POLICY_VERSION,
+             scope.get("quality_profile")))
         for a in artifacts:
             self.conn.execute(
                 "INSERT INTO release_artifacts (release_id, kind, locator,"

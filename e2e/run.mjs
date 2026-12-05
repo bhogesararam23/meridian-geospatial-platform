@@ -42,10 +42,9 @@ async function newPage(viewport) {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// The pilot tileset archive physically contains z8 tiles only (see
-// GEO-0010 worklog — lower-zoom overview tiles were never written).
-// Vector rendering is therefore exercised at z>=8 over the Swiss
-// pilot AOI, which is where the archive actually has coverage.
+// The pilot archive covers z0-8 (GEO-0011/A fixed the assembly bug
+// that shipped z8-only). World-view checks run at the app's initial
+// zoom; detail checks use the Swiss pilot AOI at z>=8.
 async function waitBoot(page) {
   for (let i = 0; i < 80; i++) {
     const ok = await page.evaluate(() =>
@@ -71,6 +70,23 @@ async function waitTiles(page, re = /tiles [1-9]/) {
   return await page.evaluate(() =>
     document.getElementById("diag")?.textContent ?? "");
 }
+// SwiftShader decode of the multi-zoom archive saturates the page's
+// main thread for tens of seconds; DOM updates (e.g. search results)
+// starve until decoding drains. Wait for the cumulative decode-ms
+// counter in #diag to stop growing before UI interaction.
+async function waitDecodeIdle(page) {
+  let prev = -1, stable = 0, last = "";
+  for (let i = 0; i < 160; i++) {
+    last = await page.evaluate(() =>
+      document.getElementById("diag")?.textContent ?? "");
+    const m = last.match(/decode (\d+)/);
+    const dec = m ? +m[1] : 0;
+    if (dec === prev) { if (++stable >= 5) return last; }
+    else { stable = 0; prev = dec; }
+    await sleep(500);
+  }
+  return last;
+}
 
 // ---------- desktop ----------
 {
@@ -79,7 +95,15 @@ async function waitTiles(page, re = /tiles [1-9]/) {
   check("app loads", await page.title() !== "");
   check("renderer boots", await waitBoot(page));
 
-  // search first (world view), then jump to pilot coverage
+  // GEO-0011/A: archive now contains z0-8 — vector tiles must render
+  // at the initial world view (zoom ~4) without any navigation.
+  const diagWorld = await waitTiles(page);
+  check("vector tiles render at world zoom",
+        /tiles [1-9]/.test(diagWorld), diagWorld);
+
+  // search first (world view), then jump to pilot coverage — wait for
+  // tile decode to drain or the results DOM starves on SwiftShader.
+  await waitDecodeIdle(page);
   await page.fill("#q", "zurich");
   await page.press("#q", "Enter");
   await page.waitForSelector("#searchresults div", { timeout: 15000 });

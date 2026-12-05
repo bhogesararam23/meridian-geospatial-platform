@@ -1,0 +1,332 @@
+{"_meta": {"name": "meridian-search-golden-m9", "version": "1.0", "source": "GeoNames (CC-BY-4.0); This product includes data from geonames.org", "features_snapshot_sha256": "5e8b02a08bbc32d10af0120e66af98094526c80d39e6eb1ed105ba5cfca57505", "alt_names_snapshot_sha256": "24c77d890e8221d8e87c6e85713601ef0c0089bb9509768f0b5afc37862b1d97", "regions": {"ch": ["CH"], "eg": ["EG"], "gr": ["GR"], "il": ["IL"], "ke": ["KE"], "jp": ["JP"], "nz": ["NZ"]}, "queries": 331, "derivation": "benchmarks/build_golden_m9.py (deterministic)"}}
+{"category": "primary", "expect_geoname_id": "2659227", "id": "m9-0000", "primary": "Peseux", "query": "Peseux", "region": "ch", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "7286785", "id": "m9-0001", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "pese", "region": "ch", "script": "latin"}
+{"alt_name_id": 8102867, "category": "alt_native", "expect_geoname_id": "2658010", "id": "m9-0002", "lang": "de", "primary": "Wetzikon", "query": "Wetzikon ZH", "region": "ch", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "2658010", "id": "m9-0003", "primary": "Wetzikon", "query": "Wetzikon", "region": "ch", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "2658010", "id": "m9-0004", "primary": "Wetzikon", "query": "Wetikon", "region": "ch", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "7287564", "id": "m9-0005", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "wetz", "region": "ch", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "2660707", "id": "m9-0006", "primary": "Frutigen", "query": "Frutigen", "region": "ch", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "2660707", "id": "m9-0007", "primary": "Frutigen", "query": "Fruigen", "region": "ch", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "8260135", "id": "m9-0008", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "frut", "region": "ch", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "6295500", "id": "m9-0009", "primary": "Zürich (Kreis 4) / Langstrasse", "query": "Zürich (Kreis 4) / Langstrasse", "region": "ch", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "6295500", "id": "m9-0010", "primary": "Zürich (Kreis 4) / Langstrasse", "query": "zurich kreis 4 langstrasse", "region": "ch", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "7287650", "id": "m9-0011", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "zuri", "region": "ch", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "2659489", "id": "m9-0012", "primary": "Neuenkirch", "query": "Neuenkirch", "region": "ch", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "2659489", "id": "m9-0013", "primary": "Neuenkirch", "query": "Neenkirch", "region": "ch", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "7286625", "id": "m9-0014", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "neue", "region": "ch", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "2659772", "id": "m9-0015", "primary": "Männedorf", "query": "Männedorf", "region": "ch", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "2659772", "id": "m9-0016", "primary": "Männedorf", "query": "mannedorf", "region": "ch", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "1857679", "id": "m9-0017", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "mann", "region": "ch", "script": "latin"}
+{"alt_name_id": 11467577, "category": "alt_native", "expect_geoname_id": "6620245", "id": "m9-0018", "lang": "de", "primary": "Thal", "query": "Thal SG", "region": "ch", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "6620245", "id": "m9-0019", "primary": "Thal", "query": "Thal", "region": "ch", "script": "latin"}
+{"alt_name_id": 1904579, "category": "alt_native", "expect_geoname_id": "2661780", "id": "m9-0020", "lang": "de", "primary": "Altdorf", "query": "Altdorf UR", "region": "ch", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "2661780", "id": "m9-0021", "primary": "Altdorf", "query": "Altdorf", "region": "ch", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "2661780", "id": "m9-0022", "primary": "Altdorf", "query": "Altorf", "region": "ch", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "6295497", "id": "m9-0023", "primary": "Zürich (Kreis 3) / Friesenberg", "query": "Zürich (Kreis 3) / Friesenberg", "region": "ch", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "6295497", "id": "m9-0024", "primary": "Zürich (Kreis 3) / Friesenberg", "query": "zurich kreis 3 friesenberg", "region": "ch", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "2660764", "id": "m9-0025", "primary": "Flamatt", "query": "Flmatt", "region": "ch", "script": "latin"}
+{"alt_name_id": 1949047, "category": "alt_native", "expect_geoname_id": "2659529", "id": "m9-0026", "lang": "it", "primary": "Murten/Morat", "query": "Morat", "region": "ch", "script": "latin"}
+{"alt_name_id": 1949045, "category": "alt_en", "expect_geoname_id": "2659529", "id": "m9-0027", "lang": "en", "primary": "Murten/Morat", "query": "Morat", "region": "ch", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "2659529", "id": "m9-0028", "primary": "Murten/Morat", "query": "murten morat", "region": "ch", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "2659529", "id": "m9-0029", "primary": "Murten/Morat", "query": "Murten/Moat", "region": "ch", "script": "latin"}
+{"alt_name_id": 9352284, "category": "alt_native", "expect_geoname_id": "2658989", "id": "m9-0030", "lang": "de", "primary": "Rolle", "query": "Rolle VD", "region": "ch", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "6295495", "id": "m9-0031", "primary": "Zürich (Kreis 2) / Wollishofen", "query": "zurich kreis 2 wollishofen", "region": "ch", "script": "latin"}
+{"alt_name_id": 1607587, "category": "alt_native", "expect_geoname_id": "2659994", "id": "m9-0032", "lang": "it", "primary": "Lausanne", "query": "Losanna", "region": "ch", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "6293356", "id": "m9-0033", "primary": "Männedorf / Dorfkern", "query": "mannedorf dorfkern", "region": "ch", "script": "latin"}
+{"alt_name_id": 11460927, "category": "alt_native", "expect_geoname_id": "2661708", "id": "m9-0034", "lang": "de", "primary": "Arth", "query": "Arth SZ", "region": "ch", "script": "latin"}
+{"alt_name_id": 8102899, "category": "alt_native", "expect_geoname_id": "2660089", "id": "m9-0035", "lang": "de", "primary": "Küsnacht", "query": "Küsnacht ZH", "region": "ch", "script": "latin"}
+{"alt_name_id": 8067257, "category": "alt_native", "expect_geoname_id": "2659219", "id": "m9-0036", "lang": "de", "primary": "Pfäffikon", "query": "Pfäffikon ZH", "region": "ch", "script": "latin"}
+{"alt_name_id": 8065386, "category": "alt_en", "expect_geoname_id": "2659219", "id": "m9-0037", "lang": "en", "primary": "Pfäffikon", "query": "Pfaeffikon", "region": "ch", "script": "latin"}
+{"alt_name_id": 1904775, "category": "alt_native", "expect_geoname_id": "2661567", "id": "m9-0038", "lang": "fr", "primary": "Bellinzona", "query": "Bellinzone", "region": "ch", "script": "latin"}
+{"alt_name_id": 11657148, "category": "alt_native", "expect_geoname_id": "2657968", "id": "m9-0039", "lang": "de", "primary": "Wittenbach", "query": "Wittenbach SG", "region": "ch", "script": "latin"}
+{"alt_name_id": 2728221, "category": "alt_native", "expect_geoname_id": "2660170", "id": "m9-0040", "lang": "fr", "primary": "Kerzers", "query": "Chiètres", "region": "ch", "script": "latin"}
+{"alt_name_id": 8041507, "category": "alt_native", "expect_geoname_id": "2659076", "id": "m9-0041", "lang": "de", "primary": "Reinach", "query": "Reinach AG", "region": "ch", "script": "latin"}
+{"alt_name_id": 8296131, "category": "alt_native", "expect_geoname_id": "2660001", "id": "m9-0042", "lang": "de", "primary": "Laufen", "query": "Laufen BL", "region": "ch", "script": "latin"}
+{"alt_name_id": 1904794, "category": "alt_en", "expect_geoname_id": "2658576", "id": "m9-0043", "lang": "en", "primary": "Sitten", "query": "Sion", "region": "ch", "script": "latin"}
+{"alt_name_id": 1611440, "category": "alt_en", "expect_geoname_id": "2659811", "id": "m9-0044", "lang": "en", "primary": "Luzern", "query": "Lucerne", "region": "ch", "script": "latin"}
+{"alt_name_id": 1595632, "category": "alt_en", "expect_geoname_id": "2661552", "id": "m9-0045", "lang": "en", "primary": "Bern", "query": "Berne", "region": "ch", "script": "latin"}
+{"alt_name_id": 1952607, "category": "alt_en", "expect_geoname_id": "2659532", "id": "m9-0046", "lang": "en", "primary": "Muri", "query": "Muri bei Bern", "region": "ch", "script": "latin"}
+{"alt_name_id": 8105260, "category": "alt_en", "expect_geoname_id": "2659220", "id": "m9-0047", "lang": "en", "primary": "Pfäffikon", "query": "Pfaeffikon", "region": "ch", "script": "latin"}
+{"alt_name_id": 6103375, "category": "alt_en", "expect_geoname_id": "2658813", "id": "m9-0048", "lang": "en", "primary": "St. Moritz", "query": "Saint Moritz", "region": "ch", "script": "latin"}
+{"alt_name_id": 1990982, "category": "alt_en", "expect_geoname_id": "2658822", "id": "m9-0049", "lang": "en", "primary": "Sankt Gallen", "query": "St. Gallen", "region": "ch", "script": "latin"}
+{"alt_name_id": 11948202, "category": "alt_native", "expect_geoname_id": "360610", "id": "m9-0050", "lang": "ar", "primary": "Al Qanţarah", "query": "القنطرة", "region": "eg", "script": "arabic"}
+{"alt_name_id": 13442854, "category": "alt_en", "expect_geoname_id": "360610", "id": "m9-0051", "lang": "en", "primary": "Al Qanţarah", "query": "Kantara", "region": "eg", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "360610", "id": "m9-0052", "primary": "Al Qanţarah", "query": "Al Qanţarah", "region": "eg", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "360610", "id": "m9-0053", "primary": "Al Qanţarah", "query": "al qantarah", "region": "eg", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "8134081", "id": "m9-0054", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "al q", "region": "eg", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "12640357", "id": "m9-0055", "primary": "Al-Khārijah", "query": "Al-Khārijah", "region": "eg", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "12640357", "id": "m9-0056", "primary": "Al-Khārijah", "query": "al kharijah", "region": "eg", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "360890", "id": "m9-0057", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "al k", "region": "eg", "script": "latin"}
+{"alt_name_id": 1646799, "category": "alt_native", "expect_geoname_id": "358048", "id": "m9-0058", "lang": "ar", "primary": "Damietta", "query": "دمياط", "region": "eg", "script": "arabic"}
+{"category": "primary", "expect_geoname_id": "358048", "id": "m9-0059", "primary": "Damietta", "query": "Damietta", "region": "eg", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "358048", "id": "m9-0060", "primary": "Damietta", "query": "Dametta", "region": "eg", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "358044", "id": "m9-0061", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "dami", "region": "eg", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "12640359", "id": "m9-0062", "primary": "Al-Minyā al-Jadīdah", "query": "Al-Minyā al-Jadīdah", "region": "eg", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "12640359", "id": "m9-0063", "primary": "Al-Minyā al-Jadīdah", "query": "al minya al jadidah", "region": "eg", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "360761", "id": "m9-0064", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "al m", "region": "eg", "script": "latin"}
+{"alt_name_id": 17683404, "category": "alt_native", "expect_geoname_id": "7799998", "id": "m9-0065", "lang": "ar", "primary": "El Shorouk", "query": "الشروق", "region": "eg", "script": "arabic"}
+{"category": "primary", "expect_geoname_id": "7799998", "id": "m9-0066", "primary": "El Shorouk", "query": "El Shorouk", "region": "eg", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "7799998", "id": "m9-0067", "primary": "El Shorouk", "query": "ElShorouk", "region": "eg", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "7799998", "id": "m9-0068", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "el s", "region": "eg", "script": "latin"}
+{"alt_name_id": 7363905, "category": "alt_native", "expect_geoname_id": "359849", "id": "m9-0069", "lang": "ar", "primary": "As Sanţah", "query": "السنطه", "region": "eg", "script": "arabic"}
+{"category": "primary", "expect_geoname_id": "359849", "id": "m9-0070", "primary": "As Sanţah", "query": "As Sanţah", "region": "eg", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "359849", "id": "m9-0071", "primary": "As Sanţah", "query": "as santah", "region": "eg", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "359815", "id": "m9-0072", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "as s", "region": "eg", "script": "latin"}
+{"alt_name_id": 16493660, "category": "alt_native", "expect_geoname_id": "347196", "id": "m9-0073", "lang": "ar", "primary": "Tūnis", "query": "تونس", "region": "eg", "script": "arabic"}
+{"category": "primary", "expect_geoname_id": "347196", "id": "m9-0074", "primary": "Tūnis", "query": "Tūnis", "region": "eg", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "347196", "id": "m9-0075", "primary": "Tūnis", "query": "tunis", "region": "eg", "script": "latin"}
+{"alt_name_id": 8413363, "category": "alt_native", "expect_geoname_id": "353471", "id": "m9-0076", "lang": "ar", "primary": "Ash Shaykh Zuwayd", "query": "الشيخ زويد", "region": "eg", "script": "arabic"}
+{"category": "primary", "expect_geoname_id": "353471", "id": "m9-0077", "primary": "Ash Shaykh Zuwayd", "query": "Ash Shaykh Zuwayd", "region": "eg", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "353471", "id": "m9-0078", "primary": "Ash Shaykh Zuwayd", "query": "Ash Shaykh uwayd", "region": "eg", "script": "latin"}
+{"alt_name_id": 11948176, "category": "alt_native", "expect_geoname_id": "348548", "id": "m9-0079", "lang": "ar", "primary": "Sīdī Barānī", "query": "سيدى برانى", "region": "eg", "script": "arabic"}
+{"category": "primary", "expect_geoname_id": "348548", "id": "m9-0080", "primary": "Sīdī Barānī", "query": "Sīdī Barānī", "region": "eg", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "348548", "id": "m9-0081", "primary": "Sīdī Barānī", "query": "sidi barani", "region": "eg", "script": "latin"}
+{"alt_name_id": 1601855, "category": "alt_native", "expect_geoname_id": "358619", "id": "m9-0082", "lang": "ar", "primary": "Port Said", "query": "بورسعيد", "region": "eg", "script": "arabic"}
+{"category": "typo", "expect_geoname_id": "358619", "id": "m9-0083", "primary": "Port Said", "query": "Port aid", "region": "eg", "script": "latin"}
+{"alt_name_id": 16696621, "category": "alt_native", "expect_geoname_id": "444473", "id": "m9-0084", "lang": "ar", "primary": "Dār as Salām", "query": "دار السلام", "region": "eg", "script": "arabic"}
+{"alt_name_id": 6146818, "category": "alt_native", "expect_geoname_id": "359678", "id": "m9-0085", "lang": "ar", "primary": "El-Tor", "query": "Aţ Ţūr", "region": "eg", "script": "latin"}
+{"alt_name_id": 6146867, "category": "alt_native", "expect_geoname_id": "360686", "id": "m9-0086", "lang": "ar", "primary": "Minya", "query": "المنيا", "region": "eg", "script": "arabic"}
+{"alt_name_id": 8110983, "category": "alt_native", "expect_geoname_id": "358726", "id": "m9-0087", "lang": "ar", "primary": "Biyalā", "query": "بيلا", "region": "eg", "script": "arabic"}
+{"alt_name_id": 16478523, "category": "alt_native", "expect_geoname_id": "362973", "id": "m9-0088", "lang": "ar", "primary": "Abnūb", "query": "أبنوب", "region": "eg", "script": "arabic"}
+{"alt_name_id": 6968454, "category": "alt_native", "expect_geoname_id": "352181", "id": "m9-0089", "lang": "ar", "primary": "Mīt Ghamr", "query": "ميت غمر", "region": "eg", "script": "arabic"}
+{"category": "typo", "expect_geoname_id": "358172", "id": "m9-0090", "primary": "Dikirnis", "query": "Dikrnis", "region": "eg", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "354502", "id": "m9-0091", "primary": "Kafr ash Shaykh", "query": "Kaf ash Shaykh", "region": "eg", "script": "latin"}
+{"alt_name_id": 2697841, "category": "alt_en", "expect_geoname_id": "6692518", "id": "m9-0092", "lang": "en", "primary": "Makadi Bay", "query": "Makady", "region": "eg", "script": "latin"}
+{"alt_name_id": 1929085, "category": "alt_en", "expect_geoname_id": "352733", "id": "m9-0093", "lang": "en", "primary": "Marsá Maţrūḩ", "query": "Mersa Matruh", "region": "eg", "script": "latin"}
+{"alt_name_id": 1912242, "category": "alt_en", "expect_geoname_id": "349653", "id": "m9-0094", "lang": "en", "primary": "Şān al Ḩajar al Qiblīyah", "query": "Tanis", "region": "eg", "script": "latin"}
+{"alt_name_id": 18012266, "category": "alt_en", "expect_geoname_id": "347236", "id": "m9-0095", "lang": "en", "primary": "Ţūkh", "query": "Toukh", "region": "eg", "script": "latin"}
+{"alt_name_id": 8488622, "category": "alt_en", "expect_geoname_id": "359783", "id": "m9-0096", "lang": "en", "primary": "Assiut", "query": "Asyut", "region": "eg", "script": "latin"}
+{"alt_name_id": 20759774, "category": "alt_en", "expect_geoname_id": "13680149", "id": "m9-0097", "lang": "en", "primary": "Az-Zuhūr", "query": "Al Zohur", "region": "eg", "script": "latin"}
+{"alt_name_id": 1639450, "category": "alt_en", "expect_geoname_id": "349608", "id": "m9-0098", "lang": "en", "primary": "Şaqqārah", "query": "Saqqara", "region": "eg", "script": "latin"}
+{"alt_name_id": 241024, "category": "alt_en", "expect_geoname_id": "349156", "id": "m9-0099", "lang": "en", "primary": "Shibīn al Qanāţir", "query": "Shibîn el-Qanâṭir", "region": "eg", "script": "latin"}
+{"alt_name_id": 5905774, "category": "alt_native", "expect_geoname_id": "259245", "id": "m9-0100", "lang": "el", "primary": "Kos", "query": "Κως", "region": "gr", "script": "greek"}
+{"alt_name_id": 13156706, "category": "alt_en", "expect_geoname_id": "259245", "id": "m9-0101", "lang": "en", "primary": "Kos", "query": "Kos Town", "region": "gr", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "259245", "id": "m9-0102", "primary": "Kos", "query": "Kos", "region": "gr", "script": "latin"}
+{"alt_name_id": 8792169, "category": "alt_native", "expect_geoname_id": "258314", "id": "m9-0103", "lang": "el", "primary": "Limín Mesoyaías", "query": "Πόρτο Ράφτη", "region": "gr", "script": "greek"}
+{"alt_name_id": 8792170, "category": "alt_en", "expect_geoname_id": "258314", "id": "m9-0104", "lang": "en", "primary": "Limín Mesoyaías", "query": "Porto Rafti", "region": "gr", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "258314", "id": "m9-0105", "primary": "Limín Mesoyaías", "query": "Limín Mesoyaías", "region": "gr", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "258314", "id": "m9-0106", "primary": "Limín Mesoyaías", "query": "limin mesoyaias", "region": "gr", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "258314", "id": "m9-0107", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "limi", "region": "gr", "script": "latin"}
+{"alt_name_id": 9408950, "category": "alt_native", "expect_geoname_id": "2463594", "id": "m9-0108", "lang": "el", "primary": "Potamós", "query": "Ποταμός", "region": "gr", "script": "greek"}
+{"category": "primary", "expect_geoname_id": "2463594", "id": "m9-0109", "primary": "Potamós", "query": "Potamós", "region": "gr", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "2463594", "id": "m9-0110", "primary": "Potamós", "query": "potamos", "region": "gr", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "2463594", "id": "m9-0111", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "pota", "region": "gr", "script": "latin"}
+{"alt_name_id": 9694056, "category": "alt_native", "expect_geoname_id": "736330", "id": "m9-0112", "lang": "el", "primary": "Eleftheroúpolis", "query": "Ελευθερούπολη", "region": "gr", "script": "greek"}
+{"alt_name_id": 9694057, "category": "alt_en", "expect_geoname_id": "736330", "id": "m9-0113", "lang": "en", "primary": "Eleftheroúpolis", "query": "Eleftheroupoli", "region": "gr", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "736330", "id": "m9-0114", "primary": "Eleftheroúpolis", "query": "Eleftheroúpolis", "region": "gr", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "736330", "id": "m9-0115", "primary": "Eleftheroúpolis", "query": "eleftheroupolis", "region": "gr", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "736336", "id": "m9-0116", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "elef", "region": "gr", "script": "latin"}
+{"alt_name_id": 2052978, "category": "alt_native", "expect_geoname_id": "2463679", "id": "m9-0117", "lang": "el", "primary": "Corfu", "query": "Κέρκυρα", "region": "gr", "script": "greek"}
+{"category": "primary", "expect_geoname_id": "2463679", "id": "m9-0118", "primary": "Corfu", "query": "Corfu", "region": "gr", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "2463679", "id": "m9-0119", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "corf", "region": "gr", "script": "latin"}
+{"alt_name_id": 2003863, "category": "alt_native", "expect_geoname_id": "735927", "id": "m9-0120", "lang": "el", "primary": "Kastoria", "query": "Καστοριά", "region": "gr", "script": "greek"}
+{"category": "primary", "expect_geoname_id": "735927", "id": "m9-0121", "primary": "Kastoria", "query": "Kastoria", "region": "gr", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "735927", "id": "m9-0122", "primary": "Kastoria", "query": "Kasoria", "region": "gr", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "735927", "id": "m9-0123", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "kast", "region": "gr", "script": "latin"}
+{"alt_name_id": 9408285, "category": "alt_native", "expect_geoname_id": "251685", "id": "m9-0124", "lang": "el", "primary": "Vrakháti", "query": "Βραχάτι", "region": "gr", "script": "greek"}
+{"alt_name_id": 9408286, "category": "alt_en", "expect_geoname_id": "251685", "id": "m9-0125", "lang": "en", "primary": "Vrakháti", "query": "Vrachati", "region": "gr", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "251685", "id": "m9-0126", "primary": "Vrakháti", "query": "Vrakháti", "region": "gr", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "251685", "id": "m9-0127", "primary": "Vrakháti", "query": "vrakhati", "region": "gr", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "251685", "id": "m9-0128", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "vrak", "region": "gr", "script": "latin"}
+{"alt_name_id": 9139705, "category": "alt_native", "expect_geoname_id": "9036676", "id": "m9-0129", "lang": "el", "primary": "Agía Marína", "query": "Αγία Μαρίνα", "region": "gr", "script": "greek"}
+{"category": "primary", "expect_geoname_id": "9036676", "id": "m9-0130", "primary": "Agía Marína", "query": "Agía Marína", "region": "gr", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "9036676", "id": "m9-0131", "primary": "Agía Marína", "query": "agia marina", "region": "gr", "script": "latin"}
+{"alt_name_id": 3223657, "category": "alt_native", "expect_geoname_id": "264068", "id": "m9-0132", "lang": "el", "primary": "Ágioi Theódoroi", "query": "Άγιοι Θεόδωροι", "region": "gr", "script": "greek"}
+{"category": "primary", "expect_geoname_id": "264068", "id": "m9-0133", "primary": "Ágioi Theódoroi", "query": "Ágioi Theódoroi", "region": "gr", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "264068", "id": "m9-0134", "primary": "Ágioi Theódoroi", "query": "agioi theodoroi", "region": "gr", "script": "latin"}
+{"alt_name_id": 8522070, "category": "alt_native", "expect_geoname_id": "256750", "id": "m9-0135", "lang": "el", "primary": "Moskháton", "query": "Μοσχάτο", "region": "gr", "script": "greek"}
+{"alt_name_id": 9711228, "category": "alt_en", "expect_geoname_id": "256750", "id": "m9-0136", "lang": "en", "primary": "Moskháton", "query": "Moschato", "region": "gr", "script": "latin"}
+{"alt_name_id": 2182227, "category": "alt_native", "expect_geoname_id": "736618", "id": "m9-0137", "lang": "el", "primary": "Ágios Athanásios", "query": "Άγιος Αθανάσιος", "region": "gr", "script": "greek"}
+{"alt_name_id": 2181750, "category": "alt_native", "expect_geoname_id": "256622", "id": "m9-0138", "lang": "el", "primary": "Néa Erythraía", "query": "Νέα Ερυθραία", "region": "gr", "script": "greek"}
+{"alt_name_id": 2182287, "category": "alt_native", "expect_geoname_id": "734924", "id": "m9-0139", "lang": "el", "primary": "Nigríta", "query": "Νιγρίτα", "region": "gr", "script": "greek"}
+{"alt_name_id": 2181467, "category": "alt_native", "expect_geoname_id": "264111", "id": "m9-0140", "lang": "el", "primary": "Agía Varvára", "query": "Αγία Βαρβάρα", "region": "gr", "script": "greek"}
+{"alt_name_id": 10726264, "category": "alt_en", "expect_geoname_id": "256327", "id": "m9-0141", "lang": "en", "primary": "Oítilon", "query": "Oitylo", "region": "gr", "script": "latin"}
+{"alt_name_id": 2004474, "category": "alt_en", "expect_geoname_id": "257395", "id": "m9-0142", "lang": "en", "primary": "Megalópoli", "query": "Megalopolis", "region": "gr", "script": "latin"}
+{"alt_name_id": 10724288, "category": "alt_en", "expect_geoname_id": "261720", "id": "m9-0143", "lang": "en", "primary": "Istiaía", "query": "Istiea", "region": "gr", "script": "latin"}
+{"alt_name_id": 8542701, "category": "alt_en", "expect_geoname_id": "265658", "id": "m9-0144", "lang": "en", "primary": "Afidnés", "query": "Kiourka", "region": "gr", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "736928", "id": "m9-0145", "primary": "Alexandroupoli", "query": "Alexanroupoli", "region": "gr", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "6692641", "id": "m9-0146", "primary": "Agios Georgis", "query": "Agios Geogis", "region": "gr", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "11747175", "id": "m9-0147", "primary": "Neapoli", "query": "Nepoli", "region": "gr", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "262683", "id": "m9-0148", "primary": "Ano Arhanes", "query": "AnoArhanes", "region": "gr", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "256866", "id": "m9-0149", "primary": "Mytilene", "query": "Mytlene", "region": "gr", "script": "latin"}
+{"alt_name_id": 6998936, "category": "alt_native", "expect_geoname_id": "295395", "id": "m9-0150", "lang": "he", "primary": "Biẕẕaron", "query": "בצרון", "region": "il", "script": "hebrew"}
+{"category": "primary", "expect_geoname_id": "295395", "id": "m9-0151", "primary": "Biẕẕaron", "query": "Biẕẕaron", "region": "il", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "295395", "id": "m9-0152", "primary": "Biẕẕaron", "query": "bizzaron", "region": "il", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "295395", "id": "m9-0153", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "bizz", "region": "il", "script": "latin"}
+{"alt_name_id": 6998211, "category": "alt_native", "expect_geoname_id": "293019", "id": "m9-0154", "lang": "he", "primary": "Tsuri’el", "query": "Ẕuri’el", "region": "il", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "293019", "id": "m9-0155", "primary": "Tsuri’el", "query": "Tsuri’el", "region": "il", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "293019", "id": "m9-0156", "primary": "Tsuri’el", "query": "tsuri el", "region": "il", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "1849562", "id": "m9-0157", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "tsur", "region": "il", "script": "latin"}
+{"alt_name_id": 6998831, "category": "alt_native", "expect_geoname_id": "295064", "id": "m9-0158", "lang": "he", "primary": "Gedera", "query": "גדרה", "region": "il", "script": "hebrew"}
+{"alt_name_id": 208036, "category": "alt_en", "expect_geoname_id": "295064", "id": "m9-0159", "lang": "en", "primary": "Gedera", "query": "Gederah", "region": "il", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "295064", "id": "m9-0160", "primary": "Gedera", "query": "Gedera", "region": "il", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "295064", "id": "m9-0161", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "gede", "region": "il", "script": "latin"}
+{"alt_name_id": 6998974, "category": "alt_native", "expect_geoname_id": "295471", "id": "m9-0162", "lang": "he", "primary": "Bet ‘Ezra", "query": "בית עזרא", "region": "il", "script": "hebrew"}
+{"category": "primary", "expect_geoname_id": "295471", "id": "m9-0163", "primary": "Bet ‘Ezra", "query": "Bet ‘Ezra", "region": "il", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "295471", "id": "m9-0164", "primary": "Bet ‘Ezra", "query": "bet ezra", "region": "il", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "295432", "id": "m9-0165", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "bet ", "region": "il", "script": "latin"}
+{"alt_name_id": 7675651, "category": "alt_native", "expect_geoname_id": "8309927", "id": "m9-0166", "lang": "he", "primary": "H̱amam", "query": "חמם", "region": "il", "script": "hebrew"}
+{"category": "primary", "expect_geoname_id": "8309927", "id": "m9-0167", "primary": "H̱amam", "query": "H̱amam", "region": "il", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "8309927", "id": "m9-0168", "primary": "H̱amam", "query": "hamam", "region": "il", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "1863288", "id": "m9-0169", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "hama", "region": "il", "script": "latin"}
+{"alt_name_id": 7589842, "category": "alt_native", "expect_geoname_id": "8261862", "id": "m9-0170", "lang": "he", "primary": "Tal El", "query": "טל אל", "region": "il", "script": "hebrew"}
+{"category": "primary", "expect_geoname_id": "8261862", "id": "m9-0171", "primary": "Tal El", "query": "Tal El", "region": "il", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "293431", "id": "m9-0172", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "tal ", "region": "il", "script": "latin"}
+{"alt_name_id": 16311557, "category": "alt_native", "expect_geoname_id": "295285", "id": "m9-0173", "lang": "ar", "primary": "‘Ein Māhil", "query": "عين ماهل", "region": "il", "script": "arabic"}
+{"category": "primary", "expect_geoname_id": "295285", "id": "m9-0174", "primary": "‘Ein Māhil", "query": "‘Ein Māhil", "region": "il", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "295285", "id": "m9-0175", "primary": "‘Ein Māhil", "query": "ein mahil", "region": "il", "script": "latin"}
+{"alt_name_id": 15911809, "category": "alt_native", "expect_geoname_id": "294533", "id": "m9-0176", "lang": "he", "primary": "Kfar Hess", "query": "כפר הס", "region": "il", "script": "hebrew"}
+{"category": "primary", "expect_geoname_id": "294533", "id": "m9-0177", "primary": "Kfar Hess", "query": "Kfar Hess", "region": "il", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "294533", "id": "m9-0178", "primary": "Kfar Hess", "query": "Kfar Hss", "region": "il", "script": "latin"}
+{"alt_name_id": 1650134, "category": "alt_native", "expect_geoname_id": "294946", "id": "m9-0179", "lang": "he", "primary": "Hadera", "query": "חדרה", "region": "il", "script": "hebrew"}
+{"alt_name_id": 207867, "category": "alt_en", "expect_geoname_id": "294946", "id": "m9-0180", "lang": "en", "primary": "Hadera", "query": "Hedora", "region": "il", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "294946", "id": "m9-0181", "primary": "Hadera", "query": "Hadera", "region": "il", "script": "latin"}
+{"alt_name_id": 13596463, "category": "alt_native", "expect_geoname_id": "293620", "id": "m9-0182", "lang": "he", "primary": "Sde Neẖemya", "query": "שדה נחמיה", "region": "il", "script": "hebrew"}
+{"alt_name_id": 19714181, "category": "alt_en", "expect_geoname_id": "293620", "id": "m9-0183", "lang": "en", "primary": "Sde Neẖemya", "query": "Sde Nehemia", "region": "il", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "293620", "id": "m9-0184", "primary": "Sde Neẖemya", "query": "sde nehemya", "region": "il", "script": "latin"}
+{"alt_name_id": 7203400, "category": "alt_native", "expect_geoname_id": "294099", "id": "m9-0185", "lang": "he", "primary": "Nā‘ūra", "query": "נעורה", "region": "il", "script": "hebrew"}
+{"alt_name_id": 7203283, "category": "alt_native", "expect_geoname_id": "293905", "id": "m9-0186", "lang": "he", "primary": "Poria Illit", "query": "Poriyya ‘Illit", "region": "il", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "293905", "id": "m9-0187", "primary": "Poria Illit", "query": "PoriaIllit", "region": "il", "script": "latin"}
+{"alt_name_id": 7967108, "category": "alt_native", "expect_geoname_id": "8428480", "id": "m9-0188", "lang": "he", "primary": "El‘ad", "query": "אלעד", "region": "il", "script": "hebrew"}
+{"alt_name_id": 13265782, "category": "alt_native", "expect_geoname_id": "293831", "id": "m9-0189", "lang": "he", "primary": "Qiryat Motsqin", "query": "קריית מוצקין", "region": "il", "script": "hebrew"}
+{"alt_name_id": 7569398, "category": "alt_en", "expect_geoname_id": "293831", "id": "m9-0190", "lang": "en", "primary": "Qiryat Motsqin", "query": "Kiryat Motzkin", "region": "il", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "293831", "id": "m9-0191", "primary": "Qiryat Motsqin", "query": "Qiryat Mosqin", "region": "il", "script": "latin"}
+{"alt_name_id": 17998636, "category": "alt_en", "expect_geoname_id": "295765", "id": "m9-0192", "lang": "en", "primary": "Abū Sinān", "query": "Abu Snan", "region": "il", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "8199379", "id": "m9-0193", "primary": "Nof Ayalon", "query": "Nof Aalon", "region": "il", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "293688", "id": "m9-0194", "primary": "Rosh Pinna", "query": "RoshPinna", "region": "il", "script": "latin"}
+{"alt_name_id": 206609, "category": "alt_en", "expect_geoname_id": "294244", "id": "m9-0195", "lang": "en", "primary": "Mevo Betar", "query": "Mevo Beiter", "region": "il", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "294244", "id": "m9-0196", "primary": "Mevo Betar", "query": "Meo Betar", "region": "il", "script": "latin"}
+{"alt_name_id": 4472972, "category": "alt_en", "expect_geoname_id": "293942", "id": "m9-0197", "lang": "en", "primary": "Pardesiya", "query": "Pardesiyya", "region": "il", "script": "latin"}
+{"alt_name_id": 205027, "category": "alt_en", "expect_geoname_id": "293203", "id": "m9-0198", "lang": "en", "primary": "Yeroẖam", "query": "Yeruham", "region": "il", "script": "latin"}
+{"alt_name_id": 16608417, "category": "alt_en", "expect_geoname_id": "295509", "id": "m9-0199", "lang": "en", "primary": "Bne Tsiyon", "query": "Bnei Zion", "region": "il", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "196185", "id": "m9-0200", "primary": "Iten", "query": "Iten", "region": "ke", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "199515", "id": "m9-0201", "primary": "Cheptai", "query": "Cheptai", "region": "ke", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "199515", "id": "m9-0202", "primary": "Cheptai", "query": "Chepai", "region": "ke", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "199515", "id": "m9-0203", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "chep", "region": "ke", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "180085", "id": "m9-0204", "primary": "Sirisia", "query": "Sirisia", "region": "ke", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "180085", "id": "m9-0205", "primary": "Sirisia", "query": "Sirsia", "region": "ke", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "180085", "id": "m9-0206", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "siri", "region": "ke", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "12718648", "id": "m9-0207", "primary": "Khayega", "query": "Khayega", "region": "ke", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "12718648", "id": "m9-0208", "primary": "Khayega", "query": "Khyega", "region": "ke", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "12718648", "id": "m9-0209", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "khay", "region": "ke", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "178792", "id": "m9-0210", "primary": "Ukunda", "query": "Ukunda", "region": "ke", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "178792", "id": "m9-0211", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "ukun", "region": "ke", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "192710", "id": "m9-0212", "primary": "Kiambu", "query": "Kiambu", "region": "ke", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "192709", "id": "m9-0213", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "kiam", "region": "ke", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "194038", "id": "m9-0214", "primary": "Kapsabet", "query": "Kapsabet", "region": "ke", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "194038", "id": "m9-0215", "primary": "Kapsabet", "query": "Kapsbet", "region": "ke", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "194038", "id": "m9-0216", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "kaps", "region": "ke", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "180635", "id": "m9-0217", "primary": "Sega", "query": "Sega", "region": "ke", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "179965", "id": "m9-0218", "primary": "Sololo", "query": "Sololo", "region": "ke", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "12718629", "id": "m9-0219", "primary": "Ol Donyo", "query": "Ol onyo", "region": "ke", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "187585", "id": "m9-0220", "primary": "Marsabit", "query": "Masabit", "region": "ke", "script": "latin"}
+{"alt_name_id": 17989255, "category": "alt_native", "expect_geoname_id": "184011", "id": "m9-0221", "lang": "sw", "primary": "Ntulelei", "query": "Ndulele", "region": "ke", "script": "latin"}
+{"alt_name_id": 17989256, "category": "alt_en", "expect_geoname_id": "184011", "id": "m9-0222", "lang": "en", "primary": "Ntulelei", "query": "Ndulele", "region": "ke", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "8449763", "id": "m9-0223", "primary": "Lang'ata", "query": "lang ata", "region": "ke", "script": "latin"}
+{"alt_name_id": 17989117, "category": "alt_en", "expect_geoname_id": "182791", "id": "m9-0224", "lang": "en", "primary": "Nyangusu", "query": "Nyangoso", "region": "ke", "script": "latin"}
+{"alt_name_id": 17989450, "category": "alt_native", "expect_geoname_id": "184749", "id": "m9-0225", "lang": "sw", "primary": "Nairagi Enkare", "query": "Nairagie Ngare", "region": "ke", "script": "latin"}
+{"alt_name_id": 17989451, "category": "alt_en", "expect_geoname_id": "184749", "id": "m9-0226", "lang": "en", "primary": "Nairagi Enkare", "query": "Nairagie Ngare", "region": "ke", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "7732029", "id": "m9-0227", "primary": "Mukurwe-ini", "query": "mukurwe ini", "region": "ke", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "188610", "id": "m9-0228", "primary": "Lunga-Lunga", "query": "lunga lunga", "region": "ke", "script": "latin"}
+{"alt_name_id": 17990045, "category": "alt_en", "expect_geoname_id": "188617", "id": "m9-0229", "lang": "en", "primary": "Kipkelion", "query": "Lumbwa", "region": "ke", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "185579", "id": "m9-0230", "primary": "Murang’a", "query": "murang a", "region": "ke", "script": "latin"}
+{"alt_name_id": 17989181, "category": "alt_native", "expect_geoname_id": "183231", "id": "m9-0231", "lang": "sw", "primary": "North Horr", "query": "Horr Kaskazini", "region": "ke", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "182095", "id": "m9-0232", "primary": "Olulung’a", "query": "olulung a", "region": "ke", "script": "latin"}
+{"alt_name_id": 17990837, "category": "alt_en", "expect_geoname_id": "197514", "id": "m9-0233", "lang": "en", "primary": "Gazi", "query": "Gasi", "region": "ke", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "196761", "id": "m9-0234", "primary": "Moi‘s Bridge", "query": "moi s bridge", "region": "ke", "script": "latin"}
+{"alt_name_id": 8160078, "category": "alt_en", "expect_geoname_id": "189189", "id": "m9-0235", "lang": "en", "primary": "Lokichokio", "query": "Lokichogio", "region": "ke", "script": "latin"}
+{"alt_name_id": 8160034, "category": "alt_en", "expect_geoname_id": "196752", "id": "m9-0236", "lang": "en", "primary": "Hola", "query": "Galole", "region": "ke", "script": "latin"}
+{"alt_name_id": 17991176, "category": "alt_en", "expect_geoname_id": "200061", "id": "m9-0237", "lang": "en", "primary": "Port Victoria", "query": "Bunyala", "region": "ke", "script": "latin"}
+{"alt_name_id": 1925637, "category": "alt_native", "expect_geoname_id": "1894616", "id": "m9-0238", "lang": "ja", "primary": "Okinawa", "query": "沖縄市", "region": "jp", "script": "han"}
+{"category": "primary", "expect_geoname_id": "1894616", "id": "m9-0239", "primary": "Okinawa", "query": "Okinawa", "region": "jp", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "1894616", "id": "m9-0240", "primary": "Okinawa", "query": "Okiawa", "region": "jp", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "1854345", "id": "m9-0241", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "okin", "region": "jp", "script": "latin"}
+{"alt_name_id": 11503537, "category": "alt_native", "expect_geoname_id": "1852607", "id": "m9-0242", "lang": "ja", "primary": "Shibata", "query": "新発田市", "region": "jp", "script": "han"}
+{"category": "primary", "expect_geoname_id": "1852607", "id": "m9-0243", "primary": "Shibata", "query": "Shibata", "region": "jp", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "1852607", "id": "m9-0244", "primary": "Shibata", "query": "Shiata", "region": "jp", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "349158", "id": "m9-0245", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "shib", "region": "jp", "script": "latin"}
+{"alt_name_id": 11542056, "category": "alt_native", "expect_geoname_id": "1863183", "id": "m9-0246", "lang": "ja", "primary": "Hannō", "query": "飯能市", "region": "jp", "script": "han"}
+{"category": "primary", "expect_geoname_id": "1863183", "id": "m9-0247", "primary": "Hannō", "query": "Hannō", "region": "jp", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "1863183", "id": "m9-0248", "primary": "Hannō", "query": "hanno", "region": "jp", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "1863182", "id": "m9-0249", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "hann", "region": "jp", "script": "latin"}
+{"alt_name_id": 13522561, "category": "alt_native", "expect_geoname_id": "11790369", "id": "m9-0250", "lang": "ja", "primary": "Taito", "query": "台東", "region": "jp", "script": "han"}
+{"alt_name_id": 20086091, "category": "alt_en", "expect_geoname_id": "11790369", "id": "m9-0251", "lang": "en", "primary": "Taito", "query": "Taitō City", "region": "jp", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "11790369", "id": "m9-0252", "primary": "Taito", "query": "Taito", "region": "jp", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "7667652", "id": "m9-0253", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "tait", "region": "jp", "script": "latin"}
+{"alt_name_id": 9331814, "category": "alt_native", "expect_geoname_id": "1864134", "id": "m9-0254", "lang": "ja", "primary": "Fuji", "query": "富士市", "region": "jp", "script": "han"}
+{"category": "primary", "expect_geoname_id": "1864134", "id": "m9-0255", "primary": "Fuji", "query": "Fuji", "region": "jp", "script": "latin"}
+{"alt_name_id": 13289930, "category": "alt_native", "expect_geoname_id": "11612343", "id": "m9-0256", "lang": "ja", "primary": "Akiruno", "query": "あきる野", "region": "jp", "script": "kana"}
+{"category": "primary", "expect_geoname_id": "11612343", "id": "m9-0257", "primary": "Akiruno", "query": "Akiruno", "region": "jp", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "11612343", "id": "m9-0258", "primary": "Akiruno", "query": "Akirno", "region": "jp", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "8304374", "id": "m9-0259", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "akir", "region": "jp", "script": "latin"}
+{"alt_name_id": 1927842, "category": "alt_native", "expect_geoname_id": "2112823", "id": "m9-0260", "lang": "ja", "primary": "Hanamaki", "query": "花巻市", "region": "jp", "script": "han"}
+{"category": "primary", "expect_geoname_id": "2112823", "id": "m9-0261", "primary": "Hanamaki", "query": "Hanamaki", "region": "jp", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "2112823", "id": "m9-0262", "primary": "Hanamaki", "query": "Haamaki", "region": "jp", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "2112822", "id": "m9-0263", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "hana", "region": "jp", "script": "latin"}
+{"alt_name_id": 2626488, "category": "alt_native", "expect_geoname_id": "6822174", "id": "m9-0264", "lang": "ja", "primary": "Nasushiobara", "query": "那須塩原", "region": "jp", "script": "han"}
+{"category": "primary", "expect_geoname_id": "6822174", "id": "m9-0265", "primary": "Nasushiobara", "query": "Nasushiobara", "region": "jp", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "6822174", "id": "m9-0266", "primary": "Nasushiobara", "query": "Nasuhiobara", "region": "jp", "script": "latin"}
+{"alt_name_id": 13299074, "category": "alt_native", "expect_geoname_id": "11611617", "id": "m9-0267", "lang": "ja", "primary": "Kunitachi", "query": "国立", "region": "jp", "script": "han"}
+{"category": "primary", "expect_geoname_id": "11611617", "id": "m9-0268", "primary": "Kunitachi", "query": "Kunitachi", "region": "jp", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "11611617", "id": "m9-0269", "primary": "Kunitachi", "query": "Kuntachi", "region": "jp", "script": "latin"}
+{"alt_name_id": 3075326, "category": "alt_native", "expect_geoname_id": "2128815", "id": "m9-0270", "lang": "ja", "primary": "Obihiro", "query": "帯広", "region": "jp", "script": "han"}
+{"alt_name_id": 1922913, "category": "alt_native", "expect_geoname_id": "1858311", "id": "m9-0271", "lang": "ja", "primary": "Kurashiki", "query": "倉敷市", "region": "jp", "script": "han"}
+{"alt_name_id": 9383883, "category": "alt_native", "expect_geoname_id": "1864750", "id": "m9-0272", "lang": "ja", "primary": "Beppu", "query": "別府市", "region": "jp", "script": "han"}
+{"alt_name_id": 11371234, "category": "alt_native", "expect_geoname_id": "1861084", "id": "m9-0273", "lang": "ja", "primary": "Izumo", "query": "出雲市", "region": "jp", "script": "han"}
+{"alt_name_id": 9538549, "category": "alt_native", "expect_geoname_id": "1864416", "id": "m9-0274", "lang": "ja", "primary": "Daitō", "query": "大東", "region": "jp", "script": "han"}
+{"category": "folded", "expect_geoname_id": "1864416", "id": "m9-0275", "primary": "Daitō", "query": "daito", "region": "jp", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "1858836", "id": "m9-0276", "primary": "Kōnan", "query": "konan", "region": "jp", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "11612345", "id": "m9-0277", "primary": "Shikokuchūō", "query": "shikokuchuo", "region": "jp", "script": "latin"}
+{"alt_name_id": 1922644, "category": "alt_en", "expect_geoname_id": "1863905", "id": "m9-0278", "lang": "en", "primary": "Honchō", "query": "Funabashi", "region": "jp", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "1863905", "id": "m9-0279", "primary": "Honchō", "query": "honcho", "region": "jp", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "1852984", "id": "m9-0280", "primary": "Sanjō", "query": "sanjo", "region": "jp", "script": "latin"}
+{"alt_name_id": 20086130, "category": "alt_en", "expect_geoname_id": "11209896", "id": "m9-0281", "lang": "en", "primary": "Kotō", "query": "Kōtō City", "region": "jp", "script": "latin"}
+{"alt_name_id": 1925383, "category": "alt_en", "expect_geoname_id": "1850034", "id": "m9-0282", "lang": "en", "primary": "Tondabayashichō", "query": "Tondabayashi", "region": "jp", "script": "latin"}
+{"alt_name_id": 20086131, "category": "alt_en", "expect_geoname_id": "1852139", "id": "m9-0283", "lang": "en", "primary": "Shinagawa", "query": "Shinagawa City", "region": "jp", "script": "latin"}
+{"alt_name_id": 20086115, "category": "alt_en", "expect_geoname_id": "11836117", "id": "m9-0284", "lang": "en", "primary": "Suginami", "query": "Suginami City", "region": "jp", "script": "latin"}
+{"alt_name_id": 8046681, "category": "alt_en", "expect_geoname_id": "8469284", "id": "m9-0285", "lang": "en", "primary": "Katsushika", "query": "Katsushika-ku", "region": "jp", "script": "latin"}
+{"alt_name_id": 20086126, "category": "alt_en", "expect_geoname_id": "11071717", "id": "m9-0286", "lang": "en", "primary": "Edogawe", "query": "Edogawa City", "region": "jp", "script": "latin"}
+{"alt_name_id": 1908881, "category": "alt_en", "expect_geoname_id": "1863641", "id": "m9-0287", "lang": "en", "primary": "Gifu", "query": "Gifu City", "region": "jp", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "6205093", "id": "m9-0288", "primary": "Rosedale", "query": "Rosedale", "region": "nz", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "6205093", "id": "m9-0289", "primary": "Rosedale", "query": "Roedale", "region": "nz", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "350203", "id": "m9-0290", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "rose", "region": "nz", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "2185814", "id": "m9-0291", "primary": "Ohope Beach", "query": "Ohope Beach", "region": "nz", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "2185814", "id": "m9-0292", "primary": "Ohope Beach", "query": "Ohope Bach", "region": "nz", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "2185814", "id": "m9-0293", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "ohop", "region": "nz", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "6232008", "id": "m9-0294", "primary": "Papatoetoe", "query": "Papatoetoe", "region": "nz", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "6232008", "id": "m9-0295", "primary": "Papatoetoe", "query": "Papaoetoe", "region": "nz", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "6232008", "id": "m9-0296", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "papa", "region": "nz", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "6241104", "id": "m9-0297", "primary": "Solway", "query": "Solway", "region": "nz", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "6241104", "id": "m9-0298", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "solw", "region": "nz", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "2208333", "id": "m9-0299", "primary": "Thames", "query": "Thames", "region": "nz", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "2181244", "id": "m9-0300", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "tham", "region": "nz", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "6244944", "id": "m9-0301", "primary": "Churton Park", "query": "Churton Park", "region": "nz", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "6244944", "id": "m9-0302", "primary": "Churton Park", "query": "Churton ark", "region": "nz", "script": "latin"}
+{"category": "prefix", "expect_geoname_id": "7285515", "id": "m9-0303", "prefix_rule": "most_populous_pa_in_pilot", "primary": null, "query": "chur", "region": "nz", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "2184297", "id": "m9-0304", "primary": "Prebbleton", "query": "Prebbleton", "region": "nz", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "2184297", "id": "m9-0305", "primary": "Prebbleton", "query": "Prebleton", "region": "nz", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "6232141", "id": "m9-0306", "primary": "Beach Haven", "query": "Beach Haven", "region": "nz", "script": "latin"}
+{"category": "typo", "expect_geoname_id": "6232141", "id": "m9-0307", "primary": "Beach Haven", "query": "Beach Haen", "region": "nz", "script": "latin"}
+{"alt_name_id": 1065007, "category": "alt_en", "expect_geoname_id": "2184707", "id": "m9-0308", "lang": "en", "primary": "Wanaka", "query": "Pembroke", "region": "nz", "script": "latin"}
+{"category": "primary", "expect_geoname_id": "2184707", "id": "m9-0309", "primary": "Wanaka", "query": "Wanaka", "region": "nz", "script": "latin"}
+{"alt_name_id": 17242842, "category": "alt_native", "expect_geoname_id": "6207905", "id": "m9-0310", "lang": "mi", "primary": "Alexandra", "query": "Manuherikia", "region": "nz", "script": "latin"}
+{"alt_name_id": 17242721, "category": "alt_native", "expect_geoname_id": "6201424", "id": "m9-0311", "lang": "mi", "primary": "Gore", "query": "Maruawai", "region": "nz", "script": "latin"}
+{"alt_name_id": 17242738, "category": "alt_native", "expect_geoname_id": "2193968", "id": "m9-0312", "lang": "mi", "primary": "Amberley", "query": "Kōwai", "region": "nz", "script": "latin"}
+{"alt_name_id": 8302432, "category": "alt_native", "expect_geoname_id": "2188164", "id": "m9-0313", "lang": "mi", "primary": "Lower Hutt", "query": "Awakairangi", "region": "nz", "script": "latin"}
+{"alt_name_id": 3059561, "category": "alt_en", "expect_geoname_id": "2187404", "id": "m9-0314", "lang": "en", "primary": "Manukau City", "query": "Manukau", "region": "nz", "script": "latin"}
+{"alt_name_id": 7635165, "category": "alt_en", "expect_geoname_id": "8298608", "id": "m9-0315", "lang": "en", "primary": "Rosebank", "query": "Rosebank Peninsula", "region": "nz", "script": "latin"}
+{"alt_name_id": 8227123, "category": "alt_native", "expect_geoname_id": "2186313", "id": "m9-0316", "lang": "mi", "primary": "Napier", "query": "Ahuriri", "region": "nz", "script": "latin"}
+{"alt_name_id": 1065425, "category": "alt_en", "expect_geoname_id": "2186313", "id": "m9-0317", "lang": "en", "primary": "Napier", "query": "Napier City", "region": "nz", "script": "latin"}
+{"alt_name_id": 5463502, "category": "alt_en", "expect_geoname_id": "6246634", "id": "m9-0318", "lang": "en", "primary": "Taradale", "query": "Taradale Town District", "region": "nz", "script": "latin"}
+{"alt_name_id": 11472062, "category": "alt_native", "expect_geoname_id": "2194046", "id": "m9-0319", "lang": "mi", "primary": "Albany", "query": "Albany Village", "region": "nz", "script": "latin"}
+{"alt_name_id": 17242724, "category": "alt_native", "expect_geoname_id": "6244895", "id": "m9-0320", "lang": "mi", "primary": "Upper Hutt", "query": "Te Awa Kairangi ki Uta", "region": "nz", "script": "latin"}
+{"alt_name_id": 8223432, "category": "alt_native", "expect_geoname_id": "2190224", "id": "m9-0321", "lang": "mi", "primary": "Hastings", "query": "Heretaunga", "region": "nz", "script": "latin"}
+{"alt_name_id": 17242741, "category": "alt_native", "expect_geoname_id": "2179639", "id": "m9-0322", "lang": "mi", "primary": "Warkworth", "query": "Mahurangi", "region": "nz", "script": "latin"}
+{"alt_name_id": 17242860, "category": "alt_native", "expect_geoname_id": "6220981", "id": "m9-0323", "lang": "mi", "primary": "Lyttelton", "query": "Ōhinehou", "region": "nz", "script": "latin"}
+{"alt_name_id": 17242722, "category": "alt_native", "expect_geoname_id": "6243776", "id": "m9-0324", "lang": "mi", "primary": "Picton", "query": "Waitohi", "region": "nz", "script": "latin"}
+{"alt_name_id": 18788957, "category": "alt_native", "expect_geoname_id": "6244819", "id": "m9-0325", "lang": "mi", "primary": "Mount Victoria", "query": "Matairangi", "region": "nz", "script": "latin"}
+{"alt_name_id": 2009972, "category": "alt_native", "expect_geoname_id": "2181742", "id": "m9-0326", "lang": "mi", "primary": "Taupo", "query": "Taupō-nui-a-Tia", "region": "nz", "script": "latin"}
+{"alt_name_id": 1912990, "category": "alt_native", "expect_geoname_id": "2189529", "id": "m9-0327", "lang": "mi", "primary": "Invercargill", "query": "Waihopai", "region": "nz", "script": "latin"}
+{"category": "folded", "expect_geoname_id": "13191994", "id": "m9-0328", "primary": "Jack's Point", "query": "jack s point", "region": "nz", "script": "latin"}
+{"alt_name_id": 10581221, "category": "alt_en", "expect_geoname_id": "2185018", "id": "m9-0329", "lang": "en", "primary": "Palmerston North", "query": "Palmy", "region": "nz", "script": "latin"}
+{"alt_name_id": 8791103, "category": "alt_en", "expect_geoname_id": "6232237", "id": "m9-0330", "lang": "en", "primary": "Mount Eden", "query": "Mt Eden", "region": "nz", "script": "latin"}

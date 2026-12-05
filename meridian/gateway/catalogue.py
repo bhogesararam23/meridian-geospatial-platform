@@ -177,3 +177,167 @@ def raster_catalogue(conn) -> dict:
                       "created_at": t[5].isoformat() if t[5] else None}
                      for t in tilesets],
     }
+
+
+def coverage(conn) -> dict:
+    """Per-family coverage summary (GEO-0011 workstream B).
+
+    Reports what is servable and where. Bounds semantics differ per
+    family and are never guessed:
+    - vector tiles: bounds come from tile_tilesets.manifest->'bounds',
+      the union of tile footprints at the archive's finest zoom
+      (tightest honest data-extent proxy, padded to tile edges;
+      includes a "zoom" key). NULL means the archive predates bounds
+      recording.
+    - raster: bounds from the source asset metadata (asset footprint,
+      not necessarily tile coverage).
+    - routing: bounds from the active graph generation extent.
+    - search: global gazetteer — no spatial bound; doc_count only.
+    """
+    tiles = conn.execute(
+        "SELECT tileset_key, matrix_id, min_zoom, max_zoom, tile_count,"
+        " manifest->'bounds' FROM tile_tilesets"
+        " WHERE status='active' ORDER BY tileset_key").fetchall()
+    raster = conn.execute(
+        "SELECT t.tileset_key, t.generation, t.min_zoom, t.max_zoom,"
+        " t.config->>'format', a.asset_key, a.metadata->'bounds'"
+        " FROM raster_tilesets t JOIN raster_assets a"
+        " ON a.asset_id = t.asset_id"
+        " WHERE t.status='active' ORDER BY t.tileset_key").fetchall()
+    route = conn.execute(
+        "SELECT status, node_count, edge_count, minx, miny, maxx, maxy"
+        " FROM routing_graph_generations WHERE status='active'"
+        " ORDER BY created_at DESC LIMIT 1").fetchone()
+    search = conn.execute(
+        "SELECT status, doc_count FROM search_index_generations"
+        " WHERE status='active' ORDER BY created_at DESC LIMIT 1"
+        ).fetchone()
+    return {
+        "vector_tiles": [{
+            "tileset_key": t[0], "matrix": t[1],
+            "min_zoom": t[2], "max_zoom": t[3], "tile_count": t[4],
+            "bounds": t[5]} for t in tiles],
+        "raster_tiles": [{
+            "tileset_key": r[0], "generation": r[1],
+            "min_zoom": r[2], "max_zoom": r[3], "format": r[4],
+            "asset_key": r[5], "bounds": r[6]} for r in raster],
+        "routing": ({
+            "status": route[0], "node_count": route[1],
+            "edge_count": route[2],
+            "bounds": {"west": route[3], "south": route[4],
+                       "east": route[5], "north": route[6]}}
+            if route else None),
+        "search": ({
+            "status": search[0], "documents": search[1],
+            "scope": "global"} if search else None),
+    }
+
+
+def _parse_bbox(bbox) -> dict:
+    if isinstance(bbox, dict):
+        return {k: float(bbox[k]) for k in
+                ("west", "south", "east", "north")}
+    w, s, e, n = (float(v) for v in bbox)
+    return {"west": w, "south": s, "east": e, "north": n}
+
+
+def _deg2tile(lon: float, lat: float, zoom: int) -> tuple[int, int]:
+    """Web-mercator slippy tile for a lon/lat point."""
+    import math
+    n = 2 ** zoom
+    x = int((lon + 180.0) / 360.0 * n)
+    lat = max(-85.05112878, min(85.05112878, lat))
+    y = int((1.0 - math.asinh(math.tan(math.radians(lat))) / math.pi)
+            / 2.0 * n)
+    return (min(max(x, 0), n - 1), min(max(y, 0), n - 1))
+
+
+def _bounds_cells(bounds: dict, zoom: int,
+                  cap: int = 500_000) -> set[tuple[int, int]]:
+    """All grid cells a lon/lat bounds dict intersects at `zoom`.
+    Raises ValueError when the span would exceed `cap` cells — callers
+    must pick a coarser zoom rather than silently truncating."""
+    if not bounds:
+        return set()
+    x0, y1 = _deg2tile(bounds["west"], bounds["south"], zoom)
+    x1, y0 = _deg2tile(bounds["east"], bounds["north"], zoom)
+    # _deg2tile clamps latitude; y0 is the northern (smaller) row
+    if x1 < x0:
+        x0, x1 = x1, x0
+    if y1 < y0:
+        y0, y1 = y1, y0
+    count = (x1 - x0 + 1) * (y1 - y0 + 1)
+    if count > cap:
+        raise ValueError(
+            f"bounds span {count} cells at zoom {zoom} "
+            f"(cap {cap}); use a coarser zoom")
+    return {(x, y) for x in range(x0, x1 + 1)
+            for y in range(y0, y1 + 1)}
+
+
+def _family_bounds(conn) -> dict[str, list[dict]]:
+    """lon/lat bounds per coverage family, same sources as coverage()."""
+    tiles = conn.execute(
+        "SELECT manifest->'bounds' FROM tile_tilesets"
+        " WHERE status='active'").fetchall()
+    raster = conn.execute(
+        "SELECT a.metadata->'bounds' FROM raster_tilesets t"
+        " JOIN raster_assets a ON a.asset_id = t.asset_id"
+        " WHERE t.status='active' AND a.status='published'").fetchall()
+    route = conn.execute(
+        "SELECT minx, miny, maxx, maxy FROM routing_graph_generations"
+        " WHERE status='active' ORDER BY created_at DESC LIMIT 1"
+    ).fetchone()
+    fam = {
+        "vector_tiles": [t[0] for t in tiles if t[0]],
+        "raster_tiles": [r[0] for r in raster if r[0]],
+        "routing": ([{"west": route[0], "south": route[1],
+                      "east": route[2], "north": route[3]}]
+                    if route else []),
+    }
+    return {k: [b for b in v if b] for k, v in fam.items()}
+
+
+def coverage_grid(conn, zoom: int = 4) -> dict:
+    """Coverage as a set of web-mercator grid cells per family
+    (GEO-0011 M9-D). Computed on the fly from artifact bounds — no
+    persistent cell index yet; adequate at pilot scale, flagged for
+    the scale work package. Search is global and reported separately.
+    """
+    if not (0 <= zoom <= 10):
+        raise ValueError("zoom must be 0..10")
+    fams = _family_bounds(conn)
+    out = {}
+    for name, bounds_list in fams.items():
+        cells = set()
+        for b in bounds_list:
+            cells |= _bounds_cells(b, zoom)
+        out[name] = sorted([x, y] for x, y in cells)
+    return {"zoom": zoom, "families": out,
+            "cell_counts": {k: len(v) for k, v in out.items()},
+            "search": "global"}
+
+
+def coverage_gaps(conn, bbox, zoom: int = 4,
+                  family: str = "vector_tiles") -> dict:
+    """Grid cells inside `bbox` (w,s,e,n or dict) NOT covered by the
+    given family's union of artifact bounds."""
+    b = _parse_bbox(bbox)
+    cells = _bounds_cells(b, zoom)
+    fams = _family_bounds(conn)
+    covered = set()
+    for bb in fams.get(family, []):
+        covered |= _bounds_cells(bb, zoom)
+    gaps = sorted(cells - covered)
+    return {"zoom": zoom, "family": family, "bbox": b,
+            "cells_in_bbox": len(cells), "covered": len(cells & covered),
+            "gaps": [[x, y] for x, y in gaps],
+            "gap_count": len(gaps)}
+
+
+def freshness_report(conn) -> dict:
+    """Source freshness summary for /v1/data/freshness (GEO-0011 §12).
+    Delegates to meridian.freshness.report — single implementation for
+    CLI and API."""
+    from .. import freshness
+    return freshness.report(conn)

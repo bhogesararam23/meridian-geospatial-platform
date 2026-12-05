@@ -55,3 +55,27 @@ const res = await mc.fetchBinary("/v1/data/artifacts/<id>",
 - Extra headers via `headers` option (e.g. `X-Client`).
 
 See `examples/search-route.mjs` for a runnable demo.
+
+## Regions, coverage and freshness (GEO-0011 / M9)
+
+```ts
+const mc = new MeridianClient({ baseUrl, apiKey });
+
+// Which regional search generations are active (one per scope)?
+const { regions } = await mc.regions();
+
+// Federated by default; pin one region when you know it:
+await mc.search("東京", { region: "jp" });
+
+// Measured coverage: staged vs served features per Web-Mercator cell,
+// and a ranked "promote next" list of unserved countries.
+const cells = await mc.coverageCells({ zoom: 6, bbox: "5,45,11,48" });
+const gaps  = await mc.coverageAttribution({ zoom: 6, limit: 20 });
+
+// Source freshness per dataset.
+const fresh = await mc.freshness();
+```
+
+`coverageCells` / `coverageAttribution` need the `data:read` scope.
+`coverageGrid` / `coverageGaps` are the older, conservative bounds-based
+views and over-report coverage.

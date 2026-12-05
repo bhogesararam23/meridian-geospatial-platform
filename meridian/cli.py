@@ -132,12 +132,47 @@ def _pg():
 
 
 def cmd_db_migrate(args) -> int:
+    """Apply migrations with bounded connect retry.
+
+    Fresh Postgres containers accept-then-refuse connections while
+    initdb scripts run (the docker-entrypoint temp-server phase passes
+    pg_isready before the real postmaster starts). Retry only the
+    connect/migrate-availability window; deterministic migration
+    errors (checksum mismatch, bad SQL) still fail immediately.
+    """
+    import os
+    import time
     from . import db as meridian_db
-    conn = meridian_db.connect()
-    applied = meridian_db.migrate(conn)
-    conn.commit()
+    wait_s = float(os.environ.get("MERIDIAN_MIGRATE_WAIT_S", "60"))
+    interval = 2.0
+    deadline = time.monotonic() + wait_s
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            conn = meridian_db.connect()
+            try:
+                applied = meridian_db.migrate(conn)
+                conn.commit()
+            finally:
+                conn.close()
+            break
+        except Exception as exc:
+            # retry only connection-level failures; migration content
+            # errors are deterministic and must surface immediately
+            from psycopg import OperationalError
+            retryable = isinstance(exc, OperationalError) or (
+                "connection" in str(exc).lower()
+                and "failed" in str(exc).lower())
+            if not retryable or time.monotonic() >= deadline:
+                print(f"db migrate failed after {attempt} attempt(s): "
+                      f"{type(exc).__name__}: {exc}", file=sys.stderr)
+                return 1
+            print(f"db migrate: connect attempt {attempt} failed "
+                  f"({type(exc).__name__}); retrying in "
+                  f"{interval:.0f}s", file=sys.stderr)
+            time.sleep(interval)
     print(json.dumps({"applied": applied}, indent=2))
-    conn.close()
     return 0
 
 
@@ -291,6 +326,16 @@ def cmd_wf_explain(args) -> int:
         conn.close()
 
 
+def cmd_wf_cancel(args) -> int:
+    conn, engine = _engine()
+    try:
+        print(json.dumps(engine.cancel(args.workflow_id, args.reason),
+                         indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
 def cmd_wf_retry(args) -> int:
     conn, engine = _engine()
     try:
@@ -351,6 +396,153 @@ def cmd_usage(args) -> int:
             print(json.dumps(ratelimit.prune_usage(
                 conn, days=args.days, batch=args.batch,
                 dry_run=args.dry_run), indent=2))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_freshness(args) -> int:
+    from . import freshness
+    conn = _pg()
+    try:
+        if args.sub == "check":
+            res = freshness.check_all(
+                conn, timeout=args.timeout,
+                only=args.dataset or None)
+            print(json.dumps(res, indent=2, default=str))
+        elif args.sub == "snapshots":
+            res = freshness.check_snapshots(
+                conn, args.root, timeout=args.timeout,
+                only_dataset=args.dataset)
+            print(json.dumps(res, indent=2, default=str))
+        elif args.sub == "plan":
+            print(json.dumps(freshness.rebuild_plan(conn), indent=2,
+                             default=str))
+        else:
+            print(json.dumps(freshness.report(conn), indent=2,
+                             default=str))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_ingest(args) -> int:
+    """Bulk, resumable GeoNames staging (GEO-0011 M9-C). Reads archived,
+    hash-verified snapshots by sha256; never writes canonical entities."""
+    from .ingest import geonames_bulk as gb
+    from .acquire.engine import load_card
+    from .archive.store import ArchiveStore
+    from .canonical.service import CanonicalService
+    conn = _pg()
+    try:
+        if args.sub == "status":
+            print(json.dumps(gb.list_jobs(conn, args.dataset_id),
+                             indent=2, default=str))
+            return 0
+        if args.sub == "reconcile":
+            res = gb.reconcile(conn, dataset_id=args.dataset_id,
+                               feature_snapshot=args.features_sha,
+                               alt_snapshot=args.alt_sha)
+            print(json.dumps(res, indent=2))
+            return 0 if res["ok"] else 1
+        card = load_card("source-manifests/datasets", args.dataset_id)
+        CanonicalService(conn, actor="ingest/cli").upsert_dataset(
+            args.dataset_id, card.get("provider_id", "unknown"), card)
+        conn.commit()
+        store = ArchiveStore(args.root)
+        domain = card["licence_domain"]
+
+        def prog(key, lines, secs):
+            if lines % (args.batch_size * 10) == 0:
+                print(f"[{secs:8.1f}s] {key.split('|')[0]} "
+                      f"lines={lines:,} ({lines / max(secs, 1e-9):,.0f}/s)",
+                      file=sys.stderr)
+        out = {}
+        if args.features_sha:
+            path = store.blob_path(args.features_sha)
+            out["features"] = gb.stage_features(
+                conn, path, dataset_id=args.dataset_id,
+                snapshot_sha256=args.features_sha, licence_domain=domain,
+                country_filter=args.country or None,
+                feature_classes=args.feature_class or None,
+                min_population=args.min_population,
+                batch_size=args.batch_size, max_batches=args.max_batches,
+                progress=prog)
+        if args.alt_sha:
+            path = store.blob_path(args.alt_sha)
+            out["alt_names"] = gb.stage_alt_names(
+                conn, path, dataset_id=args.dataset_id,
+                snapshot_sha256=args.alt_sha, licence_domain=domain,
+                batch_size=args.batch_size, max_batches=args.max_batches,
+                progress=prog)
+        print(json.dumps(out, indent=2, default=str))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_coverage(args) -> int:
+    """Persistent measured coverage index (GEO-0011 M9-D)."""
+    from . import coverage
+    conn = _pg()
+    try:
+        if args.sub == "build-staged":
+            res = coverage.build_staged(
+                conn, dataset_id=args.dataset_id,
+                snapshot_sha256=args.snapshot_sha256,
+                feature_classes=args.feature_class or None,
+                base_zoom=args.base_zoom)
+        elif args.sub == "build-search":
+            res = coverage.build_search_layers(conn,
+                                               base_zoom=args.base_zoom)
+        elif args.sub == "attribution":
+            res = coverage.attribution(conn, zoom=args.zoom,
+                                       limit=args.limit)
+        else:
+            res = coverage.status(conn)
+        print(json.dumps(res, indent=2, default=str))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_search(args) -> int:
+    from .search.index import SearchIndexError
+    from .search.service import SearchService
+    conn = _pg()
+    try:
+        svc = SearchService(conn, actor="operator/cli")
+        try:
+            res = svc.retire_generation(args.generation_id,
+                                        force=args.force)
+        except SearchIndexError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(res, indent=2, default=str))
+        return 0
+    finally:
+        conn.close()
+
+
+def cmd_region(args) -> int:
+    from .region import package as rp
+    if args.sub == "verify":
+        print(json.dumps(rp.verify_package(args.package), indent=2))
+        return 0
+    conn = _pg()
+    try:
+        if args.raster_only and args.vector_only:
+            raise SystemExit("--raster-only and --vector-only are exclusive")
+        include = (["raster"] if args.raster_only else
+                   ["vector"] if args.vector_only else
+                   ["vector", "raster"])
+        bounds = [float(v) for v in args.bbox.split(",")]
+        manifest = rp.build_region(
+            conn, region_id=args.region_id, name=args.name,
+            bounds=bounds, out_path=args.out, include=include)
+        print(json.dumps({"out": args.out,
+                          "contents": len(manifest["contents"]),
+                          "manifest": manifest}, indent=2, default=str))
         return 0
     finally:
         conn.close()
@@ -452,6 +644,10 @@ def main(argv=None) -> int:
     pr = wsub.add_parser("retry", help="retry a dead/failed stage")
     pr.add_argument("stage_id")
     pr.set_defaults(fn=cmd_wf_retry)
+    pc = wsub.add_parser("cancel", help="cancel an unfinished workflow")
+    pc.add_argument("workflow_id")
+    pc.add_argument("--reason", required=True)
+    pc.set_defaults(fn=cmd_wf_cancel)
     prun = wsub.add_parser("run", help="run a worker (drain or daemon)")
     prun.add_argument("--worker-id", default=None)
     prun.add_argument("--lease-ttl", type=float, default=60.0)
@@ -493,6 +689,98 @@ def main(argv=None) -> int:
     pp2.add_argument("--batch", type=int, default=5000)
     pp2.add_argument("--dry-run", action="store_true")
     pp2.set_defaults(fn=cmd_usage)
+
+    p = sub.add_parser("freshness",
+                       help="source freshness checks (GEO-0011 M9)")
+    fsub = p.add_subparsers(dest="sub", required=True)
+    fc = fsub.add_parser("check", help="probe upstream sources")
+    fc.add_argument("--dataset", action="append", default=None,
+                    help="dataset_id to check (repeatable; "
+                         "default: all)")
+    fc.add_argument("--timeout", type=float, default=15.0)
+    fc.set_defaults(fn=cmd_freshness)
+    fr = fsub.add_parser("report", help="freshness report")
+    fr.set_defaults(fn=cmd_freshness)
+    fsn = fsub.add_parser("snapshots", help="compare each ARCHIVED "
+                          "snapshot's source URL with the bytes we hold")
+    fsn.add_argument("--root", default="data/archive")
+    fsn.add_argument("--dataset", default=None)
+    fsn.add_argument("--timeout", type=float, default=15.0)
+    fsn.set_defaults(fn=cmd_freshness)
+    fpl = fsub.add_parser("plan", help="refresh plan for changed snapshots")
+    fpl.set_defaults(fn=cmd_freshness)
+
+    p = sub.add_parser("ingest", help="bulk resumable GeoNames staging "
+                       "(GEO-0011 M9-C)")
+    isub = p.add_subparsers(dest="sub", required=True)
+    ig = isub.add_parser("geonames", help="stage features and/or alt names")
+    ig.add_argument("--dataset-id", default="geonames")
+    ig.add_argument("--root", default="data/archive")
+    ig.add_argument("--features-sha", help="sha256 of archived "
+                    "allCountries/per-country zip")
+    ig.add_argument("--alt-sha", help="sha256 of archived "
+                    "alternateNamesV2 zip")
+    ig.add_argument("--country", action="append")
+    ig.add_argument("--feature-class", action="append")
+    ig.add_argument("--min-population", type=int, default=None)
+    ig.add_argument("--batch-size", type=int, default=20000)
+    ig.add_argument("--max-batches", type=int, default=None,
+                    help="stop after N batches (resume later)")
+    ig.set_defaults(fn=cmd_ingest)
+    ist = isub.add_parser("status", help="show ingest checkpoints")
+    ist.add_argument("--dataset-id", default=None)
+    ist.set_defaults(fn=cmd_ingest)
+    irc = isub.add_parser("reconcile", help="verify staged data against "
+                          "checkpoints; exit 1 on any broken invariant")
+    irc.add_argument("--dataset-id", default="geonames")
+    irc.add_argument("--features-sha", required=True)
+    irc.add_argument("--alt-sha")
+    irc.set_defaults(fn=cmd_ingest)
+
+    p = sub.add_parser("coverage", help="persistent measured coverage "
+                       "index (GEO-0011 M9-D)")
+    csub = p.add_subparsers(dest="sub", required=True)
+    cb = csub.add_parser("build-staged", help="index bulk-staged points")
+    cb.add_argument("--dataset-id", default="geonames")
+    cb.add_argument("--snapshot-sha256", required=True)
+    cb.add_argument("--feature-class", action="append",
+                    help="restrict to feature classes (repeatable)")
+    cb.add_argument("--base-zoom", type=int, default=8)
+    cb.set_defaults(fn=cmd_coverage)
+    cs = csub.add_parser("build-search",
+                         help="index every ACTIVE search generation")
+    cs.add_argument("--base-zoom", type=int, default=8)
+    cs.set_defaults(fn=cmd_coverage)
+    ca = csub.add_parser("attribution", help="per-country gap attribution")
+    ca.add_argument("--zoom", type=int, default=6)
+    ca.add_argument("--limit", type=int, default=50)
+    ca.set_defaults(fn=cmd_coverage)
+    cst = csub.add_parser("status", help="latest coverage builds")
+    cst.set_defaults(fn=cmd_coverage)
+
+    p = sub.add_parser("search", help="search index operations")
+    ssub = p.add_subparsers(dest="sub", required=True)
+    sr = ssub.add_parser("retire", help="retire an ACTIVE search generation")
+    sr.add_argument("generation_id")
+    sr.add_argument("--force", action="store_true",
+                    help="allow retiring the only active generation")
+    sr.set_defaults(fn=cmd_search)
+
+    p = sub.add_parser("region", help="regional offline packages "
+                       "(.mrregion, GEO-0011 M9-K)")
+    rsub = p.add_subparsers(dest="sub", required=True)
+    rb = rsub.add_parser("build", help="build a .mrregion package")
+    rb.add_argument("--region-id", required=True)
+    rb.add_argument("--name", required=True)
+    rb.add_argument("--bbox", required=True,
+                    help="west,south,east,north")
+    rb.add_argument("--out", required=True, help="output .mrregion path")
+    rb.add_argument("--raster-only", action="store_true")
+    rb.add_argument("--vector-only", action="store_true")
+    rb.set_defaults(fn=cmd_region)
+    rv = rsub.add_parser("verify", help="verify a .mrregion package")
+    rv.add_argument("package")
+    rv.set_defaults(fn=cmd_region)
 
     args = ap.parse_args(argv)
     return args.fn(args)

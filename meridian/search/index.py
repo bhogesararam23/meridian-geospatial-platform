@@ -37,21 +37,61 @@ def _release_entity_ids(conn, release_id: str) -> tuple[str, list[str],
     return rkey, ids, {"manifest_sha256": msha, "release_key": rkey}
 
 
-def start_generation(conn, release_id: str, actor: str) -> str:
-    """Create a 'building' generation pinned to the release manifest."""
+def _filter_by_country(conn, eids: list[str], countries: list[str]
+                       ) -> list[str]:
+    """Entities whose current country_code assertion is in `countries`
+    (release canonical_state order preserved)."""
+    ccs = [c.upper() for c in countries]
+    keep: set[str] = set()
+    for i in range(0, len(eids), 5000):
+        chunk = eids[i:i + 5000]
+        for r in conn.execute(
+                "SELECT DISTINCT subject_id FROM assertions"
+                " WHERE subject_type='entity' AND predicate='country_code'"
+                "  AND status='current' AND superseded_at IS NULL"
+                "  AND upper(value #>> '{}') = ANY(%s)"
+                "  AND subject_id = ANY(%s)", (ccs, chunk)).fetchall():
+            keep.add(str(r[0]))
+    return [e for e in eids if e in keep]
+
+
+def start_generation(conn, release_id: str, actor: str,
+                     scope: str = "global",
+                     countries: list[str] | None = None) -> str:
+    """Create a 'building' generation pinned to the release manifest.
+
+    scope='global' covers the whole release; any other scope is a named
+    region and REQUIRES `countries` (ISO alpha-2)."""
     from ..canonical import ids as _ids
+    if scope == "global":
+        if countries:
+            raise SearchIndexError("global scope cannot list countries")
+        countries = None
+    else:
+        if not countries:
+            raise SearchIndexError(
+                f"regional scope {scope!r} requires countries")
+        countries = sorted({c.strip().upper() for c in countries if c})
+        if not all(len(c) == 2 and c.isalpha() for c in countries):
+            raise SearchIndexError("countries must be ISO alpha-2 codes")
     rkey, eids, meta = _release_entity_ids(conn, release_id)
+    if countries:
+        eids = _filter_by_country(conn, eids, countries)
     if not eids:
-        raise SearchIndexError("release canonical_state is empty")
+        raise SearchIndexError(
+            "release canonical_state is empty" if not countries else
+            f"no entities in release for countries {countries}")
     gid = str(_ids.uuid7())
     conn.execute(
         "INSERT INTO search_index_generations (generation_id,"
         " release_id, release_manifest_sha256, search_schema_version,"
-        " normalization_version, ranking_version, created_by, stats)"
-        " VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+        " normalization_version, ranking_version, created_by, stats,"
+        " scope, scope_countries)"
+        " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
         (gid, release_id, meta["manifest_sha256"], SEARCH_SCHEMA_VERSION,
          nz.NORMALIZATION_VERSION, RANKING_VERSION, actor,
-         json.dumps({"release_key": rkey, "entities": len(eids)})))
+         json.dumps({"release_key": rkey, "entities": len(eids)}),
+         scope, countries))
     return gid
 
 
@@ -219,7 +259,8 @@ def build_generation(conn, generation_id: str, actor: str) -> dict:
     """Populate a 'building' generation. Idempotent/resumable."""
     from .documents import doc_from_entity
     gen = conn.execute(
-        "SELECT status, release_id FROM search_index_generations"
+        "SELECT status, release_id, scope_countries"
+        " FROM search_index_generations"
         " WHERE generation_id=%s", (generation_id,)).fetchone()
     if not gen:
         raise SearchIndexError("generation not found")
@@ -228,6 +269,8 @@ def build_generation(conn, generation_id: str, actor: str) -> dict:
             f"generation status {gen[0]} — only 'building' can build")
     release_id = str(gen[1])
     rkey, eids, _ = _release_entity_ids(conn, release_id)
+    if gen[2]:
+        eids = _filter_by_country(conn, eids, list(gen[2]))
 
     docs = names = prefixes = skipped = 0
     for eid, ent, assertions, geom, ext, srcs in _entity_rows(
@@ -309,14 +352,19 @@ def validate_generation(conn, generation_id: str) -> dict:
 
 
 def activate_generation(conn, generation_id: str, actor: str) -> dict:
-    """Atomically activate a validated generation; retire the current
-    active one. Rollback = call this on a retired generation."""
+    """Atomically activate a validated generation; retire the currently
+    active generation OF THE SAME SCOPE. Rollback = call this on a
+    retired generation. Refuses activation that would make two active
+    generations cover the same country (a 'global' generation overlaps
+    everything), which would return duplicate places in federated
+    queries."""
     row = conn.execute(
-        "SELECT status FROM search_index_generations"
-        " WHERE generation_id=%s", (generation_id,)).fetchone()
+        "SELECT status, scope, scope_countries FROM"
+        " search_index_generations WHERE generation_id=%s",
+        (generation_id,)).fetchone()
     if not row:
         raise SearchIndexError("generation not found")
-    status = row[0]
+    status, scope, countries = row
     if status not in ("validating", "building", "retired"):
         raise SearchIndexError(
             f"cannot activate generation in status {status!r}")
@@ -325,35 +373,110 @@ def activate_generation(conn, generation_id: str, actor: str) -> dict:
     if not checks["ok"]:
         raise SearchIndexError(f"validation failed: {checks}")
     with conn.transaction():
+        # serialise activations so the overlap check cannot race
+        conn.execute("SELECT pg_advisory_xact_lock(hashtext('search_gen_activate'))")
+        others = conn.execute(
+            "SELECT scope, scope_countries FROM search_index_generations"
+            " WHERE status='active' AND scope <> %s", (scope,)).fetchall()
+        for o_scope, o_countries in others:
+            overlap = (countries is None or o_countries is None
+                       or set(countries) & set(o_countries))
+            if overlap:
+                raise SearchIndexError(
+                    f"scope {scope!r} overlaps active scope {o_scope!r}"
+                    " — retire or narrow it first")
         conn.execute(
             "UPDATE search_index_generations SET status='retired',"
-            " retired_at=clock_timestamp() WHERE status='active'")
+            " retired_at=clock_timestamp() WHERE status='active'"
+            " AND scope=%s", (scope,))
         conn.execute(
             "UPDATE search_index_generations SET status='active',"
             " activated_at=clock_timestamp() WHERE generation_id=%s",
             (generation_id,))
     conn.commit()
     return {"generation_id": generation_id, "status": "active",
-            "actor": actor}
+            "scope": scope, "actor": actor}
 
 
-def active_generation(conn):
+def retire_generation(conn, generation_id: str, actor: str,
+                      force: bool = False) -> dict:
+    """Supported way to take a generation out of service (e.g. retiring a
+    'global' generation so regional ones can be activated). Refuses to
+    retire the ONLY active generation unless force=True, so search is not
+    taken down by accident. Rollback = activate_generation on it again."""
+    with conn.transaction():
+        conn.execute("SELECT pg_advisory_xact_lock("
+                     "hashtext('search_gen_activate'))")
+        row = conn.execute(
+            "SELECT status, scope FROM search_index_generations"
+            " WHERE generation_id=%s FOR UPDATE", (generation_id,)
+        ).fetchone()
+        if not row:
+            raise SearchIndexError("generation not found")
+        if row[0] != "active":
+            raise SearchIndexError(
+                f"only an active generation can be retired "
+                f"(status {row[0]!r})")
+        others = conn.execute(
+            "SELECT count(*) FROM search_index_generations WHERE"
+            " status='active' AND generation_id <> %s",
+            (generation_id,)).fetchone()[0]
+        if not others and not force:
+            raise SearchIndexError(
+                "refusing to retire the only active generation (search "
+                "would have no index); activate its replacement first or "
+                "pass force")
+        conn.execute(
+            "UPDATE search_index_generations SET status='retired',"
+            " retired_at=clock_timestamp() WHERE generation_id=%s",
+            (generation_id,))
+    conn.commit()
+    return {"generation_id": generation_id, "status": "retired",
+            "scope": row[1], "actor": actor, "forced": bool(force),
+            "remaining_active": others}
+
+
+def active_generation(conn, scope: str | None = None):
+    """The active generation row. With `scope`, that scope's generation;
+    without, the sole active generation (or the 'global' one if several
+    regional ones are active, which callers wanting all regions should
+    fetch with active_generations())."""
+    cols = ("generation_id, release_id, release_manifest_sha256,"
+            " search_schema_version, normalization_version,"
+            " ranking_version, doc_count, name_count, activated_at")
+    if scope:
+        return conn.execute(
+            f"SELECT {cols} FROM search_index_generations"
+            " WHERE status='active' AND scope=%s", (scope,)).fetchone()
     return conn.execute(
-        "SELECT generation_id, release_id, release_manifest_sha256,"
-        " search_schema_version, normalization_version, ranking_version,"
-        " doc_count, name_count, activated_at"
-        " FROM search_index_generations WHERE status='active'").fetchone()
+        f"SELECT {cols} FROM search_index_generations WHERE"
+        " status='active' ORDER BY (scope='global') DESC, activated_at"
+        " LIMIT 1").fetchone()
+
+
+def active_generations(conn) -> list[dict]:
+    """All active generations (one per scope) with scope metadata."""
+    return [dict(zip(
+        ("generation_id", "scope", "scope_countries", "release_id",
+         "doc_count", "name_count", "activated_at"), r))
+        for r in conn.execute(
+            "SELECT generation_id::text, scope, scope_countries,"
+            " release_id::text, doc_count, name_count, activated_at"
+            " FROM search_index_generations WHERE status='active'"
+            " ORDER BY scope").fetchall()]
 
 
 def list_generations(conn, limit: int = 50):
     return [dict(zip(
         ("generation_id", "release_id", "manifest_sha256",
          "schema_version", "norm_version", "rank_version", "doc_count",
-         "name_count", "status", "created_at", "activated_at"),
+         "name_count", "status", "created_at", "activated_at", "scope",
+         "scope_countries"),
         r)) for r in conn.execute(
         "SELECT g.generation_id, g.release_id,"
         " g.release_manifest_sha256, g.search_schema_version,"
         " g.normalization_version, g.ranking_version, g.doc_count,"
-        " g.name_count, g.status, g.created_at, g.activated_at"
+        " g.name_count, g.status, g.created_at, g.activated_at,"
+        " g.scope, g.scope_countries"
         " FROM search_index_generations g"
         " ORDER BY g.created_at DESC LIMIT %s", (limit,)).fetchall()]

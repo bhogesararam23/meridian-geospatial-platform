@@ -128,6 +128,38 @@ class TileJobsTest(unittest.TestCase):
         tiles = list(pmr.all_tiles(MemorySource(data)))
         self.assertGreater(len(tiles), 0)
 
+    def test_multizoom_archive_contains_every_zoom(self):
+        """GEO-0011/A regression: the assemble stage must merge ALL
+        zoom partitions — the old code overwrote `tiles` per part and
+        the pilot archive silently shipped z8-only."""
+        e1, e2 = self._engines(2)
+        sub = e1.submit("tile_build",
+                        {"release_key": self.rel["release_key"],
+                         "matrix_ids": ["webmerc"], "zooms": [0, 1, 2],
+                         "store_spec": f"local://{Path(self.tmp.name)/'store'}"},
+                        idempotency_key="tb-mz-1")
+        e1.conn.commit()
+        self._run_workers([e1, e2], seconds=90)
+        self.assertEqual(self._workflow_status(sub["workflow_id"]),
+                         "completed")
+        row = self.conn.execute(
+            "SELECT pmtiles_locator, pmtiles_sha256, min_zoom, max_zoom"
+            " FROM tile_tilesets WHERE status='active'").fetchone()
+        loc, sha, mzmin, mzmax = row
+        from meridian.storage import read_ref
+        import hashlib
+        data = read_ref(loc)
+        self.assertEqual(hashlib.sha256(data).hexdigest(), sha)
+        from pmtiles.reader import MemorySource
+        from pmtiles import reader as pmr
+        tiles = list(pmr.all_tiles(MemorySource(data)))
+        self.assertGreater(len(tiles), 0)
+        zooms = {t[0][0] for t in tiles}
+        # the seeded point produces a tile at every requested zoom
+        self.assertEqual(zooms, {0, 1, 2})
+        # registry zoom bounds must match actual archive contents
+        self.assertEqual((mzmin, mzmax), (0, 2))
+
     def test_duplicate_submission_replays(self):
         e1, _ = self._engines(2)
         inp = {"release_key": self.rel["release_key"],

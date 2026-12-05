@@ -15,16 +15,32 @@ from __future__ import annotations
 from . import normalize as nz
 
 MAX_CANDIDATES = 1000
+# The prefix path used to return EVERY name sharing the query's first 3
+# characters (thousands in a populous region), all of which were then
+# loaded and ranked in Python. Bounded by prominence (GEO-0011 M9 load
+# benchmark: dominant per-request cost).
+PREFIX_CANDIDATE_LIMIT = 300
+
+
+class AmbiguousGeneration(ValueError):
+    """Several generations are active and the caller named none."""
 
 
 def _gen(conn, generation_id: str | None):
+    """Resolve the generation to query. With several ACTIVE (regional)
+    generations an unqualified call is ambiguous: picking one silently
+    would answer from a single region, so it raises. SearchService always
+    passes an explicit generation (federating when there are several)."""
     if generation_id:
         return generation_id
-    from .index import active_generation
-    g = active_generation(conn)
-    if not g:
-        return None
-    return str(g[0])
+    rows = conn.execute(
+        "SELECT generation_id FROM search_index_generations"
+        " WHERE status='active' ORDER BY scope").fetchall()
+    if len(rows) > 1:
+        raise AmbiguousGeneration(
+            f"{len(rows)} active search generations; pass generation_id "
+            "or use SearchService (federated)")
+    return str(rows[0][0]) if rows else None
 
 
 def _docs_for_names(conn, generation_id: str, name_ids: list[str]):
@@ -77,12 +93,29 @@ def retrieve(conn, query: str, *, generation_id: str | None = None,
     # ---- prefix (bounded index) ----
     pre = q[:3] if len(q) >= 3 else (q[:2] if len(q) == 2 else None)
     if pre and len(q) >= 2:
+        # the request filters belong BEFORE the prominence cut: applied
+        # afterwards, the 300 most populous names of the 3-char key could
+        # all be excluded and a filtered query would find no prefix match
+        extra, params = "", [gid, pre]
+        if country:
+            extra += " AND upper(d.country_code)=%s"
+            params.append(country.upper()[:3])
+        if feature_types:
+            extra += " AND d.feature_type = ANY(%s)"
+            params.append(feature_types)
+        if bbox:
+            extra += (" AND d.minx <= %s AND d.maxx >= %s"
+                      " AND d.miny <= %s AND d.maxy >= %s")
+            params += [bbox[2], bbox[0], bbox[3], bbox[1]]
+        params.append(PREFIX_CANDIDATE_LIMIT)
         rows = conn.execute(
-            "SELECT DISTINCT n.name_id, n.doc_id FROM"
+            "SELECT n.name_id, n.doc_id FROM"
             " search_name_prefixes p JOIN search_names n"
             "  ON n.name_id=p.name_id AND n.generation_id=p.generation_id"
-            " WHERE p.generation_id=%s AND p.prefix=%s",
-            (gid, pre)).fetchall()
+            " JOIN search_documents d ON d.doc_id=n.doc_id"
+            " WHERE p.generation_id=%s AND p.prefix=%s" + extra +
+            " ORDER BY d.population DESC NULLS LAST, n.norm"
+            " LIMIT %s", params).fetchall()
         for nid, did in rows:
             add(str(did), "prefix", str(nid))
 
@@ -100,7 +133,14 @@ def retrieve(conn, query: str, *, generation_id: str | None = None,
             add(str(did), "tokens", str(nid))
 
     # ---- fuzzy trigram (bounded by pg_trgm index + LIMIT) ----
-    if fuzzy and len(q) >= 3:
+    # Typo tolerance only matters when nothing matched the query exactly:
+    # an exact name match outranks any fuzzy neighbour by construction
+    # (exact 50-100 vs fuzzy <= 20, fuzzy-only capped at 45), so running
+    # the most expensive query (62 of 114 ms per federated search on the
+    # M9 pilot) when exact candidates exist only appends a low-confidence
+    # tail. Skipped per generation; measured on the golden set.
+    has_exact = any("exact" in c["paths"] for c in cand.values())
+    if fuzzy and len(q) >= 3 and not has_exact:
         rows = conn.execute(
             "SELECT name_id, doc_id FROM ("
             " SELECT name_id, doc_id,"

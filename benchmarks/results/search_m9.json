@@ -1,0 +1,684 @@
+{
+  "golden": {
+    "name": "meridian-search-golden-m9",
+    "version": "1.0",
+    "source": "GeoNames (CC-BY-4.0); This product includes data from geonames.org",
+    "features_snapshot_sha256": "5e8b02a08bbc32d10af0120e66af98094526c80d39e6eb1ed105ba5cfca57505",
+    "alt_names_snapshot_sha256": "24c77d890e8221d8e87c6e85713601ef0c0089bb9509768f0b5afc37862b1d97",
+    "regions": {
+      "ch": [
+        "CH"
+      ],
+      "eg": [
+        "EG"
+      ],
+      "gr": [
+        "GR"
+      ],
+      "il": [
+        "IL"
+      ],
+      "ke": [
+        "KE"
+      ],
+      "jp": [
+        "JP"
+      ],
+      "nz": [
+        "NZ"
+      ]
+    },
+    "queries": 331,
+    "derivation": "benchmarks/build_golden_m9.py (deterministic)"
+  },
+  "golden_queries": 331,
+  "active_generations": [
+    {
+      "generation_id": "01a241c7-5e17-7b78-adf1-32aaf9fbf26d",
+      "scope": "ch",
+      "scope_countries": [
+        "CH"
+      ],
+      "release_id": "01a241c7-0dfa-794a-a3f6-b07fc36b7f49",
+      "doc_count": 16008,
+      "name_count": 75126,
+      "activated_at": "2026-12-04 15:59:19.376494+00:00"
+    },
+    {
+      "generation_id": "01a241c7-86fd-7093-a492-fe8d1c5dc07a",
+      "scope": "eg",
+      "scope_countries": [
+        "EG"
+      ],
+      "release_id": "01a241c7-0dfa-794a-a3f6-b07fc36b7f49",
+      "doc_count": 12289,
+      "name_count": 96159,
+      "activated_at": "2026-12-04 16:00:04.901530+00:00"
+    },
+    {
+      "generation_id": "01a241c7-a138-7954-96ff-e4a06f7e762d",
+      "scope": "gr",
+      "scope_countries": [
+        "GR"
+      ],
+      "release_id": "01a241c7-0dfa-794a-a3f6-b07fc36b7f49",
+      "doc_count": 16128,
+      "name_count": 158198,
+      "activated_at": "2026-12-04 16:00:24.257277+00:00"
+    },
+    {
+      "generation_id": "01a241c7-5e15-78b0-b63b-f15c521583db",
+      "scope": "il",
+      "scope_countries": [
+        "IL"
+      ],
+      "release_id": "01a241c7-0dfa-794a-a3f6-b07fc36b7f49",
+      "doc_count": 1906,
+      "name_count": 26482,
+      "activated_at": "2026-12-04 15:58:50.081307+00:00"
+    },
+    {
+      "generation_id": "01a241c7-c46f-7c3b-8d12-93574e14816b",
+      "scope": "jp",
+      "scope_countries": [
+        "JP"
+      ],
+      "release_id": "01a241c7-0dfa-794a-a3f6-b07fc36b7f49",
+      "doc_count": 55497,
+      "name_count": 414971,
+      "activated_at": "2026-12-04 16:02:54.619682+00:00"
+    },
+    {
+      "generation_id": "01a241c7-5e14-7d12-afc2-6c835d2076f8",
+      "scope": "ke",
+      "scope_countries": [
+        "KE"
+      ],
+      "release_id": "01a241c7-0dfa-794a-a3f6-b07fc36b7f49",
+      "doc_count": 9381,
+      "name_count": 34726,
+      "activated_at": "2026-12-04 15:58:58.831073+00:00"
+    },
+    {
+      "generation_id": "01a241c7-5e5c-7e63-960f-9734f4de5deb",
+      "scope": "nz",
+      "scope_countries": [
+        "NZ"
+      ],
+      "release_id": "01a241c7-0dfa-794a-a3f6-b07fc36b7f49",
+      "doc_count": 3422,
+      "name_count": 12973,
+      "activated_at": "2026-12-04 15:58:43.570990+00:00"
+    }
+  ],
+  "modes": {
+    "federated": {
+      "mode": "federated",
+      "overall": {
+        "n": 331,
+        "hit@1": 0.8157,
+        "hit@3": 0.9547,
+        "hit@10": 0.9879,
+        "mrr": 0.8865,
+        "hit@1_or_same_name": 0.8459,
+        "namesake_misses": 10
+      },
+      "by": {
+        "category": {
+          "alt_en": {
+            "n": 60,
+            "hit@1": 0.85,
+            "hit@3": 0.9833,
+            "hit@10": 1.0,
+            "mrr": 0.9139,
+            "hit@1_or_same_name": 0.8667,
+            "namesake_misses": 1
+          },
+          "alt_native": {
+            "n": 87,
+            "hit@1": 0.908,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 0.9502,
+            "hit@1_or_same_name": 0.9195,
+            "namesake_misses": 1
+          },
+          "folded": {
+            "n": 37,
+            "hit@1": 0.7838,
+            "hit@3": 0.9459,
+            "hit@10": 0.973,
+            "mrr": 0.8671,
+            "hit@1_or_same_name": 0.9189,
+            "namesake_misses": 5
+          },
+          "prefix": {
+            "n": 42,
+            "hit@1": 0.6667,
+            "hit@3": 0.9048,
+            "hit@10": 0.9762,
+            "mrr": 0.7825,
+            "hit@1_or_same_name": 0.6667,
+            "namesake_misses": 0
+          },
+          "primary": {
+            "n": 63,
+            "hit@1": 1.0,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 1.0,
+            "hit@1_or_same_name": 1.0,
+            "namesake_misses": 0
+          },
+          "typo": {
+            "n": 42,
+            "hit@1": 0.4762,
+            "hit@3": 0.8095,
+            "hit@10": 0.9524,
+            "mrr": 0.6659,
+            "hit@1_or_same_name": 0.5476,
+            "namesake_misses": 3
+          }
+        },
+        "script": {
+          "arabic": {
+            "n": 14,
+            "hit@1": 1.0,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 1.0,
+            "hit@1_or_same_name": 1.0,
+            "namesake_misses": 0
+          },
+          "greek": {
+            "n": 14,
+            "hit@1": 0.9286,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 0.9643,
+            "hit@1_or_same_name": 1.0,
+            "namesake_misses": 1
+          },
+          "han": {
+            "n": 13,
+            "hit@1": 1.0,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 1.0,
+            "hit@1_or_same_name": 1.0,
+            "namesake_misses": 0
+          },
+          "hebrew": {
+            "n": 11,
+            "hit@1": 1.0,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 1.0,
+            "hit@1_or_same_name": 1.0,
+            "namesake_misses": 0
+          },
+          "kana": {
+            "n": 1,
+            "hit@1": 1.0,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 1.0,
+            "hit@1_or_same_name": 1.0,
+            "namesake_misses": 0
+          },
+          "latin": {
+            "n": 278,
+            "hit@1": 0.7842,
+            "hit@3": 0.946,
+            "hit@10": 0.9856,
+            "mrr": 0.8666,
+            "hit@1_or_same_name": 0.8165,
+            "namesake_misses": 9
+          }
+        },
+        "region": {
+          "ch": {
+            "n": 50,
+            "hit@1": 0.74,
+            "hit@3": 0.96,
+            "hit@10": 1.0,
+            "mrr": 0.849,
+            "hit@1_or_same_name": 0.8,
+            "namesake_misses": 3
+          },
+          "eg": {
+            "n": 50,
+            "hit@1": 0.86,
+            "hit@3": 0.94,
+            "hit@10": 1.0,
+            "mrr": 0.9107,
+            "hit@1_or_same_name": 0.88,
+            "namesake_misses": 1
+          },
+          "gr": {
+            "n": 50,
+            "hit@1": 0.74,
+            "hit@3": 0.96,
+            "hit@10": 1.0,
+            "mrr": 0.859,
+            "hit@1_or_same_name": 0.78,
+            "namesake_misses": 2
+          },
+          "il": {
+            "n": 50,
+            "hit@1": 0.92,
+            "hit@3": 0.96,
+            "hit@10": 0.98,
+            "mrr": 0.9407,
+            "hit@1_or_same_name": 0.92,
+            "namesake_misses": 0
+          },
+          "jp": {
+            "n": 50,
+            "hit@1": 0.76,
+            "hit@3": 0.88,
+            "hit@10": 0.94,
+            "mrr": 0.8257,
+            "hit@1_or_same_name": 0.84,
+            "namesake_misses": 4
+          },
+          "ke": {
+            "n": 38,
+            "hit@1": 0.8947,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 0.943,
+            "hit@1_or_same_name": 0.8947,
+            "namesake_misses": 0
+          },
+          "nz": {
+            "n": 43,
+            "hit@1": 0.814,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 0.8915,
+            "hit@1_or_same_name": 0.814,
+            "namesake_misses": 0
+          }
+        }
+      },
+      "not_in_corpus": 0,
+      "latency_ms": {
+        "p50": 142.52,
+        "p95": 438.98,
+        "p99": 635.38,
+        "mean": 170.21
+      },
+      "misses": [
+        {
+          "id": "m9-0172",
+          "region": "il",
+          "category": "prefix",
+          "script": "latin",
+          "query": "tal ",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 10.14,
+          "namesake": false,
+          "top": "Taranaki"
+        },
+        {
+          "id": "m9-0240",
+          "region": "jp",
+          "category": "typo",
+          "script": "latin",
+          "query": "Okiawa",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 125.21,
+          "namesake": false,
+          "top": "Okia"
+        },
+        {
+          "id": "m9-0244",
+          "region": "jp",
+          "category": "typo",
+          "script": "latin",
+          "query": "Shiata",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 613.63,
+          "namesake": false,
+          "top": "Minoru"
+        },
+        {
+          "id": "m9-0279",
+          "region": "jp",
+          "category": "folded",
+          "script": "latin",
+          "query": "honcho",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 195.86,
+          "namesake": true,
+          "top": "Honcho"
+        }
+      ]
+    },
+    "routed": {
+      "mode": "routed",
+      "overall": {
+        "n": 331,
+        "hit@1": 0.8218,
+        "hit@3": 0.9426,
+        "hit@10": 0.9698,
+        "mrr": 0.8837,
+        "hit@1_or_same_name": 0.855,
+        "namesake_misses": 11
+      },
+      "by": {
+        "category": {
+          "alt_en": {
+            "n": 60,
+            "hit@1": 0.85,
+            "hit@3": 0.9833,
+            "hit@10": 1.0,
+            "mrr": 0.9167,
+            "hit@1_or_same_name": 0.8667,
+            "namesake_misses": 1
+          },
+          "alt_native": {
+            "n": 87,
+            "hit@1": 0.908,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 0.9502,
+            "hit@1_or_same_name": 0.9195,
+            "namesake_misses": 1
+          },
+          "folded": {
+            "n": 37,
+            "hit@1": 0.7838,
+            "hit@3": 0.9459,
+            "hit@10": 0.973,
+            "mrr": 0.8671,
+            "hit@1_or_same_name": 0.9189,
+            "namesake_misses": 5
+          },
+          "prefix": {
+            "n": 42,
+            "hit@1": 0.5714,
+            "hit@3": 0.7381,
+            "hit@10": 0.8333,
+            "mrr": 0.6655,
+            "hit@1_or_same_name": 0.5714,
+            "namesake_misses": 0
+          },
+          "primary": {
+            "n": 63,
+            "hit@1": 1.0,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 1.0,
+            "hit@1_or_same_name": 1.0,
+            "namesake_misses": 0
+          },
+          "typo": {
+            "n": 42,
+            "hit@1": 0.619,
+            "hit@3": 0.881,
+            "hit@10": 0.9524,
+            "mrr": 0.7575,
+            "hit@1_or_same_name": 0.7143,
+            "namesake_misses": 4
+          }
+        },
+        "script": {
+          "arabic": {
+            "n": 14,
+            "hit@1": 1.0,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 1.0,
+            "hit@1_or_same_name": 1.0,
+            "namesake_misses": 0
+          },
+          "greek": {
+            "n": 14,
+            "hit@1": 0.9286,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 0.9643,
+            "hit@1_or_same_name": 1.0,
+            "namesake_misses": 1
+          },
+          "han": {
+            "n": 13,
+            "hit@1": 1.0,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 1.0,
+            "hit@1_or_same_name": 1.0,
+            "namesake_misses": 0
+          },
+          "hebrew": {
+            "n": 11,
+            "hit@1": 1.0,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 1.0,
+            "hit@1_or_same_name": 1.0,
+            "namesake_misses": 0
+          },
+          "kana": {
+            "n": 1,
+            "hit@1": 1.0,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 1.0,
+            "hit@1_or_same_name": 1.0,
+            "namesake_misses": 0
+          },
+          "latin": {
+            "n": 278,
+            "hit@1": 0.7914,
+            "hit@3": 0.9317,
+            "hit@10": 0.964,
+            "mrr": 0.8634,
+            "hit@1_or_same_name": 0.8273,
+            "namesake_misses": 10
+          }
+        },
+        "region": {
+          "ch": {
+            "n": 50,
+            "hit@1": 0.72,
+            "hit@3": 0.94,
+            "hit@10": 0.98,
+            "mrr": 0.8323,
+            "hit@1_or_same_name": 0.78,
+            "namesake_misses": 3
+          },
+          "eg": {
+            "n": 50,
+            "hit@1": 0.86,
+            "hit@3": 0.96,
+            "hit@10": 1.0,
+            "mrr": 0.9167,
+            "hit@1_or_same_name": 0.9,
+            "namesake_misses": 2
+          },
+          "gr": {
+            "n": 50,
+            "hit@1": 0.78,
+            "hit@3": 0.98,
+            "hit@10": 1.0,
+            "mrr": 0.8807,
+            "hit@1_or_same_name": 0.82,
+            "namesake_misses": 2
+          },
+          "il": {
+            "n": 50,
+            "hit@1": 0.94,
+            "hit@3": 0.94,
+            "hit@10": 0.96,
+            "mrr": 0.945,
+            "hit@1_or_same_name": 0.94,
+            "namesake_misses": 0
+          },
+          "jp": {
+            "n": 50,
+            "hit@1": 0.72,
+            "hit@3": 0.84,
+            "hit@10": 0.9,
+            "mrr": 0.789,
+            "hit@1_or_same_name": 0.8,
+            "namesake_misses": 4
+          },
+          "ke": {
+            "n": 38,
+            "hit@1": 0.9737,
+            "hit@3": 1.0,
+            "hit@10": 1.0,
+            "mrr": 0.9825,
+            "hit@1_or_same_name": 0.9737,
+            "namesake_misses": 0
+          },
+          "nz": {
+            "n": 43,
+            "hit@1": 0.7907,
+            "hit@3": 0.9535,
+            "hit@10": 0.9535,
+            "mrr": 0.8605,
+            "hit@1_or_same_name": 0.7907,
+            "namesake_misses": 0
+          }
+        }
+      },
+      "not_in_corpus": 0,
+      "latency_ms": {
+        "p50": 11.16,
+        "p95": 35.85,
+        "p99": 93.92,
+        "mean": 14.61
+      },
+      "misses": [
+        {
+          "id": "m9-0017",
+          "region": "ch",
+          "category": "prefix",
+          "script": "latin",
+          "query": "mann",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 1.03,
+          "namesake": false,
+          "top": "Manno"
+        },
+        {
+          "id": "m9-0157",
+          "region": "il",
+          "category": "prefix",
+          "script": "latin",
+          "query": "tsur",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 1.0,
+          "namesake": false,
+          "top": "Tsur Itshak"
+        },
+        {
+          "id": "m9-0169",
+          "region": "il",
+          "category": "prefix",
+          "script": "latin",
+          "query": "hama",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 1.15,
+          "namesake": false,
+          "top": "H̱amam"
+        },
+        {
+          "id": "m9-0240",
+          "region": "jp",
+          "category": "typo",
+          "script": "latin",
+          "query": "Okiawa",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 28.74,
+          "namesake": false,
+          "top": "Hatchō-muta"
+        },
+        {
+          "id": "m9-0244",
+          "region": "jp",
+          "category": "typo",
+          "script": "latin",
+          "query": "Shiata",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 171.0,
+          "namesake": false,
+          "top": "Tsuji"
+        },
+        {
+          "id": "m9-0245",
+          "region": "jp",
+          "category": "prefix",
+          "script": "latin",
+          "query": "shib",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 44.86,
+          "namesake": false,
+          "top": "Shibuya-ku"
+        },
+        {
+          "id": "m9-0253",
+          "region": "jp",
+          "category": "prefix",
+          "script": "latin",
+          "query": "tait",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 4.66,
+          "namesake": false,
+          "top": "Taito"
+        },
+        {
+          "id": "m9-0279",
+          "region": "jp",
+          "category": "folded",
+          "script": "latin",
+          "query": "honcho",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 29.23,
+          "namesake": true,
+          "top": "Honcho"
+        },
+        {
+          "id": "m9-0290",
+          "region": "nz",
+          "category": "prefix",
+          "script": "latin",
+          "query": "rose",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 0.63,
+          "namesake": false,
+          "top": "Rosedale"
+        },
+        {
+          "id": "m9-0303",
+          "region": "nz",
+          "category": "prefix",
+          "script": "latin",
+          "query": "chur",
+          "entity_found_in_corpus": true,
+          "rank": null,
+          "latency_ms": 0.41,
+          "namesake": false,
+          "top": "Churton Park"
+        }
+      ]
+    }
+  }
+}

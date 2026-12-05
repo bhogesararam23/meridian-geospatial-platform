@@ -233,6 +233,73 @@ class RasterServiceDbTests(unittest.TestCase):
         self.assertEqual(cm.exception.status_code, 404)
 
 
+    def test_render_concurrency_bounded(self):
+        """Cold-cache burst: at most _RENDER_SLOTS renders run at once;
+        the rest queue instead of stampeding the CPU pool (GEO-0011 F).
+        Distinct cache keys are forced via patched render_key so every
+        request misses and reaches the render path."""
+        import threading
+        import time
+        import types
+        import meridian.raster.server as srv
+        import meridian.raster.cache as rcache
+
+        res = self.svc.ingest(self.tif, dataset_id="bound-ds",
+                              asset_key="bound/a1")
+        self.svc.register_tileset(
+            res["asset_id"], "bound-tiles",
+            {"bands": [1], "format": "png", "tile_size": 64}, 0, 10)
+        self.svc.activate_tileset("bound-tiles")
+
+        real_render = srv._render_tile
+        real_key = rcache.render_key
+        counter = {"n": 0}
+        key_lock = threading.Lock()
+
+        def unique_key(*a, **kw):
+            with key_lock:
+                counter["n"] += 1
+                return f"test-bound-{counter['n']}"
+
+        active = {"cur": 0, "max": 0}
+        stat_lock = threading.Lock()
+
+        def spy(ts, z, x, y, fmt):
+            with stat_lock:
+                active["cur"] += 1
+                active["max"] = max(active["max"], active["cur"])
+            try:
+                time.sleep(0.2)
+                return real_render(ts, z, x, y, fmt)
+            finally:
+                with stat_lock:
+                    active["cur"] -= 1
+
+        srv._render_tile = spy
+        rcache.render_key = unique_key
+        fake_req = types.SimpleNamespace(headers={})
+        try:
+            errors = []
+
+            def hit():
+                try:
+                    srv.raster_tile("bound-tiles", 10, 164, 396, "png",
+                                    fake_req)
+                except Exception as exc:  # noqa: BLE001
+                    errors.append(exc)
+
+            threads = [threading.Thread(target=hit) for _ in range(8)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(30)
+            self.assertEqual(errors, [])
+            self.assertLessEqual(active["max"], srv._RENDER_SLOTS)
+            self.assertGreaterEqual(active["max"], 2)
+        finally:
+            srv._render_tile = real_render
+            rcache.render_key = real_key
+
     def test_tileset_config_validation(self):
         """Invalid serving configs are rejected at registration with
         clear errors — never silently at render time."""

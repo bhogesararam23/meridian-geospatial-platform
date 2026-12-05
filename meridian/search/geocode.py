@@ -329,6 +329,7 @@ def reverse_geocode(conn, lat: float, lon: float, *,
         (gid, lon, lat)).fetchall()
 
     # 2) nearest point features in expanding tiers
+    boxes = _nearby_boxes(lon, lat, MAX_NEAREST)
     nearest = conn.execute(
         "SELECT doc_id, entity_id, public_id, entity_class, feature_type,"
         " display_name, country_code, admin1_code, admin2_code,"
@@ -340,10 +341,13 @@ def reverse_geocode(conn, lat: float, lon: float, *,
         "  ST_SetSRID(ST_MakePoint(%s,%s),4326)) AS dist_m"
         " FROM search_documents"
         " WHERE generation_id=%s AND point IS NOT NULL"
+        "  AND (" + " OR ".join(
+            ["point && ST_MakeEnvelope(%s,%s,%s,%s,4326)"] * len(boxes)) + ")"
         "  AND ST_DWithin(point::geography,"
         "   ST_SetSRID(ST_MakePoint(%s,%s),4326)::geography, %s)"
         " ORDER BY dist_m LIMIT %s",
-        (lon, lat, gid, lon, lat, MAX_NEAREST, limit * 4)).fetchall()
+        (lon, lat, gid, *[v for b in boxes for v in b],
+         lon, lat, MAX_NEAREST, limit * 4)).fetchall()
 
     def _doc(r, dist=None, contained=False):
         return {
@@ -431,6 +435,36 @@ def reverse_geocode(conn, lat: float, lon: float, *,
 
 # ---------------------------------------------------------- autocomplete
 
+def _nearby_boxes(lon: float, lat: float, meters: float) -> list[tuple]:
+    """Conservative lon/lat envelopes (1–2, split at the antimeridian)
+    that contain every point within `meters` of (lon, lat). Used as an
+    index-friendly prefilter (`point && envelope` hits the GiST index on
+    the geometry column) in front of the exact ST_DWithin on geography,
+    which cannot use that index and previously scanned the whole
+    generation. Margins are generous; the exact test still decides."""
+    import math
+    dlat = meters / 111_000.0 * 1.05
+    south, north = max(-90.0, lat - dlat), min(90.0, lat + dlat)
+    worst = min(89.9, max(abs(south), abs(north)))
+    dlon = meters / (111_320.0 * math.cos(math.radians(worst))) * 1.05
+    if dlon >= 180.0:
+        return [(-180.0, south, 180.0, north)]
+    w, e = lon - dlon, lon + dlon
+    if w < -180.0:
+        return [(-180.0, south, e, north), (w + 360.0, south, 180.0, north)]
+    if e > 180.0:
+        return [(w, south, 180.0, north), (-180.0, south, e - 360.0, north)]
+    return [(w, south, e, north)]
+
+
+AUTOCOMPLETE_CANDIDATE_LIMIT = 400
+
+
+def _escape_like(s: str) -> str:
+    """Escape LIKE wildcards in user text (default escape char is \\)."""
+    return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def autocomplete(conn, query: str, *, generation_id=None, lang=None,
                  country=None, proximity=None, limit=8) -> dict:
     """Prefix-based suggestions. Bounded by the prefix index; min query
@@ -442,14 +476,31 @@ def autocomplete(conn, query: str, *, generation_id=None, lang=None,
                 "warnings": ["query too short" if len(q) < 2 else
                              "no active search index"]}
     pre = q[:3] if len(q) >= 3 else q[:2]
+    # Candidate selection (GEO-0011): the 3-char prefix key only narrows
+    # the index lookup. The FULL query must then match the start of the
+    # name or of a later token, and candidates are cut by prominence
+    # (population) — not alphabetically — before the LIMIT. Previously a
+    # common 3-char key was truncated to its first 400 names by norm, so
+    # "shib" returned Shia000.. and never the populous Shibuya.
+    like = _escape_like(q)
+    # country filter goes into the SQL: applied after the LIMIT the
+    # prominence cut could discard every candidate of the requested country
+    cfilter, cparams = "", []
+    if country:
+        cfilter = " AND upper(d.country_code)=%s"
+        cparams = [country.upper()[:3]]
     rows = conn.execute(
         "SELECT n.name_id, n.doc_id, n.name, n.norm, n.kind, n.lang,"
         " n.script FROM search_name_prefixes p"
         " JOIN search_names n ON n.name_id=p.name_id"
         "  AND n.generation_id=p.generation_id"
+        " JOIN search_documents d ON d.doc_id=n.doc_id"
         " WHERE p.generation_id=%s AND p.prefix=%s"
-        " ORDER BY n.norm LIMIT 400",
-        (gid, pre)).fetchall()
+        "   AND (n.norm LIKE %s OR n.norm LIKE %s)" + cfilter +
+        " ORDER BY (n.norm LIKE %s) DESC,"
+        "          d.population DESC NULLS LAST, n.norm LIMIT %s",
+        (gid, pre, like + "%", "% " + like + "%", *cparams, like + "%",
+         AUTOCOMPLETE_CANDIDATE_LIMIT)).fetchall()
     # group by doc, keep best (primary > alt) name per doc
     by_doc: dict[str, dict] = {}
     for nid, did, name, norm, kind, lang_, script in rows:

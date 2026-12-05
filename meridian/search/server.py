@@ -111,9 +111,13 @@ def health():
 
 
 @app.get("/v1/indexes/active")
-def index_active():
-    return _run(lambda s: s.active_generation() or
-                {"generation_id": None})
+def index_active(region: str | None = None):
+    if region:
+        return _run(lambda s: s.active_generation(scope=region) or
+                    {"generation_id": None})
+    return _run(lambda s: (s.active_generation() or
+                           {"generation_id": None}) | {
+        "regions": s.active_generations()})
 
 
 @app.get("/v1/indexes")
@@ -130,10 +134,11 @@ def search(q: str = Query(..., max_length=MAX_Q),
            limit: int = Query(10, ge=1, le=MAX_LIMIT),
            bbox: str | None = None,
            proximity: str | None = None,
-           viewbox: str | None = None):
+           viewbox: str | None = None,
+           region: str | None = Query(None, max_length=64)):
     return _run(
         lambda s: s.search(
-            _q(q), lang=lang, country=country,
+            _q(q), lang=lang, country=country, region=region,
             feature_types=_feature_types(type), category=category,
             limit=_limit(limit),
             viewbox=_bbox(bbox) or _bbox(viewbox),
@@ -148,10 +153,11 @@ def geocode_forward(q: str = Query(..., max_length=MAX_Q),
                     category: str | None = None,
                     limit: int = Query(10, ge=1, le=MAX_LIMIT),
                     bbox: str | None = None,
-                    proximity: str | None = None):
+                    proximity: str | None = None,
+                    region: str | None = Query(None, max_length=64)):
     return _run(
         lambda s: s.geocode_forward(
-            _q(q), lang=lang, country=country,
+            _q(q), lang=lang, country=country, region=region,
             feature_types=_feature_types(type), category=category,
             limit=_limit(limit), viewbox=_bbox(bbox),
             proximity=_proximity(proximity)))
@@ -180,8 +186,9 @@ def geocode_structured(
 @app.get("/v1/geocode/reverse")
 def geocode_reverse(lat: float = Query(..., ge=-90, le=90),
                     lon: float = Query(..., ge=-180, le=180),
-                    limit: int = Query(5, ge=1, le=20)):
-    return _run(lambda s: s.geocode_reverse(lat, lon,
+                    limit: int = Query(5, ge=1, le=20),
+                    region: str | None = Query(None, max_length=64)):
+    return _run(lambda s: s.geocode_reverse(lat, lon, region=region,
                                             limit=_limit(limit)))
 
 
@@ -190,8 +197,10 @@ def autocomplete(q: str = Query(..., max_length=MAX_Q),
                  lang: str | None = None,
                  country: str | None = None,
                  limit: int = Query(8, ge=1, le=20),
-                 proximity: str | None = None):
+                 proximity: str | None = None,
+                 region: str | None = Query(None, max_length=64)):
     return _run(
         lambda s: s.autocomplete(_q(q), lang=lang, country=country,
+                                 region=region,
                                  proximity=_proximity(proximity),
                                  limit=_limit(limit)))

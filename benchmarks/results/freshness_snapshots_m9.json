@@ -1,0 +1,22 @@
+[
+  {
+    "dataset_id": "geonames",
+    "url": "https://download.geonames.org/export/dump/allCountries.zip",
+    "snapshot_sha256": "5e8b02a08bbc32d10af0120e66af98094526c80d39e6eb1ed105ba5cfca57505",
+    "status": "current",
+    "reasons": [],
+    "snapshot_size_bytes": 422584291,
+    "upstream_size_bytes": 422584291,
+    "upstream_last_modified": "Fri, 04 Dec 2026 02:54:27 GMT"
+  },
+  {
+    "dataset_id": "geonames",
+    "url": "https://download.geonames.org/export/dump/alternateNamesV2.zip",
+    "snapshot_sha256": "24c77d890e8221d8e87c6e85713601ef0c0089bb9509768f0b5afc37862b1d97",
+    "status": "current",
+    "reasons": [],
+    "snapshot_size_bytes": 205216492,
+    "upstream_size_bytes": 205216492,
+    "upstream_last_modified": "Fri, 04 Dec 2026 02:59:42 GMT"
+  }
+]

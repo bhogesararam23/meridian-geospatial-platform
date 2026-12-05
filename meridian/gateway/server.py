@@ -9,7 +9,7 @@ Public surface (all under /v1 unless noted):
   GET  /v1/system/version
   ANY  /v1/{tiles,search,indexes,geocode,autocomplete,routing,raster}/*
                                              proxied to internal services
-  GET  /v1/data/datasets|releases|releases/{key}|raster
+  GET  /v1/data/datasets|releases|releases/{key}|raster|coverage
   GET  /v1/data/artifacts/{id}              immutable download + sha256
   GET  /v1/styles[/{name}]                  basemap style documents
   GET  /v1/usage                            operator usage summary
@@ -30,7 +30,7 @@ import time
 import uuid
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import (JSONResponse, Response,
                                StreamingResponse)
@@ -357,6 +357,81 @@ def data_raster():
         conn.close()
 
 
+@app.get("/v1/data/coverage")
+def data_coverage():
+    conn = connect()
+    try:
+        return catalogue.coverage(conn)
+    finally:
+        conn.close()
+
+
+@app.get("/v1/data/freshness")
+def data_freshness():
+    conn = connect()
+    try:
+        return catalogue.freshness_report(conn)
+    finally:
+        conn.close()
+
+
+@app.get("/v1/data/coverage/grid")
+def data_coverage_grid(zoom: int = 4):
+    conn = connect()
+    try:
+        return catalogue.coverage_grid(conn, zoom=zoom)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+
+
+@app.get("/v1/data/coverage/gaps")
+def data_coverage_gaps(bbox: str, zoom: int = 4,
+                       family: str = "vector_tiles"):
+    """bbox = west,south,east,north. family ∈ vector_tiles|raster_tiles|
+    routing."""
+    conn = connect()
+    try:
+        return catalogue.coverage_gaps(
+            conn, [float(v) for v in bbox.split(",")],
+            zoom=zoom, family=family)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+
+
+@app.get("/v1/data/coverage/cells")
+def data_coverage_cells(zoom: int = 4, bbox: str | None = None):
+    """Measured coverage index: per-cell staged vs served feature counts
+    (GEO-0011 M9-D). bbox = west,south,east,north (optional)."""
+    from .. import coverage
+    conn = connect()
+    try:
+        return coverage.cell_grid(
+            conn, zoom=zoom,
+            bbox=[float(v) for v in bbox.split(",")] if bbox else None)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+
+
+@app.get("/v1/data/coverage/attribution")
+def data_coverage_attribution(zoom: int = 6, limit: int = 50):
+    """Per-country gap attribution and ranked 'promote next' list."""
+    from .. import coverage
+    conn = connect()
+    try:
+        return coverage.attribution(conn, zoom=zoom,
+                                    limit=max(1, min(limit, 250)))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+
+
 # ---------------- styles ----------------
 
 BASEMAP_STYLES = {
@@ -507,9 +582,18 @@ def usage(since_hours: int = 24):
 
 # ---------------- proxied families (explicit routes for OpenAPI) ----
 
-@app.api_route("/v1/tiles/{rest:path}",
-               methods=["GET", "HEAD"], include_in_schema=True)
-async def tiles_proxy(rest: str, request: Request):
+# Proxied families are declared per-method so the generated OpenAPI
+# gets unique operationIds (a single api_route with GET+HEAD produced
+# duplicate-operation warnings and ambiguous spec entries).
+@app.api_route("/v1/tiles/{rest:path}", methods=["GET"],
+               include_in_schema=True)
+async def tiles_proxy_get(rest: str, request: Request):
+    return await _proxy_only(request)
+
+
+@app.api_route("/v1/tiles/{rest:path}", methods=["HEAD"],
+               include_in_schema=True)
+async def tiles_proxy_head(rest: str, request: Request):
     return await _proxy_only(request)
 
 
@@ -535,15 +619,27 @@ async def autocomplete_proxy(request: Request):
     return await _proxy_only(request)
 
 
-@app.api_route("/v1/routing/{rest:path}",
-               methods=["GET", "POST"], include_in_schema=True)
-async def routing_proxy(rest: str, request: Request):
+@app.api_route("/v1/routing/{rest:path}", methods=["GET"],
+               include_in_schema=True)
+async def routing_proxy_get(rest: str, request: Request):
     return await _proxy_only(request)
 
 
-@app.api_route("/v1/raster/{rest:path}", methods=["GET", "HEAD"],
+@app.api_route("/v1/routing/{rest:path}", methods=["POST"],
                include_in_schema=True)
-async def raster_proxy(rest: str, request: Request):
+async def routing_proxy_post(rest: str, request: Request):
+    return await _proxy_only(request)
+
+
+@app.api_route("/v1/raster/{rest:path}", methods=["GET"],
+               include_in_schema=True)
+async def raster_proxy_get(rest: str, request: Request):
+    return await _proxy_only(request)
+
+
+@app.api_route("/v1/raster/{rest:path}", methods=["HEAD"],
+               include_in_schema=True)
+async def raster_proxy_head(rest: str, request: Request):
     return await _proxy_only(request)
 
 

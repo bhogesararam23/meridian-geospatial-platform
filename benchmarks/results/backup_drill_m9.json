@@ -1,0 +1,187 @@
+{
+  "src": "meridian",
+  "dst": "meridian_restore",
+  "jobs": 4,
+  "excluded_data": [
+    "source_alt_names"
+  ],
+  "pitr": "NOT CONFIGURED (logical backups only; no WAL archiving) \u2014 recovery point = dump time",
+  "src_db_size_bytes": 24620850199,
+  "source_fingerprint": {
+    "schema_migrations": {
+      "value": "20|4afa351168ce5a8cbd6998ef4d1d2189",
+      "secs": 0.03
+    },
+    "entities": {
+      "value": "114631|87ebc6e2c37a94e9bb315989bc620dbd",
+      "secs": 0.12
+    },
+    "assertions": {
+      "value": "1365297|7fb21fda455d7ed8c19899f26be887e5",
+      "secs": 0.66
+    },
+    "proposals": {
+      "value": "114631|62847286468",
+      "secs": 0.06
+    },
+    "provenance_links": {
+      "value": "1823821|-1975400809180",
+      "secs": 0.23
+    },
+    "source_records": {
+      "value": "13699257|-2200954588157",
+      "secs": 4.16
+    },
+    "source_alt_names": {
+      "value": "19255463|2122917883750",
+      "secs": 2.11
+    },
+    "ingest_checkpoints": {
+      "value": "2|32740167",
+      "secs": 0.03
+    },
+    "releases": {
+      "value": "1|044da99624752f011de35c29260111ab",
+      "secs": 0.03
+    },
+    "release_artifacts": {
+      "value": "2|5420acefb744cfef738068558b0a886c",
+      "secs": 0.03
+    },
+    "tile_tilesets": {
+      "value": "1|46c17eee775c774cefe5af493cf88b4a",
+      "secs": 0.03
+    },
+    "search_generations": {
+      "value": "7|997b812c42145832c1c34adf75e000aa",
+      "secs": 0.03
+    },
+    "search_documents": {
+      "value": "114631|288941316394",
+      "secs": 0.06
+    },
+    "search_names": {
+      "value": "818635|1273018961681",
+      "secs": 0.09
+    },
+    "coverage_cells": {
+      "value": "22547|53046000",
+      "secs": 0.03
+    },
+    "workflows": {
+      "value": "29|adbe42874d69c35352b3a6467b715697",
+      "secs": 0.03
+    }
+  },
+  "dump": {
+    "secs": 56.6,
+    "returncode": 0,
+    "stderr": "",
+    "size_bytes": 1805968938
+  },
+  "toc_entries_total": 333,
+  "toc_entries_excluded": 1,
+  "restore": {
+    "secs": 195.0,
+    "returncode": 0,
+    "stderr_tail": ""
+  },
+  "restored_table_count": 53,
+  "restored_db_size_bytes": 14263581719,
+  "restored_fingerprint": {
+    "schema_migrations": {
+      "value": "20|4afa351168ce5a8cbd6998ef4d1d2189",
+      "secs": 0.04
+    },
+    "entities": {
+      "value": "114631|87ebc6e2c37a94e9bb315989bc620dbd",
+      "secs": 0.07
+    },
+    "assertions": {
+      "value": "1365297|7fb21fda455d7ed8c19899f26be887e5",
+      "secs": 0.59
+    },
+    "proposals": {
+      "value": "114631|62847286468",
+      "secs": 0.06
+    },
+    "provenance_links": {
+      "value": "1823821|-1975400809180",
+      "secs": 0.2
+    },
+    "source_records": {
+      "value": "13699257|-2200954588157",
+      "secs": 1.71
+    },
+    "ingest_checkpoints": {
+      "value": "2|32740167",
+      "secs": 0.03
+    },
+    "releases": {
+      "value": "1|044da99624752f011de35c29260111ab",
+      "secs": 0.03
+    },
+    "release_artifacts": {
+      "value": "2|5420acefb744cfef738068558b0a886c",
+      "secs": 0.03
+    },
+    "tile_tilesets": {
+      "value": "1|46c17eee775c774cefe5af493cf88b4a",
+      "secs": 0.03
+    },
+    "search_generations": {
+      "value": "7|997b812c42145832c1c34adf75e000aa",
+      "secs": 0.03
+    },
+    "search_documents": {
+      "value": "114631|288941316394",
+      "secs": 0.05
+    },
+    "search_names": {
+      "value": "818635|1273018961681",
+      "secs": 0.09
+    },
+    "coverage_cells": {
+      "value": "22547|53046000",
+      "secs": 0.03
+    },
+    "workflows": {
+      "value": "29|adbe42874d69c35352b3a6467b715697",
+      "secs": 0.03
+    }
+  },
+  "fingerprint_match": {
+    "schema_migrations": true,
+    "entities": true,
+    "assertions": true,
+    "proposals": true,
+    "provenance_links": true,
+    "source_records": true,
+    "ingest_checkpoints": true,
+    "releases": true,
+    "release_artifacts": true,
+    "tile_tilesets": true,
+    "search_generations": true,
+    "search_documents": true,
+    "search_names": true,
+    "coverage_cells": true,
+    "workflows": true
+  },
+  "excluded_table_dump_check": {
+    "source_alt_names": {
+      "rows_in_dump": 19255463,
+      "rows_in_source": 19255463,
+      "md5_dump": "0717caee15e6ed6f896a5c3ab179d603",
+      "md5_source": "0717caee15e6ed6f896a5c3ab179d603",
+      "match": true
+    }
+  },
+  "verify": {
+    "cmd": "/tmp/claude-0/s/102632656338/scratchpad/venv/bin/python benchmarks/eval_search_m9.py",
+    "returncode": 0,
+    "secs": 34.2,
+    "stdout_tail": "{\n  \"federated\": {\n    \"n\": 331,\n    \"hit@1\": 0.8157,\n    \"hit@3\": 0.9547,\n    \"hit@10\": 0.9879,\n    \"mrr\": 0.8865,\n    \"hit@1_or_same_name\": 0.8459,\n    \"namesake_misses\": 10\n  },\n  \"routed\": {\n    \"n\": 331,\n    \"hit@1\": 0.8218,\n    \"hit@3\": 0.9426,\n    \"hit@10\": 0.9698,\n    \"mrr\": 0.8837,\n    \"hit@1_or_same_name\": 0.855,\n    \"namesake_misses\": 11\n  }\n}\n",
+    "stderr_tail": ""
+  },
+  "ok": true
+}

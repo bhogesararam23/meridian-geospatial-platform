@@ -104,8 +104,14 @@ await mc.search("Zurich");
 
 Gateway-owned:
 - `GET /health`, `GET /v1/system/{health,capabilities,version}`
-- `GET /v1/data/{datasets,releases,releases/{key},raster}`,
+- `GET /v1/data/{datasets,releases,releases/{key},raster,coverage}`,
   `GET /v1/data/artifacts/{id}` (immutable download + sha256/ETag/304)
+- `GET /v1/data/coverage` — per-family coverage summary (vector tiles,
+  raster tiles, routing graph, search index) with zoom ranges, counts
+  and bounds where structurally known; `data:read` scope. Vector-tile
+  bounds are the union of tile footprints at the archive's finest
+  zoom (padded to tile edges), `null` for archives predating bounds
+  recording.
 - `GET /v1/styles`, `/v1/styles/{name}`
 - Admin: `POST /v1/admin/keys`, `POST /v1/admin/keys/{id}/revoke`,
   `GET /v1/admin/keys`, `GET /v1/usage`

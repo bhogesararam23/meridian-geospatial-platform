@@ -1,0 +1,159 @@
+# GEO-0011 — Engineering decisions and measured trade-offs
+
+## D1 — PMTiles assembly: streaming k-way merge (commit 9cac36d)
+
+**Problem:** `tile_assemble` decoded each partition into a dict and
+overwrote `tiles` per partition — only the last zoom survived.
+
+**Options:** (a) decode-all-then-merge (memory O(all tiles)), (b)
+k-way merge over sorted streams. Chose (b): partitions are per-zoom
+and pmtiles tile_ids are globally ordered by zoom depth, so
+concatenating parts in ascending zoom order yields a non-decreasing
+tile_id stream. `_merged_part_tiles` enforces the contract: identical
+duplicate tile_ids dedup, conflicting payloads and decreasing ids
+raise `PermanentError`. Memory is O(#tiles) directory entries only —
+payloads spool inside `pmtiles.Writer`.
+
+**Trade-off:** parts must be strictly zoom-ordered; a same-zoom
+spatial partition would need tile_id-sorted merge (heapq) — deferred
+to M9-E spatial partitioning.
+
+## D2 — Coverage bounds semantics (commit 3414cb9)
+
+Vector `manifest.bounds` = union of tile footprints at the archive's
+**finest zoom**, not all zooms. Rationale: z0 ancestor tiles span the
+world — an all-zoom union always reports ~world (verified: first
+backfill produced ±180°/±85°). Finest-zoom union is the tightest
+honest data-extent proxy, padded to tile edges; the `zoom` key is
+included so consumers know the quantization. Polar matrices record
+`bounds: null` (no WGS84 tile mapping). Raster bounds are asset
+footprints (metadata), routing bounds are graph extents — semantics
+documented per-family in `catalogue.coverage()` docstring and
+PUBLIC_API.md.
+
+## D3 — Raster render bound + gateway timeout (commit ac69686)
+
+Cold-cache COG renders are CPU-heavy (rasterio window read + numpy +
+PIL). Unbounded in FastAPI's threadpool → bursts saturated cores and
+blew the 30s proxy timeout → gateway 503s. Chose a global
+`BoundedSemaphore(MERIDIAN_RASTER_MAX_RENDERS=4)` around
+`get_or_render` plus 120s `BIG_READ` for `/v1/raster/tilesets/*`.
+Per-key single-flight in `TileCache` already dedupes same-tile
+renders; the semaphore bounds *distinct*-tile concurrency. Queueing
+is preferred over rejection because renders are idempotent and
+cache-populating. NOT a global serialisation — 4 concurrent renders
+still proceed; measured need on this hardware, revisit with §11.5
+benchmarks.
+
+## D4 — Deploy project isolation (commit 57d8ef4)
+
+`name: meridian-deploy` gives separate containers/networks/volumes —
+the previous shared implicit project let `compose up` replace dev
+containers and share `pgdata`. Postgres host port default moved
+55432→55433 so operator CLI access can't collide with dev PG.
+Verified as a true clean install.
+
+## D5 — Migrate race fix (commit 3a2e1ae)
+
+Root cause: postgis docker-entrypoint runs a temp server for initdb
+scripts; `pg_isready` (the image healthcheck) passes during that
+phase, so `depends_on: service_healthy` can still precede the real
+postmaster. Fix is in `cmd_db_migrate` (bounded connect retry,
+`MERIDIAN_MIGRATE_WAIT_S`=60s) rather than compose, because the same
+race affects any orchestrator and manual runs. `migrate()` also takes
+a session-level `pg_advisory_lock` so concurrent migrators serialise
+instead of colliding on the `schema_migrations` PK.
+
+---
+# Session 3 decisions (continuation run)
+
+## D6 — Bulk staging: immutable tier, cursor in the same transaction as the batch
+
+**Problem:** the row adapter materialises every record in a list and
+issues per-row inserts; allCountries.txt is 13.5M rows.
+**Chosen:** `meridian/ingest/geonames_bulk.py` streams the archived zip
+(hash-verified first), batches rows (default 20k) through `COPY` into a
+temp table, then `INSERT … ON CONFLICT DO NOTHING` into the existing
+`source_records` idempotency key; `ingest_checkpoints.lines_done` is
+updated in the same transaction and **committed per batch**.
+**Rejected:** (a) per-row `record_source_record` (≈ days at 13M rows,
+measured throughput of the governed path is ~120 rows/s); (b) mutating
+`source_records` to attach alt names (immutability trigger forbids it and
+it would break provenance); (c) a single big transaction (no resume).
+**Evidence:** 13,484,704 rows staged at ~20–30k rows/s (incl. a
+`kill -9` at line 940,000 and a clean resume), independent `wc -l` matches.
+**Bug caught by test:** `conn.transaction()` is only a savepoint inside
+psycopg's implicit outer transaction; without an explicit commit per batch
+a failure discarded all progress. A negative control confirms the test
+fails without the commit.
+
+## D7 — Promotion is region-bounded and goes through the governed stages
+
+13.5M canonical entities through proposal→verdict→policy is not feasible
+(~8 ms/entity in `decide` alone) and not wanted — only promoted regions are
+served. `promote_region` derives a region-scoped *staged* view (adapter id
+`geonames-staged:<region_key>`, alt names attached set-based) and then runs
+the unchanged map→match→quality→propose→verify→decide stages, so rights and
+policy gates still guard every canonical write.
+**Scoping bug found live:** downstream stages scope by `(dataset, snapshot,
+adapter, adapter_version)`; regions shared all four, so each regional
+workflow re-processed every other region. Fixed by the region-specific
+adapter id (regression test). Orphan derived rows from the cancelled first
+attempt remain (the immutability trigger forbids deletion) and are inert.
+
+## D8 — Compact DB manifest above a size threshold
+
+`releases.manifest` is jsonb (hard cap 256 MiB). A 114,631-entity release
+failed to insert. The full manifest was already a content-addressed
+artifact, so above `MERIDIAN_RELEASE_INLINE_MANIFEST_MAX` (64 MiB) the DB
+row holds a compact manifest (entity ids, geometry-version selection
+fields, licence, versions, exports) plus `manifest_storage{locator,sha256}`.
+Small releases are byte-for-byte unchanged. A manifest that cannot fit even
+compacted raises an explicit "partition the release" error.
+
+## D9 — Regional search generations
+
+Scope on each generation; one active per scope (DB unique index); activation
+refuses country overlap with other active generations (a `global`
+generation overlaps all) under an advisory lock; default query federates all
+active generations (merge by score / distance), `?region=` pins one. A single
+active generation behaves exactly as before (62 pre-existing search tests
+unchanged). **Trade-off:** federation fans out sequentially (p50 156 ms with
+7 regions vs routed mode); parallel fan-out and generation pruning by
+query-script/country are listed as follow-ups.
+
+## D10 — Measured coverage index instead of bbox coverage
+
+Bbox-derived coverage counts every cell of a country's bounding box. The new
+index bins the **actual points** (5.78M staged promotable features, every
+active search generation) into Web-Mercator cells with country attribution,
+persisted and derivable to coarser zooms by summation. "Served" is measured
+per (cell, country) as `min(staged, served)`. Out-of-range latitudes are
+counted, never dropped. The old grid/gaps endpoints stay (flagged as
+conservative).
+
+## D11 — Freshness is anchored to the archived snapshot; automation stops at staging
+
+Landing-URL fingerprints cannot detect change for GeoNames. Each archived
+snapshot's own URL is compared to the acquired size/time. A changed snapshot
+yields a plan; only `refresh_snapshot` (acquire→stage→reconcile) is
+automated. Promotion, release and activation are explicit, **non-automated**
+steps (asserted in a test) so an upstream change can never silently alter
+served data.
+
+## D12 — Ranking 1.1: exact-name feature prior
+
+Measured defect (golden set): admin regions outranked cities on shared alt
+names. Applied the already-declared `feature_prior` weight (5.0) only on
+exact-name matches to locality/neighbourhood/country. No weight tuned.
+hit@1 66.8% → 76.7% on the unchanged golden set. **Caveat:** the golden set
+is derived from the same GeoNames data, so this is not an independent
+generalisation measurement.
+
+## D13 — `migrate()` lock is transaction-scoped
+
+The session-level advisory lock from D5 was never released by long-lived CLI
+processes (`workflow run --daemon`), hanging every later CLI call. Now
+`pg_advisory_xact_lock`, table creation and applied-set read inside the lock,
+`migrate()` ends its own transaction. Supersedes the lock mechanism in D5
+(the connect-retry half of D5 stands).

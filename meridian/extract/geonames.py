@@ -131,6 +131,28 @@ def _parse_alternatenames(field: str) -> list[str]:
     return [a for a in field.split(",") if a]
 
 
+def feature_attributes(d: dict, cc: str) -> dict:
+    """Map one GeoNames feature row (column-name dict) to the staged
+    attribute dict. Shared by the in-memory adapter and the bulk loader
+    so both produce byte-identical staging attributes."""
+    return {
+        "geoname_id": d["geonameid"].strip(),
+        "name": d["name"].strip(),
+        "ascii_name": d["asciiname"].strip() or None,
+        "feature_class": d["feature_class"].strip(),
+        "feature_code": d["feature_code"].strip(),
+        "country_code": cc or None,
+        "admin1_code": d["admin1"].strip() or None,
+        "admin2_code": d["admin2"].strip() or None,
+        "admin3_code": d["admin3"].strip() or None,
+        "admin4_code": d["admin4"].strip() or None,
+        "population": _i(d["population"]),
+        "elevation": _i(d["elevation"]),
+        "timezone": d["timezone"].strip() or None,
+        "modification_date": d["modification_date"].strip() or None,
+    }
+
+
 def extract_geonames(data: bytes, *, member: str | None = None,
                      alt_names_path: str | None = None,
                      country_filter: list[str] | None = None,
@@ -187,23 +209,7 @@ def extract_geonames(data: bytes, *, member: str | None = None,
             warnings.append(f"geonameid {gid}: bad coordinates — skipped")
             n += 1
             continue
-        name = d["name"].strip()
-        attrs = {
-            "geoname_id": gid,
-            "name": name,
-            "ascii_name": d["asciiname"].strip() or None,
-            "feature_class": d["feature_class"].strip(),
-            "feature_code": d["feature_code"].strip(),
-            "country_code": cc or None,
-            "admin1_code": d["admin1"].strip() or None,
-            "admin2_code": d["admin2"].strip() or None,
-            "admin3_code": d["admin3"].strip() or None,
-            "admin4_code": d["admin4"].strip() or None,
-            "population": _i(d["population"]),
-            "elevation": _i(d["elevation"]),
-            "timezone": d["timezone"].strip() or None,
-            "modification_date": d["modification_date"].strip() or None,
-        }
+        attrs = feature_attributes(d, cc)
         alts = _parse_alternatenames(d["alternatenames"])
         if alts:
             attrs["alt_names"] = alts

@@ -6,7 +6,7 @@ name: provider-quality
 
 on:
   push:
-    branches: [main]
+    branches: [main, "task/**"]
     paths:
       - "meridian/gateway/**"
       - "meridian/raster/**"
