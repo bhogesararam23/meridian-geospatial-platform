@@ -239,6 +239,20 @@ class RegionRegistryTest(unittest.TestCase):
 
     # ---- staleness ----
 
+    def test_identical_bytes_under_a_new_key_are_not_stale(self):
+        """A rebuild that yields the same archive (new tileset key, same
+        sha256) must not invalidate regional packages."""
+        reg = self._reg()
+        r = reg.build_release(self.conn, "ch", store=self.store,
+                              include=("vector",))
+        reg.activate_release(self.conn, r["release_id"])
+        self.conn.execute("UPDATE tile_tilesets SET tileset_key="
+                          "'vec-world-v2' WHERE tileset_key='vec-world'")
+        self.conn.commit()
+        ch = [x for x in reg.list_regions(self.conn)
+              if x["region_id"] == "ch"][0]
+        self.assertEqual(ch["state"], "current", ch.get("stale_reasons"))
+
     def test_staleness_follows_the_active_sources(self):
         reg = self._reg()
         r = reg.build_release(self.conn, "ch", store=self.store)

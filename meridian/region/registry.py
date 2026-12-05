@@ -190,14 +190,21 @@ def active_release(conn, region_id: str) -> dict | None:
 def staleness(conn, rel: dict) -> list[str]:
     """Reasons the active release no longer matches current sources."""
     reasons = []
+    # Staleness follows CONTENT identity: a source is current while its
+    # sha256 is still served by some active artifact, even if it was
+    # re-registered under a different tileset key (a rebuild that produced
+    # identical bytes must not invalidate regional packages).
     now_vec = {r[0]: r[1] for r in conn.execute(
         "SELECT t.tileset_key, t.pmtiles_sha256 FROM tile_tilesets t"
         " WHERE t.status='active'").fetchall()}
     for v in rel["source_versions"].get("vector", []):
         cur = now_vec.get(v["id"])
+        if cur == v["source_sha256"] or \
+                v["source_sha256"] in now_vec.values():
+            continue
         if cur is None:
             reasons.append(f"vector tileset {v['id']} is no longer active")
-        elif cur != v["source_sha256"]:
+        else:
             reasons.append(f"vector tileset {v['id']} was rebuilt")
     now_ras = {r[0]: r[1] for r in conn.execute(
         "SELECT ts.tileset_key, a.cog_sha256 FROM raster_tilesets ts JOIN"
@@ -205,9 +212,12 @@ def staleness(conn, rel: dict) -> list[str]:
         " ts.status='active' AND a.status='published'").fetchall()}
     for v in rel["source_versions"].get("raster", []):
         cur = now_ras.get(v["id"])
+        if cur == v["source_sha256"] or \
+                v["source_sha256"] in now_ras.values():
+            continue
         if cur is None:
             reasons.append(f"raster tileset {v['id']} is no longer active")
-        elif cur != v["source_sha256"]:
+        else:
             reasons.append(f"raster asset {v['id']} was replaced")
     active_gens = {r[0] for r in conn.execute(
         "SELECT generation_id::text FROM search_index_generations"
