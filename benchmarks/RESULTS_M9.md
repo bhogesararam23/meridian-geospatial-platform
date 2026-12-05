@@ -282,3 +282,38 @@ python benchmarks/load_m9.py --duration 15 --levels 1,8,32 --out benchmarks/resu
 python scripts/backup_drill.py --src <db> --dst <db>_restore --dump-dir <empty dir> --exclude-data source_alt_names
 python benchmarks/render_results_m9.py   # regenerates tables 5 and 8
 ```
+
+## 12. Routing alternatives (M9-H) — `benchmarks/eval_alternatives_m9.py`
+
+Penalty-method alternatives (`meridian/routing/alternatives.py`): re-route
+with ×1.6 per-call edge penalties on every route found; accept a candidate
+only if true cost ≤ 1.5× best, no edge repeated, and ≤ 70 % of its length
+shared with any accepted route. The shared graph is never mutated.
+
+Real network: Census TIGER 2025 roads (public domain), policy-gated acquisition
+(archive sha256 in the result JSON). Seeded random edge-midpoint pairs
+(seed 9), 2 alternatives requested.
+
+| region | graph | pairs | with ≥1 alt | with 2 alt | stretch p50 / p90 / max | shared p50 / p90 / max | latency p50 / p95 (best only → with alts) |
+|---|---|---|---|---|---|---|---|
+| New Castle Co. (10003) | 44,257 nodes / 81,874 edges | 300 (3–20 km) | 300 | 299 | 1.08 / 1.18 / 1.48 | 0.11 / 0.42 / 0.70 | 89 / 231 ms → 310 / 774 ms |
+| Delaware, 3 counties merged | 167,746 nodes / 334,879 edges, 99.93 % in the largest component | 120 (20–120 km) | 120 | 120 | 1.03 / 1.07 / 1.13 | 0.07 / 0.32 / 0.57 | 651 / 1,308 ms → 1,948 / 4,059 ms |
+
+Independent validation (60 pairs, separate code path): every best and
+alternative path is connected node-to-node, starts/ends on the requested
+edges, and its cost recomputed from raw edges equals the engine's; no
+problems found. Some alternatives have stretch exactly 1.0 (equal-cost,
+distinct routes).
+
+Honest limits: (1) these are dense road grids in which near-equal parallel
+streets exist — results say nothing about sparse networks (rural/mountain);
+(2) TIGER has no direction data, so edges are routed both ways under the
+documented exploratory assumption, which inflates the alternative count;
+(3) costs are road-class speed estimates, no traffic; (4) alternatives are not
+checked for local optimality; (5) latency is pure-Python A*: a statewide
+query with alternatives takes ~2 s p50, which is too slow for interactive use
+without goal-directed preprocessing (CH/ALT). Only two-waypoint requests get
+alternatives (multi-waypoint is disclosed in `warnings`). This is ONE lawful
+road adapter (TIGER) with Delaware as three merged county regions; a second
+lawful road source was not added.
+

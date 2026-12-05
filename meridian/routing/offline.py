@@ -161,9 +161,6 @@ class OfflineRoutingService:
             w.append("road direction is unknown in the source — both "
                      "directions were routed under an exploratory "
                      "assumption, not verified two-way travel")
-        if alternatives:
-            w.append("alternative routes not implemented in "
-                     "engine v1 — single best route returned")
         return w
 
     # ------------------------------------------------------------- route
@@ -206,6 +203,7 @@ class OfflineRoutingService:
 
         legs = []
         total_d = total_t = 0.0
+        alts, alt_w = service.alternatives_for(g, snaps, alternatives)
         for a, b in zip(snaps, snaps[1:]):
             path = g.route(a, b)
             if path is None:
@@ -237,7 +235,8 @@ class OfflineRoutingService:
             "waypoints": [{"position": list(s["point"]),
                            "snap_distance_m": round(s["snap_m"], 1),
                            "edge_id": s["edge_id"]} for s in snaps],
-            "warnings": self._warnings(g, alternatives)}
+            "alternatives": alts,
+            "warnings": self._warnings(g, alternatives) + alt_w}
 
     # ------------------------------------------------------------- matrix
 

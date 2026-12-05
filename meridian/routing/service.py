@@ -172,6 +172,38 @@ def assemble_route(g: engine.RoutingGraph, path: dict) -> dict:
             "edge_refs": edge_refs}
 
 
+def build_leg(g, path: dict) -> dict:
+    asm = assemble_route(g, path)
+    return {"geometry": asm["geometry"], "distance_m": asm["distance_m"],
+            "duration_s": asm["duration_s"], "edge_refs": asm["edge_refs"],
+            "maneuvers": navigate_maneuvers(g, path)}
+
+
+def alternatives_for(g, snaps: list, n: int) -> tuple[list, list[str]]:
+    """Alternatives for a two-waypoint request -> (list, warnings)."""
+    from . import alternatives as alt
+    if n <= 0:
+        return [], []
+    if len(snaps) != 2:
+        return [], ["alternatives are computed for two-waypoint requests "
+                    "only — the single best route was returned"]
+    res = alt.find_alternatives(g, snaps[0], snaps[1], n)
+    out = []
+    for a in res["alternatives"]:
+        leg = build_leg(g, a["path"])
+        out.append({"distance_m": leg["distance_m"],
+                    "duration_s": leg["duration_s"], "legs": [leg],
+                    "stretch": round(a["stretch"], 3),
+                    "shared_fraction": round(a["shared_fraction"], 3)})
+    w = ["alternatives are penalty-method variants on road-class speed "
+         "estimates (no traffic); each is within 1.5x the best cost and "
+         "shares at most 70% of its length with any other returned route"]
+    if len(out) < n:
+        w.append(f"only {len(out)} of {n} requested alternatives satisfy "
+                 "the stretch/overlap limits")
+    return out, w
+
+
 # ------------------------------------------------------------- service
 
 class RoutingService:
@@ -229,9 +261,8 @@ class RoutingService:
                 "road direction is unknown in the source — both "
                 "directions were routed under an exploratory "
                 "assumption, not verified two-way travel")
-        if alternatives:
-            warnings.append("alternative routes not implemented in "
-                            "engine v1 — single best route returned")
+        alts, alt_w = alternatives_for(g, snaps, alternatives)
+        warnings.extend(alt_w)
         for a, b in zip(snaps, snaps[1:]):
             path = g.route(a, b)
             if path is None:
@@ -259,6 +290,7 @@ class RoutingService:
             "waypoints": [{"position": list(s["point"]),
                            "snap_distance_m": round(s["snap_m"], 1),
                            "edge_id": s["edge_id"]} for s in snaps],
+            "alternatives": alts,
             "warnings": warnings,
         }
 

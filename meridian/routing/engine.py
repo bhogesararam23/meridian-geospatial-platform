@@ -267,15 +267,30 @@ class RoutingGraph:
                     return True
         return False
 
+    def path_cost(self, path: dict) -> float:
+        """UNPENALISED cost of a route() result, accounted exactly as the
+        search does (edge cost x span + one turn penalty per transition)."""
+        segs = path["segments"]
+        c = sum(self._edge_cost(sg["edge_index"], sg["dir"])
+                * abs(sg["f1"] - sg["f0"]) for sg in segs)
+        return c + max(0, len(segs) - 1) * costing.turn_penalty_s(self.profile)
+
     def route(self, start: dict, goal: dict,
-              max_expand: int = 400_000) -> dict | None:
+              max_expand: int = 400_000,
+              edge_penalty: dict | None = None) -> dict | None:
         """A* between two snapped endpoints.
 
         start/goal: {"edge_index","fraction","point"(lon,lat)} where
         edge_index indexes self.edges and fraction is the position
         along the canonical from->to geometry (0..1, geodesic).
         Returns {"segments","cost","expanded"} or None.
+
+        edge_penalty: optional {edge_index: multiplier >= 1} applied for THIS
+        call only (the graph is shared between requests and never mutated).
+        Multipliers only raise costs, so the great-circle heuristic stays
+        admissible; the returned "cost" is the PENALISED cost.
         """
+        pen = edge_penalty or {}
         s_ei, s_frac = start["edge_index"], start["fraction"]
         goal_ei, goal_frac = goal["edge_index"], goal["fraction"]
 
@@ -327,7 +342,7 @@ class RoutingGraph:
                 continue
             exit_node = (self.edges[s_ei]["to_node"] if d == "f"
                          else self.edges[s_ei]["from_node"])
-            c = self._edge_cost(s_ei, d) * rem
+            c = self._edge_cost(s_ei, d) * rem * pen.get(s_ei, 1.0)
             gscore[exit_node] = c
             seeds[exit_node] = (s_ei, d)
             push(c, exit_node, s_ei, d)
@@ -354,8 +369,9 @@ class RoutingGraph:
                     if ei != goal_ei and self._turn_blocked(
                             node, ei, goal_ei, d, gd):
                         continue
-                    part = self._edge_cost(goal_ei, gd) * (
-                        goal_frac if gd == "f" else 1.0 - goal_frac)
+                    part = (self._edge_cost(goal_ei, gd)
+                            * pen.get(goal_ei, 1.0) * (
+                        goal_frac if gd == "f" else 1.0 - goal_frac))
                     penalty = (0.0 if ei == goal_ei
                                else costing.turn_penalty_s(self.profile))
                     total = g + part + penalty
@@ -368,7 +384,8 @@ class RoutingGraph:
                 # via routing_turn_restrictions, not blanket bans.
                 if self._turn_blocked(node, ei, ei2, d, d2):
                     continue
-                ng = g + ecost + costing.turn_penalty_s(self.profile)
+                ng = (g + ecost * pen.get(ei2, 1.0)
+                      + costing.turn_penalty_s(self.profile))
                 if ng + self._heur(to, goal["point"]) >= best["cost"]:
                     continue
                 if ng < gscore.get(to, math.inf) - 1e-9:
