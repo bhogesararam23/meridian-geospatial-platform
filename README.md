@@ -36,8 +36,11 @@ scopes and Postgres rate limiting: `uvicorn meridian.gateway.server:app
 (`meridian.gateway.client`) and TypeScript (`sdks/typescript`).
 Self-hosted deployment: `docker compose -f docker-compose.deploy.yml
 --env-file .env.deploy up -d --build` — see
-`docs/deployment/SELF_HOSTED.md`. Developer preview, not
-production-ready.
+`docs/deployment/SELF_HOSTED.md`. The browser map
+(`renderer/public/index.html`) searches, shows a place card, and
+requests directions through that gateway. Coverage on screen is only
+what `/v1/data/coverage` reports. Developer preview, not
+production-ready. See `docs/product/PRODUCT_ROADMAP.md`.
 
 Search & geocoding API (dev): `uvicorn meridian.search.server:app
 --port 8790` — `/v1/search`, `/v1/geocode/{forward,structured,reverse}`,
