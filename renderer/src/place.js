@@ -98,6 +98,43 @@ export function rememberSearch(list, query, max = 8) {
   return [q, ...cur.filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, max);
 }
 
+export function cellBounds(z, x, y) {
+  const n = 2 ** z;
+  const west = (x / n) * 360 - 180;
+  const east = ((x + 1) / n) * 360 - 180;
+  const lat = (ty) => {
+    const merc = Math.PI * (1 - (2 * ty) / n);
+    return (Math.atan(Math.sinh(merc)) * 180) / Math.PI;
+  };
+  return { west, south: lat(y + 1), east, north: lat(y) };
+}
+
+export function summarizeCells(payload, limit = 200) {
+  const cells = Array.isArray(payload?.cells) ? payload.cells : [];
+  const zoom = payload?.zoom;
+  const shown = cells.slice(0, limit);
+  return {
+    zoom,
+    total: cells.length,
+    shown: shown.length,
+    truncated: cells.length > shown.length,
+    summary: payload?.summary || null,
+    rings: Number.isInteger(zoom) ? shown.map(c => ({
+      ring: ringFromCell(zoom, c.x, c.y),
+      served: (c.served || 0) > 0,
+      staged: c.staged || 0,
+      country: c.country || "",
+    })) : [],
+  };
+}
+
+function ringFromCell(z, x, y) {
+  const b = cellBounds(z, x, y);
+  return [
+    [b.west, b.south], [b.east, b.south], [b.east, b.north],
+    [b.west, b.north], [b.west, b.south],
+  ];
+}
 function tileLine(t) {
   const zoom = (t.min_zoom != null && t.max_zoom != null)
     ? `zoom ${t.min_zoom}–${t.max_zoom}` : "zoom range not recorded";

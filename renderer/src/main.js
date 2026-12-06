@@ -19,6 +19,7 @@ import { validateStyle } from "./style.js";
 import { lonLatToUnit, unitToLonLat } from "./mercator.js";
 import {
   formatPlace, formatSearchHit, suggestionText, describeCoverage, rememberSearch,
+  summarizeCells,
 } from "./place.js";
 import {
   loadStore, savePlace, saveRoute, removePlace, removeRoute, clearKind,
@@ -908,7 +909,45 @@ async function init() {
   const clearRoutes = el("clearroutes");
   if (clearRoutes) clearRoutes.onclick = () => writeSession(clearKind(readSession(), "routes"));
 
+  async function showMeasuredCells() {
+    const box = el("coverage");
+    if (!renderer) {
+      box.textContent = "Move the map first. Measured cells are requested for the area on screen.";
+      return;
+    }
+    const [lon, lat] = renderer.getCenterLonLat();
+    const span = Math.min(40, 80 / Math.max(renderer.zoom, 1));
+    const bbox = [lon - span, Math.max(-85, lat - span), lon + span, Math.min(85, lat + span)];
+    try {
+      const r = await apiFetch(
+        `${API}/v1/data/coverage/cells?zoom=3&bbox=${bbox.map(n => n.toFixed(4)).join(",")}`,
+        { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const view = summarizeCells(await r.json(), 200);
+      for (const id of state.cellOverlayIds || []) renderer.removeOverlay(id);
+      state.cellOverlayIds = [];
+      for (const cell of view.rings) {
+        state.cellOverlayIds.push(renderer.addOverlay({
+          kind: "line", coordinates: cell.ring,
+          paint: { color: cell.served ? "#0f6e6e" : "#c47b2b", widthPx: 1.5, opacity: 0.9 },
+        }));
+      }
+      const note = document.createElement("p");
+      const s = view.summary || {};
+      note.textContent = view.total
+        ? `Measured cells at zoom ${view.zoom}: ${s.served_cells ?? "?"} with indexed places, ${s.unserved_cells ?? "?"} staged but not indexed. Showing ${view.shown}${view.truncated ? " (list capped)" : ""}. Teal outlines are served; amber are unserved. This is a cell count, not a promise that every place in the square is published.`
+        : "No measured coverage cells in this area. The index has not been built, or this view has no staged points.";
+      box.appendChild(note);
+    } catch {
+      const p = document.createElement("p");
+      p.textContent = "Measured cells could not be loaded.";
+      box.appendChild(p);
+    }
+  }
+
   loadCoverage();
+  const showCellsBtn = el("showcells");
+  if (showCellsBtn) showCellsBtn.onclick = showMeasuredCells;
   paintSaved();
   applyShare(params);
 

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   formatPlace, formatSearchHit, suggestionText, describeCoverage, rememberSearch,
+  summarizeCells,
 } from "../src/place.js";
 
 test("place panel uses only properties that exist", () => {
@@ -59,6 +60,22 @@ test("coverage copy refuses to claim a world map", () => {
   assert.match(some.lines[0], /45\.0° to 48\.0°/);
 });
 
+test("measured cells become rings and stay bounded", () => {
+  const view = summarizeCells({
+    zoom: 2,
+    cells: [
+      { x: 2, y: 1, staged: 10, served: 4, country: "CH" },
+      { x: 0, y: 0, staged: 3, served: 0, country: "NZ" },
+    ],
+    summary: { cells: 2, unserved_cells: 1 },
+  }, 1);
+  assert.equal(view.truncated, true);
+  assert.equal(view.rings.length, 1);
+  assert.equal(view.rings[0].ring.length, 5);
+  assert.equal(view.rings[0].served, true);
+  const empty = summarizeCells({ zoom: 3, cells: [] });
+  assert.equal(empty.total, 0);
+});
 test("recent searches are deduped, newest first, and bounded", () => {
   assert.deepEqual(rememberSearch(["Bern", "Zurich"], "zurich"), ["zurich", "Bern"]);
   const many = rememberSearch(["a", "b", "c"], "d", 2);
