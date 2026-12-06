@@ -277,27 +277,19 @@ def tile_partition_encode(ctx) -> dict:
     clipped = 0
 
     from pmtiles.tile import zxy_to_tileid
+    from .spool import TileSpool
     entries = []
+    spool = TileSpool()
     try:
         features_read = 0
-        prepared = []
-        # One pass over the bins. Each feature is prepared once and placed
-        # into every zoom this partition owns.
         for f in iter_bin_features(bins):
             features_read += 1
             pf = tgeom.prepare_feature(f, matrix)
             if pf is None or pf.excluded:
                 excluded += pf is not None
                 continue
-            prepared.append((f, pf))
-        # prepared holds one matrix worth of geometry for this bin, not
-        # the release. Coarse units are the exception: they cover z0–z2
-        # and therefore the features that exist. They no longer re-parse
-        # the bins once per zoom.
-        for z in zooms:
-            owned = owned_tile_range(z, cell, index_zoom)
-            tile_feats: dict[tuple[int, int], list] = {}
-            for _f, pf in prepared:
+            for z in zooms:
+                owned = owned_tile_range(z, cell, index_zoom)
                 placed = svc.place_feature(pf, matrix, z, owned_range=owned)
                 if placed["status"] == "rejected":
                     reasons[placed["reason"] or "rejected"] += 1
@@ -308,24 +300,25 @@ def tile_partition_encode(ctx) -> dict:
                     reasons["repaired"] += 1
                 clipped += placed["clipped"]
                 for (x, y), feat in placed["entries"]:
-                    tile_feats.setdefault((x, y), []).append(feat)
-            for (x, y), flist in sorted(tile_feats.items()):
-                layers: dict[str, list] = {}
-                order = []
-                for feat in flist:
-                    cls = feat["_layer"]
-                    if cls not in layers:
-                        layers[cls] = []
-                        order.append(cls)
-                    layers[cls].append({k: v for k, v in feat.items()
-                                        if not k.startswith("_")})
-                mvt_layers = [{"name": _layer_name(c), "version": 2,
-                               "extent": 4096, "features": layers[c]}
-                              for c in order]
-                entries.append((zxy_to_tileid(z, x, y),
-                                mvt.encode(mvt_layers)))
+                    spool.add(z, x, y, feat)
+        for (z, x, y), flist in spool.tiles():
+            layers: dict[str, list] = {}
+            order = []
+            for feat in flist:
+                cls = feat.get("_layer") or "feature"
+                if cls not in layers:
+                    layers[cls] = []
+                    order.append(cls)
+                layers[cls].append({k: v for k, v in feat.items()
+                                    if not str(k).startswith("_")})
+            mvt_layers = [{"name": _layer_name(c), "version": 2,
+                           "extent": 4096, "features": layers[c]}
+                          for c in order]
+            entries.append((zxy_to_tileid(z, x, y), mvt.encode(mvt_layers)))
     except SpatialIndexError as exc:
         raise PermanentError(str(exc)) from exc
+    finally:
+        spool.cleanup()
     entries.sort(key=lambda e: e[0])
 
     buf = bytearray(PART_MAGIC)
