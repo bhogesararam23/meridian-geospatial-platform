@@ -1,0 +1,139 @@
+/** Readable place, suggestion, and coverage text.
+
+Nothing here invents a field. Missing values are omitted.
+*/
+
+export function formatPlace(hit) {
+  const props = hit?.props || {};
+  const name = firstText(props.name, props["attr:name"]) || "Unnamed feature";
+  const facts = [];
+  pushFact(facts, "Kind", hit?.layer);
+  const pop = asCount(props.population);
+  if (pop != null) pushFact(facts, "Population", pop.toLocaleString("en-US"));
+  pushFact(facts, "Identifier", props.public_id);
+  return { name, facts, raw: props };
+}
+
+export function formatSearchHit(hit) {
+  const facts = [];
+  pushFact(facts, "Kind", humanType(hit?.feature_type));
+  pushFact(facts, "Region", hit?.admin1);
+  pushFact(facts, "Country", hit?.country_code);
+  const pop = asCount(hit?.population);
+  if (pop != null) pushFact(facts, "Population", pop.toLocaleString("en-US"));
+  if (hit?.coordinate && Number.isFinite(hit.coordinate.lat) &&
+      Number.isFinite(hit.coordinate.lon)) {
+    pushFact(facts, "Coordinates",
+      `${hit.coordinate.lat.toFixed(4)}, ${hit.coordinate.lon.toFixed(4)}`);
+  }
+  if (hit?.confidence) pushFact(facts, "Match", hit.confidence);
+  return {
+    name: firstText(hit?.name, hit?.display_name) || "Unnamed place",
+    facts,
+    raw: hit || {},
+  };
+}
+
+export function suggestionText(s) {
+  const title = firstText(s?.display_name, s?.name) || "";
+  const detail = [humanType(s?.feature_type), s?.admin1, s?.country_code]
+    .filter(v => typeof v === "string" && v.trim()).join(" · ");
+  return { title, detail };
+}
+
+export function describeCoverage(cov) {
+  if (!cov || typeof cov !== "object") {
+    return {
+      headline: "Coverage could not be loaded.",
+      lines: ["The coverage service did not return a summary."],
+    };
+  }
+  const lines = [];
+  const tiles = Array.isArray(cov.vector_tiles) ? cov.vector_tiles : [];
+  if (!tiles.length) {
+    lines.push("No map tiles are published. The map cannot draw places until a tileset is active.");
+  } else {
+    for (const t of tiles) {
+      lines.push(tileLine(t));
+    }
+  }
+  if (!cov.routing) {
+    lines.push("No road network is published, so directions are unavailable.");
+  } else {
+    const n = cov.routing.node_count;
+    const e = cov.routing.edge_count;
+    lines.push(
+      `Roads are published for one graph` +
+      (Number.isFinite(n) ? ` (${n.toLocaleString("en-US")} junctions` : "") +
+      (Number.isFinite(e) ? `, ${e.toLocaleString("en-US")} segments` : "") +
+      (Number.isFinite(n) ? ")" : "") +
+      ". This is not worldwide routing coverage. Times are estimates from road class, not live traffic.");
+  }
+  if (!cov.search) {
+    lines.push("Search is not active.");
+  } else {
+    const docs = cov.search.documents;
+    lines.push("Search is active" +
+      (Number.isFinite(docs) ? ` for ${docs.toLocaleString("en-US")} indexed places` : "") +
+      (cov.search.scope ? ` (${cov.search.scope})` : "") + ".");
+  }
+  const rasters = Array.isArray(cov.raster_tiles) ? cov.raster_tiles : [];
+  if (!rasters.length) {
+    lines.push("No imagery or terrain layer is published.");
+  } else {
+    lines.push(`${rasters.length} imagery or terrain layer${rasters.length === 1 ? " is" : "s are"} published.`);
+  }
+  return {
+    headline: tiles.length
+      ? "What is published. This is not complete world coverage."
+      : "No published map tiles yet.",
+    lines,
+  };
+}
+
+export function rememberSearch(list, query, max = 8) {
+  const q = String(query || "").trim();
+  const cur = Array.isArray(list) ? list.filter(x => typeof x === "string") : [];
+  if (!q) return cur.slice(0, max);
+  return [q, ...cur.filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, max);
+}
+
+function tileLine(t) {
+  const zoom = (t.min_zoom != null && t.max_zoom != null)
+    ? `zoom ${t.min_zoom}–${t.max_zoom}` : "zoom range not recorded";
+  const count = Number.isFinite(t.tile_count)
+    ? `${t.tile_count.toLocaleString("en-US")} tiles` : "tile count not recorded";
+  const b = t.bounds;
+  let where = "geographic extent was not recorded for this tileset";
+  if (b && [b.west, b.south, b.east, b.north].every(n => Number.isFinite(n))) {
+    where = `about ${b.south.toFixed(1)}° to ${b.north.toFixed(1)}° latitude, ` +
+      `${b.west.toFixed(1)}° to ${b.east.toFixed(1)}° longitude`;
+  }
+  return `Map “${t.tileset_key || "tileset"}”: ${zoom}, ${count}, ${where}.`;
+}
+
+function humanType(t) {
+  if (typeof t !== "string" || !t.trim()) return "";
+  return t.replace(/_/g, " ");
+}
+
+function firstText(...vals) {
+  for (const v of vals) {
+    if (typeof v === "string" && v.trim()) return v.trim();
+  }
+  return "";
+}
+
+function pushFact(facts, label, value) {
+  if (value == null) return;
+  const text = String(value).trim();
+  if (!text) return;
+  facts.push({ label, value: text });
+}
+
+function asCount(v) {
+  if (typeof v === "boolean" || v == null || v === "") return null;
+  const n = typeof v === "number" ? v : Number(String(v).trim());
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n);
+}

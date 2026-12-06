@@ -519,7 +519,8 @@ def autocomplete(conn, query: str, *, generation_id=None, lang=None,
         for r in conn.execute(
                 "SELECT doc_id, entity_id, public_id, entity_class,"
                 " feature_type, display_name, country_code,"
-                " locality_name, admin1_name, population, point"
+                " locality_name, admin1_name, population,"
+                " ST_X(point), ST_Y(point)"
                 " FROM search_documents WHERE generation_id=%s"
                 " AND doc_id = ANY(%s::uuid[])",
                 (gid, doc_ids)).fetchall():
@@ -539,7 +540,10 @@ def autocomplete(conn, query: str, *, generation_id=None, lang=None,
             "country_code": d[6], "locality": d[7],
             "admin1": d[8], "population": d[9],
             "matched_on": nm["kind"], "lang": nm["lang"],
-            "script": nm["script"]})
+            "script": nm["script"],
+            "coordinate": ({"lon": d[10], "lat": d[11]}
+                           if d[10] is not None and d[11] is not None
+                           else None)})
     # rank: exact-prefix first, then population desc, then name
     def _key(s):
         starts = 0 if s["name"].lower().startswith(q) else 1

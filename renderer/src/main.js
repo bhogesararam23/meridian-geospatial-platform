@@ -17,6 +17,9 @@
 import { Renderer } from "./engine.js";
 import { validateStyle } from "./style.js";
 import { lonLatToUnit, unitToLonLat } from "./mercator.js";
+import {
+  formatPlace, formatSearchHit, suggestionText, describeCoverage, rememberSearch,
+} from "./place.js";
 
 const CFG = window.MERIDIAN_CONFIG || {};
 const API = (CFG.apiUrl ?? window.MERIDIAN_API_URL ?? "")
@@ -45,6 +48,8 @@ const state = {
   routeFrom: null,     // {lon, lat, name}
   routeTo: null,
   routeOverlayIds: [],
+  selected: null,
+  alternatives: [],
 };
 
 // Debug/E2E handle — read-only-ish access to app state for tests and
@@ -157,8 +162,8 @@ async function init() {
     (active[0] && active[0].tileset_key) ||
     (tilesets[0] && tilesets[0].tileset_key);
   if (!pick) {
-    el("status").textContent = "No tilesets registered. Build one via " +
-      "`python -m meridian.ops tile build ...` first.";
+    el("status").textContent = "No map tiles are published yet, so the map cannot draw places.";
+    loadCoverage();
     return;
   }
   const tj = await api(`/v1/tiles/${pick}/tilejson.json`);
@@ -188,13 +193,18 @@ async function init() {
   const b = tj.bounds || [-180, -85, 180, 85];
   renderer.setCenter((b[0] + b[2]) / 2, (b[1] + b[3]) / 2);
   renderer.setZoom(Math.min(4, tj.maxzoom ?? 14));
+  const qlon = Number(params.get("lon"));
+  const qlat = Number(params.get("lat"));
+  const qz = Number(params.get("z"));
+  if (Number.isFinite(qlon) && Number.isFinite(qlat)) renderer.setCenter(qlon, qlat);
+  if (Number.isFinite(qz)) renderer.setZoom(qz);
   state.renderer = renderer;
   state.tileset = pick;
-
-  el("title").textContent = `Meridian Renderer — ${pick}`;
+  el("status").textContent = "";
   el("meta").textContent =
-    `release ${tj.release_id?.slice(0, 8)}… matrix ${tj.matrix} ` +
-    `z${tj.minzoom}-${tj.maxzoom} tiles=${tj.tilejson_metadata?.tile_count}`;
+    `${pick} · zoom ${tj.minzoom}–${tj.maxzoom}` +
+    (Number.isFinite(tj.tilejson_metadata?.tile_count)
+      ? ` · ${tj.tilejson_metadata.tile_count} tiles` : "");
 
   // layer toggles
   const ul = el("layers");
@@ -270,9 +280,20 @@ async function init() {
         }
       }
     }
-    el("inspect").textContent = hits.length
-      ? JSON.stringify(hits[hits.length - 1], null, 1).slice(0, 800)
-      : "no feature";
+    if (!hits.length) {
+      el("inspect").textContent = "Nothing at that point.";
+      return;
+    }
+    const hit = hits[hits.length - 1];
+    const view = formatPlace(hit);
+    const [hitLon, hitLat] = unitToLonLat(ux, uy);
+    state.selected = {
+      coordinate: { lon: hitLon, lat: hitLat },
+      name: view.name, raw: hit,
+    };
+    renderPlace(view);
+    el("inspect").textContent = JSON.stringify(hit, null, 1).slice(0, 1200);
+    openSheet();
   }
 
   function hitTest(g, type, bounds, ux, uy, extent) {
@@ -335,77 +356,213 @@ async function init() {
     return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
   }
 
-  // ---- gazetteer search (GEO-0007 M5) ----
+  // ---- search (forward geocode + autocomplete) ----
   const qInput = el("q");
   const resultsBox = el("searchresults");
+  const suggestBox = el("suggest");
+  let suggestItems = [];
+  let suggestIndex = -1;
+  let suggestTimer = null;
+  const RECENT_KEY = "meridian.recent";
+
+  function readRecent() {
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); }
+    catch { return []; }
+  }
+  function writeRecent(list) {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+    paintRecent();
+  }
+  function paintRecent() {
+    const box = el("recent");
+    if (!box) return;
+    const items = readRecent();
+    box.replaceChildren();
+    if (!items.length) return;
+    const label = document.createElement("div");
+    label.style.color = "#5c6b7a";
+    label.textContent = "Recent";
+    box.appendChild(label);
+    for (const q of items) {
+      const row = document.createElement("div");
+      row.textContent = q;
+      row.onclick = () => { qInput.value = q; searchGo(); };
+      box.appendChild(row);
+    }
+  }
+  paintRecent();
+
+  function renderPlace(view) {
+    const card = el("place");
+    if (!card) return;
+    card.hidden = false;
+    el("placename").textContent = view.name;
+    const dl = el("placefacts");
+    dl.replaceChildren();
+    for (const fact of view.facts) {
+      const dt = document.createElement("dt");
+      dt.textContent = fact.label;
+      const dd = document.createElement("dd");
+      dd.textContent = fact.value;
+      dl.append(dt, dd);
+    }
+    if (!view.facts.length) {
+      const dt = document.createElement("dt");
+      dt.textContent = "Details";
+      const dd = document.createElement("dd");
+      dd.textContent = "No further attributes were published for this feature.";
+      dl.append(dt, dd);
+    }
+  }
+
+  function flyTo(lon, lat, name) {
+    renderer.setCenter(lon, lat);
+    renderer.setZoom(Math.max(renderer.zoom, 8));
+    state.selected = { coordinate: { lon, lat }, name: name || "Selected place" };
+  }
+
+  function useHit(h) {
+    const view = formatSearchHit(h);
+    renderPlace(view);
+    el("inspect").textContent = JSON.stringify(h, null, 1).slice(0, 1200);
+    if (h.coordinate) flyTo(h.coordinate.lon, h.coordinate.lat, view.name);
+    openSheet();
+  }
 
   async function searchGo() {
     const q = qInput.value.trim();
     if (!q) return;
-    resultsBox.textContent = "searching…";
+    hideSuggest();
+    resultsBox.textContent = "Searching…";
+    writeRecent(rememberSearch(readRecent(), q));
     try {
       const r = await apiFetch(
-        `${API}/v1/geocode/forward?q=${encodeURIComponent(q)}` +
-        `&limit=8`);
+        `${API}/v1/geocode/forward?q=${encodeURIComponent(q)}&limit=8`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const body = await r.json();
       const hits = body.results || [];
+      resultsBox.replaceChildren();
       if (!hits.length) {
-        resultsBox.textContent =
-          (body.warnings || ["no results"]).join("; ");
+        resultsBox.textContent = (body.warnings && body.warnings.length)
+          ? body.warnings.join("; ")
+          : "No places matched that search.";
         return;
       }
-      resultsBox.textContent = "";
       for (const h of hits) {
         const row = document.createElement("div");
-        row.style.cssText = "padding:4px 6px;border-bottom:1px solid " +
-          "#16233a;cursor:pointer";
-        row.textContent =
-          `${h.name} — ${h.feature_type}/${h.precision} ` +
-          `(${h.confidence})`;
-        row.title = h.public_id || "";
-        row.onclick = () => {
-          if (h.coordinate) {
-            renderer.setCenter(h.coordinate.lon, h.coordinate.lat);
-            renderer.setZoom(Math.max(renderer.zoom, 8));
-          }
-        };
-        if (h.coordinate) {
-          const mkBtn = (label, key) => {
-            const b = document.createElement("button");
-            b.textContent = label;
-            b.title = `set as ${key === "routeFrom" ? "origin" : "destination"}`;
-            b.style.cssText = "margin-left:6px;padding:1px 6px;" +
-              "font-size:10px;background:#22334d;color:#dbe4f0;" +
-              "border:1px solid #33465e;border-radius:4px;cursor:pointer";
-            b.onclick = ev => {
-              ev.stopPropagation();
-              state[key] = { lon: h.coordinate.lon,
-                             lat: h.coordinate.lat, name: h.name };
-              updateRoutePts();
-            };
-            return b;
-          };
-          row.appendChild(mkBtn("O", "routeFrom"));
-          row.appendChild(mkBtn("D", "routeTo"));
-        }
+        const label = suggestionText({
+          name: h.name, feature_type: h.feature_type,
+          admin1: h.admin1, country_code: h.country_code,
+        });
+        row.textContent = label.detail ? `${label.title} — ${label.detail}` : label.title;
+        row.onclick = () => useHit(h);
         resultsBox.appendChild(row);
       }
-      const w = body.warnings || [];
-      if (w.length) {
+      if (hits.length > 1) {
         const note = document.createElement("div");
-        note.style.color = "#f0a6a6";
-        note.textContent = w.join("; ");
+        note.style.color = "#5c6b7a";
+        note.style.cursor = "default";
+        note.textContent = "Several places share this name. Choose one.";
         resultsBox.appendChild(note);
       }
     } catch (e) {
-      resultsBox.textContent = "search failed: " + e.message +
-        " (is the search API on :8790?)";
+      resultsBox.textContent = "Search is unavailable right now.";
     }
   }
-  el("go").onclick = searchGo;
+
+  function hideSuggest() {
+    suggestItems = [];
+    suggestIndex = -1;
+    if (!suggestBox) return;
+    suggestBox.hidden = true;
+    suggestBox.replaceChildren();
+    qInput.setAttribute("aria-expanded", "false");
+  }
+
+  function paintSuggest(warnings) {
+    suggestBox.replaceChildren();
+    if (!suggestItems.length) {
+      suggestBox.hidden = false;
+      suggestBox.textContent = (warnings && warnings.length)
+        ? warnings.join("; ") : "No suggestions.";
+      return;
+    }
+    suggestItems.forEach((s, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", i === suggestIndex ? "true" : "false");
+      const text = suggestionText(s);
+      btn.append(text.title);
+      if (text.detail) {
+        const d = document.createElement("span");
+        d.className = "detail";
+        d.textContent = text.detail;
+        btn.append(d);
+      }
+      btn.onclick = () => chooseSuggestion(s);
+      suggestBox.appendChild(btn);
+    });
+  }
+
+  async function chooseSuggestion(s) {
+    hideSuggest();
+    qInput.value = s.display_name || s.name || qInput.value;
+    if (s.coordinate) {
+      useHit(s);
+      resultsBox.replaceChildren();
+      const row = document.createElement("div");
+      row.textContent = qInput.value;
+      row.onclick = () => useHit(s);
+      resultsBox.appendChild(row);
+      return;
+    }
+    await searchGo();
+  }
+
+  async function loadSuggest() {
+    const q = qInput.value.trim();
+    if (!suggestBox) return;
+    if (q.length < 2) { hideSuggest(); return; }
+    suggestBox.hidden = false;
+    suggestBox.textContent = "Looking…";
+    qInput.setAttribute("aria-expanded", "true");
+    try {
+      const r = await apiFetch(
+        `${API}/v1/autocomplete?q=${encodeURIComponent(q)}&limit=6`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const body = await r.json();
+      if (qInput.value.trim() !== q) return;
+      suggestItems = body.suggestions || [];
+      suggestIndex = -1;
+      paintSuggest(body.warnings || []);
+    } catch {
+      suggestBox.textContent = "Suggestions are unavailable.";
+    }
+  }
+
+  el("searchbar").addEventListener("submit", e => {
+    e.preventDefault();
+    searchGo();
+  });
+  qInput.addEventListener("input", () => {
+    clearTimeout(suggestTimer);
+    suggestTimer = setTimeout(loadSuggest, 220);
+  });
   qInput.addEventListener("keydown", e => {
-    if (e.key === "Enter") searchGo();
+    if (e.key === "Escape") { hideSuggest(); return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!suggestItems.length) return;
+      e.preventDefault();
+      const dir = e.key === "ArrowDown" ? 1 : -1;
+      suggestIndex = (suggestIndex + dir + suggestItems.length) % suggestItems.length;
+      paintSuggest([]);
+      return;
+    }
+    if (e.key === "Enter" && suggestIndex >= 0) {
+      e.preventDefault();
+      chooseSuggestion(suggestItems[suggestIndex]);
+    }
   });
 
   // ---- routing (GEO-0008/0009 M6) ----
@@ -503,7 +660,7 @@ async function init() {
     st.textContent = "";
     const o = state.routeFrom, d = state.routeTo;
     if (!o || !d) {
-      st.textContent = "set origin (O) and destination (D) via search results";
+      st.textContent = "Choose a start and an end from search results, or from a selected place.";
       return;
     }
     clearRouteOverlays();
@@ -518,7 +675,7 @@ async function init() {
           coordinates: [[o.lon, o.lat], [d.lon, d.lat]],
           profile: el("rprofile").value,
           objective: el("robjective").value,
-          alternatives: 0,
+          alternatives: 2,
         }),
       });
       const body = await res.json();
@@ -528,11 +685,37 @@ async function init() {
         throw new Error(detail);
       }
       drawRoute(body);
+      paintAlternatives(body);
       st.textContent = "";
     } catch (e) {
-      st.textContent = "route failed: " + e.message +
-        " (is the routing API on :8791?)";
+      const msg = String(e.message || "");
+      st.textContent = /no path|no_route|unsupported/i.test(msg)
+        ? "No route was found between those places. The published road network may not cover them."
+        : "Directions are unavailable right now.";
     }
+  }
+
+  function paintAlternatives(body) {
+    const box = el("routealts");
+    if (!box) return;
+    box.replaceChildren();
+    const alts = body.alternatives || [];
+    state.alternatives = alts;
+    if (!alts.length) return;
+    const note = document.createElement("div");
+    note.style.color = "#5c6b7a";
+    note.style.cursor = "default";
+    note.textContent = "Other routes found. These are different road choices, not traffic options.";
+    box.appendChild(note);
+    alts.forEach((alt, i) => {
+      const row = document.createElement("div");
+      const km = (alt.distance_m / 1000).toFixed(1);
+      row.textContent = `Route ${i + 2}: ${km} km · ${fmtDur(alt.duration_s)}`;
+      row.onclick = () => drawRoute({
+        ...alt, profile: body.profile, warnings: body.warnings, waypoints: body.waypoints,
+      });
+      box.appendChild(row);
+    });
   }
 
   el("routego").onclick = routeGo;
@@ -540,12 +723,107 @@ async function init() {
     clearRouteOverlays();
     state.routeFrom = null;
     state.routeTo = null;
+    state.alternatives = [];
     updateRoutePts();
     el("routeinfo").textContent = "";
     el("routestatus").textContent = "";
     el("routemaneuvers").textContent = "";
+    const alts = el("routealts");
+    if (alts) alts.replaceChildren();
   };
+  const swap = el("swaproute");
+  if (swap) swap.onclick = () => {
+    const tmp = state.routeFrom;
+    state.routeFrom = state.routeTo;
+    state.routeTo = tmp;
+    updateRoutePts();
+  };
+  function setEndpoint(key) {
+    const sel = state.selected;
+    const c = sel?.coordinate || (sel?.raw?.coordinate);
+    if (!c) {
+      el("routestatus").textContent = "This place has no published coordinates.";
+      return;
+    }
+    state[key] = { lon: c.lon, lat: c.lat, name: sel.name || "Selected place" };
+    updateRoutePts();
+    openSheet();
+  }
+  const setFrom = el("setfrom");
+  const setTo = el("setto");
+  if (setFrom) setFrom.onclick = () => setEndpoint("routeFrom");
+  if (setTo) setTo.onclick = () => setEndpoint("routeTo");
   updateRoutePts();
+
+  function openSheet() {
+    document.body.classList.add("sheet-open");
+    const btn = el("sheetbtn");
+    if (btn) btn.setAttribute("aria-expanded", "true");
+  }
+  const sheetBtn = el("sheetbtn");
+  if (sheetBtn) sheetBtn.onclick = () => {
+    const open = document.body.classList.toggle("sheet-open");
+    sheetBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  };
+  const zin = el("zoomin"), zout = el("zoomout");
+  if (zin) zin.onclick = () => renderer.zoomIn(0.5);
+  if (zout) zout.onclick = () => renderer.setZoom(renderer.zoom - 0.5);
+  const locate = el("locate");
+  if (locate) locate.onclick = () => {
+    if (!navigator.geolocation) {
+      el("status").textContent = "This browser cannot share your location.";
+      return;
+    }
+    el("status").textContent = "Finding your location…";
+    navigator.geolocation.getCurrentPosition(pos => {
+      renderer.setCenter(pos.coords.longitude, pos.coords.latitude);
+      renderer.setZoom(Math.max(renderer.zoom, 12));
+      el("status").textContent = "";
+    }, () => {
+      el("status").textContent = "Location was not available.";
+    }, { enableHighAccuracy: false, timeout: 8000 });
+  };
+  const share = el("share");
+  if (share) share.onclick = async () => {
+    const [lon, lat] = renderer.getCenterLonLat();
+    const url = new URL(location.href);
+    url.searchParams.set("lon", lon.toFixed(5));
+    url.searchParams.set("lat", lat.toFixed(5));
+    url.searchParams.set("z", renderer.zoom.toFixed(2));
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      el("status").textContent = "Map link copied.";
+    } catch {
+      el("status").textContent = url.toString();
+    }
+  };
+  const clearRecent = el("clearrecent");
+  if (clearRecent) clearRecent.onclick = () => {
+    localStorage.removeItem(RECENT_KEY);
+    paintRecent();
+  };
+
+  async function loadCoverage() {
+    const box = el("coverage");
+    if (!box) return;
+    try {
+      const r = await apiFetch(`${API}/v1/data/coverage`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const view = describeCoverage(await r.json());
+      box.replaceChildren();
+      const h = document.createElement("p");
+      h.textContent = view.headline;
+      box.appendChild(h);
+      for (const line of view.lines) {
+        const p = document.createElement("p");
+        p.textContent = line;
+        box.appendChild(p);
+      }
+    } catch {
+      box.textContent = "Coverage could not be loaded. The map may still draw if tiles are already open.";
+    }
+  }
+  loadCoverage();
 
   // render loop
   function frame() {

@@ -2,93 +2,176 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Meridian Renderer</title>
+<title>Meridian</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script type="importmap">
 { "imports": { "earcut": "/vendor/earcut.js" } }
 </script>
 <style>
-  html, body { margin:0; height:100%; background:#101828;
-               font:13px/1.4 system-ui, sans-serif; color:#dbe4f0; }
-  #wrap { display:flex; height:100%; }
-  #map { flex:1; width:100%; height:100%; display:block; cursor:grab; }
-  #map:active { cursor:grabbing; }
-  #side { width:300px; padding:10px; overflow:auto;
-          background:#0b1220; border-left:1px solid #1e2a3a; }
-  h1 { font-size:15px; margin:0 0 6px; }
-  #meta { color:#8fa3bf; font-size:11px; margin-bottom:10px;
-          word-break:break-all; }
-  #diag { font:11px monospace; color:#7fd1a8; margin:8px 0;
-          white-space:pre-wrap; }
-  #layers { list-style:none; padding:0; margin:8px 0; }
-  #layers li { margin:3px 0; }
-  #inspect { background:#0d1524; border:1px solid #22334d;
-             border-radius:6px; padding:8px; font:11px monospace;
-             white-space:pre-wrap; max-height:220px; overflow:auto; }
-  #status { color:#f0a6a6; }
-  #routepts { font-size:11px; color:#8fa3bf; margin-bottom:6px;
-              word-break:break-all; }
-  #routeui select, #routeui button {
-    background:#0d1524; color:#dbe4f0; border:1px solid #22334d;
-    border-radius:6px; padding:4px 8px; font-size:12px; }
-  #routeui button { cursor:pointer; margin-right:4px; }
-  #routeui button:hover { background:#22334d; }
-  #routeinfo { font-size:11px; color:#7fd1a8; margin-top:6px;
-               white-space:pre-wrap; }
-  #routemaneuvers { margin-top:6px; max-height:220px; overflow:auto;
-                    font-size:11px; }
-  #routemaneuvers div { padding:3px 4px; border-bottom:1px solid #16233a;
-                        cursor:pointer; }
-  #routemaneuvers div:hover { background:#16233a; }
-  .hint { color:#5f7391; font-size:11px; margin-top:10px; }
+  :root {
+    --ink: #1b263b;
+    --paper: #f7f4ef;
+    --panel: rgba(255,252,248,.96);
+    --line: #d9d0c3;
+    --accent: #0f6e6e;
+    --accent-ink: #ffffff;
+    --muted: #5c6b7a;
+    --warn: #8a3b32;
+    --map: #d5e3ea;
+    --shadow: 0 10px 30px rgba(27, 38, 59, .16);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--map);
+    font: 15px/1.45 "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+  #wrap { position: relative; height: 100%; }
+  #map { width: 100%; height: 100%; display: block; cursor: grab; background: var(--map); }
+  #map:active { cursor: grabbing; }
+  #top { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 3;
+    display: flex; gap: 10px; align-items: flex-start; pointer-events: none; }
+  #top > * { pointer-events: auto; }
+  .brand { background: var(--panel); border-radius: 12px; padding: 10px 14px;
+    box-shadow: var(--shadow); text-decoration: none; color: inherit; min-width: 8.5rem; }
+  .brand strong { display: block; font-size: 18px; letter-spacing: -.02em; }
+  .brand span { color: var(--muted); font-size: 12px; }
+  #searchbar { position: relative; flex: 1; max-width: 560px; }
+  #q { width: 100%; border: 0; border-radius: 12px; padding: 12px 92px 12px 14px;
+    background: var(--panel); box-shadow: var(--shadow); font: inherit; color: inherit; }
+  #q:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #go { position: absolute; right: 6px; top: 6px; border: 0; border-radius: 8px;
+    background: var(--accent); color: var(--accent-ink); padding: 6px 12px; font: inherit;
+    cursor: pointer; }
+  #go:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #suggest { position: absolute; left: 0; right: 0; top: calc(100% + 6px);
+    background: var(--panel); border-radius: 12px; box-shadow: var(--shadow);
+    max-height: 280px; overflow: auto; }
+  #suggest[hidden] { display: none; }
+  #suggest [role="option"] { display: block; width: 100%; text-align: left;
+    border: 0; background: transparent; padding: 10px 12px; font: inherit; cursor: pointer; }
+  #suggest [role="option"][aria-selected="true"], #suggest [role="option"]:hover {
+    background: #e7f3f3; }
+  #suggest .detail { display: block; color: var(--muted); font-size: 12px; }
+  #sheetbtn, #zoomctl button, #panel button, #panel select {
+    font: inherit; border: 1px solid var(--line); background: #fff; color: inherit;
+    border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  #sheetbtn { margin-left: auto; background: var(--panel); box-shadow: var(--shadow); }
+  #zoomctl { position: absolute; right: 12px; bottom: 72px; z-index: 3;
+    display: flex; flex-direction: column; gap: 6px; }
+  #zoomctl button { width: 40px; height: 40px; background: var(--panel);
+    box-shadow: var(--shadow); font-size: 18px; }
+  #panel { position: absolute; top: 78px; right: 12px; bottom: 56px; width: min(360px, calc(100% - 24px));
+    z-index: 2; background: var(--panel); border-radius: 16px; box-shadow: var(--shadow);
+    overflow: auto; padding: 14px 14px 20px; }
+  #panel h2 { font-size: 13px; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--muted); margin: 16px 0 8px; }
+  #panel h2:first-child { margin-top: 0; }
+  #status { color: var(--warn); min-height: 0; }
+  #searchresults div, #routemaneuvers div, #recent div {
+    padding: 8px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  #searchresults div:hover, #routemaneuvers div:hover, #recent div:hover { background: #f3eee6; }
+  #routepts { color: var(--muted); font-size: 13px; }
+  #routeinfo { color: #0d5c4d; white-space: pre-wrap; }
+  #placefacts { display: grid; grid-template-columns: 7.5rem 1fr; gap: 4px 8px; margin: 0; }
+  #placefacts dt { color: var(--muted); }
+  #placefacts dd { margin: 0; }
+  #inspect { white-space: pre-wrap; font: 12px ui-monospace, monospace;
+    max-height: 180px; overflow: auto; background: #f3eee6; padding: 8px; border-radius: 8px; }
+  #layers { list-style: none; padding: 0; margin: 0; }
+  #layers li { margin: 4px 0; }
+  #coverage p { margin: 0 0 8px; }
+  #attrib { position: absolute; left: 12px; bottom: 10px; z-index: 2;
+    background: rgba(255,252,248,.9); border-radius: 8px; padding: 4px 8px;
+    font-size: 12px; color: var(--muted); max-width: min(520px, calc(100% - 80px)); }
+  #diag { font: 11px ui-monospace, monospace; color: #3d5a4c; white-space: pre-wrap; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  @media (max-width: 800px) {
+    #panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 48vh;
+      border-radius: 16px 16px 0 0; }
+    body:not(.sheet-open) #panel .sheet-body { display: none; }
+    body:not(.sheet-open) #panel { max-height: none; padding-bottom: 10px; }
+    #zoomctl { bottom: 58px; }
+    .brand span { display: none; }
+  }
 </style>
 </head>
 <body>
 <div id="wrap">
-  <canvas id="map"></canvas>
-  <div id="side">
-    <h1 id="title">Meridian Renderer</h1>
-    <div id="meta"></div>
-    <div id="status"></div>
-    <div id="diag"></div>
-    <h1>Search</h1>
-    <div id="searchbar">
-      <input id="q" type="search" placeholder="place name…"
-             style="width:100%;box-sizing:border-box;background:#0d1524;
-                    border:1px solid #22334d;border-radius:6px;color:#dbe4f0;
-                    padding:6px 8px">
-      <button id="go" style="margin-top:6px;width:100%;padding:6px;
-              background:#3d5a80;color:#fff;border:0;border-radius:6px;
-              cursor:pointer">Search</button>
-      <div id="searchresults"
-           style="margin-top:6px;max-height:180px;overflow:auto;
-                  font-size:11px"></div>
-    </div>
-    <h1>Route</h1>
-    <div id="routeui">
-      <div id="routepts">origin: — · dest: —</div>
-      <select id="rprofile">
-        <option value="car" selected>car</option>
-        <option value="bicycle">bicycle</option>
-        <option value="pedestrian">pedestrian</option>
-      </select>
-      <select id="robjective">
-        <option value="fastest" selected>fastest</option>
-        <option value="shortest">shortest</option>
-      </select>
-      <button id="routego">Route</button>
-      <button id="routeclear">Clear</button>
-      <div id="routeinfo"></div>
-      <div id="routestatus" style="color:#f0a6a6;font-size:11px"></div>
-      <div id="routemaneuvers"></div>
-    </div>
-    <h1>Layers</h1>
-    <ul id="layers"></ul>
-    <h1>Inspect</h1>
-    <div id="inspect">click a feature</div>
-    <div class="hint">drag to pan · wheel to zoom · dbl-click to zoom in<br>
-      compare: <a href="compare.html" style="color:#7fb3ff">MapLibre reference</a></div>
+  <canvas id="map" aria-label="Map"></canvas>
+  <header id="top">
+    <a class="brand" href="./" id="title"><strong>Meridian</strong><span>Places and directions</span></a>
+    <form id="searchbar" role="search">
+      <label class="visually-hidden" for="q" style="position:absolute;left:-9999px">Search places</label>
+      <input id="q" type="search" placeholder="Search for a place" autocomplete="off"
+             role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
+      <button id="go" type="submit">Search</button>
+      <div id="suggest" role="listbox" hidden></div>
+    </form>
+    <button id="sheetbtn" type="button" aria-expanded="false" aria-controls="panel">Details</button>
+  </header>
+  <div id="zoomctl">
+    <button id="zoomin" type="button" aria-label="Zoom in">+</button>
+    <button id="zoomout" type="button" aria-label="Zoom out">−</button>
+    <button id="locate" type="button" aria-label="Go to your location">⌖</button>
   </div>
+  <aside id="panel" aria-label="Place and route details">
+    <div id="status" role="status"></div>
+    <div class="sheet-body">
+      <h2>Results</h2>
+      <div id="recent"></div>
+      <div id="searchresults"></div>
+      <section id="place" hidden>
+        <h2>Place</h2>
+        <h3 id="placename" style="margin:0 0 8px;font-size:20px"></h3>
+        <dl id="placefacts"></dl>
+        <div class="row" style="margin-top:8px">
+          <button id="setfrom" type="button">Directions from here</button>
+          <button id="setto" type="button">Directions to here</button>
+        </div>
+        <details>
+          <summary>Technical details</summary>
+          <pre id="inspect">Select a place on the map.</pre>
+        </details>
+      </section>
+      <h2>Directions</h2>
+      <div id="routeui">
+        <div id="routepts">Choose a start and an end.</div>
+        <div class="row">
+          <select id="rprofile" aria-label="Travel mode">
+            <option value="car" selected>Car</option>
+            <option value="bicycle">Bicycle</option>
+            <option value="pedestrian">Walking</option>
+          </select>
+          <select id="robjective" aria-label="Route objective">
+            <option value="fastest" selected>Faster estimate</option>
+            <option value="shortest">Shorter distance</option>
+          </select>
+          <button id="swaproute" type="button">Swap</button>
+          <button id="routego" type="button">Get directions</button>
+          <button id="routeclear" type="button">Clear</button>
+        </div>
+        <p id="routeestimate" style="color:#5c6b7a;font-size:13px;margin:8px 0 0">
+          Durations are estimates from road class. They are not live traffic.
+        </p>
+        <div id="routeinfo"></div>
+        <div id="routealts"></div>
+        <div id="routestatus" style="color:#8a3b32"></div>
+        <div id="routemaneuvers"></div>
+      </div>
+      <h2>Layers</h2>
+      <ul id="layers"></ul>
+      <h2>Coverage</h2>
+      <div id="coverage"><p>Loading what this map actually publishes…</p></div>
+      <details id="devtools">
+        <summary>Map diagnostics</summary>
+        <div id="diag"></div>
+        <div id="meta"></div>
+      </details>
+      <p style="color:#5c6b7a;font-size:13px">Drag to move. Scroll to zoom.
+        <button id="share" type="button">Copy map link</button>
+        <button id="clearrecent" type="button">Clear recent searches</button>
+      </p>
+    </div>
+  </aside>
+  <footer id="attrib">Meridian map. Coverage is only what the published data contains.</footer>
 </div>
 <script src="/config.js"></script>
 <script type="module" src="../src/main.js"></script>
