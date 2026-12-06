@@ -253,27 +253,35 @@ class TileFanoutCapTest(unittest.TestCase):
         self.assertIsNotNone(hits2)
         self.assertTrue(all(isinstance(t, tuple) for t in hits2))
 
-    def test_degraded_point_entry_for_capped_feature(self):
-        """GEO-0009/F: a capped feature yields a marked centroid-point
-        fallback instead of vanishing — presence is preserved honestly."""
+    def test_oversized_polygon_is_rejected_not_replaced_by_a_point(self):
+        """A polygon whose tile fan-out exceeds the cap is quarantined.
+        It must not be published as a centroid point."""
         from meridian.tile.engine import TileBuildService
         world = _feat({"type": "Polygon", "coordinates": [[
             [-170, -60], [170, -60], [170, 60], [-170, 60], [-170, -60]]]})
         pf = tgeom.prepare_feature(world, WEBMERC)
         svc = TileBuildService.__new__(TileBuildService)
-        deg = svc._degraded_point_entry(pf, WEBMERC, 10)
-        self.assertIsNotNone(deg)
-        (x, y), feat = deg
-        self.assertEqual(feat["geometry"]["type"], "Point")
-        self.assertTrue(feat["_degraded"])
-        self.assertIn("name", feat["properties"])
-        # sanity: tile coords inside the matrix grid at z10
-        self.assertTrue(0 <= x < 2 ** 10 and 0 <= y < 2 ** 10)
-        # a tiny feature never needs the fallback path but still works
+        placed = svc.place_feature(pf, WEBMERC, 10, max_tiles=10)
+        self.assertEqual(placed["status"], "rejected")
+        self.assertEqual(placed["reason"], "fanout_exceeded")
+        self.assertEqual(placed["entries"], [])
+        for _xy, feat in placed["entries"]:
+            self.assertNotEqual(feat["geometry"]["type"], "Point")
+        # a line that fits stays a line
+        road = _feat({"type": "LineString", "coordinates": [
+            [10.0, 50.0], [10.2, 50.1], [10.4, 50.05]]})
+        pf_road = tgeom.prepare_feature(road, WEBMERC)
+        road_placed = svc.place_feature(pf_road, WEBMERC, 8)
+        self.assertEqual(road_placed["status"] in ("placed", "simplified"), True)
+        self.assertTrue(road_placed["entries"])
+        for _xy, feat in road_placed["entries"]:
+            self.assertIn("Line", feat["geometry"]["type"])
+        # a point still places as a point
         small = _feat({"type": "Point", "coordinates": [10.0, 50.0]})
         pf2 = tgeom.prepare_feature(small, WEBMERC)
-        deg2 = svc._degraded_point_entry(pf2, WEBMERC, 3)
-        self.assertIsNotNone(deg2)
+        pt = svc.place_feature(pf2, WEBMERC, 3)
+        self.assertTrue(pt["entries"])
+        self.assertEqual(pt["entries"][0][1]["geometry"]["type"], "Point")
 
 
 if __name__ == "__main__":
@@ -287,8 +295,8 @@ class TilePropertyTests(unittest.TestCase):
         for raw, want in ((8000000, 8000000), ("8000000", 8000000), (1200.0, 1200), (0, 0), (" 42 ", 42)):
             f["properties"]["attr:population"] = raw
             self.assertEqual(_tile_properties(f, "city")["population"], want, raw)
-        self.assertEqual(BUILD_VERSION, "1.1",
-                         "changing the tile property set must bump the build version (partition idempotency)")
+        self.assertEqual(BUILD_VERSION, "1.2",
+                         "changing tile geometry or properties must bump the build version (partition idempotency)")
 
     def test_malformed_population_is_dropped_not_trusted(self):
         from meridian.tile.engine import _tile_properties

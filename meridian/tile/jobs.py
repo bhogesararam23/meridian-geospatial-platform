@@ -76,10 +76,12 @@ def _part_key(release_id: str, matrix_id: str, z: int,
 
 
 def _build_params(release_id: str, matrix_id: str, zooms, geom_v: str,
-                  schema_v: str, build_v: str) -> str:
+                  schema_v: str, build_v: str, *, spatial: str = "",
+                  cell=None) -> str:
     return hashlib.sha256(json.dumps(
-        {"release": release_id, "matrix": matrix_id, "zooms": zooms,
-         "geom": geom_v, "schema": schema_v, "build": build_v},
+        {"release": release_id, "matrix": matrix_id, "zooms": list(zooms),
+         "geom": geom_v, "schema": schema_v, "build": build_v,
+         "spatial": spatial, "cell": cell},
         sort_keys=True).encode()).hexdigest()
 
 
@@ -96,7 +98,7 @@ def tile_plan(ctx) -> dict:
     if not release_key:
         raise PermanentError("tile_build requires release_key or release_id")
     svc = TileBuildService(ctx.conn, actor=f"tile/{ctx.workflow_id}")
-    # resolve release_key-or-id to a release_id, then load + verify
+    # resolve release_key-or-id to a release_id; the body is streamed later
     if _is_uuid(release_key):
         release_id = str(release_key)
     else:
@@ -107,7 +109,7 @@ def tile_plan(ctx) -> dict:
             raise PermanentError(f"release {release_key} not found")
         release_id = str(row[0])
     try:
-        rel, feats = svc._release_features(release_id)
+        rel = svc.release_source(release_id)
     except TileBuildError as exc:
         raise PermanentError(str(exc)) from exc
 
@@ -136,36 +138,78 @@ def tile_plan(ctx) -> dict:
                 f"{matrix.min_zoom}..{matrix.max_zoom}")
         zoom_map[m] = sorted(set(zs))
 
+    from .spatial import (INDEX_ZOOM, SPATIAL_SCHEME, SpatialIndexError,
+                          index_features, iter_geojson_features, units_for)
+    from ..storage import _local_path, read_ref, sha256_file
+    import io as _io
+    locator = rel["geojson_locator"]
+    expected = rel["geojson_sha256"]
+    store = _store(ctx)
+    try:
+        if locator.startswith("s3://"):
+            blob = read_ref(locator)
+            import hashlib as _hl
+            if _hl.sha256(blob).hexdigest() != expected:
+                raise PermanentError(
+                    "release geojson artifact checksum mismatch — "
+                    "refusing to tile")
+            indexed = index_features(
+                iter_geojson_features(_io.BytesIO(blob)), store,
+                matrix_ids, INDEX_ZOOM)
+        else:
+            path = _local_path(locator)
+            digest, _size = sha256_file(path)
+            if digest != expected:
+                raise PermanentError(
+                    "release geojson artifact checksum mismatch — "
+                    "refusing to tile")
+            with open(path, "rb") as fh:
+                indexed = index_features(
+                    iter_geojson_features(fh), store, matrix_ids,
+                    INDEX_ZOOM)
+    except SpatialIndexError as exc:
+        raise PermanentError(str(exc)) from exc
+
+    all_zooms = sorted({z for zs in zoom_map.values() for z in zs})
+    build_key = _build_params(
+        release_id, "*", all_zooms, tgeom.GEOM_PREP_VERSION,
+        TILE_SCHEMA_VERSION, BUILD_VERSION, spatial=SPATIAL_SCHEME)
+
     partitions = []
+    children = []
     for m in matrix_ids:
-        for z in zoom_map[m]:
-            partitions.append({"matrix": m, "zoom": z})
+        for unit in units_for(m, zoom_map[m], indexed["bins"], INDEX_ZOOM):
+            cell = unit["cell"]
+            ph = _build_params(
+                release_id, m, unit["zooms"], tgeom.GEOM_PREP_VERSION,
+                TILE_SCHEMA_VERSION, BUILD_VERSION, spatial=SPATIAL_SCHEME,
+                cell=cell)
+            cell_tag = "all" if cell is None else f"{cell[0]}_{cell[1]}"
+            zoom_tag = "-".join(str(z) for z in unit["zooms"])
+            idem = (f"tilepart:{release_id}:{m}:{zoom_tag}:{cell_tag}:"
+                    f"{ph[:24]}")
+            res = ctx.engine.submit(
+                "tile_partition",
+                {"release_id": release_id,
+                 "release_key": rel["release_key"],
+                 "matrix_id": m, "zoom": unit["zooms"][0],
+                 "zooms": unit["zooms"], "cell": cell,
+                 "index_zoom": INDEX_ZOOM,
+                 "bin_locators": unit["bin_locators"],
+                 "params_hash": ph, "store_spec": inp.get("store_spec"),
+                 "build_key": build_key},
+                idempotency_key=idem,
+                correlation_id=ctx.workflow_id)
+            part = {"matrix": m, "zoom": unit["zooms"][0],
+                    "zooms": unit["zooms"], "cell": cell}
+            partitions.append(part)
+            children.append({**part, "params_hash": ph,
+                             "workflow_id": res["workflow_id"],
+                             "idempotency_key": idem,
+                             "idempotent_replay": res.get(
+                                 "idempotent_replay")})
     if not partitions:
         raise PermanentError("tile_build produced zero partitions")
-
-    build_key = _build_params(release_id, "*", sorted(
-        {z for zs in zoom_map.values() for z in zs}),
-        tgeom.GEOM_PREP_VERSION, TILE_SCHEMA_VERSION, BUILD_VERSION)
-
-    children = []
-    for p in partitions:
-        ph = _build_params(release_id, p["matrix"], [p["zoom"]],
-                           tgeom.GEOM_PREP_VERSION, TILE_SCHEMA_VERSION,
-                           BUILD_VERSION)
-        idem = f"tilepart:{release_id}:{p['matrix']}:{p['zoom']}:{ph[:24]}"
-        res = ctx.engine.submit(
-            "tile_partition",
-            {"release_id": release_id, "release_key": rel["release_key"],
-             "matrix_id": p["matrix"], "zoom": p["zoom"],
-             "params_hash": ph, "store_spec": inp.get("store_spec"),
-             "build_key": build_key},
-            idempotency_key=idem,
-            correlation_id=ctx.workflow_id)
-        children.append({"matrix": p["matrix"], "zoom": p["zoom"],
-                         "params_hash": ph,
-                         "workflow_id": res["workflow_id"],
-                         "idempotency_key": idem,
-                         "idempotent_replay": res.get("idempotent_replay")})
     ctx.engine.conn.commit()
     return {"release_id": release_id, "release_key": rel["release_key"],
             "manifest_sha256": rel["manifest_sha256"],
@@ -175,7 +219,10 @@ def tile_plan(ctx) -> dict:
             # for the same release needs a distinct tileset_key because
             # registration refuses a different sha under an existing key
             "tileset_key": inp.get("tileset_key"),
-            "features": len(feats)}
+            "features": indexed["features_seen"],
+            "bins": len(indexed["bins"]),
+            "spatial_scheme": SPATIAL_SCHEME,
+            "excluded": indexed["excluded"]}
 
 
 def _is_uuid(s: str) -> bool:
@@ -190,91 +237,87 @@ def _is_uuid(s: str) -> bool:
 # ---------------- child: encode one (matrix, zoom) partition ----------------
 
 def tile_partition_encode(ctx) -> dict:
-    """Encode MVT tiles for one (release, matrix, zoom) into a part file.
+    """Encode MVT tiles for one spatial partition into a part file.
 
-    Idempotent: part file is content-addressed; identical inputs produce
-    identical bytes and the store dedups the put."""
-    from ..tile.engine import TileBuildService, TileBuildError, \
-        _tile_properties, _layer_name, _stable_feature_id
+    The partition reads its NDJSON bins only (one parent cell, or every
+    cell when the zoom is coarser than the index). It does not parse the
+    release FeatureCollection. Identical inputs produce identical bytes.
+    """
+    from collections import Counter
+    from ..tile.engine import TileBuildService, _layer_name
     from ..tile import geom as tgeom
     from ..tile.matrix import MATRICES
-    from ..storage import content_key, read_ref
+    from ..tile.spatial import (INDEX_ZOOM, SpatialIndexError,
+                                iter_bin_features, owned_tile_range)
+    from ..storage import content_key
     import mapbox_vector_tile as mvt
 
     inp = ctx.input or {}
     release_id = inp.get("release_id")
     mid = inp.get("matrix_id")
-    z = int(inp.get("zoom"))
+    zooms = inp.get("zooms")
+    if not zooms and inp.get("zoom") is not None:
+        zooms = [inp.get("zoom")]
+    zooms = [int(z) for z in (zooms or [])]
     ph = inp.get("params_hash") or ""
-    if not release_id or mid not in MATRICES or z is None:
+    bins = inp.get("bin_locators") or []
+    cell = inp.get("cell")
+    index_zoom = int(inp.get("index_zoom") or INDEX_ZOOM)
+    if not release_id or mid not in MATRICES or not zooms or not bins:
         raise PermanentError("tile_partition input incomplete")
     matrix = MATRICES[mid]
-    if not (matrix.min_zoom <= z <= matrix.max_zoom):
-        raise PermanentError(f"zoom {z} outside {mid} range")
+    for z in zooms:
+        if not (matrix.min_zoom <= z <= matrix.max_zoom):
+            raise PermanentError(f"zoom {z} outside {mid} range")
 
     svc = TileBuildService(ctx.conn, actor=f"tile/{ctx.workflow_id}")
-    try:
-        rel, feats = svc._release_features(release_id)
-    except TileBuildError as exc:
-        raise PermanentError(str(exc)) from exc
-
-    # prepare + clip + quantize for THIS zoom only
-    tile_feats: dict[tuple[int, int], list] = {}
+    reasons: Counter = Counter()
     excluded = 0
-    capped = 0
-    degraded = 0
-    for f in feats:
-        pf = tgeom.prepare_feature(f, matrix)
-        if pf is None or pf.excluded:
-            excluded += pf is not None
-            continue
-        hits = svc._tiles_for_feature(pf, matrix, z)
-        if hits is None:
-            capped += 1
-            deg = svc._degraded_point_entry(pf, matrix, z)
-            if deg is not None:
-                (dx, dy), dfeat = deg
-                tile_feats.setdefault((dx, dy), []).append(dfeat)
-                degraded += 1
-            continue
-        for x, y in hits:
-            clipped = tgeom.clip_to_tile(pf.geom_proj, matrix, z, x, y)
-            if clipped is None or clipped.is_empty:
-                continue
-            simp = tgeom.simplify_for_zoom(clipped, matrix, z)
-            if simp.is_empty:
-                continue
-            q = tgeom.to_mvt_coords(simp, matrix, z, x, y)
-            if q.is_empty:
-                continue
-            cls = (pf.feature.get("properties") or {}).get(
-                "entity_class", "feature")
-            tile_feats.setdefault((x, y), []).append({
-                "type": "Feature",
-                "geometry": tgeom.geom_to_geojson(q),
-                "properties": _tile_properties(pf.feature, cls),
-                "id": _stable_feature_id(pf.feature),
-                "_layer": cls})
+    features_read = 0
+    clipped = 0
 
-    # encode per tile; pack part file: magic | u32 count |
-    #   repeated u64 tileid | u32 len | mvt bytes
     from pmtiles.tile import zxy_to_tileid
     entries = []
-    for (x, y), flist in sorted(tile_feats.items()):
-        layers: dict[str, list] = {}
-        order = []
-        for f in flist:
-            cls = f["_layer"]
-            if cls not in layers:
-                layers[cls] = []
-                order.append(cls)
-            layers[cls].append({k: v for k, v in f.items()
-                                if not k.startswith("_")})
-        mvt_layers = [{"name": _layer_name(c), "version": 2,
-                       "extent": 4096, "features": layers[c]}
-                      for c in order]
-        data = mvt.encode(mvt_layers)
-        entries.append((zxy_to_tileid(z, x, y), data))
+    try:
+        for z in zooms:
+            owned = owned_tile_range(z, cell, index_zoom)
+            tile_feats: dict[tuple[int, int], list] = {}
+            for f in iter_bin_features(bins):
+                if z == zooms[0]:
+                    features_read += 1
+                pf = tgeom.prepare_feature(f, matrix)
+                if pf is None or pf.excluded:
+                    if z == zooms[0]:
+                        excluded += pf is not None
+                    continue
+                placed = svc.place_feature(pf, matrix, z, owned_range=owned)
+                if placed["status"] == "rejected":
+                    reasons[placed["reason"] or "rejected"] += 1
+                    continue
+                if placed.get("simplified"):
+                    reasons["simplified"] += 1
+                if placed.get("repaired"):
+                    reasons["repaired"] += 1
+                clipped += placed["clipped"]
+                for (x, y), feat in placed["entries"]:
+                    tile_feats.setdefault((x, y), []).append(feat)
+            for (x, y), flist in sorted(tile_feats.items()):
+                layers: dict[str, list] = {}
+                order = []
+                for feat in flist:
+                    cls = feat["_layer"]
+                    if cls not in layers:
+                        layers[cls] = []
+                        order.append(cls)
+                    layers[cls].append({k: v for k, v in feat.items()
+                                        if not k.startswith("_")})
+                mvt_layers = [{"name": _layer_name(c), "version": 2,
+                               "extent": 4096, "features": layers[c]}
+                              for c in order]
+                entries.append((zxy_to_tileid(z, x, y),
+                                mvt.encode(mvt_layers)))
+    except SpatialIndexError as exc:
+        raise PermanentError(str(exc)) from exc
     entries.sort(key=lambda e: e[0])
 
     buf = bytearray(PART_MAGIC)
@@ -287,14 +330,17 @@ def tile_partition_encode(ctx) -> dict:
     part = bytes(buf)
 
     store = _store(ctx)
-    key = _part_key(release_id, mid, z, ph)
     ref = store.put(content_key("tilepart", part, "bin"), part,
                     content_type="application/x-meridian-tilepart")
-    return {"matrix": mid, "zoom": z, "params_hash": ph,
+    rejected = sum(v for k, v in reasons.items()
+                   if k not in ("simplified", "repaired"))
+    return {"matrix": mid, "zoom": zooms[0], "zooms": zooms,
+            "cell": cell, "params_hash": ph,
             "part_locator": str(ref), "part_sha256": ref.sha256,
             "tile_count": len(entries), "part_bytes": len(part),
-            "features_seen": len(feats), "excluded": excluded,
-            "capped_features": capped, "degraded_features": degraded,
+            "features_seen": features_read, "excluded": excluded,
+            "capped_features": rejected, "degraded_features": 0,
+            "clipped": clipped, "geometry": dict(reasons),
             "release_id": release_id}
 
 
@@ -376,6 +422,45 @@ def _merged_part_tiles(datas):
                     "partition stream out of tile_id order")
             prev_tid, prev_mvt = tid, mvt_bytes
             yield tid, mvt_bytes
+
+
+def _kway_merge_parts(datas):
+    """Merge sorted MERPT1 streams that may interleave (spatial parts).
+
+    Each part is ascending by tile id. Parts of the same zoom own
+    disjoint tiles; identical bytes for one id are deduplicated and
+    conflicting bytes fail the build. Order of ``datas`` does not matter.
+    """
+    import heapq
+    heap = []
+    for i, data in enumerate(datas):
+        it = _iter_part_tiles(data)
+        try:
+            tid, mvt_bytes = next(it)
+        except StopIteration:
+            continue
+        heapq.heappush(heap, (tid, i, mvt_bytes, it))
+    prev_tid = None
+    prev_mvt = None
+    while heap:
+        tid, i, mvt_bytes, it = heapq.heappop(heap)
+        if prev_tid is not None and tid == prev_tid:
+            if mvt_bytes != prev_mvt:
+                raise PermanentError(
+                    f"conflicting tile {tid} across partitions")
+        elif prev_tid is not None and tid < prev_tid:
+            raise PermanentError("partition stream out of tile_id order")
+        else:
+            yield tid, mvt_bytes
+            prev_tid, prev_mvt = tid, mvt_bytes
+        try:
+            ntid, nmvt = next(it)
+        except StopIteration:
+            continue
+        if ntid < tid:
+            raise PermanentError(
+                "partition entry tile_ids decreased inside one part")
+        heapq.heappush(heap, (ntid, i, nmvt, it))
 
 
 # ---------------- parent: assemble ----------------
@@ -505,7 +590,7 @@ def _tile_assemble(ctx, tmp_paths: list) -> dict:
         # tile_tilesets.manifest.bounds for /v1/data/coverage.
         acc_by_z: dict[int, list[float]] = {}
         webmerc = matrix.matrix_id == "webmerc"
-        for tid, mvt_bytes in _merged_part_tiles(
+        for tid, mvt_bytes in _kway_merge_parts(
                 _verified_part_datas(ordered)):
             w.write_tile(tid, gzip.compress(mvt_bytes, mtime=0))
             z2, x2, y2 = tileid_to_zxy(tid)

@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 
 from meridian.tile.jobs import (PART_MAGIC, PART_VERSION,  # noqa: E402
                                 _iter_part_tiles, _decode_part,
-                                _merged_part_tiles)
+                                _merged_part_tiles, _kway_merge_parts)
 from meridian.workflow.errors import PermanentError  # noqa: E402
 
 
@@ -89,6 +89,29 @@ class MergeTests(unittest.TestCase):
         b = _pack_part([(5, b"y")])
         with self.assertRaises(PermanentError):
             list(_merged_part_tiles([a, b]))
+
+    def test_kway_merges_interleaved_spatial_parts(self):
+        # two cells of the same zoom: tile ids interleave, so zoom-order
+        # concatenation would see a decreasing id and fail
+        left = _pack_part([(_zxy_tileid(5, 1, 2), b"L1"),
+                           (_zxy_tileid(5, 1, 4), b"L2")])
+        right = _pack_part([(_zxy_tileid(5, 2, 2), b"R1"),
+                            (_zxy_tileid(5, 2, 3), b"R2")])
+        merged = list(_kway_merge_parts([right, left]))
+        self.assertEqual([t for t, _ in merged], sorted(t for t, _ in merged))
+        self.assertEqual(len(merged), 4)
+        got = dict(merged)
+        self.assertEqual(got[_zxy_tileid(5, 1, 2)], b"L1")
+        self.assertEqual(got[_zxy_tileid(5, 2, 3)], b"R2")
+
+    def test_kway_conflict_fails_and_identical_dedups(self):
+        a = _pack_part([(4, b"same"), (8, b"only-a")])
+        b = _pack_part([(4, b"same")])
+        self.assertEqual(list(_kway_merge_parts([b, a])),
+                         [(4, b"same"), (8, b"only-a")])
+        bad = _pack_part([(4, b"other")])
+        with self.assertRaises(PermanentError):
+            list(_kway_merge_parts([a, bad]))
 
     def test_empty_part_contributes_nothing(self):
         empty = _pack_part([])

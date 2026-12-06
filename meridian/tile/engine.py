@@ -30,7 +30,11 @@ TILE_SCHEMA_VERSION = "meridian.tile/1.0"
 # 1.1: tiles carry `population` (numeric) so the renderer can prioritise
 # label collisions; the build version is part of every partition's
 # idempotency key, so a rebuild regenerates parts instead of replaying 1.0 ones.
-BUILD_VERSION = "1.1"
+# 1.2: oversized lines/polygons are clipped or rejected with a reason.
+# They are never replaced by a centroid point. Partition reads are
+# spatial bins (see meridian.tile.spatial). The build version is part of
+# every partition idempotency key, so 1.1 parts are not replayed.
+BUILD_VERSION = "1.2"
 
 # properties allowed into tiles, per entity_class layer. Everything else
 # stays out — internal ids, licence internals, raw attrs.
@@ -148,46 +152,175 @@ class TileBuildService:
         return [(x, y) for x in range(x0, x1 + 1)
                 for y in range(y0, y1 + 1)]
 
-    # ---------------- degraded fan-out fallback ----------------
+    def release_source(self, release_id: str) -> dict:
+        """Release metadata plus the geojson artifact locator.
 
-    def _degraded_point_entry(self, pf, matrix: TileMatrix, z: int):
-        """Centroid-point fallback for a feature whose bbox exceeds the
-        per-feature tile fan-out cap.
+        Does not read the artifact body. Callers stream it.
+        """
+        row = self.conn.execute(
+            "SELECT release_id, release_key, status, manifest,"
+            " manifest_sha256 FROM releases WHERE release_id=%s",
+            (release_id,)).fetchone()
+        if not row:
+            raise TileBuildError(f"release {release_id} not found")
+        rid, rkey, status, manifest, msha = row
+        if status not in ("built", "active", "retired"):
+            raise TileBuildError(f"release {rid} status={status}")
+        art = self.conn.execute(
+            "SELECT locator, sha256 FROM release_artifacts"
+            " WHERE release_id=%s AND kind='geojson'", (rid,)).fetchone()
+        if not art:
+            raise TileBuildError(
+                f"release {rid} has no geojson artifact — build with "
+                "formats=['geojson'] first")
+        return {"release_id": str(rid), "release_key": rkey,
+                "manifest": manifest, "manifest_sha256": msha,
+                "geojson_locator": art[0], "geojson_sha256": art[1]}
 
-        Returns ((x, y), feature_dict) for the single tile containing the
-        projected centroid, or None when no sane position exists. The
-        entry is marked ``_degraded`` so manifests/tests can distinguish
-        it from real geometry — presence is preserved honestly instead
-        of the feature vanishing at high zooms (GEO-0009/F)."""
-        try:
-            c = pf.geom_proj.centroid
-        except Exception:
+    # ---------------- geometry placement (no centroid fallback) ----------------
+
+    def _tile_hits(self, matrix: TileMatrix, z: int, bounds,
+                   max_tiles: int, owned_range):
+        """Tiles covering ``bounds`` inside ``owned_range``, or None when
+        that intersection exceeds ``max_tiles``."""
+        from .spatial import intersect_ranges
+        x0, y0, x1, y1 = matrix.tile_range_for_bbox(z, bounds)
+        rng = intersect_ranges((x0, y0, x1, y1), owned_range)
+        if rng is None:
+            return []
+        count = (rng[2] - rng[0] + 1) * (rng[3] - rng[1] + 1)
+        if count > max_tiles:
             return None
-        if c.is_empty:
-            return None
-        x0, y0, _, _ = matrix.tile_range_for_bbox(
-            z, (c.x, c.y, c.x, c.y))
-        x, y = x0, y0
-        q = tgeom.to_mvt_coords(c, matrix, z, x, y)
-        if q.is_empty:
-            return None
-        try:
-            qx, qy = q.x, q.y
-        except AttributeError:
-            return None
-        # the centroid must land in/near the tile's extent space — a
-        # wildly out-of-range quantized point means the projection put
-        # the centroid outside the valid matrix area; drop honestly
-        if not (-8192 <= qx <= 8192 and -8192 <= qy <= 8192):
-            return None
+        return [(x, y) for x in range(rng[0], rng[2] + 1)
+                for y in range(rng[1], rng[3] + 1)]
+
+    def place_feature(self, pf, matrix: TileMatrix, z: int, *,
+                      max_tiles: int = 4096, owned_range=None,
+                      max_vertices: int = 250_000) -> dict:
+        """Clip a prepared feature into the tiles it actually covers.
+
+        Lines and polygons keep their geometry type. Zoom-dependent
+        simplification runs only to bring a feature under the tile or
+        vertex budget. If it still cannot be represented without
+        collapsing to a point or exceeding the budget, the feature is
+        rejected for this zoom with an explicit reason and no geometry
+        is emitted. A centroid is never substituted.
+
+        ``owned_range`` limits emission to the tiles this spatial
+        partition owns. An empty intersection is ``status=placed`` with
+        no entries (the feature belongs to another partition), not a
+        rejection.
+        """
+        geom = pf.geom_proj
+        if geom is None or geom.is_empty:
+            return _placement("rejected", "empty_geometry")
+        repaired = False
+        if not geom.is_valid:
+            try:
+                from shapely import make_valid
+                geom = make_valid(geom)
+                repaired = True
+            except Exception:
+                return _placement("rejected", "invalid_geometry")
+            if geom is None or geom.is_empty:
+                return _placement("rejected", "invalid_geometry",
+                                  repaired=repaired)
+        parts = _geometry_parts(geom)
+        if not parts:
+            return _placement("rejected", "empty_geometry",
+                              repaired=repaired)
+        entries = []
+        clipped = 0
+        reasons = []
+        simplified = False
+        outside = True
         cls = (pf.feature.get("properties") or {}).get(
             "entity_class", "feature")
-        return (x, y), {
-            "type": "Feature",
-            "geometry": tgeom.geom_to_geojson(q),
-            "properties": _tile_properties(pf.feature, cls),
-            "id": _stable_feature_id(pf.feature),
-            "_layer": cls, "_degraded": True}
+        for part in parts:
+            if _vertex_count(part) > max_vertices:
+                part, reduced = _simplify_keep_type(
+                    part, matrix, z, steps=1)
+                simplified = simplified or reduced
+                if part is None or _vertex_count(part) > max_vertices:
+                    reasons.append("vertex_budget")
+                    outside = False
+                    continue
+            fitted, reason, did_simp = self._fit_part(
+                part, matrix, z, max_tiles, owned_range)
+            simplified = simplified or did_simp
+            if reason == "outside":
+                continue
+            outside = False
+            if fitted is None:
+                reasons.append(reason or "fanout_exceeded")
+                continue
+            g, hits = fitted
+            for x, y in hits:
+                piece = tgeom.clip_to_tile(g, matrix, z, x, y)
+                if piece is None or piece.is_empty:
+                    continue
+                if not _same_family(part, piece):
+                    reasons.append("collapsed_to_point")
+                    continue
+                simp = tgeom.simplify_for_zoom(piece, matrix, z)
+                if simp.is_empty or not _same_family(part, simp):
+                    continue
+                q = tgeom.to_mvt_coords(simp, matrix, z, x, y)
+                if q.is_empty:
+                    continue
+                entries.append(((x, y), {
+                    "type": "Feature",
+                    "geometry": tgeom.geom_to_geojson(q),
+                    "properties": _tile_properties(pf.feature, cls),
+                    "id": _stable_feature_id(pf.feature),
+                    "_layer": cls}))
+                clipped += 1
+        if entries:
+            status = "simplified" if (simplified or repaired) else "placed"
+            reason = ("partial:" + ",".join(sorted(set(reasons)))) \
+                if reasons else None
+            return _placement(status, reason, entries=entries,
+                              clipped=clipped, repaired=repaired,
+                              simplified=simplified)
+        if outside and not reasons:
+            return _placement("placed", None, repaired=repaired)
+        return _placement("rejected", reasons[0] if reasons
+                          else "fanout_exceeded",
+                          repaired=repaired, simplified=simplified)
+
+    def _fit_part(self, geom, matrix, z, max_tiles, owned_range):
+        """Return ((geom, hits), reason, simplified).
+
+        reason ``outside`` means the part does not meet this partition.
+        """
+        original_family = _family(geom)
+        base = tgeom._SIMPLIFY_PER_ZOOM.get(z, tgeom.DEFAULT_SIMPLIFY)
+        simplified = False
+        for step in range(6):
+            g = geom
+            if step:
+                try:
+                    g = geom.simplify(base * (4 ** step),
+                                      preserve_topology=True)
+                except Exception:
+                    continue
+                simplified = True
+                if g is None or g.is_empty or not _same_family(geom, g):
+                    continue
+            hits = self._tile_hits(matrix, z, g.bounds, max_tiles,
+                                   owned_range)
+            if hits is None:
+                continue
+            if not hits:
+                # no tiles in this partition; simplification will not
+                # move the feature into it
+                if step == 0:
+                    return None, "outside", False
+                continue
+            if _family(g) != original_family:
+                continue
+            return (g, hits), None, simplified
+        return None, "fanout_exceeded", simplified
 
     # ---------------- MVT + PMTiles ----------------
 
@@ -312,39 +445,18 @@ class TileBuildService:
                      "excluded": len(excluded), "tiles": 0,
                      "capped_features": 0, "degraded_features": 0}
             for z in zs:
-                tile_feats: dict[tuple[int, int, int], list] = {}
                 for pf in prepared:
-                    hit = self._tiles_for_feature(pf, matrix, z)
-                    if hit is None:
+                    placed = self.place_feature(pf, matrix, z)
+                    if placed["status"] == "rejected":
                         stats["capped_features"] += 1
-                        deg = self._degraded_point_entry(pf, matrix, z)
-                        if deg is not None:
-                            (dx, dy), dfeat = deg
-                            all_tiles.setdefault(
-                                (z, dx, dy), []).append(dfeat)
-                            stats["degraded_features"] += 1
+                        stats["rejected"] = stats.get("rejected", 0) + 1
                         continue
-                    for x, y in hit:
-                        clipped = tgeom.clip_to_tile(pf.geom_proj, matrix,
-                                                     z, x, y)
-                        if clipped is None or clipped.is_empty:
-                            continue
-                        simp = tgeom.simplify_for_zoom(clipped, matrix, z)
-                        if simp.is_empty:
-                            continue
-                        q = tgeom.to_mvt_coords(simp, matrix, z, x, y)
-                        if q.is_empty:
-                            continue
-                        cls = (pf.feature.get("properties") or {}).get(
-                            "entity_class", "feature")
+                    if placed.get("simplified"):
+                        stats["simplified"] = stats.get("simplified", 0) + 1
+                    for (x, y), feat in placed["entries"]:
+                        cls = feat["_layer"]
                         entity_classes.add(cls)
-                        all_tiles.setdefault((z, x, y), []).append({
-                            "type": "Feature",
-                            "geometry": tgeom.geom_to_geojson(q),
-                            "properties": _tile_properties(pf.feature,
-                                                           cls),
-                            "id": _stable_feature_id(pf.feature),
-                            "_layer": cls})
+                        all_tiles.setdefault((z, x, y), []).append(feat)
             stats["tiles"] = len(all_tiles)
             # encode
             mvt_tiles = {k: self._encode_tile(v)
@@ -467,6 +579,74 @@ class TileBuildService:
         # silently rolled back on close()
         self.conn.commit()
         return {"tileset_key": tileset_key, "status": "active"}
+
+
+def _placement(status, reason, *, entries=None, clipped=0,
+               repaired=False, simplified=False) -> dict:
+    return {"status": status, "reason": reason,
+            "entries": entries or [], "clipped": clipped,
+            "repaired": repaired, "simplified": simplified}
+
+
+def _family(geom) -> str:
+    t = geom.geom_type
+    if "Polygon" in t:
+        return "polygon"
+    if "Line" in t or "Ring" in t:
+        return "line"
+    if "Point" in t:
+        return "point"
+    return "other"
+
+
+def _same_family(a, b) -> bool:
+    return _family(a) == _family(b)
+
+
+def _geometry_parts(geom) -> list:
+    """Explode collections and multi-geometries so each part is clipped
+    on its own bbox. A sibling on the other side of the antimeridian
+    must not make this part look world-sized. Emitted pieces keep the
+    part's type (Polygon, LineString, Point) — never a substituted point.
+    """
+    if (geom.geom_type == "GeometryCollection"
+            or geom.geom_type.startswith("Multi")):
+        out = []
+        for g in geom.geoms:
+            out.extend(_geometry_parts(g))
+        return [g for g in out if g is not None and not g.is_empty]
+    return [geom]
+
+
+def _vertex_count(geom) -> int:
+    # Polygon.coords exists as an attribute but raises when read.
+    t = geom.geom_type
+    if t in ("Point", "MultiPoint", "LineString", "LinearRing"):
+        return len(list(geom.coords))
+    if t == "Polygon":
+        n = len(list(geom.exterior.coords))
+        for ring in geom.interiors:
+            n += len(list(ring.coords))
+        return n
+    geoms = getattr(geom, "geoms", None)
+    if not geoms:
+        return 0
+    return sum(_vertex_count(g) for g in geoms)
+
+
+def _simplify_keep_type(geom, matrix, z, steps=1):
+    """Return (geom_or_None, did_simplify). Never returns a point for a
+    line or polygon."""
+    base = tgeom._SIMPLIFY_PER_ZOOM.get(z, tgeom.DEFAULT_SIMPLIFY)
+    current = geom
+    changed = False
+    for step in range(steps):
+        nxt = current.simplify(base * (4 ** step), preserve_topology=True)
+        if nxt is None or nxt.is_empty or not _same_family(geom, nxt):
+            return (current if changed else None), changed
+        current = nxt
+        changed = True
+    return current, changed
 
 
 def _stable_feature_id(feat: dict) -> int:
