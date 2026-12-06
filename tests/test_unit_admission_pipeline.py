@@ -77,6 +77,32 @@ class UnitPipelineTest(unittest.TestCase):
         self.assertEqual(self.conn.execute("SELECT count(*) FROM source_records").fetchone()[0], 0)
         self.assertFalse((self.root / "arc").exists() and any((self.root / "arc").rglob("*.geojson")))
 
+    def test_admitted_unit_cannot_be_used_for_another_units_file(self):
+        # NZL is admitted, CHE is not: pairing NZL's admission with CHE's URL must fail
+        # before any download (no allow_file, so the host/path binding applies)
+        from meridian.pipeline import build_engine
+        from meridian.workflow.worker import Worker
+        eng = build_engine(self.conn)
+        sub = eng.submit("ingest_dataset", {
+            "dataset_id": "geoboundaries", "unit_key": "NZL-ADM1", "licence_domain": "open",
+            "adapter": "geojson", "archive_root": str(self.root / "arc"), "datasets_dir": str(self.ds),
+            "url": "https://www.geoboundaries.org/data/snapshots/x/gbOpen/CHE/ADM1/g.geojson",
+            "mapping_path": str(ROOT / "mappings/geoboundaries.mapping.json"),
+            "entity_class": "first_order_admin", "quality_profile": "default",
+            "match_config": {"entity_class": "first_order_admin"}}, "unit-cross-1")
+        self.conn.commit()
+        Worker(eng, worker_id="w", lease_ttl=60).run_loop()
+        self.conn.commit()
+        st, err = self.conn.execute("SELECT status, error FROM workflows WHERE workflow_id=%s",
+                                    (sub["workflow_id"],)).fetchone()
+        self.assertEqual(st, "failed")
+        self.assertIn("not the file of unit", err["error"])
+        arc = self.root / "arc"
+        files = [str(p) for p in arc.rglob("*") if p.is_file() and p.name != "ledger.jsonl"] if arc.exists() else []
+        if arc.exists() and (arc / "ledger.jsonl").exists():
+            self.assertEqual((arc / "ledger.jsonl").read_text().strip(), "", "no ledger entry")
+        self.assertEqual(files, [], "nothing may be archived")
+
     def test_unit_pipeline_without_admission_row_is_refused(self):
         st, err = self._run("ZZZ-ADM1", "unit-zzz-1")
         self.assertEqual(st, "failed")

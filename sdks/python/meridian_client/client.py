@@ -15,6 +15,7 @@ import hashlib
 import io
 import json
 import os
+import socket
 import time
 import urllib.error
 import urllib.parse
@@ -124,13 +125,19 @@ class MeridianClient:
             return status, rh, fobj
         raise AssertionError("unreachable")
 
+    def _read(self, fobj, n=None):
+        try:
+            return fobj.read() if n is None else fobj.read(n)
+        except (TimeoutError, socket.timeout):     # distinct classes before Python 3.10
+            raise MeridianTimeoutError(self.timeout) from None
+
     def _request(self, method: str, path: str, *, params: Optional[dict] = None,
                  body: Any = None) -> Any:
         data = None if body is None else json.dumps(body).encode("utf-8")
         status, rh, fobj = self._send(method, self._url(path, params),
                                       self._headers(json_body=data is not None), data)
         try:
-            raw = fobj.read()
+            raw = self._read(fobj)
         finally:
             getattr(fobj, "close", lambda: None)()
         if not 200 <= status < 300:
@@ -153,7 +160,7 @@ class MeridianClient:
                                       self._headers(extra={"Accept": "*/*"}), None)
         try:
             if not 200 <= status < 300:
-                raise self._error(status, rh, fobj.read())
+                raise self._error(status, rh, self._read(fobj))
             published = (rh.get("x-checksum-sha256") or "").lower() or None
             want = (expected_sha256 or published or "").lower() or None
             if expected_sha256 and published and expected_sha256.lower() != published:
@@ -163,7 +170,7 @@ class MeridianClient:
             try:
                 with open(tmp, "wb") as out:
                     while True:
-                        chunk = fobj.read(CHUNK)
+                        chunk = self._read(fobj, CHUNK)
                         if not chunk:
                             break
                         h.update(chunk)

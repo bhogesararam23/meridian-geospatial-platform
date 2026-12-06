@@ -52,11 +52,11 @@ class TransformerCacheTest(unittest.TestCase):
 
         def work():
             tgeom.prepare_feature(_pt(8, 46), m)
-            seen.append(id(tgeom._transformer(m.lonlat_crs, m.proj_crs)))
+            seen.append(tgeom._transformer(m.lonlat_crs, m.proj_crs))   # keep alive: id() of a freed object can be reused
         ts = [threading.Thread(target=work) for _ in range(3)]
         [t.start() for t in ts]
         [t.join() for t in ts]
-        self.assertEqual(len(set(seen)), 3)
+        self.assertEqual(len({id(t) for t in seen}), 3)
 
 
 if __name__ == "__main__":

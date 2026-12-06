@@ -60,14 +60,8 @@
   A partition-by-snapshot + detach policy is needed before the second refresh.
 - **Release GeoJSON artifact** (90 MB) is still loaded whole by the tile
   engine and by `ReleaseService.build` (peak 2.7 GB RSS at 114k entities).
-- **Unidentified intermittent test failure:** 1 of 11 full-suite runs showed
-  one failure whose name was not captured (output was filtered); 7 subsequent
-  runs incl. 2 under CPU saturation passed. Final-head run output is kept in
-  full.
-- **Not done at all:** routing regions/adapters/alternatives (M9-H),
-  spatially subsetted `.mrregion` + region registry (M9-K), EO indices and
-  regional raster pilots (M9-I), renderer label/visual-regression (M9-F),
-  new lawful dataset admissions (M9-B).
+- ~~Unidentified intermittent test failure~~ — **closed**: two test bugs found and fixed (API-key tamper test `7bf9002`; per-thread cache test compared reused `id()`s, fixed in the PR #3 review commit). Neither was a product defect.
+- **Still open (all partial, none complete):** dataset admissions beyond one geoBoundaries unit (M9-B), a second lawful road source (M9-H), regional DEM/terrain pilots (M9-I), coverage explorer UI, TLS profile, PITR, spatial tile partitioning + centroid fallback, independent review.
 
 - **EO offset provenance (M9-I):** the NDVI pilot used `--assume-offset 0` on
   evidence from pixel statistics; confirm against ESA/Sinergise product
@@ -79,4 +73,5 @@
   `line-geometry: "outline"` layout key) via the style spec before changing it.
 - **Label priority needs rebuilt tiles (M9-F):** tiles built before BUILD_VERSION
   1.1 lack `population`; rebuild the pilot tileset for priority-ordered labels.
-- **Visual harness is not in CI:** needs a Chromium install on the runner.
+- **Visual harness golden is environment-bound:** the geometry PNG depends on the Chromium/SwiftShader build; the `renderer-visual` CI job installs the pinned playwright's Chromium. If CI and local output diverge, regenerate with `node visual/run.mjs --update` and review the PNG.
+- **EO/raster workflow inputs are operator-trusted:** `index_compute` opens whatever `/vsicurl/` or local paths the workflow input names; only the dataset card's eligibility is checked. Do not expose `raster_index` submission to clients without a host allowlist.

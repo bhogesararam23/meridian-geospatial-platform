@@ -127,16 +127,37 @@ def cmd_admit(args) -> int:
         print(json.dumps(out, indent=2, sort_keys=True))
         return 0
     if args.sub == "acquire":
-        iso, level = args.unit.split("-", 1)
-        api = f"{U.GEOBOUNDARIES_API}/{iso}/{level}/"
+        import urllib.error
         import urllib.request
-        meta = json.loads(urllib.request.urlopen(urllib.request.Request(
-            api, headers={"User-Agent": "meridian-admission/1.0"}), timeout=60).read())
+        m = U.UNIT_RE.match(args.unit)
+        if not m:
+            print(json.dumps({"error": f"unit must look like NZL-ADM1, got {args.unit!r}"}))
+            return 1
+        iso, level = m.groups()
+        api = f"{U.GEOBOUNDARIES_API}/{iso}/{level}/"
+        try:
+            meta = json.loads(urllib.request.urlopen(urllib.request.Request(
+                api, headers={"User-Agent": "meridian-admission/1.0"}), timeout=60).read())
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            print(json.dumps({"error": f"could not read the unit's metadata: {e}"}))
+            return 1
         gj = meta["simplifiedGeometryGeoJSON" if args.simplified else "gjDownloadURL"]
         host = urllib.parse.urlparse(gj).hostname
-        if host != "www.geoboundaries.org":
-            print(json.dumps({"error": f"unexpected host {host!r}"}))
+        if host != "www.geoboundaries.org" or not U.unit_url_matches(args.unit, gj):
+            print(json.dumps({"error": f"unexpected download URL {gj!r}"}))
             return 1
+        # the recorded decision was made on an earlier index: re-classify the
+        # CURRENT record and refuse if it no longer says the same thing
+        live = U.classify_geoboundary(meta)
+        rec = U.current_admission(connect(), "geoboundaries", args.unit)
+        if rec and (live["decision"] != "admitted" or live["boundary_id"] != rec["boundary_id"]
+                    or live["licence_text"] != rec["licence_text"]):
+            print(json.dumps({"denied": True, "unit": args.unit,
+                              "reason": "the publisher's current record differs from the recorded "
+                                        "admission — re-run `admit survey --record`",
+                              "live": {k: live[k] for k in ("decision", "licence_text", "boundary_id", "reason")}},
+                             indent=2))
+            return 2
         conn = connect()
         try:
             card = U.admitted_unit_card(conn, load_card(DATASETS_DIR, "geoboundaries"),

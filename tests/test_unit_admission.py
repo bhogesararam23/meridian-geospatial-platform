@@ -93,6 +93,26 @@ class ClassifyTest(unittest.TestCase):
                        "x", "CC-BY 4.0"))
         self.assertEqual(x["decision"], "admitted")
 
+    def test_noncommercial_and_noderivatives_are_quarantined_whatever_the_word_order(self):
+        for lic in ("Creative Commons Attribution 4.0 NonCommercial",
+                    "Creative Commons Attribution-NonCommercial 4.0 International",
+                    "Creative Commons Attribution-NoDerivs 4.0", "CC BY-NC-ND 4.0",
+                    "Creative Commons Attribution 3.0 Non-Commercial", "CC0 research only"):
+            x = self.d(rec("XNC", lic, "Some source"))
+            self.assertEqual(x["decision"], "quarantined", lic)
+            self.assertIn("restricts", x["reason"])
+        # NC text in the free-text detail also blocks an otherwise open licence
+        self.assertEqual(self.d(rec("XNC", NZL["boundaryLicense"], "x", "Non-commercial use only"))["decision"],
+                         "quarantined")
+
+    def test_unit_url_must_be_that_units_own_file(self):
+        ok = GJ.format("NZL").replace("/x/", "/snap/")
+        self.assertTrue(U.unit_url_matches("NZL-ADM1", ok))
+        self.assertFalse(U.unit_url_matches("NZL-ADM1", GJ.format("CHE")))
+        self.assertFalse(U.unit_url_matches("NZL-ADM2", ok))
+        self.assertFalse(U.unit_url_matches("NZL", ok))
+        self.assertFalse(U.unit_url_matches("nzl-ADM1", ok))
+
     def test_survey_counts(self):
         dec = [self.d(r) for r in (NZL, CHE, JPN, FRA)]
         s = U.survey(dec)

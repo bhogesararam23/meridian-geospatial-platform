@@ -46,6 +46,11 @@ _RULES: list[tuple[str, str, str]] = [
     (r"data licen[cs]e germany.*attribution.*2\.0", "DL-DE-BY-2.0", "open"),
     (r"etalab open licen[cs]e 2\.0", "Etalab-2.0", "open"),
 ]
+# Terms that make a licence unusable for the open product whatever else the
+# text says (word order varies: "Attribution-NonCommercial 4.0",
+# "Attribution 4.0 NonCommercial", "CC BY-NC-ND").
+_RESTRICTIVE = re.compile(r"non-?\s?commercial|no-?\s?deriv|\bnc\b|\bnd\b|by-nc|by-nd|"
+                          r"research only|academic use|educational use", re.I)
 _TRIVIAL_DETAIL = {"", "nan", "n/a", "na", "none"}
 
 
@@ -72,6 +77,9 @@ def classify_geoboundary(meta: dict) -> dict:
            "boundary_source": source, "licence_id": None,
            "licence_domain": "unclassified", "decision": "quarantined",
            "reason": None}
+    if _RESTRICTIVE.search(lic_text) or _RESTRICTIVE.search(detail):
+        out["reason"] = "licence restricts commercial use or derivatives: not admitted"
+        return out
     m = _match(lic_text)
     if m is None:
         out["reason"] = ("licence not on the allowlist (custom/unknown terms "
@@ -102,6 +110,15 @@ def classify_geoboundary(meta: dict) -> dict:
     out["decision"] = "admitted"
     out["reason"] = "recognised open licence; " + METHOD
     return out
+
+
+UNIT_RE = re.compile(r"^([A-Z]{3})-(ADM[0-5])$")
+
+
+def unit_url_matches(unit_key: str, url: str) -> bool:
+    """True only if `url` is that unit's own gbOpen file (…/gbOpen/<ISO>/<ADM>/…)."""
+    m = UNIT_RE.match(unit_key or "")
+    return bool(m) and f"/gbOpen/{m.group(1)}/{m.group(2)}/" in url
 
 
 def survey(decisions: list[dict]) -> dict:

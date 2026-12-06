@@ -261,8 +261,6 @@ class RoutingService:
                 "road direction is unknown in the source — both "
                 "directions were routed under an exploratory "
                 "assumption, not verified two-way travel")
-        alts, alt_w = alternatives_for(g, snaps, alternatives)
-        warnings.extend(alt_w)
         for a, b in zip(snaps, snaps[1:]):
             path = g.route(a, b)
             if path is None:
@@ -280,6 +278,8 @@ class RoutingService:
                          "maneuvers": navigate_maneuvers(g, path)})
             total_d += asm["distance_m"]
             total_t += asm["duration_s"]
+        alts, alt_w = alternatives_for(g, snaps, alternatives)
+        warnings.extend(alt_w)
         return {
             "generation_id": gid, "profile": profile,
             "objective": objective,

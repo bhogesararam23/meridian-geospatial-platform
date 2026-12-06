@@ -52,6 +52,11 @@ def acquire(ctx) -> dict:
         host = _up.urlparse(url_override).hostname
         if not inp.get("allow_file") and host != "www.geoboundaries.org":
             raise PermanentError(f"unit url host {host!r} is not the publisher's")
+        from ..admission.units import unit_url_matches
+        if not inp.get("allow_file") and not unit_url_matches(inp["unit_key"], url_override):
+            raise PermanentError(
+                f"url is not the file of unit {inp['unit_key']!r}: an admission "
+                "covers only its own unit's data")
         try:
             unit_card = admitted_unit_card(ctx.conn, card, inp["unit_key"],
                                            url_override)

@@ -203,7 +203,6 @@ class OfflineRoutingService:
 
         legs = []
         total_d = total_t = 0.0
-        alts, alt_w = service.alternatives_for(g, snaps, alternatives)
         for a, b in zip(snaps, snaps[1:]):
             path = g.route(a, b)
             if path is None:
@@ -221,6 +220,7 @@ class OfflineRoutingService:
                          "maneuvers": service.navigate_maneuvers(g, path)})
             total_d += asm["distance_m"]
             total_t += asm["duration_s"]
+        alts, alt_w = service.alternatives_for(g, snaps, alternatives)
         return {
             "generation_id": self.generation_id, "profile": profile,
             "objective": objective,

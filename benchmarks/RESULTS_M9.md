@@ -257,11 +257,14 @@ only — no real upstream change occurred during the run.
 
 ## 10. Tests
 
-Local, real PostGIS: **633 passed, 5 skipped** (S3/MinIO endpoint), 40
-subtests (start of run: 506 passed / 5 skipped). TypeScript SDK 17/17. CI on
-the branch (registry-quality, documentation-quality, canonical-quality,
-provider-quality) green on every pushed head checked; see HANDOFF for the
-final head.
+Local, real PostGIS 16 / 3.4 at the PR #3 head: **804 passed, 5 skipped**
+(S3/MinIO endpoint; `unittest discover` runs 809, OK), 40 subtests. TypeScript
+SDK 18/18; renderer node suite 52 pass (2 pre-existing skips); renderer
+browser visual harness 22/22; registry check 0 errors; docs check 0 errors;
+`docker compose config` valid. NOT RUN: Docker image build / deploy stack (no
+daemon), S3/MinIO tests, browser E2E. GitHub Actions: see the PR #3 checks and
+PROJECT_STATUS for the final head. (At the earlier checkpoint: 633 passed,
+TS SDK 17/17.)
 
 ## 11. Reproduce
 

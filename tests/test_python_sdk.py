@@ -143,6 +143,27 @@ class ErrorsAndRetries(unittest.TestCase):
             client(Fake((0, {}, MeridianTimeoutError(1.0)))).freshness()
 
 
+class ReadTimeouts(unittest.TestCase):
+    class _Stall(io.BytesIO):
+        def read(self, *a):
+            raise TimeoutError("read timed out")
+
+    def test_body_read_timeout_is_a_meridian_timeout(self):
+        def t(*a):
+            return 200, {}, self._Stall()
+        with self.assertRaises(MeridianTimeoutError):
+            MeridianClient("https://x.test", KEY, transport=t, retries=0).freshness()
+
+    def test_download_read_timeout_leaves_no_partial_file(self):
+        def t(*a):
+            return 200, {}, self._Stall()
+        with tempfile.TemporaryDirectory() as d:
+            dest = str(Path(d) / "a.bin")
+            with self.assertRaises(MeridianTimeoutError):
+                MeridianClient("https://x.test", KEY, transport=t, retries=0).download_artifact("a", dest)
+            self.assertEqual(list(Path(d).iterdir()), [])
+
+
 class Downloads(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
