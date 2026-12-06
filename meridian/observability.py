@@ -91,10 +91,27 @@ def get_logger(name: str) -> logging.Logger:
     return log
 
 
+# Bound labelled series so a caller cannot grow process memory with
+# arbitrary label values. Gateway families stay well under this.
+_MAX_SERIES_PER_METRIC = 256
+
+
+def _series_count_locked(metric: str) -> int:
+    return sum(1 for name, _lab in LABELLED if name == metric)
+
+
 def incr(metric: str, n: int = 1, **labels) -> None:
     if labels:
         with _LOCK:
             k = (metric, _labels(labels))
+            if k in LABELLED:
+                LABELLED[k] += n
+                return
+            if _series_count_locked(metric) >= _MAX_SERIES_PER_METRIC:
+                dk = ("metrics_series_dropped",
+                      (("metric", str(metric)[:64]),))
+                LABELLED[dk] = LABELLED.get(dk, 0) + n
+                return
             LABELLED[k] = LABELLED.get(k, 0) + n
     else:
         METRICS[metric] += n

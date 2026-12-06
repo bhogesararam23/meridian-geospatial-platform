@@ -2,7 +2,16 @@
 (GEO-0007 / M5, Workstream L)."""
 from __future__ import annotations
 
-from . import geocode, index, retrieve
+import os
+
+from ..observability import get_logger, incr
+from . import geocode, index
+
+log = get_logger("meridian.search")
+
+# Cap parallel regional queries. More than this many simultaneous
+# connections per request is a connection storm, not a speedup.
+MAX_FEDERATION_WORKERS = 4
 
 
 class SearchService:
@@ -19,35 +28,64 @@ class SearchService:
 
     def _targets(self, region, generation_id):
         if generation_id:
-            return [str(generation_id)], None
+            return [{"generation_id": str(generation_id),
+                     "scope": None, "scope_countries": None}], None
         if region:
             g = index.active_generation(self.conn, scope=region)
             if not g:
                 return [], f"no active search generation for region {region!r}"
-            return [str(g[0])], None
-        return [g["generation_id"]
-                for g in index.active_generations(self.conn)], None
+            return [{"generation_id": str(g[0]), "scope": region,
+                     "scope_countries": None}], None
+        return index.active_generations(self.conn), None
 
     def _federate(self, fn, kind, args, kw, limit):
         region = kw.pop("region", None)
         gid = kw.pop("generation_id", None)
-        targets, err = self._targets(region, gid)
+        metas, err = self._targets(region, gid)
+        country = kw.get("country")
+        metas, skipped = prune_generations(metas, country=country)
+        targets = [g["generation_id"] for g in metas]
         if err or not targets:
+            if err:
+                msg = err
+            elif skipped:
+                msg = "no active search index covers that country"
+            else:
+                msg = "no active search index"
             base = {"generation_id": None, "results": [],
                     "query": args[0] if isinstance(args[0], str) else None,
-                    "warnings": [err or "no active search index"]}
+                    "warnings": [msg]}
             if kind == "autocomplete":
                 base = {"generation_id": None, "suggestions": [],
                         "query": base["query"],
                         "warnings": base["warnings"]}
             return base
-        if len(targets) == 1:
+        if len(targets) == 1 and not skipped:
             return fn(self.conn, *args, generation_id=targets[0], **kw)
-        parts = [fn(self.conn, *args, generation_id=t, **kw)
-                 for t in targets]
+        parts = self._query_regions(fn, targets, args, kw)
+        ok_parts = []
+        failures = 0
         for p_, t in zip(parts, targets):
+            if p_ is None:
+                failures += 1
+                continue
+            ok_parts.append(p_)
             for r in p_.get("results") or p_.get("suggestions") or []:
                 r["generation_id"] = t
+        if not ok_parts:
+            base = {"generation_id": None, "results": [],
+                    "query": args[0] if isinstance(args[0], str) else None,
+                    "warnings": ["partial regional failure"],
+                    "generation_ids": targets}
+            if kind == "autocomplete":
+                base["suggestions"] = []
+                base.pop("results", None)
+            incr("search.federation", mode="failed", outcome="error")
+            return base
+        parts = ok_parts
+        incr("search.federation",
+             mode="parallel" if len(targets) > 1 else "single",
+             outcome="partial" if failures else "ok")
         # a per-region warning ("no candidates matched") only holds for
         # the whole request when EVERY region reports it; the
         # low-confidence note is recomputed from the merged top result
@@ -76,8 +114,63 @@ class SearchService:
         top = (out.get("results") or [{}])[0]
         if kind == "forward" and top.get("confidence") == "low":
             warnings.add("top match is low-confidence")
+        if failures:
+            warnings.add("partial regional failure")
         out["warnings"] = sorted(warnings)
         return out
+
+    def _query_regions(self, fn, targets, args, kw):
+        """Run one retrieval per generation.
+
+        Uses the caller's connection when it already has an open
+        transaction (so uncommitted reads stay correct) or when parallel
+        workers are disabled. Otherwise uses up to
+        ``MAX_FEDERATION_WORKERS`` fresh connections. A failure on a
+        fresh connection becomes a missing part; a failure on the
+        caller's connection propagates, after rollback, because that
+        transaction is already aborted.
+        """
+        workers = _federation_workers()
+        parallel = (workers > 1 and len(targets) > 1
+                    and _conn_is_idle(self.conn))
+        if not parallel:
+            out = []
+            for t in targets:
+                try:
+                    out.append(fn(self.conn, *args, generation_id=t,
+                                  **dict(kw)))
+                except Exception:
+                    try:
+                        self.conn.rollback()
+                    except Exception:
+                        pass
+                    raise
+            return out
+        from concurrent.futures import ThreadPoolExecutor
+        from ..db import connect
+        timeout_ms = _statement_timeout_ms()
+
+        def run(gid):
+            conn = connect()
+            try:
+                if timeout_ms:
+                    conn.execute(
+                        "SELECT set_config('statement_timeout', %s, false)",
+                        (str(timeout_ms),))
+                return fn(conn, *args, generation_id=gid, **dict(kw))
+            except Exception as exc:
+                log.warning("regional search failed",
+                            extra={"error_category": type(exc).__name__})
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+                return None
+            finally:
+                conn.close()
+
+        with ThreadPoolExecutor(max_workers=min(workers, len(targets))) as ex:
+            return list(ex.map(run, targets))
 
     def search(self, q: str, **kw) -> dict:
         return self._federate(geocode.forward_geocode, "forward", (q,), kw,
@@ -142,3 +235,52 @@ class SearchService:
 
     def list_generations(self, limit: int = 50):
         return index.list_generations(self.conn, limit)
+
+
+def prune_generations(gens, *, country=None):
+    """Drop regional generations that cannot contain ``country``.
+
+    ``country`` must be an ISO-3166 alpha-2 code. Anything else (a name,
+    alpha-3, empty) does not prune: pruning on a guess would hide
+    results. A generation with no country list (global, or a pinned id)
+    is always kept. Returns ``(kept, skipped)``.
+    """
+    gens = list(gens or [])
+    if not isinstance(country, str):
+        return gens, []
+    cc = country.strip().upper()
+    if len(cc) != 2 or not cc.isalpha():
+        return gens, []
+    kept, skipped = [], []
+    for g in gens:
+        countries = g.get("scope_countries") or []
+        folded = {str(c).strip().upper() for c in countries}
+        if not folded or cc in folded:
+            kept.append(g)
+        else:
+            skipped.append(g)
+    return kept, skipped
+
+
+def _federation_workers() -> int:
+    raw = os.environ.get("MERIDIAN_SEARCH_FEDERATION_WORKERS", "3")
+    try:
+        n = int(raw)
+    except ValueError:
+        return 1
+    return max(1, min(MAX_FEDERATION_WORKERS, n))
+
+
+def _statement_timeout_ms() -> int:
+    raw = os.environ.get("MERIDIAN_SEARCH_STATEMENT_TIMEOUT_MS", "0")
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return 0
+
+
+def _conn_is_idle(conn) -> bool:
+    try:
+        return int(conn.info.transaction_status) == 0
+    except Exception:
+        return False

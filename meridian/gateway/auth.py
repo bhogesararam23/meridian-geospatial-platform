@@ -6,7 +6,11 @@ exactly once at creation. Only sha256(key) is persisted.
 from __future__ import annotations
 
 import hashlib
+import os
 import secrets
+import threading
+import time
+from collections import OrderedDict
 from datetime import datetime, timezone
 
 from ..canonical import ids
@@ -54,26 +58,110 @@ def extract_key(headers) -> str | None:
     return headers.get("x-api-key")
 
 
+# Positive verifications are cached briefly so tile traffic does not
+# SELECT api_keys on every request. Revocation through revoke_key drops
+# the entry immediately in this process. Other processes, and a key
+# revoked by a direct SQL update, observe the revocation within
+# MERIDIAN_AUTH_CACHE_TTL_S (default 2s). Failures are not cached.
+# Rate limits and usage inserts are not cached.
+_CACHE_MAX = 4096
+_CACHE_LOCK = threading.Lock()
+_CACHE: OrderedDict[str, tuple[float, dict]] = OrderedDict()
+_CACHE_BY_ID: dict[str, str] = {}
+
+
+def cache_ttl() -> float:
+    raw = os.environ.get("MERIDIAN_AUTH_CACHE_TTL_S", "2")
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        return 0.0
+
+
+def cache_clear() -> None:
+    with _CACHE_LOCK:
+        _CACHE.clear()
+        _CACHE_BY_ID.clear()
+
+
+def cache_invalidate(*, key_id: str | None = None,
+                     key_hash: str | None = None) -> None:
+    with _CACHE_LOCK:
+        if key_hash:
+            _CACHE.pop(key_hash, None)
+        if key_id:
+            h = _CACHE_BY_ID.pop(key_id, None)
+            if h:
+                _CACHE.pop(h, None)
+
+
+def _cache_get(key_hash: str) -> dict | None:
+    ttl = cache_ttl()
+    if ttl <= 0:
+        return None
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        item = _CACHE.get(key_hash)
+        if not item:
+            return None
+        exp, key = item
+        if exp <= now:
+            _CACHE.pop(key_hash, None)
+            _CACHE_BY_ID.pop(key.get("key_id"), None)
+            return None
+        _CACHE.move_to_end(key_hash)
+        return dict(key)
+
+
+def _cache_put(key_hash: str, key: dict) -> None:
+    ttl = cache_ttl()
+    if ttl <= 0:
+        return
+    with _CACHE_LOCK:
+        _CACHE[key_hash] = (time.monotonic() + ttl, dict(key))
+        _CACHE.move_to_end(key_hash)
+        _CACHE_BY_ID[key["key_id"]] = key_hash
+        while len(_CACHE) > _CACHE_MAX:
+            old_hash, (_exp, old) = _CACHE.popitem(last=False)
+            _CACHE_BY_ID.pop(old.get("key_id"), None)
+            if old_hash == key_hash:
+                break
+
+
+def _enforce_lifetime(key: dict) -> dict:
+    now = datetime.now(timezone.utc)
+    if key["revoked_at"] is not None:
+        raise AuthError("API key revoked", 403)
+    if key["expires_at"] is not None and key["expires_at"] < now:
+        raise AuthError("API key expired", 403)
+    return key
+
+
 def verify_key(conn, raw: str) -> dict:
     """Look up a raw key; returns the api_keys row dict or raises
-    AuthError. Does not check scopes (caller maps family->scope)."""
+    AuthError. Does not check scopes (caller maps family->scope).
+
+    Successful lookups are reused for ``cache_ttl()`` seconds. The cache
+    stores the key hash and the public row, never the raw secret.
+    """
     if not raw or not raw.startswith(f"{KEY_PREFIX}_"):
         raise AuthError("missing or malformed API key")
+    digest = hash_key(raw)
+    cached = _cache_get(digest)
+    if cached is not None:
+        return _enforce_lifetime(cached)
     row = conn.execute(
         "SELECT key_id, prefix, scopes, environment, rate_limit_rpm,"
         " expires_at, revoked_at FROM api_keys WHERE key_hash=%s",
-        (hash_key(raw),)).fetchone()
+        (digest,)).fetchone()
     if not row:
         raise AuthError("invalid API key")
     key = {"key_id": str(row[0]), "prefix": row[1],
            "scopes": list(row[2] or []), "environment": row[3],
            "rate_limit_rpm": row[4], "expires_at": row[5],
            "revoked_at": row[6]}
-    now = datetime.now(timezone.utc)
-    if key["revoked_at"] is not None:
-        raise AuthError("API key revoked", 403)
-    if key["expires_at"] is not None and key["expires_at"] < now:
-        raise AuthError("API key expired", 403)
+    key = _enforce_lifetime(key)
+    _cache_put(digest, key)
     return key
 
 
@@ -129,6 +217,7 @@ def revoke_key(conn, key_id: str, actor: str) -> dict:
     if not cur.fetchone():
         raise AuthError("key not found or already revoked", 404)
     conn.commit()
+    cache_invalidate(key_id=key_id)
     return {"key_id": key_id, "revoked": True}
 
 

@@ -67,6 +67,15 @@ class Exposition(Base):
         top = [v for lab, v in b.items() if 'le="30.0"' in lab][0]
         self.assertEqual(top, 3.0)
 
+    def test_labelled_series_are_capped(self):
+        for i in range(ob._MAX_SERIES_PER_METRIC + 5):
+            ob.incr("search.federation", mode=f"m{i}")
+        self.assertLessEqual(
+            sum(1 for name, _ in ob.LABELLED if name == "search.federation"),
+            ob._MAX_SERIES_PER_METRIC)
+        self.assertGreater(ob.LABELLED.get(
+            ("metrics_series_dropped", (("metric", "search.federation"),)), 0), 0)
+
     def test_hostile_names_and_label_values_cannot_break_the_format(self):
         ob.incr("weird name!{}\n# TYPE x counter", family='a"b\\c\nd', status="200")
         ob.observe_timing("t.imer-1", 0.1, k='x"y')
