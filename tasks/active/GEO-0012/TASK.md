@@ -2,7 +2,7 @@
 
 Turn the existing renderer into a map a person can search, read, and ask for directions on. Do not replace the WebGL renderer or add a hosted map service.
 
-**Status:** in progress. The browser shell for search, place details, directions, and honest coverage is implemented. Geographic promotion, the pilot tile rebuild, and a live browser journey against the gateway are not.
+**Status:** in progress. The shell works without a tileset. Saved places, saved routes, and share links are in the browser. A mock-gateway browser journey passes. A live gateway journey, the ADR-0016 pilot rebuild, and new published coverage are not done.
 
 ## Acceptance still open
 

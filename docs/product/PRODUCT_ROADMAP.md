@@ -6,11 +6,11 @@ This is the state after GEO-0012's first product slice. It is not a claim that w
 
 ## Priorities
 
-**P0 — Use the map.** Search, a readable place card, directions, and an honest statement of what data is published. Implemented in the browser shell (`renderer/public/index.html`).
+**P0 — Use the map.** Search, a place card, directions, and an honest coverage summary are in the browser shell. They stay usable when no tileset is published. Verified against a mock gateway (`node e2e/mock_journey.mjs`), not against the live pilot.
 
-**P1 — Coverage that matches the interface.** Promote already admitted data through the governed pipeline, rebuild the pilot tiles on the z3 bin path, and re-measure search. GEO-0011 remains in progress. No second road source has been admitted.
+**P1 — Coverage that matches the interface.** The summary is filled from `/v1/data/coverage`. A measured cell explorer and a pilot tile rebuild on ADR-0016 were not run: no PostGIS and no Docker in that session. GEO-0011 remains in progress.
 
-**P2 — Convenience.** Recent searches and a copyable map link are stored in the browser. Saved places and saved routes are not implemented.
+**P2 — Convenience.** Recent searches, saved places, and saved routes live in the browser (`meridian.session`, version 1). A saved route is calculated again when opened. Share links carry centre, zoom, endpoints, profile, and objective, and never an API key. There is no account system.
 
 **P3 — Operations.** TLS guidance, point-in-time recovery, and a clean Docker install were not re-run in this slice. Do not describe the deployment as highly available.
 
