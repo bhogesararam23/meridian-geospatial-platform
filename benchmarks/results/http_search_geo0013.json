@@ -1,0 +1,19 @@
+{
+  "measured_at": "2026-12-07",
+  "kind": "http_forward_geocode",
+  "endpoint": "GET /v1/geocode/forward",
+  "gateway": "http://127.0.0.1:8800",
+  "auth": "off for this local process; no API key was created",
+  "dataset": "local M5 pilot, 51246 search documents, one global generation",
+  "not_comparable_to": "benchmarks/results/load_m9.json (7 regional generations, different host)",
+  "host_logical_cpus": 18,
+  "queries": ["Tokyo", "Dhaka", "Paris", "Taipei", "Nepal", "Cairo", "Oslo", "Lima"],
+  "requests_per_level": 40,
+  "warmup_separated": false,
+  "levels": [
+    {"concurrency": 1, "ok": 40, "errors": 0, "wall_s": 19.99, "rps": 2.0, "p50_ms": 397.6, "p95_ms": 846.0, "p99_ms": 2567.6},
+    {"concurrency": 4, "ok": 40, "errors": 0, "wall_s": 6.93, "rps": 5.77, "p50_ms": 622.6, "p95_ms": 969.8, "p99_ms": 974.3},
+    {"concurrency": 8, "ok": 40, "errors": 0, "wall_s": 6.55, "rps": 6.1, "p50_ms": 1274.8, "p95_ms": 1381.4, "p99_ms": 1415.4}
+  ],
+  "note": "Single pass. The concurrency-1 p99 includes a slow early request. No ranking change was made after this measurement."
+}
