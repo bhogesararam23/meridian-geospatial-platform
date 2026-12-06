@@ -216,11 +216,13 @@ test("coverage, freshness and region methods hit the right paths", async () => {
   await mc.coverage();
   await mc.freshness();
   await mc.regions();
+  await mc.rasterCatalogue();
   const path = (u) => new URL(u).pathname;
   assert.deepEqual(seen.map(path), [
     "/v1/data/coverage/cells", "/v1/data/coverage/attribution",
     "/v1/data/coverage/grid", "/v1/data/coverage/gaps",
-    "/v1/data/coverage", "/v1/data/freshness", "/v1/indexes/active"]);
+    "/v1/data/coverage", "/v1/data/freshness", "/v1/indexes/active",
+    "/v1/data/raster"]);
   const q = (u) => Object.fromEntries(new URL(u).searchParams);
   assert.deepEqual(q(seen[0]), { zoom: "6", bbox: "5,45,11,48" });
   assert.deepEqual(q(seen[1]), { zoom: "6", limit: "5" });
@@ -238,4 +240,16 @@ test("region option is forwarded by search, autocomplete, geocode, reverse", asy
   for (const c of f.calls) {
     assert.equal(new URL(c.url).searchParams.get("region"), "jp", c.url);
   }
+});
+
+test("region package methods hit the right paths", async () => {
+  const seen = [];
+  const f = makeFetch((url) => { seen.push(String(url));
+    return jsonResponse(200, { regions: [] }); });
+  const mc = client(f);
+  await mc.regionPackages();
+  await mc.regionPackage("ch alps");
+  assert.deepEqual(seen.map((u) => new URL(u).pathname),
+    ["/v1/data/regions", "/v1/data/regions/ch%20alps"]);
+  assert.equal(mc.regionPackagePath("ch"), "/v1/data/regions/ch/package");
 });

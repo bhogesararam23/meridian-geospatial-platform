@@ -106,3 +106,17 @@ findings. Four were `important`; all four were fixed before merge with tests.
 | 10 | Commit types `ci`/`perf` are not in AGENTS.md §9.2's list (3 published commits) | nit | **Accepted** — history is published; only listed types used from here |
 
 Verification after the fixes: `python -m pytest tests` → 666 passed, 5 skipped (S3 endpoint) at the final fix.
+
+## PR #3 review (code-review pass at medium effort; same session as the author — NOT independent)
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| P1 | important | Pipeline `acquire` bound a unit admission only to the publisher's host, so NZL's admission could fetch CHE's quarantined file | FIXED: URL must contain `/gbOpen/<ISO>/<ADM>/` of the unit (`unit_url_matches`); regression test |
+| P2 | important | `admit acquire` applied a survey-time decision to the publisher's current record | FIXED: live record is re-classified and must match the recorded boundary id and licence text |
+| P3 | important | Allowlist was word-order sensitive: "Attribution 4.0 NonCommercial" was admitted | FIXED: NC/ND/research-only terms quarantine in the licence or detail; 6 licence variants tested |
+| P4 | nit | `admit acquire` crashed on malformed unit / network error | FIXED: validated, JSON errors |
+| P5 | nit | Alternatives searched before the primary route was validated | FIXED: computed after the legs succeed (service and offline) |
+| P6 | nit | Python SDK read timeouts escaped as raw `TimeoutError` | FIXED + 2 tests (incl. no partial file) |
+| P7 | nit | Visual harness not in CI; first CI run also failed because `node --test` discovered it | FIXED: moved to `renderer/visual/`, playwright pinned, `renderer-visual` job |
+| P8 | found by CI | `test_cache_is_per_thread` compared `id()` of freed objects (ids reused) | FIXED: keeps the objects alive |
+| P9 | accepted | `raster_index` opens operator-supplied `/vsicurl/` paths without a host allowlist | NOT FIXED: operator-only input, recorded in BLOCKERS |

@@ -1,13 +1,13 @@
 # GEO-0011 — Handoff (M9 continuation checkpoint)
 
-**Branch:** `task/GEO-0011-global-expansion` (tracks `origin/…`). **Base:**
-`main@539518b`. **Code checkpoint:** `64e39fa`; documentation commits follow it
-(`git log --oneline 64e39fa..HEAD`). The next agent must verify this file
-against `git status`, `git log` and a test run — do not assume it is right
-(AGENTS.md §8).
+**Branch:** `task/GEO-0011-m9-remaining` (PR #3, follow-on to merged PR #2). **Base:**
+`main@9fbcc4d`. Verify this file against `git status`, `git log` and a test run
+— do not assume it is right (AGENTS.md §8). The final head/merge SHA is in
+PROJECT_STATUS.md and the WORKLOG ledger.
 
-**M9 is IN PROGRESS, not complete. No PR was opened.** See TASK.md for
-per-package status and BLOCKERS.md for the open list.
+**M9 is IN PROGRESS, not complete.** This is a *partial checkpoint* (PR #3);
+no package is marked done. See TASK.md for per-package status and BLOCKERS.md
+for the open list.
 
 ## 1. What this checkpoint adds (architecture)
 
@@ -30,15 +30,25 @@ acquire ─► data/archive (immutable, sha256, ledger)            [existing]
                        ├─ tile_build (PMTiles, bounded-memory publish)
                        └─ coverage index (coverage_cells): staged vs served per cell+country
 
+Added in the PR #3 checkpoint (all verified on real data, see RESULTS_M9 §6b–§15):
+  region registry (0021) + spatial-subset `.mrregion` 2.0; per-unit rights
+  admission (0022, `meridian admit`) gating `acquire` and `ingest_dataset`
+  (`unit_key`); route alternatives (`meridian/routing/alternatives.py`);
+  spectral indices + `raster_index` workflow (`meridian/raster/indices.py`);
+  Python SDK (`sdks/python`); gateway `/metrics`; renderer label placement
+  (`labels.js`), glyph check (`fontcheck.js`) and browser visual harness
+  (`renderer/visual/`); tile BUILD_VERSION 1.1 (`population`).
+
 freshness snapshots → rebuild plan → refresh_snapshot (acquire→stage→reconcile)
    (promotion / release / activation are NEVER automated)
 ```
 
 New migrations (apply in order, immutable once applied): `0015_bulk_ingest`,
 `0016_region_scan_index`, `0017_match_name_block_index`,
-`0018_search_generation_scope`, `0019_coverage_cells`, `0020_snapshot_checks`.
+`0018_search_generation_scope`, `0019_coverage_cells`, `0020_snapshot_checks`,
+`0021_region_registry`, `0022_unit_admissions`.
 
-Key decisions: DECISIONS.md D6–D13. Reviews: REVIEWS.md (G1–G3, self-adversarial).
+Key decisions: DECISIONS.md D6–D18. Reviews: REVIEWS.md (G1–G3, self-adversarial).
 Measurements: `benchmarks/RESULTS_M9.md` + `benchmarks/results/*.json`.
 
 ## 2. Environment (this run) and how to recreate it
@@ -55,12 +65,14 @@ pilot state is **reproducible from the commands below** (≈ 20 min of staging +
 ```bash
 export MERIDIAN_PG_USER=meridian MERIDIAN_PG_PASSWORD=… MERIDIAN_PG_HOST=127.0.0.1 MERIDIAN_PG_PORT=55432
 export MERIDIAN_PG_DB=meridian_test      # tests
-python -m pytest tests -q                # 633 passed, 5 skipped (S3 endpoint) at the checkpoint
-(cd sdks/typescript && npm ci && npm test)   # 17 pass
+python -m pytest tests -q                # 804 passed, 5 skipped (S3 endpoint) at the checkpoint
+(cd sdks/typescript && npm ci && npm test)   # 18 pass
+(cd renderer && npm ci && npm test && npm run test:visual)   # 52 pass (2 skips) / 22 visual checks (needs Chromium)
 ```
 `docker-compose.deploy.yml` was **NOT RUN** this session. CI (GitHub Actions)
 runs `registry-quality`, `documentation-quality`, `canonical-quality`
-(PostGIS service, Python 3.12) and — since `075a860` — `provider-quality` on
+(PostGIS service, Python 3.12), `provider-quality` (gateway/SDK/deployment-config)
+and `renderer-quality` (unit tests + the `renderer-visual` browser job) on
 task-branch pushes.
 
 ## 3. Operations — commands
@@ -102,18 +114,25 @@ python benchmarks/load_m9.py --duration 15 --levels 1,8,32 --out benchmarks/resu
 python scripts/backup_drill.py --src meridian --dst meridian_restore --dump-dir <empty dir> --exclude-data source_alt_names
 ```
 
-API additions: `GET /v1/data/coverage/cells`, `/coverage/attribution`;
+New operations (checkpoint): `python -m meridian region define|release|activate|list|releases|build --subset|verify --deep`;
+`python -m meridian admit survey --level ADM1 --record | acquire --unit NZL-ADM1 [--simplified] | list`;
+`python scripts/ingest_unit.py --unit … --url …`; `python scripts/publish_s2_index.py --item-url … --bbox … --key … [--assume-offset 0]`;
+`python benchmarks/eval_alternatives_m9.py`; `GET /metrics` (header `X-Admin-Token`).
+
+API additions: `/v1/data/regions*`, `alternatives` in route responses, `GET /v1/data/coverage/cells`, `/coverage/attribution`;
 `?region=` on `/v1/search`, `/v1/geocode/*`, `/v1/autocomplete`;
 `/v1/indexes/active` lists active regions. Scopes: `data:read` / `search:read`.
 
 ## 4. Known limitations and risks (verify, do not trust)
 
-1. **Not complete:** M9-B/F/H/I not started; see TASK.md.
+1. **Not complete:** every package is partial (e.g. M9-B: one geoBoundaries unit ingested; M9-H: one lawful road source; M9-I: one scene, no DEM pilot); see TASK.md.
 2. **Search is Postgres-CPU-bound**: ~18 req/s on 4 cores with 7 regions
    (federation is sequential: ~7× the index queries). Needs parallel/pruned
    fan-out or read replicas before real traffic.
-3. **Tile builds do not scale:** each zoom partition costs a fixed ~645 s at
-   114k features (no spatial subdivision); a global build is infeasible as is.
+3. **Tile builds were slow for a fixable reason:** each zoom partition cost ~645 s at
+   114k features because a pyproj Transformer was built per feature; fixed in
+   c90f7c4 (~24–25 s per partition, identical output). Partitions still parse the
+   whole release (no spatial subdivision), so a global build still needs M9-E work.
 4. **Staging grows without bound:** a refreshed snapshot stages another full
    copy (immutability trigger forbids pruning) — design snapshot partition +
    detach before the second refresh.
@@ -125,23 +144,20 @@ API additions: `GET /v1/data/coverage/cells`, `/coverage/attribution`;
    excluded the data of one leaf table (`source_alt_names`) for disk space and
    proved it from the dump stream instead.
 8. **Gateway is the tile bottleneck** (per-request auth + usage DB work).
-9. **One unidentified intermittent full-suite failure** (1 in 11 runs, name not
-   captured; 7 later runs clean).
-10. **Not re-run:** Docker deploy stack, S3/MinIO tests, browser E2E, raster
-    stress. The renderer was not touched.
+9. ~~Unidentified intermittent failure~~ — **root-caused and fixed** (test bug, not a product
+   defect): the API-key test's tampered key equalled the real key 1 run in 64 (see WORKLOG).
+10. **Not re-run:** Docker deploy stack and image build (no daemon; CI's `deployment-config` job covers the build), S3/MinIO tests, browser E2E (`e2e/run.mjs`), raster stress. The renderer WAS changed (labels, glyph check) and has a new visual harness; the old E2E was not re-run against it.
+13. **Pilot tiles not rebuilt** with `population` (BUILD_VERSION 1.1); admission rules are metadata-based, not legal review; the NDVI offset override rests on pixel statistics only (ESA docs not checked); alternatives/latency limits are in RESULTS_M9 §12.
 11. Reviews G1–G3 were written by the code's author — repeat independently.
 12. The "diagnose the current remote error" request could not be tied to a
     single failing command; see WORKLOG Part 1 for what was found instead.
 
 ## 5. Next actions (priority order)
 
-1. Independent review of REVIEWS.md + a re-run of the CI at the final head.
-2. M9-E: spatial tile partitioning + per-partition bounded feature reads;
-   remove the fixed per-zoom cost.
-3. M9-G/N: parallel/pruned federated search; gateway auth/usage off the hot path
-   (connection pooling) — then re-run `load_m9.py`.
-4. M9-K: region registry + spatially subsetted `.mrregion`.
-5. M9-B/H/I/F: lawful dataset admissions (rights evidence first), routing regions
-   and alternatives, regional raster/terrain, renderer visual regression.
-6. Staged-snapshot retention/partitioning; PITR; metrics endpoint; TLS profile.
-7. Open the single PR against `main` only when acceptance is genuinely met.
+1. Independent (non-author) review of REVIEWS.md and of the PR #3 changes.
+2. M9-E: spatial tile partitioning + per-partition bounded feature reads; centroid fallback; re-time a full z0–7 rebuild; rebuild the pilot tileset with `population`.
+3. M9-G/N: parallel/pruned federated search; gateway auth/usage off the hot path — then re-run `load_m9.py`; export worker/search/tile counters.
+4. M9-B/H/I: more lawful admissions (Who's On First, more geoBoundaries levels, rights evidence first), a second lawful road source + sparse-network evaluation and routing speed-up, regional DEM/terrain pilots, EO time series.
+5. Coverage explorer UI; TLS profile; PITR/WAL archiving; staged-snapshot retention; polygon-outline spec decision for `line` layers.
+6. Re-run Docker deploy, S3/MinIO tests and browser E2E where a daemon is available.
+7. Declare M9 complete only when acceptance is genuinely met.

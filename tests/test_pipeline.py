@@ -606,9 +606,11 @@ class RegistryPolicyConsistency(unittest.TestCase):
         # cop-dem-glo-30 added 2026-12-03 (M7 raster pilot, licence
         # verified via AWS Open Data registry). Adding/removing a
         # dataset requires updating this set deliberately.
+        # geoboundaries removed 2026-12-05 (M9-B): its licence is per unit
+        # (live index survey), so it is admitted unit-by-unit, not as a whole.
         expected = {
             "bkg-basemap-de", "census-tiger-line", "cop-dem-glo-30",
-            "gebco-2026-grid", "geoboundaries", "geonames",
+            "gebco-2026-grid", "geonames",
             "geoscape-g-naf", "gsi-japan-demtile", "nasadem",
             "natural-earth-10m-cultural", "os-opendata-boundary-line",
             "overture-places", "pdok-bgt", "pmgsy-rural-connectivity",

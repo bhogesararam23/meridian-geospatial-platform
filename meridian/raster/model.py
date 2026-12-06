@@ -110,7 +110,10 @@ class RasterMetadataError(Exception):
 # Serving-config contract (validated at tileset registration AND at
 # render time). Colormaps are a closed set — unknown names are a
 # client error (422), never a silent fallback.
-KNOWN_COLORMAPS = ("terrain", "gray")
+KNOWN_COLORMAPS = ("terrain", "gray", "ndvi")
+# Ramps with a physical meaning use a FIXED value range so the same value gets
+# the same colour in every tile; the others stretch per tile (2nd-98th pct).
+FIXED_COLORMAP_RANGE = {"ndvi": (-0.2, 0.9)}
 KNOWN_RESAMPLING = ("nearest", "bilinear", "cubic", "average",
                     "mode", "max", "min", "med", "q1", "q3")
 KNOWN_TILE_FORMATS = ("png", "webp", "terrarium")

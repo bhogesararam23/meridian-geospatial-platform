@@ -11,6 +11,8 @@ REQUIRED_PATHS = [
     "/v1/data/datasets", "/v1/data/releases", "/v1/data/coverage",
     "/v1/data/coverage/grid", "/v1/data/coverage/gaps",
     "/v1/data/coverage/cells", "/v1/data/coverage/attribution",
+    "/v1/data/regions", "/v1/data/regions/{region_id}",
+    "/v1/data/regions/{region_id}/package",
     "/v1/data/freshness", "/v1/data/raster", "/v1/styles",
     "/v1/search", "/v1/geocode/{rest}", "/v1/autocomplete",
     "/v1/routing/{rest}", "/v1/tiles/{rest}", "/v1/raster/{rest}",

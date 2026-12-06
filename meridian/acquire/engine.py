@@ -70,10 +70,12 @@ def acquire(dataset_id: str, archive: ArchiveStore, *,
             opener=None, resolver=None,
             allow_http: bool = False, allow_file: bool = False,
             url_override: str | None = None,
+            card: dict | None = None,
             max_bytes: int = downloader.DEFAULT_MAX_BYTES,
             timeout: float = downloader.DEFAULT_TIMEOUT) -> dict:
     """Run the full acquisition pipeline for one registry dataset."""
-    card = load_card(datasets_dir, dataset_id)
+    if card is None:
+        card = load_card(datasets_dir, dataset_id)
     require_eligible(card)  # raises PolicyDenied — fail closed
 
     url = url_override or pick_download_url(card, allow_file=allow_file)

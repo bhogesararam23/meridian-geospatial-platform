@@ -29,3 +29,34 @@ jobs:
         run: npm test
       # benchmarks/decode_bench.mjs is run locally against a built
       # archive (content-addressed output, not a checked-in fixture).
+
+  renderer-visual:
+    # Real Chromium (SwiftShader WebGL2) against the real engine: geometry
+    # pixel golden, label-placement invariants, multi-script glyph coverage.
+    # Kept out of `npm test` (Node discovery) because it needs a browser.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: renderer/package-lock.json
+      - name: Install renderer dependencies
+        working-directory: renderer
+        run: npm ci
+      - name: Fonts for the script-coverage checks
+        # Latin/Greek/Cyrillic/Hebrew/Arabic labels must have real glyphs
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core fonts-freefont-ttf fonts-noto-core
+      - name: Install Chromium (pinned by the playwright devDependency)
+        working-directory: renderer
+        run: npx playwright install --with-deps chromium
+      - name: Visual + label regression
+        working-directory: renderer
+        run: npm run test:visual
+      - name: Upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renderer-visual-out
+          path: renderer/visual/out/

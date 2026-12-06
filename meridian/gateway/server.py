@@ -36,6 +36,7 @@ from fastapi.responses import (JSONResponse, Response,
                                StreamingResponse)
 
 from ..db import connect
+from ..observability import incr, observe_timing, prometheus_text
 from . import auth, catalogue, ratelimit
 from .proxy import (FAMILY_ROUTES, UPSTREAMS, UpstreamError,
                     aclose_client, get_client, open_request,
@@ -237,6 +238,45 @@ async def access_control(request: Request, call_next):
     return resp
 
 
+def _metric_family(path: str) -> str:
+    """Bounded label set — never the raw path (unbounded cardinality)."""
+    if path == "/metrics":
+        return "metrics"
+    if path == "/health" or not path.startswith("/v1/"):
+        return "other"
+    parts = path.strip("/").split("/")
+    seg = parts[1] if len(parts) > 1 else "system"
+    return seg if seg in PROXY_FAMILIES or seg in (
+        "data", "styles", "system", "usage", "admin") else "other"
+
+
+@app.middleware("http")
+async def request_metrics(request: Request, call_next):
+    """OUTERMOST middleware: counts every response (incl. 401/403/429 that
+    access_control returns early) and times time-to-response-headers."""
+    t0 = time.perf_counter()
+    status = 500
+    try:
+        resp = await call_next(request)
+        status = resp.status_code
+        return resp
+    finally:
+        fam = _metric_family(request.url.path)
+        incr("gateway.requests", family=fam, status=str(status))
+        observe_timing("gateway.request", time.perf_counter() - t0, family=fam)
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics(request: Request):
+    """Prometheus exposition. Fail-closed: needs X-Admin-Token (and the token
+    must be configured) — metrics reveal traffic shape and are not public."""
+    if not _admin_ok(request):
+        return Response(status_code=403, content="forbidden\n", media_type="text/plain")
+    return Response(content=prometheus_text({"service": "meridian-gateway",
+                                             "version": GATEWAY_VERSION}),
+                    media_type="text/plain; version=0.0.4; charset=utf-8")
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins(),
@@ -398,6 +438,33 @@ def data_coverage_gaps(bbox: str, zoom: int = 4,
             zoom=zoom, family=family)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+
+
+@app.get("/v1/data/regions")
+def data_regions():
+    conn = connect()
+    try:
+        return catalogue.regions(conn)
+    finally:
+        conn.close()
+
+
+@app.get("/v1/data/regions/{region_id}")
+def data_region(region_id: str):
+    conn = connect()
+    try:
+        return catalogue.region_detail(conn, region_id)
+    finally:
+        conn.close()
+
+
+@app.get("/v1/data/regions/{region_id}/package")
+def data_region_package(region_id: str):
+    conn = connect()
+    try:
+        return catalogue.region_package(conn, region_id)
     finally:
         conn.close()
 

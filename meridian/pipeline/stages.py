@@ -41,7 +41,28 @@ def acquire(ctx) -> dict:
                        card)
     ctx.engine.conn.commit()
     url_override = inp.get("url")
-    if url_override:
+    unit_card = None
+    if inp.get("unit_key"):
+        # M9-B: a per-unit dataset is acquirable only through the unit's own
+        # recorded admission; the dataset-level card never grants it.
+        from ..admission.units import admitted_unit_card
+        import urllib.parse as _up
+        if not url_override:
+            raise PermanentError("unit acquisition requires an explicit url")
+        host = _up.urlparse(url_override).hostname
+        if not inp.get("allow_file") and host != "www.geoboundaries.org":
+            raise PermanentError(f"unit url host {host!r} is not the publisher's")
+        from ..admission.units import unit_url_matches
+        if not inp.get("allow_file") and not unit_url_matches(inp["unit_key"], url_override):
+            raise PermanentError(
+                f"url is not the file of unit {inp['unit_key']!r}: an admission "
+                "covers only its own unit's data")
+        try:
+            unit_card = admitted_unit_card(ctx.conn, card, inp["unit_key"],
+                                           url_override)
+        except PermissionError as exc:
+            raise PermanentError(f"unit not admitted: {exc}") from exc
+    elif url_override:
         # licence identity comes from the card — an override must not let
         # arbitrary bytes inherit it (review 3, finding 6)
         declared = {u.get("url") for u in
@@ -56,7 +77,7 @@ def acquire(ctx) -> dict:
             datasets_dir=inp.get("datasets_dir", "source-manifests/datasets"),
             allow_http=bool(inp.get("allow_http", False)),
             allow_file=bool(inp.get("allow_file", False)),
-            url_override=url_override,
+            url_override=url_override, card=unit_card,
             max_bytes=int(inp.get("max_bytes", 2 * 1024 ** 3)),
             timeout=float(inp.get("timeout", 60.0)))
     except Exception as exc:  # policy denial / network / safety → retryable?
@@ -92,6 +113,12 @@ def extract(ctx) -> dict:
     card = load_card(inp.get("datasets_dir", "source-manifests/datasets"),
                      inp["dataset_id"])
     card_domain = card.get("licence_domain")
+    if inp.get("unit_key"):
+        from ..admission.units import current_admission
+        adm = current_admission(ctx.conn, inp["dataset_id"], inp["unit_key"])
+        if adm is None or adm["decision"] != "admitted":
+            raise PermanentError(f"unit {inp['unit_key']!r} is not admitted")
+        card_domain = adm["licence_domain"]
     if inp["licence_domain"] != card_domain:
         raise PermanentError(
             f"licence_domain {inp['licence_domain']!r} does not match "

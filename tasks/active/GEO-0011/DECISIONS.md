@@ -157,3 +157,44 @@ processes (`workflow run --daemon`), hanging every later CLI call. Now
 `pg_advisory_xact_lock`, table creation and applied-set read inside the lock,
 `migrate()` ends its own transaction. Supersedes the lock mechanism in D5
 (the connect-retry half of D5 stands).
+
+## D14 — Region packages are spatial subsets with content-identity staleness (M9-K)
+
+`.mrregion` 2.0 copies only the PMTiles tiles whose bounds intersect the
+region (bytes verbatim; header/metadata rewritten with the source sha256) and
+windows the COG. A region release is stale when the source *content* it was
+cut from is no longer active (sha present among active tilesets/rasters), not
+when a tileset key changes — a rebuild that yields identical bytes must not
+invalidate regions.
+
+## D15 — Cache the pyproj transformer per thread (M9-E)
+
+Transformer construction (4.2 ms) per feature dominated tile preparation.
+Cached per thread (not a shared `lru_cache`: pyproj transformers are not
+thread-safe). Output verified byte-identical on the real release.
+
+## D16 — Licence admission is per unit, fail-closed, from declared metadata (M9-B)
+
+When a dataset's licence varies per unit the dataset card is not evidence.
+Each unit is classified from its publisher-declared licence against an
+explicit allowlist; OSM lineage overrides the licence text (ADR-0008);
+ShareAlike is never read as attribution; a detail that contradicts the
+declared licence quarantines the unit. Only a unit with a latest `admitted`
+row can pass the acquisition gate. Alternative considered: trusting the
+dataset-level CC BY claim — rejected, it was false for 98 of 198 units.
+Limitation: rule-based, not legal review (recorded as the method on each row).
+
+## D17 — Spectral indices fail closed on inconsistent scale/offset (M9-I)
+
+A raster derived from declared metadata that the pixels contradict looks
+plausible and is wrong. `compute_index_cog` raises `OffsetInconsistent` when
+> 10 % of usable pixels have negative reflectance; an analyst may override with
+an explicit offset, recorded in the asset metadata with the reason. Negative
+reflectance is masked (not clamped) so the ratio is mathematically in [-1, 1].
+
+## D18 — Raster workflow stages merge prior outputs (M9-I)
+
+The engine passes each stage only the workflow input; earlier results arrive
+in `ctx.prior_outputs`. Raster stages now overlay completed outputs on the
+input (`jobs._inp`). Alternative (changing the engine to chain outputs) was
+rejected: every other pipeline already reads `prior_outputs` explicitly.

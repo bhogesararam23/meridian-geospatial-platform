@@ -11,6 +11,20 @@ from ..workflow.engine import StageDef
 from ..workflow.errors import PermanentError
 
 
+def _inp(ctx) -> dict:
+    """Workflow input overlaid with the outputs of the stages that already
+    completed, in order. The engine hands every stage only the workflow input;
+    earlier outputs arrive via ctx.prior_outputs, so a stage that needs the
+    previous stage's result (asset_id, derivative source, ...) must merge it —
+    reading ctx.input alone made raster_register/raster_activate (and the
+    derivative pipelines) fail in a real workflow run."""
+    merged = dict(ctx.input or {})
+    for out in (getattr(ctx, "prior_outputs", None) or {}).values():
+        if isinstance(out, dict):
+            merged.update(out)
+    return merged
+
+
 def raster_inspect(ctx) -> dict:
     """Build schema-valid metadata from the source without storing."""
     from .service import build_metadata, gdal_path_for_source
@@ -32,7 +46,7 @@ def raster_inspect(ctx) -> dict:
 def raster_ingest(ctx) -> dict:
     """Ingest + COG-pin the source into raster_assets (validated)."""
     from .service import RasterService, RasterError
-    inp = ctx.input or {}
+    inp = _inp(ctx)
     for k in ("source", "dataset_id", "asset_key"):
         if not inp.get(k):
             raise PermanentError(f"raster_ingest requires '{k}'")
@@ -60,7 +74,7 @@ def raster_ingest(ctx) -> dict:
 def raster_register(ctx) -> dict:
     """Register the serving tileset over the validated asset."""
     from .service import RasterService, RasterError
-    inp = ctx.input or {}
+    inp = _inp(ctx)
     asset_id = inp.get("asset_id")
     if not asset_id:
         raise PermanentError("raster_register requires 'asset_id'")
@@ -136,10 +150,55 @@ def terrain_compute(ctx) -> dict:
     return out
 
 
+def index_compute(ctx) -> dict:
+    """Compute a spectral index (ndvi|ndwi) over a lon/lat window of a
+    multi-band scene into a GeoTIFF that the standard ingest/register/activate
+    stages then publish (GEO-0011 M9-I).
+
+    Input: dataset_id (must be acquisition-eligible), index, bounds,
+    bands {name: {path, scale, offset, nodata?}}, scl? {path},
+    scene {...provenance...}, max_negative_fraction?. Fails PERMANENTLY if the
+    dataset card is not eligible or the declared offset contradicts the pixels
+    (OffsetInconsistent) — never publishes a plausible-looking wrong raster."""
+    import os
+    import tempfile
+    from ..acquire.engine import DATASETS_DIR, load_card
+    from ..acquire.policy import check_eligibility
+    from . import indices as ix
+    inp = ctx.input or {}
+    for k in ("dataset_id", "index", "bounds", "bands"):
+        if not inp.get(k):
+            raise PermanentError(f"raster_index requires '{k}'")
+    card = load_card(inp.get("datasets_dir", DATASETS_DIR), inp["dataset_id"])
+    reasons = check_eligibility(card)
+    if reasons:
+        raise PermanentError(f"dataset not eligible: {'; '.join(reasons)}")
+    fd, tmp = tempfile.mkstemp(prefix="meridian-index-", suffix=f".{inp['index']}.tif")
+    os.close(fd)
+    try:
+        info = ix.compute_index_cog(
+            inp["index"], inp["bands"], inp["bounds"], tmp, scl=inp.get("scl"),
+            max_negative_fraction=float(inp.get("max_negative_fraction", 0.10)))
+    except (ix.OffsetInconsistent, ValueError) as exc:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise PermanentError(f"index computation refused: {exc}")
+    deriv = {"kind": inp["index"], "algorithm": "normalised-difference-blockwise",
+             "scene": inp.get("scene"), "bounds": inp["bounds"],
+             "inputs": info["inputs"], "scl_usable": info["scl_usable"],
+             "quality": {k: info[k] for k in ("pixels", "valid_pixels", "valid_fraction",
+                                              "negative_fraction_of_usable", "masked", "stats")}}
+    out = dict(inp)
+    out["source"] = tmp
+    out["index_result"] = deriv["quality"]
+    out["extra_meta"] = {**(inp.get("extra_meta") or {}), "derivative": deriv}
+    return out
+
+
 def raster_activate(ctx) -> dict:
     """Checksum-verify and activate the tileset (retires predecessor)."""
     from .service import RasterService, RasterError
-    inp = ctx.input or {}
+    inp = _inp(ctx)
     tileset_key = inp.get("tileset_key")
     if not tileset_key:
         raise PermanentError("raster_activate requires 'tileset_key'")
@@ -153,7 +212,7 @@ def raster_activate(ctx) -> dict:
     # now pinned in the object store by raster_ingest
     import os
     src = inp.get("source") or ""
-    if "meridian-terrain-" in os.path.basename(src):
+    if os.path.basename(src).startswith(("meridian-terrain-", "meridian-index-")):
         try:
             os.unlink(src)
         except OSError:
@@ -166,6 +225,13 @@ def raster_activate(ctx) -> dict:
 RASTER_PIPELINES = {
     "raster_ingest": [
         StageDef("raster_inspect", raster_inspect, max_attempts=2),
+        StageDef("raster_ingest", raster_ingest, max_attempts=2),
+        StageDef("raster_register", raster_register, max_attempts=2),
+        StageDef("raster_activate", raster_activate, max_attempts=3),
+    ],
+    # spectral index (NDVI/NDWI) -> standard ingest path (GEO-0011 M9-I)
+    "raster_index": [
+        StageDef("index_compute", index_compute, max_attempts=2),
         StageDef("raster_ingest", raster_ingest, max_attempts=2),
         StageDef("raster_register", raster_register, max_attempts=2),
         StageDef("raster_activate", raster_activate, max_attempts=3),
