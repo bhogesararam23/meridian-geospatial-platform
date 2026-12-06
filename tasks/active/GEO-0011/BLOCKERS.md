@@ -25,13 +25,14 @@
   `put_file`/streaming protocol on `ObjectStore` (hash-while-write for
   local; multipart upload for S3). Deferred to M9-E; pilot archives
   (~MBs) unaffected.
-- **§8.1 centroid fallback:** `_degraded_point_entry` still converts
-  oversized polygons/lines to centroid points. Proper fix (clip +
-  zoom-dependent simplify + diagnostic accounting) is M9-E scope;
-  must not ship silently — tracked, not waived.
-- **§8.3 spatial tile partitioning:** current partitions are
-  (matrix, zoom); a zoom partition re-reads all release features.
-  Global scale needs spatial subdivision — M9-E.
+- ~~**§8.1 centroid fallback**~~ — **closed** in `6517874`. Oversized
+  lines and polygons are clipped, simplified, or rejected with a
+  reason (`fanout_exceeded`, `vertex_budget`, `invalid_geometry`,
+  `collapsed_to_point`). They are not published as points.
+- ~~**§8.3 full-release parse on every partition**~~ — **narrowed** in
+  `6517874` / ADR-0016. Finer zooms read one z3 cell. Zooms 0–2 still
+  stream every bin (one feature at a time). The pilot archive has not
+  been rebuilt, so the 700 MB RSS figure is historical, not re-measured.
 - **Full GeoNames ingest (§7.2):** ~400MB dump; feasible, scheduled
   as dedicated work package with checkpointed batches.
 - **SwiftShader E2E:** software WebGL decode takes 15–45s per run;
@@ -50,10 +51,9 @@
 
 ## Added this session (measured, open)
 
-- **Tile partitions re-read the whole release** (§8.3): the "fixed ~645 s per
-  partition" was a per-feature pyproj Transformer construction — fixed
-  (~24–25 s now, c90f7c4). Each partition still parses the whole release at
-  ~700 MB RSS; spatial partitioning + bounded per-tile feature reads remain.
+- **Tile partitions (historical 700 MB RSS)** — the parse was replaced
+  by z3 bins in `6517874`. Coarse zooms still stream the whole feature
+  set. RSS on the pilot release is **not** re-measured.
 - **Federated search latency** grows with active regions (sequential fan-out).
 - **Staged-snapshot retention:** each refreshed snapshot stages another full
   copy of rows (new snapshot sha); the immutability trigger prevents pruning.
@@ -61,7 +61,7 @@
 - **Release GeoJSON artifact** (90 MB) is still loaded whole by the tile
   engine and by `ReleaseService.build` (peak 2.7 GB RSS at 114k entities).
 - ~~Unidentified intermittent test failure~~ — **closed**: two test bugs found and fixed (API-key tamper test `7bf9002`; per-thread cache test compared reused `id()`s, fixed in the PR #3 review commit). Neither was a product defect.
-- **Still open (all partial, none complete):** dataset admissions beyond one geoBoundaries unit (M9-B), a second lawful road source (M9-H), regional DEM/terrain pilots (M9-I), coverage explorer UI, TLS profile, PITR, spatial tile partitioning + centroid fallback, independent review.
+- **Still open (all partial, none complete):** dataset admissions beyond one geoBoundaries unit (M9-B), a second lawful road source (M9-H), regional DEM/terrain pilots (M9-I), coverage explorer UI, TLS profile, PITR, pilot tile rebuild on ADR-0016 bins, independent review. Centroid fallback is closed.
 
 - **EO offset provenance (M9-I):** the NDVI pilot used `--assume-offset 0` on
   evidence from pixel statistics; confirm against ESA/Sinergise product

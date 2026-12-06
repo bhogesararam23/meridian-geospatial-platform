@@ -420,3 +420,21 @@ inert. Needs a spec decision (explicit polygon-outline opt-in).
 Limits: not in CI; geometry golden bound to this Chromium/SwiftShader; pilot
 tiles not rebuilt with `population`; no glyph-quality/shaping judgement.
 
+## 16. Tile-read memory, synthetic only (2026-12-06, `6517874`)
+
+Not a re-run of the pilot. No PostGIS and no release artifact were available.
+`tracemalloc` on a generated FeatureCollection of 20,000 points:
+
+| parse | bytes | peak bytes |
+|---|---:|---:|
+| `json.loads` of the whole document | 3,533,385 | 22,296,587 |
+| `iter_geojson_features` (one feature retained) | 3,533,385 | 199,336 |
+
+Ratio about 112× on this input. It measures the parser, not tile-worker RSS,
+not database reads, and not the ~90 MB pilot GeoJSON. The historical ~700 MB
+RSS and ~645 s / ~24 s partition times in the earlier sections are unchanged
+and were not reproduced. A pilot rebuild remains **NOT RUN**.
+
+Search and gateway load figures in the earlier sections were not re-run.
+`benchmarks/load_m9.py` is **NOT RUN** on `cc5d340`.
+

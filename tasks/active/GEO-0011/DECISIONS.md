@@ -198,3 +198,39 @@ The engine passes each stage only the workflow input; earlier results arrive
 in `ctx.prior_outputs`. Raster stages now overlay completed outputs on the
 input (`jobs._inp`). Alternative (changing the engine to chain outputs) was
 rejected: every other pipeline already reads `prior_outputs` explicitly.
+
+## D19 — Tile reads use Web Mercator parent cells (M9-E, ADR-0016)
+
+**Accepted for the tile pipeline only.** ADR-0005 (H3/S2 physical
+partitioning) stays deferred. Release features are streamed into NDJSON
+bins at Web Mercator z3, the same quadtree the encoder addresses. A
+finer zoom reads one cell. Zooms 0–2 stream every bin one feature at a
+time because those zooms have no smaller owner. PostGIS window queries
+were rejected: a tile build is a function of the pinned release artifact,
+not live canonical rows. H3/S2 was rejected here because it would freeze
+the decision ADR-0005 postponed.
+
+Oversized lines and polygons are clipped or simplified. If they still
+exceed the tile or vertex budget, or simplification would collapse them
+to a point, they are rejected with a reason. Centroid substitution is
+removed (`BUILD_VERSION` 1.2).
+
+Evidence so far is synthetic: 20,000 features, 3.5 MB JSON, `tracemalloc`
+peak 22.3 MB (`json.loads`) vs 199 KB (stream). The pilot release was
+**not** rebuilt (no PostGIS in this session).
+
+## D20 — Search fan-out is pruned and capped; key checks are cached (M9-G/N)
+
+An ISO alpha-2 `country` skips regional generations whose
+`scope_countries` does not contain it. Names and alpha-3 codes do not
+prune. Unfiltered federation uses at most 4 fresh connections, and only
+when the caller's connection is idle, so an open transaction still sees
+its own writes. A failure on a dedicated connection yields
+`partial regional failure` and keeps the other regions' hits. The
+caller's connection still raises.
+
+Successful API-key lookups are cached for `MERIDIAN_AUTH_CACHE_TTL_S`
+(default 2). `revoke_key` drops the entry in-process immediately. A key
+revoked by SQL outside that function is stale for at most the TTL.
+Failures are not cached. Rate limits and usage inserts still hit the
+database. Labelled metrics stop accepting new series after 256 per name.

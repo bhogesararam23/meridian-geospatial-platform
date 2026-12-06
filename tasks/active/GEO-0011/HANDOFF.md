@@ -1,9 +1,30 @@
 # GEO-0011 — Handoff (M9 continuation checkpoint)
 
+## Session 5 (2026-12-06) — read this first
+
+**Branch:** `main`. **Started:** `a6325dd`. **Code:** `6517874` (tile bins,
+no centroid fallback, ADR-0016), `cc5d340` (search prune, key cache).
+Working tree after those commits was clean of code; this documentation
+commit follows them. **Do not revive** `task/GEO-0011-m9-remaining`.
+
+M9 is still **IN PROGRESS**. The tile workflow now streams z3 NDJSON bins.
+That was proved on synthetic features and unit tests. It was **not** proved
+on the pilot release: PostGIS was not configured (`MERIDIAN_PG_PASSWORD`
+unset) and Docker was not running.
+
+**Next engineering task:** rebuild the real pilot tileset through
+`tile_build` on the ADR-0016 path, record RSS, bytes read, feature counts,
+and the archive checksum, and confirm `population` is in the tiles. Then
+re-run `benchmarks/load_m9.py`.
+
+**Historical checkpoint below** (PR #3) is still accurate for what it
+measured. Where it says centroid fallback and whole-release parses are
+open, session 5 closed the code path and left the pilot measurement open.
+
 **Merged:** PR #3 → `main@95be9a2` (follow-on to merged PR #2, `9fbcc4d`). **Was branch:** `task/GEO-0011-m9-remaining`. Verify this file against `git status`, `git log` and a test run
 — do not assume it is right (AGENTS.md §8). PR #3 was squash-merged into
 `main` as `95be9a2` (tree identical to reviewed head `e1cf0f3`, 9/9 PR checks green). Next work
-should branch from `main@95be9a2` (or later); the old task branch is superseded.
+should branch from current `main`, not from `95be9a2` alone; the old task branch is superseded.
 
 **M9 is IN PROGRESS, not complete.** This is a *partial checkpoint* (PR #3);
 no package is marked done. See TASK.md for per-package status and BLOCKERS.md
@@ -152,12 +173,12 @@ API additions: `/v1/data/regions*`, `alternatives` in route responses, `GET /v1/
 12. The "diagnose the current remote error" request could not be tied to a
     single failing command; see WORKLOG Part 1 for what was found instead.
 
-## 5. Next actions (priority order)
+## 5. Next actions (priority order) — updated 2026-12-06
 
-1. Independent (non-author) review of REVIEWS.md and of the PR #3 changes.
-2. M9-E: spatial tile partitioning + per-partition bounded feature reads; centroid fallback; re-time a full z0–7 rebuild; rebuild the pilot tileset with `population`.
-3. M9-G/N: parallel/pruned federated search; gateway auth/usage off the hot path — then re-run `load_m9.py`; export worker/search/tile counters.
-4. M9-B/H/I: more lawful admissions (Who's On First, more geoBoundaries levels, rights evidence first), a second lawful road source + sparse-network evaluation and routing speed-up, regional DEM/terrain pilots, EO time series.
-5. Coverage explorer UI; TLS profile; PITR/WAL archiving; staged-snapshot retention; polygon-outline spec decision for `line` layers.
-6. Re-run Docker deploy, S3/MinIO tests and browser E2E where a daemon is available.
+1. Rebuild the pilot tileset with `tile_build` on ADR-0016 (`BUILD_VERSION` 1.2) and record RSS, duration, checksum, and `population`. The code path is in; the measurement is not.
+2. Re-run `benchmarks/load_m9.py` against the pruned federation and the key cache. Do not quote the old 18.6 req/s figure as the new result.
+3. Independent (non-author) review. Session 5's review is self-review (REVIEWS.md).
+4. M9-B/H/I: more lawful admissions, a second lawful road source, DEM/terrain, EO docs for the offset override.
+5. Coverage explorer UI; polygon-outline style-spec decision; TLS; PITR/WAL; snapshot retention.
+6. Docker deploy, S3/MinIO, browser E2E where a daemon exists.
 7. Declare M9 complete only when acceptance is genuinely met.

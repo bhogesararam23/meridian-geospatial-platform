@@ -356,3 +356,23 @@ Not run this session: Docker image build / deploy stack (no Docker daemon; CI's
 `deployment-config` job runs the build), S3/MinIO tests (5 skips), browser E2E
 (`e2e/run.mjs`, needs the full service stack).
 | `95be9a2` | PR #3 squash-merged into `main` (15 commits; tree identical to head `e1cf0f3`; PR checks 9/9 success incl. `renderer-visual`, `deployment-config`). M9 remains in progress — partial checkpoint. | merge SHA verified on `origin/main` |
+
+## Session 5 — continuation on `main` (2026-12-06)
+
+Started at `a6325dd` (`origin/main`, clean). No PostGIS (`MERIDIAN_PG_PASSWORD`
+unset) and no Docker daemon.
+
+| commit | what | verification |
+|---|---|---|
+| `6517874` | M9-E: Web Mercator z3 NDJSON bins (ADR-0016); k-way assembly of spatial parts; centroid fallback removed (`BUILD_VERSION` 1.2) | `tests/test_tile_spatial.py`, `test_tile_geom.py`, `test_tile_assemble.py` passed. Synthetic `tracemalloc`: 20,000 features, 3,533,385 bytes, DOM peak 22,296,587 vs stream peak 199,336. Pilot rebuild **NOT RUN**. `tests/test_tile_jobs_db.py` **NOT RUN** (no PostGIS). |
+| `cc5d340` | M9-G/N: alpha-2 generation pruning, federation cap 4, partial regional failure, 2s API-key cache, 256-series metric cap | `tests/test_search_federation.py`, `test_auth_cache.py`, `test_metrics.py` passed. `benchmarks/load_m9.py` **NOT RUN** (no PostGIS). |
+
+`python -m pytest tests -q` at this working tree, before the docs commit:
+430 passed, 394 skipped, 2 failed. Failures reproduced in isolation and are
+not in the diff: `tests/test_storage_stream.py` builds `\\C:\...` from a
+`file:///` locator (Windows), and `tests/test_region_subset.py` cannot
+unlink a rasterio TIFF (Windows file lock). Both pre-exist this session.
+
+Not run: Docker deploy, S3/MinIO, browser E2E, renderer suite (renderer
+sources were not changed), pilot tile rebuild, search load benchmark,
+independent review.

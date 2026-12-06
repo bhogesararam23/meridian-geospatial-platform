@@ -120,3 +120,21 @@ Verification after the fixes: `python -m pytest tests` → 666 passed, 5 skipped
 | P7 | nit | Visual harness not in CI; first CI run also failed because `node --test` discovered it | FIXED: moved to `renderer/visual/`, playwright pinned, `renderer-visual` job |
 | P8 | found by CI | `test_cache_is_per_thread` compared `id()` of freed objects (ids reused) | FIXED: keeps the objects alive |
 | P9 | accepted | `raster_index` opens operator-supplied `/vsicurl/` paths without a host allowlist | NOT FIXED: operator-only input, recorded in BLOCKERS |
+
+## Session 5 self-review (2026-12-06) — NOT independent
+
+The same agent that wrote `6517874` and `cc5d340` read the diff and the
+tests. This is not an independent review. AGENTS.md §6 still requires one
+before M9 is called complete.
+
+| # | Finding | Evidence | Sev | Disposition |
+|---|---|---|---|---|
+| S5-1 | Centroid substitution published a point for a line or polygon. | `test_degraded_point_entry_for_capped_feature` expected `Point`. | High | **Fixed** (`6517874`). World polygon at z10 with `max_tiles=10` is `rejected` / `fanout_exceeded` and emits nothing. |
+| S5-2 | Every partition parsed the release DOM. | `tile_partition_encode` called `_release_features`. | High | **Fixed for the workflow** (`6517874`). Finer zooms read one bin. Zooms below 3 still stream every bin. `build_tileset` still calls `_release_features`; it has no production caller. |
+| S5-3 | Antimeridian union bbox bins a feature into every cell. | Reasoning on `prepare_feature` + `bounds`. | High | **Fixed.** Cells are computed per part. Test: dateline line uses fewer than 16 z3 cells. |
+| S5-4 | Spatial parts of one zoom interleave tile ids, so zoom-ordered concatenation fails. | New k-way test. | High | **Fixed.** `_kway_merge_parts`. Conflicting bytes still fail. |
+| S5-5 | Country filter still queried every region. | `SearchService._federate` listed every active generation. | Medium | **Fixed** for ISO alpha-2 only (`cc5d340`). Names are not pruned. |
+| S5-6 | Parallel queries on the request connection would hide uncommitted rows or share one connection across threads. | psycopg connections are not thread-safe. | High | **Fixed.** Parallel only when `transaction_status` is idle, on fresh connections, max 4. |
+| S5-7 | A 2s key cache can serve a revoked key. | Cache design. | Medium | **Accepted with a bound.** `revoke_key` drops the id immediately in-process. SQL revocation elsewhere waits for the TTL. Failures are not cached. Usage and rate limits are not cached. |
+| S5-8 | Pilot RSS, load benchmark, and `test_tile_jobs_db.py` were not run. | No `MERIDIAN_PG_PASSWORD`, Docker daemon absent. | High (evidence) | **OPEN.** Do not treat the synthetic `tracemalloc` ratio as the pilot result. |
+| S5-9 | This review is not independent. | Same author. | Process | **OPEN.** |
