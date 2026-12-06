@@ -125,6 +125,7 @@
         <div class="row" style="margin-top:8px">
           <button id="setfrom" type="button">Directions from here</button>
           <button id="setto" type="button">Directions to here</button>
+          <button id="saveplace" type="button">Save place</button>
         </div>
         <details>
           <summary>Technical details</summary>
@@ -146,6 +147,7 @@
           </select>
           <button id="swaproute" type="button">Swap</button>
           <button id="routego" type="button">Get directions</button>
+          <button id="saveroute" type="button">Save route</button>
           <button id="routeclear" type="button">Clear</button>
         </div>
         <p id="routeestimate" style="color:#5c6b7a;font-size:13px;margin:8px 0 0">
@@ -156,6 +158,11 @@
         <div id="routestatus" style="color:#8a3b32"></div>
         <div id="routemaneuvers"></div>
       </div>
+      <h2>Saved in this browser</h2>
+      <div id="savedplaces"></div>
+      <button id="clearplaces" type="button">Clear saved places</button>
+      <div id="savedroutes"></div>
+      <button id="clearroutes" type="button">Clear saved routes</button>
       <h2>Layers</h2>
       <ul id="layers"></ul>
       <h2>Coverage</h2>

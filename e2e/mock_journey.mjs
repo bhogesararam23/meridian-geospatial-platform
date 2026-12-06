@@ -1,0 +1,155 @@
+// Mock-gateway browser checks for the map shell.
+// Does not prove a live Meridian deployment. Run from the repo root:
+//   node e2e/mock_journey.mjs
+import { chromium } from "playwright";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "renderer");
+const APP = "http://127.0.0.1:8096/public/index.html";
+const results = [];
+function check(name, ok, detail = "") {
+  results.push({ name, ok, detail });
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? " — " + detail : ""}`);
+}
+
+const tile = {
+  tilesets: [{ tileset_key: "pilot", status: "active", matrix_id: "webmerc" }],
+};
+const tilejson = {
+  tiles: ["http://127.0.0.1:8800/v1/tiles/pilot/{z}/{x}/{y}.mvt"],
+  minzoom: 0, maxzoom: 6, bounds: [5, 45, 11, 48],
+  vector_layers: [{ id: "city" }],
+  matrix: "webmerc",
+};
+const zurich = {
+  name: "Zurich", feature_type: "locality", country_code: "CH",
+  admin1: "Zurich", population: 402000, confidence: "high",
+  coordinate: { lon: 8.54, lat: 47.37 },
+};
+let tilesMode = "ok";
+
+function fulfill(route, status, body) {
+  return route.fulfill({
+    status, contentType: "application/json", body: JSON.stringify(body),
+  });
+}
+
+const server = spawn("python", ["-m", "http.server", "8096"], { cwd: ROOT, stdio: "ignore" });
+await new Promise(r => setTimeout(r, 400));
+
+const browser = await chromium.launch({
+  args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+});
+try {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+  await page.route("http://127.0.0.1:8800/**", route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/v1/tiles") {
+      return fulfill(route, 200, tilesMode === "empty" ? { tilesets: [] } : tile);
+    }
+    if (url.pathname.endsWith("/tilejson.json")) return fulfill(route, 200, tilejson);
+    if (url.pathname === "/v1/autocomplete") {
+      return fulfill(route, 200, { suggestions: [zurich], warnings: [] });
+    }
+    if (url.pathname === "/v1/geocode/forward") {
+      return fulfill(route, 200, { results: [zurich, { ...zurich, name: "Zurichberg" }], warnings: [] });
+    }
+    if (url.pathname === "/v1/data/coverage") {
+      return fulfill(route, 200, {
+        vector_tiles: [{ tileset_key: "pilot", min_zoom: 0, max_zoom: 6, tile_count: 12,
+          bounds: { west: 5, south: 45, east: 11, north: 48 } }],
+        routing: { node_count: 10, edge_count: 12 },
+        search: { documents: 3, scope: "ch" },
+        raster_tiles: [],
+      });
+    }
+    if (url.pathname === "/v1/routing/route") {
+      const body = route.request().postDataJSON();
+      return fulfill(route, 200, {
+        distance_m: 1200, duration_s: 400, profile: body.profile,
+        warnings: ["estimated"],
+        legs: [{
+          geometry: { coordinates: [[body.coordinates[0][0], body.coordinates[0][1]],
+            [body.coordinates[1][0], body.coordinates[1][1]]] },
+          maneuvers: [{ instruction: "Head north", distance_to_next_m: 1200,
+            coordinate: body.coordinates[1] }],
+        }],
+        waypoints: [
+          { position: body.coordinates[0] },
+          { position: body.coordinates[1] },
+        ],
+        alternatives: [{
+          distance_m: 1800, duration_s: 600,
+          legs: [{
+            geometry: { coordinates: [[body.coordinates[0][0], body.coordinates[0][1]],
+              [body.coordinates[1][0] + 0.1, body.coordinates[1][1]]] },
+            maneuvers: [{ instruction: "Head east", distance_to_next_m: 1800 }],
+          }],
+        }],
+      });
+    }
+    if (url.pathname.startsWith("/v1/raster")) return fulfill(route, 200, { tilesets: [] });
+    return fulfill(route, 404, { detail: "not mocked" });
+  });
+
+  tilesMode = "empty";
+  page.on("pageerror", err => console.log("PAGEERROR", String(err)));
+  page.on("console", msg => {
+    if (msg.type() === "error") console.log("CONSOLE", msg.text());
+  });
+  await page.goto(APP);
+  await page.waitForTimeout(1500);
+  console.log("STATUS", await page.locator("#status").textContent());
+  await page.fill("#q", "Zurich");
+  await page.press("#q", "Enter");
+  await page.waitForSelector("#searchresults div");
+  check("search works with no tileset",
+    (await page.locator("#searchresults div").count()) > 0);
+
+  tilesMode = "ok";
+  await page.goto(APP);
+  await page.waitForTimeout(800);
+  await page.fill("#q", "Zu");
+  await page.waitForSelector("#suggest [role=option]");
+  await page.press("#q", "ArrowDown");
+  await page.press("#q", "Enter");
+  const place = await page.locator("#placename").textContent();
+  check("suggestion opens a place card", place === "Zurich", place || "");
+  await page.click("#saveplace");
+  await page.waitForSelector("#savedplaces div");
+  check("place can be saved locally",
+    (await page.locator("#savedplaces div").count()) === 1);
+
+  await page.click("#setfrom");
+  await page.click("#setto");
+  await page.click("#routego");
+  await page.waitForSelector("#routealts div");
+  const before = await page.evaluate(() => window.__meridian.routeOverlayIds.length);
+  const primary = await page.locator("#routeinfo").innerText();
+  await page.locator("#routealts div").nth(1).click();
+  const after = await page.evaluate(() => window.__meridian.routeOverlayIds.length);
+  const altText = await page.locator("#routeinfo").innerText();
+  check("alternative replaces the route summary", /1\.8 km/.test(altText) && !/1\.2 km/.test(altText),
+    altText.slice(0, 80));
+  check("alternative does not accumulate overlays", after <= before,
+    `${before} -> ${after}; primary ${primary.slice(0, 40)}`);
+  await page.click("#saveroute");
+  check("route can be saved", (await page.locator("#savedroutes div").count()) === 1);
+  const cov = await page.locator("#coverage").innerText();
+  check("coverage does not claim the whole world", /not complete world coverage/i.test(cov), cov.slice(0, 80));
+
+  await page.setViewportSize({ width: 390, height: 700 });
+  const overflow = await page.evaluate(() =>
+    document.documentElement.scrollWidth <= window.innerWidth + 1);
+  check("narrow layout does not overflow sideways", overflow);
+} catch (err) {
+  check("mock journey", false, String(err));
+} finally {
+  await browser.close();
+  server.kill();
+}
+
+const failed = results.filter(r => !r.ok);
+process.exit(failed.length ? 1 : 0);

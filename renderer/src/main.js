@@ -20,6 +20,10 @@ import { lonLatToUnit, unitToLonLat } from "./mercator.js";
 import {
   formatPlace, formatSearchHit, suggestionText, describeCoverage, rememberSearch,
 } from "./place.js";
+import {
+  loadStore, savePlace, saveRoute, removePlace, removeRoute, clearKind,
+  parseShare, shareQuery, dragIsClick, isCurrent, STORAGE_KEY,
+} from "./session.js";
 
 const CFG = window.MERIDIAN_CONFIG || {};
 const API = (CFG.apiUrl ?? window.MERIDIAN_API_URL ?? "")
@@ -155,6 +159,9 @@ function buildStyle(tilesetKey, meta, rasterTilesets = []) {
 
 async function init() {
   const params = new URLSearchParams(location.search);
+  let renderer = null;
+  try {
+  bindUi();
   let tilesets = await api("/v1/tiles");
   tilesets = tilesets.tilesets || [];
   const active = tilesets.filter(t => t.status === "active");
@@ -162,8 +169,8 @@ async function init() {
     (active[0] && active[0].tileset_key) ||
     (tilesets[0] && tilesets[0].tileset_key);
   if (!pick) {
-    el("status").textContent = "No map tiles are published yet, so the map cannot draw places.";
-    loadCoverage();
+    el("status").textContent =
+      "No map tiles are published yet. Search, saved places, and directions still work when those services are up.";
     return;
   }
   const tj = await api(`/v1/tiles/${pick}/tilejson.json`);
@@ -186,18 +193,16 @@ async function init() {
   const style = validateStyle(buildStyle(pick, meta, rasterTilesets));
 
   const canvas = el("map");
-  const renderer = new Renderer(canvas, style, { fetchImpl: apiFetch });
+  renderer = new Renderer(canvas, style, { fetchImpl: apiFetch });
   renderer.resize(canvas.clientWidth, canvas.clientHeight,
                   window.devicePixelRatio || 1);
   // center on tileset bounds
   const b = tj.bounds || [-180, -85, 180, 85];
   renderer.setCenter((b[0] + b[2]) / 2, (b[1] + b[3]) / 2);
   renderer.setZoom(Math.min(4, tj.maxzoom ?? 14));
-  const qlon = Number(params.get("lon"));
-  const qlat = Number(params.get("lat"));
-  const qz = Number(params.get("z"));
-  if (Number.isFinite(qlon) && Number.isFinite(qlat)) renderer.setCenter(qlon, qlat);
-  if (Number.isFinite(qz)) renderer.setZoom(qz);
+  const shared = state.pendingShare;
+  if (shared?.center) renderer.setCenter(shared.center.lon, shared.center.lat);
+  if (shared?.zoom != null) renderer.setZoom(shared.zoom);
   state.renderer = renderer;
   state.tileset = pick;
   el("status").textContent = "";
@@ -219,13 +224,22 @@ async function init() {
 
   // interactions
   let dragging = false, last = null;
+  let pointerStart = null;
+  let pointerMoved = false;
   canvas.addEventListener("pointerdown", e => {
-    dragging = true; last = [e.clientX, e.clientY];
+    dragging = true;
+    pointerMoved = false;
+    pointerStart = [e.clientX, e.clientY];
+    last = [e.clientX, e.clientY];
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("pointerup", () => { dragging = false; });
   canvas.addEventListener("pointermove", e => {
     if (!dragging || !last) return;
+    if (pointerStart && !dragIsClick(
+      e.clientX - pointerStart[0], e.clientY - pointerStart[1])) {
+      pointerMoved = true;
+    }
     const dx = e.clientX - last[0], dy = e.clientY - last[1];
     last = [e.clientX, e.clientY];
     const [clon, clat] = renderer.getCenterLonLat();
@@ -252,7 +266,7 @@ async function init() {
     renderer.zoomIn(0.7);
   });
   canvas.addEventListener("click", e => {
-    if (dragging) return;
+    if (pointerMoved) return;
     inspect(e);
   });
 
@@ -289,7 +303,7 @@ async function init() {
     const [hitLon, hitLat] = unitToLonLat(ux, uy);
     state.selected = {
       coordinate: { lon: hitLon, lat: hitLat },
-      name: view.name, raw: hit,
+      name: view.name, raw: hit, note: "click",
     };
     renderPlace(view);
     el("inspect").textContent = JSON.stringify(hit, null, 1).slice(0, 1200);
@@ -356,7 +370,8 @@ async function init() {
     return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
   }
 
-  // ---- search (forward geocode + autocomplete) ----
+  // ---- search, directions, saved places (do not require a map) ----
+  function bindUi() {
   const qInput = el("q");
   const resultsBox = el("searchresults");
   const suggestBox = el("suggest");
@@ -416,9 +431,18 @@ async function init() {
   }
 
   function flyTo(lon, lat, name) {
+    state.selected = {
+      coordinate: { lon, lat },
+      name: name || "Selected place",
+      note: "place",
+    };
+    if (!renderer) {
+      el("status").textContent = "That place is selected. The map has no tiles to move.";
+      return;
+    }
+    el("status").textContent = "";
     renderer.setCenter(lon, lat);
     renderer.setZoom(Math.max(renderer.zoom, 8));
-    state.selected = { coordinate: { lon, lat }, name: name || "Selected place" };
   }
 
   function useHit(h) {
@@ -429,9 +453,12 @@ async function init() {
     openSheet();
   }
 
+  let searchToken = 0;
+  let suggestToken = 0;
   async function searchGo() {
     const q = qInput.value.trim();
     if (!q) return;
+    const token = ++searchToken;
     hideSuggest();
     resultsBox.textContent = "Searching…";
     writeRecent(rememberSearch(readRecent(), q));
@@ -439,6 +466,7 @@ async function init() {
       const r = await apiFetch(
         `${API}/v1/geocode/forward?q=${encodeURIComponent(q)}&limit=8`,
         { signal: AbortSignal.timeout(8000) });
+      if (!isCurrent(token, searchToken)) return;
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const body = await r.json();
       const hits = body.results || [];
@@ -525,6 +553,7 @@ async function init() {
     const q = qInput.value.trim();
     if (!suggestBox) return;
     if (q.length < 2) { hideSuggest(); return; }
+    const token = ++suggestToken;
     suggestBox.hidden = false;
     suggestBox.textContent = "Looking…";
     qInput.setAttribute("aria-expanded", "true");
@@ -532,13 +561,14 @@ async function init() {
       const r = await apiFetch(
         `${API}/v1/autocomplete?q=${encodeURIComponent(q)}&limit=6`,
         { signal: AbortSignal.timeout(8000) });
+      if (!isCurrent(token, suggestToken) || qInput.value.trim() !== q) return;
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const body = await r.json();
-      if (qInput.value.trim() !== q) return;
       suggestItems = body.suggestions || [];
       suggestIndex = -1;
       paintSuggest(body.warnings || []);
     } catch {
+      if (!isCurrent(token, suggestToken)) return;
       suggestBox.textContent = "Suggestions are unavailable.";
     }
   }
@@ -575,7 +605,10 @@ async function init() {
   }
 
   function clearRouteOverlays() {
-    for (const id of state.routeOverlayIds) renderer.removeOverlay(id);
+    const r = state.renderer;
+    if (r) {
+      for (const id of state.routeOverlayIds) r.removeOverlay(id);
+    }
     state.routeOverlayIds = [];
   }
 
@@ -585,9 +618,13 @@ async function init() {
   }
 
   function drawRoute(res) {
+    clearRouteOverlays();
     const r = state.renderer;
     const legs = res.legs || [];
-    // casing pass first so the colored line draws on top
+    if (!r) {
+      el("routeinfo").textContent = routeSummary(res) +
+        "\nThe route was calculated. The map has no tiles, so the line is not drawn.";
+    } else {
     for (const leg of legs) {
       const c = leg.geometry?.coordinates;
       if (c?.length > 1) {
@@ -617,13 +654,10 @@ async function init() {
     };
     mkMarker(wps[0], "#2a9d5c", "A");
     mkMarker(wps[wps.length - 1], "#e63946", "B");
-
-    const km = (res.distance_m / 1000).toFixed(1);
-    el("routeinfo").textContent =
-      `${km} km · ${fmtDur(res.duration_s)} · ` +
-      `${legs.length} leg(s) · profile ${res.profile}` +
-      (res.warnings?.length ? `\nwarnings: ${res.warnings.join("; ")}` : "");
-
+    const all = legs.flatMap(l => l.geometry?.coordinates || []);
+    if (all.length) r.fitBounds(all, 80);
+    el("routeinfo").textContent = routeSummary(res);
+    }
     const mv = el("routemaneuvers");
     mv.textContent = "";
     let mi = 0, shown = 0;
@@ -637,9 +671,10 @@ async function init() {
         row.textContent =
           `${mi}. ${m.instruction || m.type}` +
           (md ? ` — ${(md / 1000).toFixed(2)} km` : "");
-        if (m.coordinate) {
+        if (m.coordinate && r) {
+          const coord = m.coordinate;
           row.onclick = () => {
-            r.setCenter(m.coordinate[0], m.coordinate[1]);
+            r.setCenter(coord[0], coord[1]);
             r.setZoom(Math.max(r.zoom, 13));
           };
         }
@@ -652,9 +687,14 @@ async function init() {
       note.textContent = `… ${mi - shown} more maneuvers not shown`;
       mv.appendChild(note);
     }
+  }
 
-    const all = legs.flatMap(l => l.geometry?.coordinates || []);
-    if (all.length) r.fitBounds(all, 80);
+  function routeSummary(res) {
+    const km = (Number(res.distance_m) / 1000).toFixed(1);
+    const legs = res.legs || [];
+    return `${km} km · about ${fmtDur(res.duration_s)} · ${res.profile || "route"}` +
+      (res.warnings?.length ? `\n${res.warnings.join("; ")}` : "") +
+      (legs.length ? "" : "");
   }
 
   async function routeGo() {
@@ -769,8 +809,8 @@ async function init() {
     sheetBtn.setAttribute("aria-expanded", open ? "true" : "false");
   };
   const zin = el("zoomin"), zout = el("zoomout");
-  if (zin) zin.onclick = () => renderer.zoomIn(0.5);
-  if (zout) zout.onclick = () => renderer.setZoom(renderer.zoom - 0.5);
+  if (zin) zin.onclick = () => { if (renderer) renderer.zoomIn(0.5); };
+  if (zout) zout.onclick = () => { if (renderer) renderer.setZoom(renderer.zoom - 0.5); };
   const locate = el("locate");
   if (locate) locate.onclick = () => {
     if (!navigator.geolocation) {
@@ -779,6 +819,10 @@ async function init() {
     }
     el("status").textContent = "Finding your location…";
     navigator.geolocation.getCurrentPosition(pos => {
+      if (!renderer) {
+        el("status").textContent = "Location found, but the map has no tiles to move.";
+        return;
+      }
       renderer.setCenter(pos.coords.longitude, pos.coords.latitude);
       renderer.setZoom(Math.max(renderer.zoom, 12));
       el("status").textContent = "";
@@ -788,14 +832,20 @@ async function init() {
   };
   const share = el("share");
   if (share) share.onclick = async () => {
-    const [lon, lat] = renderer.getCenterLonLat();
-    const url = new URL(location.href);
-    url.searchParams.set("lon", lon.toFixed(5));
-    url.searchParams.set("lat", lat.toFixed(5));
-    url.searchParams.set("z", renderer.zoom.toFixed(2));
+    const center = renderer ? renderer.getCenterLonLat() : null;
+    const q = shareQuery({
+      center: center ? { lon: center[0], lat: center[1] } : null,
+      zoom: renderer ? renderer.zoom : null,
+      from: state.routeFrom,
+      to: state.routeTo,
+      profile: el("rprofile")?.value,
+      objective: el("robjective")?.value,
+    });
+    const url = new URL(location.pathname, location.origin);
+    url.search = q.toString();
     try {
       await navigator.clipboard.writeText(url.toString());
-      el("status").textContent = "Map link copied.";
+      el("status").textContent = "Link copied.";
     } catch {
       el("status").textContent = url.toString();
     }
@@ -827,7 +877,107 @@ async function init() {
       box.textContent = "Coverage could not be loaded. The map may still draw if tiles are already open.";
     }
   }
+  const savePlaceBtn = el("saveplace");
+  if (savePlaceBtn) savePlaceBtn.onclick = () => {
+    const c = state.selected?.coordinate;
+    if (!c) {
+      el("status").textContent = "Select a place before saving it.";
+      return;
+    }
+    writeSession(savePlace(readSession(), {
+      name: state.selected.name, lon: c.lon, lat: c.lat,
+      note: state.selected.note === "click" ? "click" : "place",
+    }));
+    el("status").textContent = "Place saved in this browser.";
+  };
+  const saveRouteBtn = el("saveroute");
+  if (saveRouteBtn) saveRouteBtn.onclick = () => {
+    if (!state.routeFrom || !state.routeTo) {
+      el("routestatus").textContent = "Set a start and an end before saving a route.";
+      return;
+    }
+    writeSession(saveRoute(readSession(), {
+      from: state.routeFrom, to: state.routeTo,
+      profile: el("rprofile").value,
+      objective: el("robjective").value,
+    }));
+    el("routestatus").textContent = "Route saved in this browser. Opening it calculates it again.";
+  };
+  const clearPlaces = el("clearplaces");
+  if (clearPlaces) clearPlaces.onclick = () => writeSession(clearKind(readSession(), "places"));
+  const clearRoutes = el("clearroutes");
+  if (clearRoutes) clearRoutes.onclick = () => writeSession(clearKind(readSession(), "routes"));
+
   loadCoverage();
+  paintSaved();
+  applyShare(params);
+
+  function readSession() {
+    try { return loadStore(localStorage.getItem(STORAGE_KEY)); }
+    catch { return loadStore(null); }
+  }
+  function writeSession(store) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    paintSaved();
+  }
+  function paintSaved() {
+    const places = el("savedplaces");
+    const routes = el("savedroutes");
+    const store = readSession();
+    if (places) {
+      places.replaceChildren();
+      for (const p of store.places) {
+        const row = document.createElement("div");
+        row.textContent = `${p.name} (${p.lat.toFixed(2)}, ${p.lon.toFixed(2)})` +
+          (p.note === "click" ? " — map click" : "");
+        row.onclick = () => flyTo(p.lon, p.lat, p.name);
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.textContent = "Remove";
+        rm.onclick = ev => {
+          ev.stopPropagation();
+          writeSession(removePlace(readSession(), p.id));
+        };
+        row.appendChild(rm);
+        places.appendChild(row);
+      }
+    }
+    if (routes) {
+      routes.replaceChildren();
+      for (const r of store.routes) {
+        const row = document.createElement("div");
+        row.textContent = r.label;
+        row.onclick = () => {
+          state.routeFrom = r.from;
+          state.routeTo = r.to;
+          if (el("rprofile")) el("rprofile").value = r.profile;
+          if (el("robjective")) el("robjective").value = r.objective;
+          updateRoutePts();
+          routeGo();
+        };
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.textContent = "Remove";
+        rm.onclick = ev => {
+          ev.stopPropagation();
+          writeSession(removeRoute(readSession(), r.id));
+        };
+        row.appendChild(rm);
+        routes.appendChild(row);
+      }
+    }
+  }
+  function applyShare(search) {
+    const share = parseShare(search);
+    if (share.profile && el("rprofile")) el("rprofile").value = share.profile;
+    if (share.objective && el("robjective")) el("robjective").value = share.objective;
+    if (share.from) state.routeFrom = share.from;
+    if (share.to) state.routeTo = share.to;
+    updateRoutePts();
+    state.pendingShare = share;
+    if (share.from && share.to) routeGo();
+  }
+  }
 
   // render loop
   function frame() {
@@ -838,12 +988,18 @@ async function init() {
       `frame ${d.lastFrameMs.toFixed(1)}ms`;
     requestAnimationFrame(frame);
   }
+  if (renderer) {
   requestAnimationFrame(frame);
-
   window.addEventListener("resize", () => {
     renderer.resize(canvas.clientWidth, canvas.clientHeight,
                     window.devicePixelRatio || 1);
   });
+  }
+  } catch (err) {
+    el("status").textContent =
+      "Map tiles are unavailable. Search, saved places, and directions still try their own requests.";
+    console.error(err);
+  }
 }
 
 init().catch(e => {
