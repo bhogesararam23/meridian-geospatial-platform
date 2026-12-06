@@ -16,11 +16,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "dist" / "meridian-source.zip"
 
-EXCLUDE_DIRS = {
+# Names that mean "skip this directory wherever it appears".
+# "archive" and "data" are NOT in this set: those names also exist as
+# source packages (meridian/archive). Only a top-level data or archive
+# directory is bulk storage.
+SKIP_ANYWHERE = {
     ".git", "node_modules", ".venv", "venv", "__pycache__",
-    ".pytest_cache", ".mypy_cache", ".ruff_cache", "dist",
-    "data", "archive", "pgdata",
+    ".pytest_cache", ".mypy_cache", ".ruff_cache", "dist", "pgdata",
 }
+SKIP_TOP_LEVEL = {"data", "archive"}
 EXCLUDE_SUFFIXES = {
     ".pyc", ".pyo", ".zip", ".pmtiles", ".tif", ".tiff",
     ".gpkg", ".parquet", ".dump",
@@ -30,7 +34,10 @@ EXCLUDE_NAMES = {".env", ".env.deploy", ".env.local"}
 
 def _skip(path: Path) -> bool:
     rel = path.relative_to(ROOT)
-    if any(part in EXCLUDE_DIRS for part in rel.parts):
+    parts = rel.parts
+    if parts and parts[0] in SKIP_TOP_LEVEL:
+        return True
+    if any(part in SKIP_ANYWHERE for part in parts):
         return True
     if path.name in EXCLUDE_NAMES or path.name.startswith(".env"):
         return True
@@ -47,7 +54,7 @@ def main() -> None:
     manifest = {
         "created_at": datetime.now(timezone.utc).isoformat(),
         "file_count": len(files),
-        "excluded_directories": sorted(EXCLUDE_DIRS),
+        "excluded_directories": sorted(SKIP_ANYWHERE | SKIP_TOP_LEVEL),
         "excluded_suffixes": sorted(EXCLUDE_SUFFIXES),
         "note": "Source archive. Bulk data, secrets, and installed dependencies are omitted.",
     }
@@ -60,8 +67,12 @@ def main() -> None:
         f"{digest}  {OUT.name}\n", encoding="utf-8")
     with zipfile.ZipFile(OUT) as zf:
         names = zf.namelist()
-    required = ["AGENTS.md", "README.md", "meridian/search/geocode.py",
-                "renderer/public/index.html", "renderer/src/main.js"]
+    required = [
+        "AGENTS.md", "README.md", "meridian/search/geocode.py",
+        "meridian/archive/store.py", "db/migrations/0001_canonical_core.sql",
+        "renderer/public/index.html", "renderer/src/main.js",
+        "renderer/src/session.js",
+    ]
     missing = [n for n in required if n not in names]
     if missing:
         raise SystemExit(f"archive missing {missing}")
