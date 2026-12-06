@@ -1,9 +1,9 @@
 # GEO-0011 — Handoff (M9 continuation checkpoint)
 
-**Branch:** `task/GEO-0011-m9-remaining` (PR #3, follow-on to merged PR #2). **Base:**
-`main@9fbcc4d`. Verify this file against `git status`, `git log` and a test run
-— do not assume it is right (AGENTS.md §8). The final head/merge SHA is in
-PROJECT_STATUS.md and the WORKLOG ledger.
+**Merged:** PR #3 → `main@95be9a2` (follow-on to merged PR #2, `9fbcc4d`). **Was branch:** `task/GEO-0011-m9-remaining`. Verify this file against `git status`, `git log` and a test run
+— do not assume it is right (AGENTS.md §8). PR #3 was squash-merged into
+`main` as `95be9a2` (tree identical to reviewed head `e1cf0f3`, 9/9 PR checks green). Next work
+should branch from `main@95be9a2` (or later); the old task branch is superseded.
 
 **M9 is IN PROGRESS, not complete.** This is a *partial checkpoint* (PR #3);
 no package is marked done. See TASK.md for per-package status and BLOCKERS.md
