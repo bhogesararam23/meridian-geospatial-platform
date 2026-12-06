@@ -847,6 +847,11 @@ async function init() {
 }
 
 init().catch(e => {
-  el("status").textContent = "init failed: " + e.message;
+  el("status").textContent =
+    "The map service is not reachable. Search, tiles, and coverage need the Meridian gateway.";
+  const box = el("coverage");
+  if (box && /Loading/.test(box.textContent || "")) {
+    box.textContent = "Coverage could not be loaded because the gateway did not respond.";
+  }
   console.error(e);
 });
