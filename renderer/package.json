@@ -8,9 +8,12 @@
     "test": "node --test",
     "demo": "npm run build && python -m http.server 8090 -d dist",
     "build": "node scripts/build.mjs",
-    "test:visual": "node test/visual/run.mjs"
+    "test:visual": "node visual/run.mjs"
   },
   "dependencies": {
     "earcut": "^3.0.1"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
   }
 }

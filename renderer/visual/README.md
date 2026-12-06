@@ -6,7 +6,7 @@ real-coordinate fixture (`fixtures/scene.pmtiles`, regenerate with
 
 ```
 cd renderer && npm run test:visual            # check
-cd renderer && node test/visual/run.mjs --update   # rewrite the golden (review the PNG diff!)
+cd renderer && node visual/run.mjs --update   # rewrite the golden (review the PNG diff!)
 ```
 
 What it checks (22 checks):

@@ -2,8 +2,8 @@
 // Real Chromium (SwiftShader WebGL2), the real Engine, a committed real-
 // coordinate fixture (fixtures/scene.pmtiles). No gateway needed.
 //
-//   node test/visual/run.mjs            # check against goldens
-//   node test/visual/run.mjs --update   # (re)write goldens — review the diff!
+//   node visual/run.mjs            # check against goldens
+//   node visual/run.mjs --update   # (re)write goldens — review the diff!
 //
 // Geometry is compared pixel-wise against a committed PNG (tolerant of
 // SwiftShader noise). Label TEXT pixels depend on the host's fonts, so labels
@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = join(HERE, "..", "..");
+const ROOT = join(HERE, "..");
 const UPDATE = process.argv.includes("--update");
 const OUT = join(HERE, "out"); mkdirSync(OUT, { recursive: true });
 const GOLD = join(HERE, "golden"); mkdirSync(GOLD, { recursive: true });
