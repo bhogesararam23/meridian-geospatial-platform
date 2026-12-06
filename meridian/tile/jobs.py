@@ -279,17 +279,25 @@ def tile_partition_encode(ctx) -> dict:
     from pmtiles.tile import zxy_to_tileid
     entries = []
     try:
+        features_read = 0
+        prepared = []
+        # One pass over the bins. Each feature is prepared once and placed
+        # into every zoom this partition owns.
+        for f in iter_bin_features(bins):
+            features_read += 1
+            pf = tgeom.prepare_feature(f, matrix)
+            if pf is None or pf.excluded:
+                excluded += pf is not None
+                continue
+            prepared.append((f, pf))
+        # prepared holds one matrix worth of geometry for this bin, not
+        # the release. Coarse units are the exception: they cover z0–z2
+        # and therefore the features that exist. They no longer re-parse
+        # the bins once per zoom.
         for z in zooms:
             owned = owned_tile_range(z, cell, index_zoom)
             tile_feats: dict[tuple[int, int], list] = {}
-            for f in iter_bin_features(bins):
-                if z == zooms[0]:
-                    features_read += 1
-                pf = tgeom.prepare_feature(f, matrix)
-                if pf is None or pf.excluded:
-                    if z == zooms[0]:
-                        excluded += pf is not None
-                    continue
+            for _f, pf in prepared:
                 placed = svc.place_feature(pf, matrix, z, owned_range=owned)
                 if placed["status"] == "rejected":
                     reasons[placed["reason"] or "rejected"] += 1

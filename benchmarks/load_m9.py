@@ -84,12 +84,42 @@ def _proc_cpu_s(pid: int) -> float:
 
 
 def _proc_rss_mb(pid: int) -> float:
-    try:
-        for line in Path(f"/proc/{pid}/status").read_text().splitlines():
-            if line.startswith("VmRSS:"):
-                return int(line.split()[1]) / 1024
-    except OSError:
-        pass
+    status = Path(f"/proc/{pid}/status")
+    if status.exists():
+        try:
+            for line in status.read_text().splitlines():
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) / 1024
+        except OSError:
+            return 0.0
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+            class PMC(ctypes.Structure):
+                _fields_ = [
+                    ("cb", wintypes.DWORD),
+                    ("PageFaultCount", wintypes.DWORD),
+                    ("PeakWorkingSetSize", ctypes.c_size_t),
+                    ("WorkingSetSize", ctypes.c_size_t),
+                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                    ("PagefileUsage", ctypes.c_size_t),
+                    ("PeakPagefileUsage", ctypes.c_size_t)]
+            h = ctypes.windll.kernel32.OpenProcess(0x0410, False, pid)
+            if not h:
+                return 0.0
+            c = PMC()
+            c.cb = ctypes.sizeof(PMC)
+            ok = ctypes.windll.psapi.GetProcessMemoryInfo(
+                h, ctypes.byref(c), c.cb)
+            ctypes.windll.kernel32.CloseHandle(h)
+            if ok:
+                return c.WorkingSetSize / (1024 * 1024)
+        except Exception:
+            return 0.0
     return 0.0
 
 
@@ -117,14 +147,18 @@ def _pss_mb(pid: int) -> float:
     return 0.0
 
 
-def _machine_cpu_s() -> float:
-    """Busy CPU seconds across ALL processes (user+nice+system+irq+
-    softirq), from /proc/stat. Postgres backends are created per request
-    and exit, so per-pid CPU sums miss them; machine-wide time does not."""
-    f = Path("/proc/stat").read_text().splitlines()[0].split()[1:]
-    v = [int(x) for x in f]
-    busy = v[0] + v[1] + v[2] + v[5] + v[6]
-    return busy / os.sysconf("SC_CLK_TCK")
+def _machine_cpu_s():
+    """Busy CPU seconds. None when the platform has no /proc/stat."""
+    stat = Path("/proc/stat")
+    if not stat.exists():
+        return None
+    try:
+        f = stat.read_text().splitlines()[0].split()[1:]
+        v = [int(x) for x in f]
+        busy = v[0] + v[1] + v[2] + v[5] + v[6]
+        return busy / os.sysconf("SC_CLK_TCK")
+    except OSError:
+        return None
 
 
 class Sampler(threading.Thread):
@@ -158,8 +192,16 @@ class Sampler(threading.Thread):
         svc = {k: round(c1["services"][k] - self.c0["services"][k], 2)
                for k in self.pids}
         client = round(c1["client"] - self.c0["client"], 2)
-        machine = round(c1["machine"] - self.c0["machine"], 2)
+        machine = c1["machine"]
         wall = c1["wall"] - self.c0["wall"]
+        if machine is None or self.c0["machine"] is None:
+            cpu = {k: 0.0 for k in self.pids}
+            cpu.update({"load_generator": 0.0, "postgres_and_other": 0.0,
+                        "machine_total": None,
+                        "machine_util_pct": None,
+                        "note": "host CPU counters unavailable on this platform"})
+            return cpu, {k: round(v) for k, v in self.peak.items()}
+        machine = round(machine - self.c0["machine"], 2)
         other = round(machine - sum(svc.values()) - client, 2)
         cpu = {**svc, "load_generator": client,
                "postgres_and_other": max(other, 0.0),
@@ -264,6 +306,9 @@ def run_level(make_request, concurrency: int, duration: float):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--gateway-port", type=int, default=8800)
+    ap.add_argument("--search-port", type=int, default=8790)
+    ap.add_argument("--tile-port", type=int, default=8787)
     ap.add_argument("--duration", type=float, default=20)
     ap.add_argument("--levels", default="1,8,32")
     ap.add_argument("--out", default=None)
@@ -284,8 +329,8 @@ def main() -> int:
     env = dict(os.environ)
     env.update({
         "PYTHONPATH": str(ROOT),
-        "MERIDIAN_TILE_URL": f"http://127.0.0.1:{PORTS['tile']}",
-        "MERIDIAN_SEARCH_URL": f"http://127.0.0.1:{PORTS['search']}",
+        "MERIDIAN_TILE_URL": f"http://127.0.0.1:{a.tile_port}",
+        "MERIDIAN_SEARCH_URL": f"http://127.0.0.1:{a.search_port}",
         "MERIDIAN_ROUTING_URL": "http://127.0.0.1:1",
         "MERIDIAN_RASTER_URL": "http://127.0.0.1:1",
         "MERIDIAN_ADMIN_TOKEN": "bench-admin"})
@@ -301,14 +346,14 @@ def main() -> int:
 
     procs = {
         "search": start_service("search", "meridian.search.server:app",
-                                PORTS["search"], env),
+                                a.search_port, env),
         "tile": start_service("tile", "meridian.tile.server:app",
-                              PORTS["tile"], env),
+                              a.tile_port, env),
         "gateway": start_service("gateway", "meridian.gateway.server:app",
-                                 PORTS["gateway"], env)}
+                                 a.gateway_port, env)}
     pids = {k: p.pid for k, p in procs.items()}
-    gw = f"http://127.0.0.1:{PORTS['gateway']}"
-    sd = f"http://127.0.0.1:{PORTS['search']}"
+    gw = f"http://127.0.0.1:{a.gateway_port}"
+    sd = f"http://127.0.0.1:{a.search_port}"
     queries, prefixes = load_golden()
     points = sample_points()
     results = {"config": {

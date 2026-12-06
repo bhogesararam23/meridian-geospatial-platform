@@ -79,6 +79,9 @@ class BinTests(unittest.TestCase):
             self.assertIsNone(coarse[0]["cell"])
             self.assertEqual(len(list(iter_bin_features(
                 coarse[0]["bin_locators"]))), 2)
+            grouped = units_for("webmerc", [0, 1, 2], indexed["bins"])
+            self.assertEqual(len(grouped), 1)
+            self.assertEqual(grouped[0]["zooms"], [0, 1, 2])
 
     def test_parent_cell_owns_the_projected_tile(self):
         from meridian.tile.engine import TileBuildService

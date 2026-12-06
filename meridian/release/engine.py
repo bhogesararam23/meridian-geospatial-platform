@@ -91,6 +91,27 @@ _ALLOWED_DOMAINS = {"open", "sharealike", "osm", "restricted",
                     "original", "unclassified"}
 
 
+def write_feature_collection(path, features) -> int:
+    """Write a canonical FeatureCollection without holding its JSON text.
+
+    Byte-compatible with ``_canonical_json`` of the same document: keys
+    are sorted, so the file is ``{"features":[...],"type":"FeatureCollection"}``.
+    Returns the feature count.
+    """
+    n = 0
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write('{"features":[')
+        first = True
+        for feat in features:
+            if not first:
+                fh.write(",")
+            first = False
+            fh.write(_canonical_json(feat).decode("utf-8"))
+            n += 1
+        fh.write('],"type":"FeatureCollection"}')
+    return n
+
+
 def _canonical_json(obj) -> bytes:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"),
                       default=str).encode("utf-8")
@@ -326,22 +347,44 @@ class ReleaseService:
         # export artifacts (deterministic order) — content-addressed
         # keys under releases/<key>/ in the configured object store
         artifacts = []
-        features = self._features(entities, state)
+        feature_count = 0
+        # GeoJSON is streamed to disk so the export text is not a second
+        # full copy of the feature list. Parquet and GeoPackage still
+        # materialise their tables; they are opt-in formats.
+        geojson_only = formats == ["geojson"]
+        features = None if geojson_only else self._features(entities, state)
         for fmt in formats:
             if fmt == "geojson":
-                data = _canonical_json(
-                    {"type": "FeatureCollection", "features": features})
-                artifacts.append(self._write_artifact(
-                    store, rkey, "geojson", "geojson", data, len(features)))
+                import os
+                import tempfile
+                fd, tmp = tempfile.mkstemp(prefix="mr-rel-", suffix=".geojson")
+                os.close(fd)
+                try:
+                    src = self._iter_features(entities, state) if features is None else features
+                    feature_count = write_feature_collection(tmp, src)
+                    ref = store.put_file(
+                        f"releases/{rkey}", tmp, ext="geojson",
+                        content_type="application/geo+json")
+                finally:
+                    try:
+                        os.unlink(tmp)
+                    except OSError:
+                        pass
+                artifacts.append({
+                    "kind": "geojson", "locator": str(ref),
+                    "sha256": ref.sha256, "size_bytes": ref.size_bytes,
+                    "record_count": feature_count})
             elif fmt == "geoparquet":
                 data = self._export_parquet(features)
                 artifacts.append(self._write_artifact(
                     store, rkey, "geoparquet", "parquet", data,
                     len(features)))
+                feature_count = len(features)
             elif fmt == "gpkg":
                 data = self._export_gpkg(features)
                 artifacts.append(self._write_artifact(
                     store, rkey, "gpkg", "gpkg", data, len(features)))
+                feature_count = len(features)
             else:
                 raise ReleaseError(f"unknown export format {fmt!r}")
 
@@ -349,7 +392,7 @@ class ReleaseService:
             "schema_version": RELEASE_SCHEMA_VERSION,
             "release_key": rkey,
             "scope": scope,
-            "feature_count": len(features),
+            "feature_count": feature_count,
             "entities": [{"entity_id": e["entity_id"],
                           "entity_class": e["entity_class"],
                           "public_id": e["public_id"],
@@ -440,13 +483,14 @@ class ReleaseService:
              len(entities)))
         return {"release_id": rid, "release_key": rkey, "version": version,
                 "manifest_sha256": manifest_sha, "artifacts": artifacts,
-                "feature_count": len(features), "licence_domains": domains}
+                "feature_count": feature_count, "licence_domains": domains}
 
     # ---------------- export helpers ----------------
 
     def _features(self, entities, state) -> list[dict]:
-        """Deterministic GeoJSON features: entity attrs + first valid geom."""
-        feats = []
+        return list(self._iter_features(entities, state))
+
+    def _iter_features(self, entities, state):
         for e in entities:
             eid = e["entity_id"]
             st = state[eid]
@@ -473,9 +517,7 @@ class ReleaseService:
                 chosen = max(candidates, key=lambda x: x["valid_from"] or "")
             if chosen is not None:
                 geom = self._geom_geojson(eid, chosen["geometry_version_id"])
-            feats.append({"type": "Feature", "geometry": geom,
-                          "properties": props})
-        return feats
+            yield {"type": "Feature", "geometry": geom, "properties": props}
 
     def _geom_geojson(self, entity_id: str, gvid: str):
         row = self.conn.execute(

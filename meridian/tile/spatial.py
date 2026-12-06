@@ -226,11 +226,9 @@ def units_for(matrix_id: str, zooms: list[int], bins: dict,
               index_zoom: int = INDEX_ZOOM) -> list[dict]:
     """Partition units for one matrix.
 
-    Web Mercator zooms below ``index_zoom`` are one unit per zoom that
-    streams every bin. Zooms at or above the index are one unit per
-    occupied parent cell, and that unit emits every requested fine zoom
-    so the bin is the read unit. Polar matrices stay one unit per zoom
-    over their single bin (ADR-0016).
+    Web Mercator zooms below ``index_zoom`` share one unit so the bins
+    are read once. Zooms at or above the index are one unit per occupied
+    parent cell. Polar matrices stay one unit per zoom.
     """
     zooms = sorted(set(int(z) for z in zooms))
     matrix_bins = []
@@ -248,8 +246,10 @@ def units_for(matrix_id: str, zooms: list[int], bins: dict,
                 for z in zooms]
     low = [z for z in zooms if z < index_zoom]
     high = [z for z in zooms if z >= index_zoom]
-    units = [{"zooms": [z], "cell": None, "bin_locators": list(all_locs)}
-             for z in low]
+    units = []
+    if low:
+        units.append({"zooms": list(low), "cell": None,
+                      "bin_locators": list(all_locs)})
     if high:
         cells = []
         for key, info in matrix_bins:
