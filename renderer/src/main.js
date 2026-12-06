@@ -57,7 +57,7 @@ const state = {
 window.__meridian = state;
 
 async function api(path) {
-  const r = await apiFetch(API + path);
+  const r = await apiFetch(API + path, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
   return r.json();
 }
@@ -437,7 +437,8 @@ async function init() {
     writeRecent(rememberSearch(readRecent(), q));
     try {
       const r = await apiFetch(
-        `${API}/v1/geocode/forward?q=${encodeURIComponent(q)}&limit=8`);
+        `${API}/v1/geocode/forward?q=${encodeURIComponent(q)}&limit=8`,
+        { signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const body = await r.json();
       const hits = body.results || [];
@@ -529,7 +530,8 @@ async function init() {
     qInput.setAttribute("aria-expanded", "true");
     try {
       const r = await apiFetch(
-        `${API}/v1/autocomplete?q=${encodeURIComponent(q)}&limit=6`);
+        `${API}/v1/autocomplete?q=${encodeURIComponent(q)}&limit=6`,
+        { signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const body = await r.json();
       if (qInput.value.trim() !== q) return;
@@ -670,6 +672,7 @@ async function init() {
     try {
       const res = await apiFetch(`${API}/v1/routing/route`, {
         method: "POST",
+        signal: AbortSignal.timeout(20000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           coordinates: [[o.lon, o.lat], [d.lon, d.lat]],
@@ -807,7 +810,8 @@ async function init() {
     const box = el("coverage");
     if (!box) return;
     try {
-      const r = await apiFetch(`${API}/v1/data/coverage`);
+      const r = await apiFetch(`${API}/v1/data/coverage`,
+        { signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const view = describeCoverage(await r.json());
       box.replaceChildren();
