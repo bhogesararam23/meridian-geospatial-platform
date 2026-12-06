@@ -22,6 +22,14 @@ Autocomplete responses now include `coordinate` when the search document has a p
 
 Renderer `node --test`: 66 passed.
 
-NOT RUN: live gateway E2E, `python -m pytest` full suite, Docker deploy, ADR-0016 pilot rebuild, `benchmarks/load_m9.py`. Reason: no Docker daemon and no `MERIDIAN_PG_PASSWORD`. No geographic data was promoted.
+## 2026-12-06 real data
+
+Docker Desktop engine 29.8.0 was started. Dev PostGIS on 127.0.0.1:55432 holds the M5 pilot (51,246 entities). Deploy PostGIS on 55433 is a separate 21 MB empty database and was not used for the rebuild. Migrations 0015–0022 applied to the dev database; entity count stayed 51,246.
+
+ADR-0016 rebuild of `rel-m5-pilot-01`: workflow `5f596b0a-fd99-4858-8e1d-e1a0f8cfddd8`, 9 bins, 459 tiles z0–7, archive sha256 `370230ba02d8013b1c094d9b652d0f1ed5915cce7cc8b4340804fc583d0527d9`, 415 s, sampled peak worker RSS 255 MB, 0 geometry rejections. Previous tileset retired, file kept. Details in `benchmarks/RESULTS_M9.md` §17.
+
+Search coverage index at zoom 6: 51,246 points, 0 out of range. In-process search sample is in that section. HTTP `load_m9.py` NOT RUN (port 8080 in use; `/proc` sampler).
+
+No new source was acquired or promoted.
 
 Source bundle: `python scripts/package_source.py` writes `dist/meridian-source.zip` and a sibling `.sha256` file. The zip is gitignored. Rebuild it after the docs commit; the checksum in chat is for that rebuild, not a committed artifact.

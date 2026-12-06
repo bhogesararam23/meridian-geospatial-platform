@@ -376,3 +376,9 @@ unlink a rasterio TIFF (Windows file lock). Both pre-exist this session.
 Not run: Docker deploy, S3/MinIO, browser E2E, renderer suite (renderer
 sources were not changed), pilot tile rebuild, search load benchmark,
 independent review.
+
+## Session 6 — local M5 pilot on the dev PostGIS volume (2026-12-06)
+
+Docker Desktop engine 29.8.0 started. The dev volume was started, not recreated. Migrations 0015–0022 applied. Entity count remained 51,246. The 114,631-entity release is not in this database.
+
+ADR-0016 rebuild: see RESULTS_M9 §17. Active tileset is now `rel-m5-pilot-01-adr0016-webmerc` (459 tiles, z0–7). `rel-m5-pilot-01-v2-webmerc` is retired and its file remains. Search coverage cells built at zoom 6. HTTP load benchmark NOT RUN. No new dataset promoted. pytest NOT RUN against this database (it truncates).

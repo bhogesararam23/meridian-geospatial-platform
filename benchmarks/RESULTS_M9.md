@@ -433,8 +433,56 @@ Not a re-run of the pilot. No PostGIS and no release artifact were available.
 Ratio about 112× on this input. It measures the parser, not tile-worker RSS,
 not database reads, and not the ~90 MB pilot GeoJSON. The historical ~700 MB
 RSS and ~645 s / ~24 s partition times in the earlier sections are unchanged
-and were not reproduced. A pilot rebuild remains **NOT RUN**.
+by that synthetic run.
 
-Search and gateway load figures in the earlier sections were not re-run.
-`benchmarks/load_m9.py` is **NOT RUN** on `cc5d340`.
+## 17. Local M5 pilot tile rebuild (2026-12-06, ADR-0016)
+
+This is the database on the development PostGIS container
+(`meridian-geospatial-platform-postgis-1`, PostgreSQL 16.4, PostGIS 3.4),
+not the 114,631-entity seven-region release from the earlier cloud run.
+That larger release is not in this database.
+
+| item | value |
+|---|---|
+| release | `rel-m5-pilot-01` (stayed active) |
+| entities / search docs | 51,246 / 51,246, one global generation |
+| input GeoJSON | 33,286,543 bytes, sha256 `50cee812c3291c08edab510c86976736b47c3e23319a629386fec0dd96c06ab7` |
+| workflow | `5f596b0a-fd99-4858-8e1d-e1a0f8cfddd8` |
+| bins | 9 |
+| zooms | 0–7 (z8 was not requested) |
+| tiles | 459 (1, 2, 3, 9, 18, 45, 106, 275) |
+| archive | 18,172,567 bytes |
+| sha256 | `370230ba02d8013b1c094d9b652d0f1ed5915cce7cc8b4340804fc583d0527d9` |
+| tileset | `rel-m5-pilot-01-adr0016-webmerc`, status active |
+| previous active | `rel-m5-pilot-01-v2-webmerc` retired, file kept (1,235 tiles, z0–8) |
+| wall clock | 415 s from workflow start to finish |
+| sampled peak Python RSS | 255 MB (20 s samples of the worker process; not a continuous profiler) |
+| geometry rejections | 0 |
+| feature reads across partitions | 204,984 (coarse zooms each read the whole release; finer zooms read one bin) |
+
+Search coverage index built from the active generation at zoom 6:
+51,246 points, 0 out of range, 106 cells reported by the build
+(119 rows once country splits are counted). The largest country slices
+are about 3,000 features each (NP, TH, JP, FR, GE, GR, EG, UA). That is
+the bounded M5 pilot, not worldwide coverage.
+
+In-process search on this machine (18 logical CPUs, 24 requests, one
+global generation, not HTTP, not the old 4-vCPU seven-region load test):
+concurrency 1 → 6.9 req/s, p50 62 ms, p95 252 ms; concurrency 4 → 36 req/s,
+p50 71 ms, p95 100 ms. `benchmarks/load_m9.py` was **NOT RUN** because it
+binds the gateway to port 8080, which the deploy web container already uses,
+and its CPU sampler reads `/proc`.
+
+Live gateway on 127.0.0.1:8800 (auth off for this local process only, not
+committed): TileJSON 200 for zoom 0–7; HTTP Range 206 of the archive;
+forward search for Tokyo returned Tokyo and Tokyo Prefecture; coverage
+cells in bbox 135,34,141,37 returned 2 served cells and 1,539 features.
+A browser on http://127.0.0.1:8090 rendered the tileset (zoom 4, 12 tiles
+ready) and, after choosing Tokyo, zoomed to 8 with the place card showing
+population 9,733,276 and coordinates 35.6895, 139.6917. Routing through
+the same gateway, after the routing service was started, returned a
+Delaware car route of 80,577 m and 5,932 s with 1 alternative. That graph
+is one region, not worldwide coverage. pytest was not run against this
+database because the suite truncates tables.
+
 
