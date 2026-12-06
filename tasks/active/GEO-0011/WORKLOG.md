@@ -355,3 +355,4 @@ licence of each unit's *upstream* source was not independently re-verified.
 Not run this session: Docker image build / deploy stack (no Docker daemon; CI's
 `deployment-config` job runs the build), S3/MinIO tests (5 skips), browser E2E
 (`e2e/run.mjs`, needs the full service stack).
+| `95be9a2` | PR #3 squash-merged into `main` (15 commits; tree identical to head `e1cf0f3`; PR checks 9/9 success incl. `renderer-visual`, `deployment-config`). M9 remains in progress — partial checkpoint. | merge SHA verified on `origin/main` |
