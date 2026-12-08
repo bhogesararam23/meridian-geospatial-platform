@@ -1,0 +1,55 @@
+# GEO-0013 execution queue
+
+Statuses: NOT STARTED, INVESTIGATING, IMPLEMENTING, TESTING, REVIEW REQUIRED, BLOCKED, COMPLETE.
+
+COMPLETE requires integration evidence, not only code.
+
+## P0 — Release data plane
+
+| Item | Priority | Depends on | State | Files | Tests | Evidence | Last action | Next action |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Licence gate without retaining assertion payloads | P0 | none | TESTING | `meridian/release/engine.py` | `tests/test_release_bounded.py` | SQL gate runs before state load. Messages match `_check_gates`. Assertion `subject_id` compared as text. Quality result is `quarantined`. Scopes above 2000 entities use batched GeoJSON. Parquet/GeoPackage refused at that size. `python -m unittest tests.test_release_bounded tests.test_release_stream tests.test_storage.LocalStoreTest` — 14 OK. Database release tests NOT RUN (they truncate the pilot). | Implemented `_check_gates_sql` and `_build_bounded` | Commit, then run the gate against a scratch database, not port 55432 `meridian` |
+| GeoJSON byte contract | P0 | none | COMPLETE | `meridian/release/engine.py` | `tests/test_release_stream.py` | Streamed FeatureCollection matches `_canonical_json`. Re-run this session: OK | Re-ran with the gate change | Keep |
+| GeoParquet / GeoPackage memory | P0 | licence gate | IMPLEMENTING | `meridian/release/engine.py` | `tests/test_release_bounded.py` | Large scopes raise instead of building an in-memory table. No streaming writer exists for those formats | Refusal added | Measure a small parquet export and record the library limit; do not claim streaming |
+| Local object storage streaming | P0 | none | INVESTIGATING | `meridian/storage/__init__.py` | `tests/test_storage.py` | `put_file` hashes and copies in chunks. `put()` still `read_bytes()` when an object already exists. Local tests 11 OK this session | Read `put` / `put_file` | Hash existing objects with `sha256_file`; add an interrupted-write test |
+| S3 multipart and checksum | P0 | local contract | INVESTIGATING | `meridian/storage/__init__.py` | `tests/test_storage.py` S3 class | `put_file` calls `upload_file`. Reuse checks `ContentLength` only, so a same-size corrupt object would be accepted. No live MinIO run this session | Read `S3Store.put_file` | Compare a checksum, not the ETag. Start MinIO only if it does not touch PostGIS volumes |
+| Release integration on the pilot | P0 | bounded builder | NOT STARTED | release artifacts | not the pilot-truncating suite | Previous GeoJSON was 33,286,543 bytes for `rel-m5-pilot-01` before this gate | Not rebuilt | Isolated build after the scratch-database gate test. Do not truncate `meridian` |
+
+## P0 — Tiles
+
+| Item | Priority | Depends on | State | Files | Tests | Evidence | Last action | Next action |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Disk spool review | P0 | none | INVESTIGATING | `meridian/tile/spool.py`, `meridian/tile/jobs.py` | `tests/test_tile_spool.py` | Spool writes per-tile NDJSON and encodes one tile. Active archive `rel-m5-pilot-01-adr0016-webmerc` predates the spool | Confirmed encode path uses `TileSpool` | Review cleanup, ordering, and fd cap, then build a candidate without retiring the active archive |
+| Candidate tileset rebuild | P0 | spool review | NOT STARTED | tile workflow | PMTiles reader, HTTP range | Active archive sha256 `370230ba02d8013b1c094d9b652d0f1ed5915cce7cc8b4340804fc583d0527d9`, 459 tiles, 18,172,567 bytes. Not rebuilt with the spool | Recorded the existing archive | Isolated candidate build. Keep the active archive until the candidate passes |
+
+## P0 — Search
+
+| Item | Priority | Depends on | State | Files | Tests | Evidence | Last action | Next action |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `load_m9.py` execution | P0 | free ports, scratch DB | NOT STARTED | `benchmarks/load_m9.py` | harness itself | Prior HTTP sample is 40 forward requests in `benchmarks/results/http_search_geo0013.json`. Harness creates an API key | Not run | Run on free ports. Do not point it at a database a test is truncating |
+| Latency investigation | P0 | harness run | NOT STARTED | search SQL | EXPLAIN | Concurrency 1/4/8 sample showed throughput stalling near 6 req/s | Sample only | Same config before and after any SQL change |
+
+## P1 — Routing
+
+| Item | Priority | Depends on | State | Files | Tests | Evidence | Last action | Next action |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Persistent graph generation | P1 | storage contract | NOT STARTED | `db/migrations/0010_routing.sql`, `meridian/routing/` | routing tests | Table `routing_graph_generations` exists. Edges are rows, not one JSONB blob. Activation is one active row. Delaware is not yet published through a generation artifact workflow | Schema read | Load the existing Delaware graph via the catalogue, test activate and rollback, no absolute developer paths |
+| Second road source | P1 | licence evidence | NOT STARTED | decisions | primary licence docs | OSM stays quarantined | Not started | Two lawful candidates or a documented refusal |
+
+## P1 — Governance
+
+| Item | Priority | Depends on | State | Files | Tests | Evidence | Last action | Next action |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Multi-source attribution | P1 | none | NOT STARTED | coverage accounting | fixture with two sources | `min(staged, served)` can hide a second dataset | Not started | Count entities once and source records separately |
+
+## P2 — Raster, reliability, review
+
+| Item | Priority | Depends on | State | Files | Tests | Evidence | Last action | Next action |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sentinel-2 scale and a lawful DEM | P2 | official docs | NOT STARTED | raster | fail-closed tests | Not re-checked this session | None | Read the product spec before changing offsets |
+| Security, metrics, TLS, PITR | P2 | isolated restore | NOT STARTED | gateway, deploy | drills | No PITR drill. Do not claim one | None | Metrics and access checks that do not touch the pilot volume |
+| Independent review | P1 | completed units | NOT STARTED | reviews | reviewer notes | No separate reviewer has reported on the SQL gate | None | Delegate read-only reviews when a worktree is available. Until then label reviews as not independent |
+
+## Stop rule
+
+Do not retire `rel-m5-pilot-01-adr0016-webmerc` until a spool candidate passes. Do not run pytest suites that call `truncate_canonical` against the pilot database.

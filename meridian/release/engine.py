@@ -48,6 +48,19 @@ RELEASE_SCHEMA_VERSION = "1.0"
 # reference to the full artifact. Below it nothing changes.
 INLINE_MANIFEST_MAX_DEFAULT = 64 * 1024 * 1024
 JSONB_HARD_CAP = 200 * 1024 * 1024   # headroom under PG's 268,435,455
+# Above this many entities a geojson-only build does not retain assertion
+# values or WKB for the whole scope. Parquet and GeoPackage still need a
+# table in memory, so they are refused at this size rather than attempted.
+FULL_STATE_ENTITIES_DEFAULT = 2000
+_RELEASE_BATCH = 256
+
+
+def _full_state_limit() -> int:
+    try:
+        return int(os.environ.get("MERIDIAN_RELEASE_FULL_STATE_MAX",
+                                  FULL_STATE_ENTITIES_DEFAULT))
+    except ValueError:
+        return FULL_STATE_ENTITIES_DEFAULT
 
 
 def _inline_manifest_max() -> int:
@@ -287,6 +300,86 @@ class ReleaseService:
                         f"{g['geometry_version_id']}")
         return errs
 
+    def _check_gates_sql(self, entity_ids: list[str],
+                         allow_restricted: bool) -> list[str]:
+        """Same release gates as ``_check_gates``, evaluated in the database.
+
+        The result does not depend on loading assertion values or geometry
+        bytes. Error text matches the in-memory gate so callers see the
+        same failures.
+        """
+        if not entity_ids:
+            return []
+        errs: list[str] = []
+        # assertions.subject_id is text; entity and provenance ids are uuid.
+        rows = self.conn.execute(
+            "SELECT DISTINCT d FROM ("
+            " SELECT unnest(COALESCE(licence_domains,'{}')) AS d"
+            "   FROM entities WHERE entity_id = ANY(%s::uuid[])"
+            " UNION SELECT unnest(COALESCE(licence_domains,'{}'))"
+            "   FROM assertions WHERE subject_type='entity'"
+            "    AND status='current' AND superseded_at IS NULL"
+            "    AND subject_id = ANY(%s::text[])"
+            " UNION SELECT unnest(COALESCE(licence_domains,'{}'))"
+            "   FROM geometry_versions WHERE superseded_at IS NULL"
+            "    AND entity_id = ANY(%s::uuid[])"
+            " UNION SELECT sr.licence_domain"
+            "   FROM provenance_links pl"
+            "   JOIN source_records sr ON sr.source_record_id = pl.from_id"
+            "  WHERE pl.from_type='source_record' AND pl.to_type='entity'"
+            "    AND pl.relation='derived_from'"
+            "    AND pl.to_id = ANY(%s::uuid[])"
+            "    AND sr.licence_domain IS NOT NULL"
+            ") u WHERE d IS NOT NULL AND d <> ''",
+            (entity_ids, entity_ids, entity_ids, entity_ids)).fetchall()
+        all_domains = {r[0] for r in rows}
+        for d in sorted(all_domains):
+            if d not in _ALLOWED_DOMAINS:
+                errs.append(f"unknown licence_domain {d!r} in scope")
+            if d == "unclassified":
+                errs.append("unclassified licence domain in release scope")
+            if d == "restricted" and not allow_restricted:
+                errs.append("restricted domain requires allow_restricted")
+        if "osm" in all_domains and all_domains - {"osm"}:
+            errs.append("OSM-derived data cannot mix with other licence "
+                        "domains in one release (ADR-0008 isolation)")
+        missing = self.conn.execute(
+            "SELECT e.entity_id::text FROM entities e"
+            " WHERE e.entity_id = ANY(%s::uuid[])"
+            "   AND NOT EXISTS ("
+            "     SELECT 1 FROM provenance_links pl"
+            "      WHERE pl.to_type='entity' AND pl.to_id=e.entity_id"
+            "        AND pl.relation='derived_from'"
+            "        AND pl.from_type='source_record')"
+            " ORDER BY 1", (entity_ids,)).fetchall()
+        for (eid,) in missing:
+            errs.append(f"entity {eid} has no source-record lineage")
+        bad_q = self.conn.execute(
+            "SELECT count(*) FROM quality_assessments"
+            " WHERE subject_type='source_record'"
+            "   AND result IN ('fail','quarantined')"
+            "   AND subject_id IN ("
+            "     SELECT pl.from_id::text FROM provenance_links pl"
+            "      WHERE pl.from_type='source_record'"
+            "        AND pl.to_type='entity'"
+            "        AND pl.relation='derived_from'"
+            "        AND pl.to_id = ANY(%s::uuid[]))",
+            (entity_ids,)).fetchone()[0]
+        if bad_q:
+            errs.append(f"{bad_q} quality assessment(s) failed/"
+                        "quarantined on in-scope source records")
+        quarantined = self.conn.execute(
+            "SELECT entity_id::text, geometry_version_id::text"
+            " FROM geometry_versions"
+            " WHERE superseded_at IS NULL"
+            "   AND entity_id = ANY(%s::uuid[])"
+            "   AND (validity='invalid_quarantined'"
+            "        OR crs_status='quarantined')"
+            " ORDER BY 1, 2", (entity_ids,)).fetchall()
+        for eid, gvid in quarantined:
+            errs.append(f"entity {eid} has quarantined geometry {gvid}")
+        return errs
+
     # ---------------- build ----------------
 
     def _store_for(self, out_dir, store) -> ObjectStore:
@@ -321,14 +414,22 @@ class ReleaseService:
         if not entities:
             raise ReleaseError("release scope contains no active entities")
         eids = [e["entity_id"] for e in entities]
+        # Gates run in SQL before any assertion or geometry payload is
+        # loaded, so a rejected release does not retain the scope.
+        gate_errs = self._check_gates_sql(eids, allow_restricted)
+        if gate_errs:
+            raise ReleaseError("release gates failed: " + "; ".join(gate_errs))
+        if (len(entities) > _full_state_limit()
+                and formats != ["geojson"]):
+            raise ReleaseError(
+                "geoparquet and geopackage materialise a table in memory; "
+                f"a scope of {len(entities)} entities exceeds "
+                f"{_full_state_limit()}. Export geojson, or narrow the scope.")
+        if len(entities) > _full_state_limit():
+            return self._build_bounded(entities, scope, formats, rkey, store)
         state = self._entity_canonical_state(eids)
         prov = self._entity_provenance(eids)
         srcs = self._entity_source_records(eids)
-
-        gate_errs = self._check_gates(entities, state, prov, srcs,
-                                      allow_restricted)
-        if gate_errs:
-            raise ReleaseError("release gates failed: " + "; ".join(gate_errs))
 
         # licence composition
         domains = sorted({d for e in entities for d in e["licence_domains"]})
@@ -476,6 +577,170 @@ class ReleaseService:
                 (rid, a["kind"], a["locator"], a["sha256"], a["size_bytes"],
                  a["record_count"]))
         # manifest artifact itself (already stored content-addressed)
+        self.conn.execute(
+            "INSERT INTO release_artifacts (release_id, kind, locator, sha256,"
+            " size_bytes, record_count) VALUES (%s,'manifest',%s,%s,%s,%s)",
+            (rid, mlocator, manifest_sha, len(manifest_bytes),
+             len(entities)))
+        return {"release_id": rid, "release_key": rkey, "version": version,
+                "manifest_sha256": manifest_sha, "artifacts": artifacts,
+                "feature_count": feature_count, "licence_domains": domains}
+
+    def _build_bounded(self, entities, scope, formats, rkey, store) -> dict:
+        """GeoJSON release that never holds the whole scope's payloads.
+
+        The manifest keeps geometry-version selection fields and assertion
+        counts. Assertion values are written into the GeoJSON from one
+        batch at a time and then dropped. Parquet and GeoPackage are not
+        produced on this path.
+        """
+        eids = [e["entity_id"] for e in entities]
+        domains = sorted({d for e in entities for d in e["licence_domains"]})
+        src_domains = sorted(r[0] for r in self.conn.execute(
+            "SELECT DISTINCT sr.licence_domain FROM provenance_links pl"
+            " JOIN source_records sr ON sr.source_record_id = pl.from_id"
+            " WHERE pl.from_type='source_record' AND pl.to_type='entity'"
+            "   AND pl.relation='derived_from'"
+            "   AND pl.to_id = ANY(%s::uuid[])"
+            "   AND sr.licence_domain IS NOT NULL", (eids,)).fetchall())
+        adapter_versions = sorted(r[0] for r in self.conn.execute(
+            "SELECT DISTINCT COALESCE(er.adapter_version, sr.adapter_version)"
+            " FROM provenance_links pl"
+            " JOIN source_records sr ON sr.source_record_id = pl.from_id"
+            " LEFT JOIN extraction_runs er ON er.run_id = sr.run_id"
+            " WHERE pl.from_type='source_record' AND pl.to_type='entity'"
+            "   AND pl.relation='derived_from'"
+            "   AND pl.to_id = ANY(%s::uuid[])"
+            "   AND COALESCE(er.adapter_version, sr.adapter_version)"
+            "       IS NOT NULL", (eids,)).fetchall())
+        map_versions = sorted(r[0] for r in self.conn.execute(
+            "SELECT DISTINCT er.schema_map_version FROM provenance_links pl"
+            " JOIN source_records sr ON sr.source_record_id = pl.from_id"
+            " JOIN extraction_runs er ON er.run_id = sr.run_id"
+            " WHERE pl.from_type='source_record' AND pl.to_type='entity'"
+            "   AND pl.relation='derived_from'"
+            "   AND pl.to_id = ANY(%s::uuid[])"
+            "   AND er.schema_map_version IS NOT NULL",
+            (eids,)).fetchall())
+        compact: dict = {}
+        summaries: list = []
+
+        def features():
+            for i in range(0, len(entities), _RELEASE_BATCH):
+                chunk = entities[i:i + _RELEASE_BATCH]
+                ids = [e["entity_id"] for e in chunk]
+                state = self._entity_canonical_state(ids)
+                for e in chunk:
+                    st = state[e["entity_id"]]
+                    compact[e["entity_id"]] = {
+                        "assertions": len(st["assertions"]),
+                        "geometry_versions": [
+                            {"geometry_version_id": g["geometry_version_id"],
+                             "geom_type": g["geom_type"],
+                             "validity": g["validity"],
+                             "valid_from": g["valid_from"],
+                             "valid_to": g["valid_to"]}
+                            for g in st["geometry_versions"]],
+                    }
+                    summaries.append({
+                        "entity_id": e["entity_id"],
+                        "entity_class": e["entity_class"],
+                        "public_id": e["public_id"],
+                        "licence_domains": e["licence_domains"],
+                        "assertions": len(st["assertions"]),
+                        "geometry_versions": len(st["geometry_versions"]),
+                    })
+                yield from self._iter_features(chunk, state)
+
+        import os
+        import tempfile
+        artifacts = []
+        fd, tmp = tempfile.mkstemp(prefix="mr-rel-", suffix=".geojson")
+        os.close(fd)
+        try:
+            feature_count = write_feature_collection(tmp, features())
+            ref = store.put_file(
+                f"releases/{rkey}", tmp, ext="geojson",
+                content_type="application/geo+json")
+        finally:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+        artifacts.append({
+            "kind": "geojson", "locator": str(ref),
+            "sha256": ref.sha256, "size_bytes": ref.size_bytes,
+            "record_count": feature_count})
+        manifest = {
+            "schema_version": RELEASE_SCHEMA_VERSION,
+            "release_key": rkey,
+            "scope": scope,
+            "feature_count": feature_count,
+            "entities": summaries,
+            "canonical_state": compact,
+            "provenance": {},
+            "source_records": {},
+            "state_retention": {
+                "mode": "batched",
+                "batch_entities": _RELEASE_BATCH,
+                "note": "assertion values are in the GeoJSON and the "
+                        "assertions table; this manifest keeps selection "
+                        "fields and counts only",
+            },
+            "versions": {
+                "policy": POLICY_VERSION,
+                "quality_rules": RULES_VERSION,
+                "matcher": MATCHER_VERSION,
+                "mapping_schema": MAPPING_SCHEMA_VERSION,
+                "adapter_versions": adapter_versions,
+                "schema_map_versions": map_versions,
+            },
+            "licence": {
+                "entity_domains": domains,
+                "source_record_domains": src_domains,
+                "attribution": "See per-source records; licence domains "
+                               "preserved per entity/assertion/geometry.",
+                "restrictions": sorted(d for d in domains
+                                       if d == "restricted"),
+            },
+            "exports": [{"kind": a["kind"], "locator": a["locator"],
+                         "sha256": a["sha256"], "size_bytes": a["size_bytes"],
+                         "record_count": a["record_count"]}
+                        for a in artifacts],
+            "build": {
+                "built_at": datetime.now(timezone.utc).isoformat(),
+                "builder": self.actor,
+                "reproducibility": "canonical JSON (sorted keys), "
+                                   "deterministic entity ordering by id; "
+                                   "artifact sha256 verified post-write",
+            },
+        }
+        manifest_bytes = _canonical_json(manifest)
+        manifest_sha = _sha(manifest_bytes)
+        mref = store.put(content_key("manifests", manifest_bytes, "json"),
+                         manifest_bytes, content_type="application/json")
+        mlocator = str(mref)
+        for a in artifacts:
+            if _sha(read_ref(a["locator"])) != a["sha256"]:
+                raise ReleaseError(
+                    f"artifact checksum mismatch for {a['locator']}")
+        rid = str(ids.uuid7())
+        version = self._next_version()
+        self.conn.execute(
+            "INSERT INTO releases (release_id, release_key, version, status,"
+            " scope, manifest, manifest_sha256, licence_domains,"
+            " policy_version, quality_profile)"
+            " VALUES (%s,%s,%s,'built',%s,%s,%s,%s,%s,%s)",
+            (rid, rkey, version, Jsonb(scope), Jsonb(manifest),
+             manifest_sha, domains, POLICY_VERSION,
+             scope.get("quality_profile")))
+        for a in artifacts:
+            self.conn.execute(
+                "INSERT INTO release_artifacts (release_id, kind, locator,"
+                " sha256, size_bytes, record_count)"
+                " VALUES (%s,%s,%s,%s,%s,%s)",
+                (rid, a["kind"], a["locator"], a["sha256"], a["size_bytes"],
+                 a["record_count"]))
         self.conn.execute(
             "INSERT INTO release_artifacts (release_id, kind, locator, sha256,"
             " size_bytes, record_count) VALUES (%s,'manifest',%s,%s,%s,%s)",

@@ -15,3 +15,15 @@ Not done: licence gate still holds entity state; parquet/gpkg still in memory; S
 `python -m unittest tests.test_release_stream tests.test_tile_spatial` — recorded with the commit.
 
 `benchmarks/load_m9.py` was not executed in this slice. The harness can now use other ports; the previous conflict was port 8080 and `/proc`.
+
+## 2026-12-08
+
+Release licence checks now run in SQL (`ReleaseService._check_gates_sql`) before assertion values or WKB are loaded. Error text matches `_check_gates`. `assertions.subject_id` is text, so that comparison uses `text[]`. Quality results stay `fail` and `quarantined`.
+
+A geojson-only build above `MERIDIAN_RELEASE_FULL_STATE_MAX` (default 2000 entities) writes features in batches of 256 and stores geometry-selection fields plus assertion counts in the manifest. Parquet and GeoPackage are refused at that size because those writers still build an in-memory table.
+
+`python -m unittest tests.test_release_bounded tests.test_release_stream tests.test_storage.LocalStoreTest` — 14 tests, OK.
+
+NOT RUN: `tests/test_release_db.py` and any test that truncates canonical tables. Those must not use the pilot database on 127.0.0.1:55432.
+
+Next: hash existing local objects without `read_bytes()`, then verify S3 reuse with a checksum rather than `ContentLength` alone.

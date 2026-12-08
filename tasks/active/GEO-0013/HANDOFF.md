@@ -2,7 +2,7 @@
 
 **Branch:** `main`.
 
-GeoJSON releases stream through `write_feature_collection`. Parquet and GeoPackage still build an in-memory table. The release manifest still holds canonical state for the gate; that is separate from the GeoJSON text.
+GeoJSON releases stream through `write_feature_collection`. The licence gate is `_check_gates_sql` and does not load assertion payloads. Scopes above 2000 entities (`MERIDIAN_RELEASE_FULL_STATE_MAX`) take `_build_bounded`: GeoJSON in batches of 256, compact manifest. Parquet and GeoPackage still build an in-memory table and are refused above that limit. Smaller releases still embed full canonical state after the SQL gate passes.
 
 Tile partitions for zooms below the index zoom are one unit. `tile_partition_encode` prepares each feature once per bin read.
 
