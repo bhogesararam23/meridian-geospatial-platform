@@ -215,5 +215,48 @@ class ArchiveRoundTripTests(unittest.TestCase):
         self.assertEqual(self._build(parts), data)
 
 
+class WriteTilePartTest(unittest.TestCase):
+    def test_files_are_packed_in_tile_id_order_and_removed(self):
+        import os
+        import tempfile
+        from meridian.tile.jobs import write_tile_part
+        a = _zxy_tileid(3, 2, 1)
+        b = _zxy_tileid(3, 0, 0)
+        self.assertGreater(a, b)
+        with tempfile.TemporaryDirectory() as tmp:
+            pa = os.path.join(tmp, "a.mvt")
+            pb = os.path.join(tmp, "b.mvt")
+            with open(pa, "wb") as fh:
+                fh.write(b"later")
+            with open(pb, "wb") as fh:
+                fh.write(b"earlier")
+            dest = os.path.join(tmp, "part.bin")
+            size = write_tile_part(dest, [(a, pa), (b, pb)])
+            self.assertFalse(os.path.exists(pa))
+            self.assertFalse(os.path.exists(pb))
+            with open(dest, "rb") as fh:
+                data = fh.read()
+        self.assertEqual(size, len(data))
+        self.assertEqual(list(_iter_part_tiles(data)),
+                         [(b, b"earlier"), (a, b"later")])
+        self.assertEqual(_pack_part([(b, b"earlier"), (a, b"later")]), data)
+
+
+class SkipActivateTest(unittest.TestCase):
+    def test_skip_does_not_require_a_database(self):
+        from meridian.tile.jobs import tile_activate
+
+        class Ctx:
+            input = {"skip_activate": True}
+            prior_outputs = {"tile_assemble": {
+                "tilesets": [{"tileset_key": "candidate"}]}}
+            conn = None
+
+        out = tile_activate(Ctx())
+        self.assertTrue(out["skipped"])
+        self.assertEqual(out["activated"], [])
+        self.assertEqual(out["tilesets"][0]["tileset_key"], "candidate")
+
+
 if __name__ == "__main__":
     unittest.main()

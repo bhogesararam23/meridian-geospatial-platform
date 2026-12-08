@@ -249,7 +249,6 @@ def tile_partition_encode(ctx) -> dict:
     from ..tile.matrix import MATRICES
     from ..tile.spatial import (INDEX_ZOOM, SpatialIndexError,
                                 iter_bin_features, owned_tile_range)
-    from ..storage import content_key
     import mapbox_vector_tile as mvt
 
     inp = ctx.input or {}
@@ -278,8 +277,12 @@ def tile_partition_encode(ctx) -> dict:
 
     from pmtiles.tile import zxy_to_tileid
     from .spool import TileSpool
-    entries = []
+    import os
+    import tempfile
     spool = TileSpool()
+    enc_dir = tempfile.mkdtemp(prefix="mr-tileenc-")
+    part_path = None
+    encoded: list[tuple[int, str]] = []
     try:
         features_read = 0
         for f in iter_bin_features(bins):
@@ -314,35 +317,61 @@ def tile_partition_encode(ctx) -> dict:
             mvt_layers = [{"name": _layer_name(c), "version": 2,
                            "extent": 4096, "features": layers[c]}
                           for c in order]
-            entries.append((zxy_to_tileid(z, x, y), mvt.encode(mvt_layers)))
+            tid = zxy_to_tileid(z, x, y)
+            tpath = os.path.join(enc_dir, f"{tid}.mvt")
+            with open(tpath, "wb") as fh:
+                fh.write(mvt.encode(mvt_layers))
+            encoded.append((tid, tpath))
+        fd, part_path = tempfile.mkstemp(prefix="mr-part-", suffix=".bin")
+        os.close(fd)
+        part_bytes = write_tile_part(part_path, encoded)
+        store = _store(ctx)
+        ref = store.put_file(
+            "tilepart", part_path, ext="bin",
+            content_type="application/x-meridian-tilepart")
     except SpatialIndexError as exc:
         raise PermanentError(str(exc)) from exc
     finally:
         spool.cleanup()
-    entries.sort(key=lambda e: e[0])
-
-    buf = bytearray(PART_MAGIC)
-    buf += struct.pack("<I", PART_VERSION)
-    buf += struct.pack("<Q", len(entries))
-    for tid, data in entries:
-        buf += struct.pack("<Q", tid)
-        buf += struct.pack("<I", len(data))
-        buf += data
-    part = bytes(buf)
-
-    store = _store(ctx)
-    ref = store.put(content_key("tilepart", part, "bin"), part,
-                    content_type="application/x-meridian-tilepart")
+        import shutil
+        shutil.rmtree(enc_dir, ignore_errors=True)
+        if part_path:
+            try:
+                os.unlink(part_path)
+            except OSError:
+                pass
     rejected = sum(v for k, v in reasons.items()
                    if k not in ("simplified", "repaired"))
     return {"matrix": mid, "zoom": zooms[0], "zooms": zooms,
             "cell": cell, "params_hash": ph,
             "part_locator": str(ref), "part_sha256": ref.sha256,
-            "tile_count": len(entries), "part_bytes": len(part),
+            "tile_count": len(encoded), "part_bytes": part_bytes,
             "features_seen": features_read, "excluded": excluded,
             "capped_features": rejected, "degraded_features": 0,
             "clipped": clipped, "geometry": dict(reasons),
             "release_id": release_id}
+
+
+def write_tile_part(dest: str, tiles: list[tuple[int, str]]) -> int:
+    """Pack a MERPT1 part from per-tile files, in tile-id order.
+
+    Each file is read, written, and removed before the next tile is
+    read, so the part does not exist a second time as one ``bytes``
+    object. Returns the part size.
+    """
+    ordered = sorted(tiles, key=lambda item: item[0])
+    with open(dest, "wb") as out:
+        out.write(PART_MAGIC)
+        out.write(struct.pack("<I", PART_VERSION))
+        out.write(struct.pack("<Q", len(ordered)))
+        for tid, path in ordered:
+            with open(path, "rb") as fh:
+                data = fh.read()
+            out.write(struct.pack("<Q", tid))
+            out.write(struct.pack("<I", len(data)))
+            out.write(data)
+            os.unlink(path)
+    return os.path.getsize(dest)
 
 
 def _decode_part(data: bytes) -> dict[int, bytes]:
@@ -688,11 +717,18 @@ def _tile_assemble(ctx, tmp_paths: list) -> dict:
 # ---------------- parent: activate ----------------
 
 def tile_activate(ctx) -> dict:
-    """Checksum-verify each built tileset artifact and activate it."""
+    """Checksum-verify each built tileset artifact and activate it.
+
+    ``skip_activate`` leaves the tileset at ``built``. Use that for a
+    candidate archive so the active tileset is not retired before the
+    candidate has been checked.
+    """
     from ..tile.engine import TileBuildService, TileBuildError
     plan = (ctx.prior_outputs or {}).get("tile_plan") or {}
     assembled = (ctx.prior_outputs or {}).get("tile_assemble") or {}
     tilesets = assembled.get("tilesets") or []
+    if (ctx.input or {}).get("skip_activate"):
+        return {"activated": [], "skipped": True, "tilesets": tilesets}
     if not tilesets:
         raise PermanentError("tile_activate: nothing assembled")
     svc = TileBuildService(ctx.conn, actor=f"tile/{ctx.workflow_id}")
