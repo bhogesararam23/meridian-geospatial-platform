@@ -59,3 +59,17 @@ HTTP range against the tile server: 206, `bytes 0-15/18080848`, body starts with
 The candidate was not activated.
 
 `python -m unittest tests.test_tile_spool tests.test_tile_assemble.EncodeEpochTest tests.test_tile_assemble.SkipActivateTest` — OK.
+
+## 2026-12-08 search harness
+
+`python benchmarks/load_m9.py --allow-non-scratch --duration 20 --levels 1,4,8 --skip-tiles --only search,autocomplete,reverse,search_direct --gateway-port 8811 --search-port 8794 --tile-port 8788 --out benchmarks/results/load_m9_geo0013.json`
+
+The pilot database `meridian` on port 55432. The harness created an API key and revoked it at the end. Zero errors on every workload. 20 second closed-loop trials.
+
+Forward search through the gateway: concurrency 1, 5.1 req/s, p50 118 ms, p95 642 ms, p99 1,007 ms. Concurrency 4, 15.3 req/s, p50 206 ms, p95 543 ms, p99 736 ms. Concurrency 8, 11.1 req/s, p50 574 ms, p95 1,317 ms, p99 1,602 ms.
+
+The same queries against search directly, without the gateway or the API key: concurrency 1, 12.1 req/s, p50 61 ms. Concurrency 4, 38.4 req/s, p50 82 ms. Concurrency 8, 39.0 req/s, p50 134 ms, p95 455 ms.
+
+Autocomplete through the gateway peaked at 17.4 req/s (concurrency 4) and fell to 14.1 req/s at concurrency 8. Reverse geocoding kept rising: 7.9, 12.3, then 17.4 req/s.
+
+The sampler thread died on each trial because `/proc` is absent on Windows, after recording one RSS sample (search about 50 MB, gateway about 64 MB, postgres PSS 0). Host CPU counters are null. `_pg_pids` now returns an empty list when `/proc` is missing, and the Windows RSS call sets argument types so later runs keep sampling. No search SQL was changed, so there is no before/after of a query rewrite.

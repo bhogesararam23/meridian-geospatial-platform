@@ -108,14 +108,18 @@ def _proc_rss_mb(pid: int) -> float:
                     ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
                     ("PagefileUsage", ctypes.c_size_t),
                     ("PeakPagefileUsage", ctypes.c_size_t)]
-            h = ctypes.windll.kernel32.OpenProcess(0x0410, False, pid)
+            kernel = ctypes.windll.kernel32
+            h = kernel.OpenProcess(0x0410, False, pid)
             if not h:
                 return 0.0
             c = PMC()
             c.cb = ctypes.sizeof(PMC)
-            ok = ctypes.windll.psapi.GetProcessMemoryInfo(
-                h, ctypes.byref(c), c.cb)
-            ctypes.windll.kernel32.CloseHandle(h)
+            fn = kernel.K32GetProcessMemoryInfo
+            fn.argtypes = [wintypes.HANDLE, ctypes.POINTER(PMC),
+                           wintypes.DWORD]
+            fn.restype = wintypes.BOOL
+            ok = fn(h, ctypes.byref(c), c.cb)
+            kernel.CloseHandle(h)
             if ok:
                 return c.WorkingSetSize / (1024 * 1024)
         except Exception:
@@ -124,8 +128,11 @@ def _proc_rss_mb(pid: int) -> float:
 
 
 def _pg_pids() -> list[int]:
+    root = Path("/proc")
+    if not root.is_dir():
+        return []
     out = []
-    for d in Path("/proc").iterdir():
+    for d in root.iterdir():
         if d.name.isdigit():
             try:
                 if (d / "comm").read_text().strip() == "postgres":

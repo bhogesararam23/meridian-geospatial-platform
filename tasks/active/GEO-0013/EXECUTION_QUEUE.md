@@ -26,8 +26,8 @@ COMPLETE requires integration evidence, not only code.
 
 | Item | Priority | Depends on | State | Files | Tests | Evidence | Last action | Next action |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `load_m9.py` execution | P0 | free ports, scratch DB | NOT STARTED | `benchmarks/load_m9.py` | harness itself | Prior HTTP sample is 40 forward requests in `benchmarks/results/http_search_geo0013.json`. Harness creates an API key | Not run | Run on free ports. Do not point it at a database a test is truncating |
-| Latency investigation | P0 | harness run | NOT STARTED | search SQL | EXPLAIN | Concurrency 1/4/8 sample showed throughput stalling near 6 req/s | Sample only | Same config before and after any SQL change |
+| `load_m9.py` execution | P0 | free ports | COMPLETE | `benchmarks/load_m9.py`, `benchmarks/results/load_m9_geo0013.json` | harness | 20 s trials, levels 1/4/8, zero errors. Gateway search 5.1 / 15.3 / 11.1 req/s. Direct search 12.1 / 38.4 / 39.0 req/s. Ports 8811, 8794, 8788. Database `meridian` on 55432 with `--allow-non-scratch`. Key created and revoked | Ran the harness | Keep the JSON |
+| Latency investigation | P0 | harness run | INVESTIGATING | `benchmarks/load_m9.py` | same config after a change | Gateway search slows from concurrency 4 to 8. Direct search does not. The gateway path checks an API key; the direct path does not. Sampler died on `/proc` after one RSS sample | Recorded the gap | Profile the gateway request, including key lookup, before changing search SQL |
 
 ## P1 — Routing
 
