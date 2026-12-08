@@ -186,5 +186,111 @@ class S3StoreTest(unittest.TestCase):
         self.assertEqual(sha256_hex(read_ref(ref.locator)), ref.sha256)
 
 
+class _Chunks:
+    def __init__(self, data: bytes):
+        self.data = data
+        self.i = 0
+
+    def read(self, n=-1):
+        if self.i >= len(self.data):
+            return b""
+        if n is None or n < 0:
+            n = len(self.data) - self.i
+        part = self.data[self.i:self.i + n]
+        self.i += len(part)
+        return part
+
+    def close(self):
+        return None
+
+
+class S3ChecksumContractTest(unittest.TestCase):
+    """No network. A same-size object is not treated as the right bytes."""
+
+    def _store(self, client):
+        store = S3Store.__new__(S3Store)
+        store.bucket = "bucket"
+        store.prefix = ""
+        store._s3 = client
+        return store
+
+    def test_same_size_corrupt_object_is_rejected(self):
+        good = b"a" * 64
+        bad = b"b" * 64
+        key = content_key("art", good)
+
+        class Client:
+            puts = 0
+
+            def head_object(self, **kwargs):
+                return {"ContentLength": len(bad)}
+
+            def get_object(self, **kwargs):
+                return {"Body": _Chunks(bad)}
+
+            def put_object(self, **kwargs):
+                self.puts += 1
+
+        client = Client()
+        with self.assertRaises(IntegrityError):
+            self._store(client).put(key, good)
+        self.assertEqual(client.puts, 0)
+
+    def test_matching_object_is_reused_without_upload(self):
+        good = b"c" * 32
+        key = content_key("art", good)
+
+        class Client:
+            puts = 0
+
+            def head_object(self, **kwargs):
+                return {"ContentLength": len(good)}
+
+            def get_object(self, **kwargs):
+                return {"Body": _Chunks(good)}
+
+            def put_object(self, **kwargs):
+                self.puts += 1
+
+        client = Client()
+        ref = self._store(client).put(key, good)
+        self.assertEqual(client.puts, 0)
+        self.assertEqual(ref.sha256, sha256_hex(good))
+
+    def test_missing_object_is_uploaded_then_hashed(self):
+        try:
+            from botocore.exceptions import ClientError
+        except ImportError:
+            self.skipTest("botocore is not installed")
+        good = b"d" * 40
+        key = content_key("art", good)
+
+        class Client:
+            def __init__(self):
+                self.body = None
+
+            def head_object(self, **kwargs):
+                if self.body is None:
+                    raise ClientError(
+                        {"Error": {"Code": "NoSuchKey"},
+                         "ResponseMetadata": {"HTTPStatusCode": 404}},
+                        "HeadObject")
+                return {"ContentLength": len(self.body)}
+
+            def get_object(self, **kwargs):
+                return {"Body": _Chunks(self.body)}
+
+            def put_object(self, **kwargs):
+                self.body = kwargs["Body"]
+
+            def delete_object(self, **kwargs):
+                self.body = None
+
+        client = Client()
+        ref = self._store(client).put(key, good)
+        self.assertEqual(ref.size_bytes, len(good))
+        self.assertEqual(client.body, good)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -27,3 +27,9 @@ A geojson-only build above `MERIDIAN_RELEASE_FULL_STATE_MAX` (default 2000 entit
 NOT RUN: `tests/test_release_db.py` and any test that truncates canonical tables. Those must not use the pilot database on 127.0.0.1:55432.
 
 Next: hash existing local objects without `read_bytes()`, then verify S3 reuse with a checksum rather than `ContentLength` alone.
+
+Local `put()` now hashes an existing object with `sha256_file` instead of `read_bytes()`. S3 `put` and `put_file` stream-hash an existing object before reuse. A same-size different body raises `IntegrityError` and is not overwritten. `put_file` uses 8 MiB multipart parts and at most four concurrent parts. After an upload the object is hashed again.
+
+`python -m unittest tests.test_storage tests.test_storage_stream` — 25 tests, 20 OK, 5 skipped (no `MERIDIAN_S3_ENDPOINT`). The 48 MiB `put_file` case passed its tracemalloc bound (peak under 6 MiB). Windows corrupt-object test now resolves `file:///` through `_local_path`.
+
+Live MinIO was not started in this step.

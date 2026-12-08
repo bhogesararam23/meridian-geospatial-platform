@@ -121,9 +121,10 @@ class LocalStore:
         p = self._path(key)
         with self._lock:
             if p.exists():
-                if sha256_hex(p.read_bytes()) != digest:
+                existing, existing_size = sha256_file(p)
+                if existing != digest:
                     raise IntegrityError(f"existing object corrupt: {key}")
-                return self._ref(key, digest, len(data))
+                return self._ref(key, digest, existing_size)
             p.parent.mkdir(parents=True, exist_ok=True)
             fd, tmp = tempfile.mkstemp(dir=str(p.parent), prefix=".tmp-")
             try:
@@ -272,17 +273,15 @@ class S3Store:
             raise StoreError(
                 f"key {key!r} is not content-addressed for sha256 {digest}")
         full = self._key(key)
-        # head first: idempotent re-put of identical content is a no-op;
-        # content-addressed keys make a differing body impossible
-        try:
-            head = self._s3.head_object(Bucket=self.bucket, Key=full)
-            if head.get("ContentLength") == len(data):
-                return ObjectRef("s3", f"s3://{self.bucket}/{full}",
-                                 digest, len(data))
-        except Exception:
-            pass  # 404 -> upload
+        # A matching ContentLength is not a checksum. ETag is not SHA-256.
+        if self._object_matches(full, digest, len(data)):
+            return ObjectRef("s3", f"s3://{self.bucket}/{full}",
+                             digest, len(data))
         extra = {"ContentType": content_type} if content_type else {}
         self._s3.put_object(Bucket=self.bucket, Key=full, Body=data, **extra)
+        if not self._object_matches(full, digest, len(data)):
+            self._delete_quiet(full)
+            raise IntegrityError(f"uploaded object checksum mismatch: {full}")
         return ObjectRef("s3", f"s3://{self.bucket}/{full}", digest,
                          len(data))
 
@@ -293,17 +292,60 @@ class S3Store:
         digest, size = sha256_file(path)
         key = f"{kind}/{digest}" + (f".{ext}" if ext else "")
         full = self._key(key)
-        try:
-            head = self._s3.head_object(Bucket=self.bucket, Key=full)
-            if head.get("ContentLength") == size:
-                return ObjectRef("s3", f"s3://{self.bucket}/{full}",
-                                 digest, size)
-        except Exception:
-            pass  # 404 -> upload
+        if self._object_matches(full, digest, size):
+            return ObjectRef("s3", f"s3://{self.bucket}/{full}",
+                             digest, size)
+        from boto3.s3.transfer import TransferConfig
         extra = {"ExtraArgs": {"ContentType": content_type}} \
             if content_type else {}
+        # 8 MiB parts, at most four in flight. boto3 aborts the multipart
+        # upload if the transfer raises.
+        extra["Config"] = TransferConfig(
+            multipart_threshold=8 * 1024 * 1024,
+            multipart_chunksize=8 * 1024 * 1024,
+            max_concurrency=4)
         self._s3.upload_file(str(path), self.bucket, full, **extra)
+        if not self._object_matches(full, digest, size):
+            self._delete_quiet(full)
+            raise IntegrityError(f"uploaded object checksum mismatch: {full}")
         return ObjectRef("s3", f"s3://{self.bucket}/{full}", digest, size)
+
+    def _object_matches(self, full: str, digest: str, size: int) -> bool:
+        """True when the stored object hashes to ``digest``.
+
+        Missing objects return False. A present object with a different
+        size or hash is corruption, not a cue to overwrite quietly.
+        """
+        try:
+            head = self._s3.head_object(Bucket=self.bucket, Key=full)
+        except Exception as exc:
+            if self._is_not_found(exc):
+                return False
+            raise
+        if int(head.get("ContentLength") or -1) != size:
+            raise IntegrityError(
+                f"existing object size disagrees with content hash: {full}")
+        body = self._s3.get_object(Bucket=self.bucket, Key=full)["Body"]
+        h = hashlib.sha256()
+        try:
+            while True:
+                chunk = body.read(_CHUNK)
+                if not chunk:
+                    break
+                h.update(chunk)
+        finally:
+            close = getattr(body, "close", None)
+            if close:
+                close()
+        if h.hexdigest() != digest:
+            raise IntegrityError(f"existing object corrupt: {full}")
+        return True
+
+    def _delete_quiet(self, full: str) -> None:
+        try:
+            self._s3.delete_object(Bucket=self.bucket, Key=full)
+        except Exception:
+            pass
 
     @staticmethod
     def _is_not_found(exc: Exception) -> bool:

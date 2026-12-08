@@ -8,4 +8,6 @@ Tile partitions for zooms below the index zoom are one unit. `tile_partition_enc
 
 Do not point pytest at the dev database `meridian` on port 55432. That suite truncates it.
 
-Next: run `load_m9.py` on free ports against a scratch database, then persist the Delaware graph as a generation record without loading it only from a local file.
+Local `put()` hashes existing files in chunks. S3 reuse stream-hashes the object; ContentLength and ETag are not treated as SHA-256. `put_file` uses 8 MiB parts and concurrency 4. Live s3mock has not been run for this change.
+
+Next: start only `s3mock` and run `S3StoreTest`. Then review the tile spool and build a candidate without retiring `rel-m5-pilot-01-adr0016-webmerc`. Do not run truncating tests against the pilot database.

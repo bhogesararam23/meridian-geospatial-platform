@@ -41,7 +41,8 @@ class PutFileTest(unittest.TestCase):
     def test_corrupt_existing_object_detected(self):
         self._write(b"payload" * 100)
         ref = self.store.put_file("k", self.src, ext="bin")
-        Path(ref.locator[len("file://"):]).write_bytes(b"tampered")
+        from meridian.storage import _local_path
+        _local_path(ref.locator).write_bytes(b"tampered")
         with self.assertRaises(IntegrityError):
             self.store.put_file("k", self.src, ext="bin")
 
