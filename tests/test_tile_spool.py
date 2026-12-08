@@ -20,6 +20,18 @@ class SpoolTests(unittest.TestCase):
         finally:
             spool.cleanup()
 
+    def test_cleanup_removes_files_when_the_consumer_fails(self):
+        import os
+        spool = TileSpool(max_open=2)
+        spool.add(1, 0, 0, {"id": 1, "_layer": "place"})
+        spool.add(1, 1, 0, {"id": 2, "_layer": "place"})
+        root = spool.dir
+        with self.assertRaises(RuntimeError):
+            for _key, _feats in spool.tiles():
+                raise RuntimeError("encoder failed")
+        spool.cleanup()
+        self.assertFalse(os.path.exists(root))
+
 
 if __name__ == "__main__":
     unittest.main()

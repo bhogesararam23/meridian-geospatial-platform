@@ -242,6 +242,15 @@ class WriteTilePartTest(unittest.TestCase):
         self.assertEqual(_pack_part([(b, b"earlier"), (a, b"later")]), data)
 
 
+class EncodeEpochTest(unittest.TestCase):
+    def test_partition_key_includes_the_encoder_epoch(self):
+        import inspect
+        from meridian.tile.jobs import ENCODE_EPOCH, tile_plan
+        src = inspect.getsource(tile_plan)
+        self.assertIn("ENCODE_EPOCH", src)
+        self.assertEqual(ENCODE_EPOCH, "disk-spool-1")
+
+
 class SkipActivateTest(unittest.TestCase):
     def test_skip_does_not_require_a_database(self):
         from meridian.tile.jobs import tile_activate

@@ -42,4 +42,20 @@ S3 against the existing `adobe/s3mock` container on `127.0.0.1:59000`, bucket `m
 
 Pilot database was started from the existing container, not recreated. `SELECT count(*) FROM entities` is 51246. Active tileset is still `rel-m5-pilot-01-adr0016-webmerc` (459 tiles). It was not rebuilt in this step.
 
-`load_m9.py` was not run. The deploy stack on port 8080 was already up and was left alone.
+`load_m9.py` was not run in that step. The deploy stack on port 8080 was already up and was left alone.
+
+## 2026-12-08 spool candidate
+
+A first `tile_build` (`7e04a341-2073-454e-b25e-b051d58f944e`) was cancelled. Nine of its ten partition keys replayed the previous ADR-0016 encodes, so the spool would not have run. `ENCODE_EPOCH` is now part of the partition idempotency key.
+
+The second build (`18804e59-53bc-443d-8b01-d7ed20415d99`, idempotency `tile-spool-candidate-m5-z0-7-epoch1`) used `skip_activate` and tileset base `rel-m5-pilot-01-spool`. Ten partitions, zero replays, zero geometry rejections. Feature reads summed to 102,492 because each of the 51,246 entities is read in the z0–2 unit and again in its cell unit.
+
+Candidate `rel-m5-pilot-01-spool-webmerc` is `built`, not `active`. 459 tiles, zooms 0–7, same counts as the active archive, sha256 `30c1c5cca9c2a589f60e086c3eda713b000dada845e902066d7a1f88fc1f003f`, 18,080,848 bytes. Wall clock 256.2 s, 4 workers, peak process RSS 967.4 MB. Temp volume free space fell by about 0.05 GB during the run and recovered with cleanup. Assemble was attempted 4 times because it started before the last encodes finished; the last attempt completed.
+
+Decoded MVT matches the active archive on all 459 tiles. Compressed payloads match on none. Metadata matches. The difference is protobuf byte order after the NDJSON spool round trip. The active tileset sha256 is still `370230ba02d8013b1c094d9b652d0f1ed5915cce7cc8b4340804fc583d0527d9`.
+
+HTTP range against the tile server: 206, `bytes 0-15/18080848`, body starts with `PMTiles` version 3. The renderer at `http://127.0.0.1:8090/public/index.html?tileset=rel-m5-pilot-01-spool-webmerc`, through the gateway on port 8800, requested that archive. Diagnostics: `zoom 4.00 tiles 12+0 decode 12`.
+
+The candidate was not activated.
+
+`python -m unittest tests.test_tile_spool tests.test_tile_assemble.EncodeEpochTest tests.test_tile_assemble.SkipActivateTest` — OK.

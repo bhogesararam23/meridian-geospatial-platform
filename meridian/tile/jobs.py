@@ -41,6 +41,10 @@ from ..workflow.errors import PermanentError, RetryableError
 
 PART_MAGIC = b"MERPT1\x00"
 PART_VERSION = 1
+# Bumps the partition idempotency key when the encoder's storage
+# changes. Tile bytes are not a function of this tag. Without it, a
+# spool or part-writer change silently replays the previous parts.
+ENCODE_EPOCH = "disk-spool-1"
 # children get this many assemble-stage retries; each retry polls again
 ASSEMBLE_MAX_ATTEMPTS = 60
 CHILD_WAIT_S = 45.0
@@ -187,7 +191,7 @@ def tile_plan(ctx) -> dict:
             cell_tag = "all" if cell is None else f"{cell[0]}_{cell[1]}"
             zoom_tag = "-".join(str(z) for z in unit["zooms"])
             idem = (f"tilepart:{release_id}:{m}:{zoom_tag}:{cell_tag}:"
-                    f"{ph[:24]}")
+                    f"{ph[:24]}:{ENCODE_EPOCH}")
             res = ctx.engine.submit(
                 "tile_partition",
                 {"release_id": release_id,

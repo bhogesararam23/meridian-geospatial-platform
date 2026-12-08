@@ -1,0 +1,71 @@
+{
+  "parent_workflow": "18804e59-53bc-443d-8b01-d7ed20415d99",
+  "parent_status": "completed",
+  "parent_error": null,
+  "stages": [
+    {
+      "stage": "tile_plan",
+      "status": "completed",
+      "attempt": 1
+    },
+    {
+      "stage": "tile_assemble",
+      "status": "completed",
+      "attempt": 4
+    },
+    {
+      "stage": "tile_activate",
+      "status": "completed",
+      "attempt": 1
+    }
+  ],
+  "wall_s": 256.2,
+  "workers": 4,
+  "peak_rss_mb": 967.4,
+  "disk_d_free_gb_start": 128.24,
+  "disk_d_free_gb_min": 128.2,
+  "temp_free_gb_start": 193.64,
+  "temp_free_gb_min": 193.59,
+  "candidate_key": "rel-m5-pilot-01-spool-webmerc",
+  "candidate": {
+    "status": "built",
+    "tile_count": 459,
+    "min_zoom": 0,
+    "max_zoom": 7,
+    "sha256": "30c1c5cca9c2a589f60e086c3eda713b000dada845e902066d7a1f88fc1f003f",
+    "locator": "file:///D:/meridian-geospatial-platform/data/artifacts/tilesets/30c1c5cca9c2a589f60e086c3eda713b000dada845e902066d7a1f88fc1f003f.pmtiles"
+  },
+  "active_unchanged": true,
+  "active_sha256": "370230ba02d8013b1c094d9b652d0f1ed5915cce7cc8b4340804fc583d0527d9",
+  "encode": {
+    "partitions": 10,
+    "replays": 0,
+    "failed_partitions": 0,
+    "features_seen_sum": 102492,
+    "features_note": "51246 entities read twice: once in the z0-2 unit and once in the cell unit",
+    "rejections": 0,
+    "assemble_attempts": 4
+  },
+  "comparison_to_active": {
+    "same_tile_ids": true,
+    "zoom_counts": {"0": 1, "1": 2, "2": 3, "3": 9, "4": 18, "5": 45, "6": 106, "7": 275},
+    "decoded_mvt_equal": 459,
+    "compressed_payloads_equal": 0,
+    "metadata_equal": true,
+    "active_bytes": 18172567,
+    "candidate_bytes": 18080848,
+    "reason": "Decoded layers, feature identities, and geometry match on every tile. Protobuf bytes differ after the NDJSON spool round trip, so the archive hash differs. The candidate was left status=built."
+  },
+  "http_range": {
+    "url": "http://127.0.0.1:8792/tiles/rel-m5-pilot-01-spool-webmerc/archive.pmtiles",
+    "status": 206,
+    "content_range": "bytes 0-15/18080848",
+    "magic": "PMTiles v3"
+  },
+  "browser": {
+    "url": "http://127.0.0.1:8090/public/index.html?tileset=rel-m5-pilot-01-spool-webmerc",
+    "archive_requested": "rel-m5-pilot-01-spool-webmerc",
+    "diagnostics": "zoom 4.00 tiles 12+0 decode 12"
+  },
+  "activation": "not performed; active tileset unchanged"
+}

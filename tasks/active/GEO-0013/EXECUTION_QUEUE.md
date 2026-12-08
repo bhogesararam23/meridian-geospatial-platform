@@ -19,8 +19,8 @@ COMPLETE requires integration evidence, not only code.
 
 | Item | Priority | Depends on | State | Files | Tests | Evidence | Last action | Next action |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Disk spool review | P0 | none | TESTING | `meridian/tile/spool.py`, `meridian/tile/jobs.py` | `tests/test_tile_spool.py`, `tests/test_tile_assemble.py` | Spool still holds one tile's features while encoding. The packed part is no longer one in-memory byte string (`88ae67c`). `skip_activate` skips retirement | Part writer tested without a database | Candidate build with `skip_activate` true |
-| Candidate tileset rebuild | P0 | spool review | NOT STARTED | tile workflow | PMTiles reader, HTTP range | Active archive sha256 `370230ba02d8013b1c094d9b652d0f1ed5915cce7cc8b4340804fc583d0527d9`, 459 tiles, 18,172,567 bytes. Entity count still 51246. Not rebuilt | Confirmed the active row is unchanged | Run the workflow with a new tileset key and `skip_activate`. Do not call activate until the candidate is checked |
+| Disk spool review | P0 | none | COMPLETE | `meridian/tile/spool.py`, `meridian/tile/jobs.py` | `tests/test_tile_spool.py`, `tests/test_tile_assemble.py` | `ENCODE_EPOCH=disk-spool-1` forces a fresh encode. Cleanup removes the spool directory if encoding raises. 10 partitions, 0 replays, 0 rejections | Candidate workflow `18804e59-53bc-443d-8b01-d7ed20415d99` | Keep |
+| Candidate tileset rebuild | P0 | spool review | COMPLETE | `benchmarks/build_spool_candidate.py`, `benchmarks/results/tile_spool_candidate.json` | PMTiles reader, HTTP range, browser | `rel-m5-pilot-01-spool-webmerc` status `built`. 459 tiles, z0–7, sha256 `30c1c5cca9c2a589f60e086c3eda713b000dada845e902066d7a1f88fc1f003f`, 18,080,848 bytes. Decoded MVT matches the active archive on all 459 tiles. Protobuf bytes differ. HTTP 206 `bytes 0-15/18080848`. Browser at zoom 4 decoded 12 tiles from the candidate. Peak RSS 967 MB, wall 256 s, 4 workers. Active archive sha unchanged. Not activated | Build and compare | Leave built until a byte-identical or explicitly approved swap |
 
 ## P0 — Search
 

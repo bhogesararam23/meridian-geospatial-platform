@@ -10,6 +10,6 @@ Do not point pytest at the dev database `meridian` on port 55432. That suite tru
 
 Local and S3 stores hash object bodies before reuse. Live s3mock on `127.0.0.1:59000` accepted a 9 MiB multipart upload after CRC32 auto-checksums were turned off. Tile parts are packed from per-tile files. A workflow input `skip_activate` leaves a tileset at `built`.
 
-The active tileset is still `rel-m5-pilot-01-adr0016-webmerc`. Pilot entity count is 51246. Do not activate a candidate until it has been read back.
+Candidate `rel-m5-pilot-01-spool-webmerc` is `built`. Decoded tiles match the active archive. It was not activated. Active tileset sha256 is still `370230ba02d8013b1c094d9b652d0f1ed5915cce7cc8b4340804fc583d0527d9`. Pilot entity count is 51246.
 
-Next: build a candidate with `skip_activate` and a new tileset key. Then run `load_m9.py` on free ports. Do not run truncating tests against the pilot database. Do not recreate the PostGIS volume.
+Next: run `benchmarks/load_m9.py` with `--allow-non-scratch` on ports that are not 8080. Do not run truncating tests against the pilot database. Do not recreate the PostGIS volume. Do not activate the spool candidate unless a later check says the protobuf difference is acceptable to publish.
