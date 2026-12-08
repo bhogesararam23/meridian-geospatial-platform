@@ -8,6 +8,8 @@ Tile partitions for zooms below the index zoom are one unit. `tile_partition_enc
 
 Do not point pytest at the dev database `meridian` on port 55432. That suite truncates it.
 
-Local `put()` hashes existing files in chunks. S3 reuse stream-hashes the object; ContentLength and ETag are not treated as SHA-256. `put_file` uses 8 MiB parts and concurrency 4. Live s3mock has not been run for this change.
+Local and S3 stores hash object bodies before reuse. Live s3mock on `127.0.0.1:59000` accepted a 9 MiB multipart upload after CRC32 auto-checksums were turned off. Tile parts are packed from per-tile files. A workflow input `skip_activate` leaves a tileset at `built`.
 
-Next: start only `s3mock` and run `S3StoreTest`. Then review the tile spool and build a candidate without retiring `rel-m5-pilot-01-adr0016-webmerc`. Do not run truncating tests against the pilot database.
+The active tileset is still `rel-m5-pilot-01-adr0016-webmerc`. Pilot entity count is 51246. Do not activate a candidate until it has been read back.
+
+Next: build a candidate with `skip_activate` and a new tileset key. Then run `load_m9.py` on free ports. Do not run truncating tests against the pilot database. Do not recreate the PostGIS volume.

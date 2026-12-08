@@ -243,9 +243,17 @@ class S3Store:
         self.bucket = bucket
         self.prefix = prefix.strip("/")
         kwargs = {}
+        # when_required: do not attach CRC32 checksums that s3mock accepts
+        # on CreateMultipartUpload and then rejects on Complete. Meridian
+        # checks SHA-256 itself; the S3 ETag is not that digest.
+        config_kwargs = {
+            "request_checksum_calculation": "when_required",
+            "response_checksum_validation": "when_required",
+        }
         if endpoint_url:
             kwargs["endpoint_url"] = endpoint_url
-            kwargs["config"] = Config(s3={"addressing_style": "path"})
+            config_kwargs["s3"] = {"addressing_style": "path"}
+        kwargs["config"] = Config(**config_kwargs)
         if region:
             kwargs["region_name"] = region
         if access_key:
@@ -304,7 +312,11 @@ class S3Store:
             multipart_threshold=8 * 1024 * 1024,
             multipart_chunksize=8 * 1024 * 1024,
             max_concurrency=4)
-        self._s3.upload_file(str(path), self.bucket, full, **extra)
+        try:
+            self._s3.upload_file(str(path), self.bucket, full, **extra)
+        except Exception:
+            self._abort_incomplete(full)
+            raise
         if not self._object_matches(full, digest, size):
             self._delete_quiet(full)
             raise IntegrityError(f"uploaded object checksum mismatch: {full}")
@@ -340,6 +352,22 @@ class S3Store:
         if h.hexdigest() != digest:
             raise IntegrityError(f"existing object corrupt: {full}")
         return True
+
+    def _abort_incomplete(self, full: str) -> None:
+        try:
+            resp = self._s3.list_multipart_uploads(
+                Bucket=self.bucket, Prefix=full)
+        except Exception:
+            return
+        for upload in resp.get("Uploads") or []:
+            if upload.get("Key") != full:
+                continue
+            try:
+                self._s3.abort_multipart_upload(
+                    Bucket=self.bucket, Key=full,
+                    UploadId=upload["UploadId"])
+            except Exception:
+                pass
 
     def _delete_quiet(self, full: str) -> None:
         try:

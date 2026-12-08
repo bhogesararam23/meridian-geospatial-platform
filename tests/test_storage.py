@@ -183,7 +183,33 @@ class S3StoreTest(unittest.TestCase):
     def test_checksum_via_read_ref(self):
         data = _payload(2048)
         ref = self.store.put(content_key("s3art", data), data)
-        self.assertEqual(sha256_hex(read_ref(ref.locator)), ref.sha256)
+        prev = {k: os.environ.get(k) for k in
+                ("MERIDIAN_S3_ACCESS_KEY", "MERIDIAN_S3_SECRET_KEY")}
+        os.environ["MERIDIAN_S3_ACCESS_KEY"] = (
+            os.environ.get("AWS_ACCESS_KEY_ID") or "minioadmin")
+        os.environ["MERIDIAN_S3_SECRET_KEY"] = (
+            os.environ.get("AWS_SECRET_ACCESS_KEY") or "minioadmin")
+        try:
+            self.assertEqual(sha256_hex(read_ref(ref.locator)), ref.sha256)
+        finally:
+            for k, v in prev.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+    def test_put_file_above_multipart_threshold(self):
+        size = 9 * 1024 * 1024
+        blob = (b"meridian-s3-part\n" * (size // 17 + 1))[:size]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "blob.bin"
+            path.write_bytes(blob)
+            ref = self.store.put_file("s3art", path, ext="bin")
+        self.assertEqual(ref.size_bytes, size)
+        self.assertEqual(self.store.head(ref)["size"], size)
+        self.assertEqual(self.store.get_range(ref, 0, 16), blob[:17])
+        self.assertEqual(self.store.get_range(ref, size - 17, size - 1),
+                         blob[-17:])
 
 
 class _Chunks:

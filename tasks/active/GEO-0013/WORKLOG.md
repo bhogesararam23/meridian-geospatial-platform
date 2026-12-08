@@ -33,3 +33,13 @@ Local `put()` now hashes an existing object with `sha256_file` instead of `read_
 `python -m unittest tests.test_storage tests.test_storage_stream` — 25 tests, 20 OK, 5 skipped (no `MERIDIAN_S3_ENDPOINT`). The 48 MiB `put_file` case passed its tracemalloc bound (peak under 6 MiB). Windows corrupt-object test now resolves `file:///` through `_local_path`.
 
 Live MinIO was not started in this step.
+
+## 2026-12-08 storage and tile parts
+
+`88ae67c` — a partition writes each encoded tile to its own file, then `write_tile_part` packs MERPT1 in tile-id order and `put_file` publishes the part. `tile_activate` returns without retiring the active tileset when the workflow input has `skip_activate`. `python -m unittest tests.test_tile_assemble.WriteTilePartTest tests.test_tile_assemble.SkipActivateTest tests.test_tile_spool` — OK.
+
+S3 against the existing `adobe/s3mock` container on `127.0.0.1:59000`, bucket `meridian-test`. `python -m unittest tests.test_storage.S3StoreTest tests.test_storage.S3ChecksumContractTest` after the checksum-mode fix. The 9 MiB `put_file` completes. The first attempt failed in `CompleteMultipartUpload` because boto3 sent a CRC32 checksum the mock did not return on complete. The client now sets `request_checksum_calculation=when_required`. SHA-256 is still computed by Meridian. A failed `upload_file` aborts incomplete multipart uploads for that key.
+
+Pilot database was started from the existing container, not recreated. `SELECT count(*) FROM entities` is 51246. Active tileset is still `rel-m5-pilot-01-adr0016-webmerc` (459 tiles). It was not rebuilt in this step.
+
+`load_m9.py` was not run. The deploy stack on port 8080 was already up and was left alone.
