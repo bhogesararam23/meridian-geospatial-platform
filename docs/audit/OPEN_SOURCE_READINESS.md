@@ -36,4 +36,4 @@ python -m unittest tests.test_gateway_touch tests.test_coverage_attribution test
 python scripts/check_docs.py
 ```
 
-0 errors. Warnings include the missing root licence and older documents that contain the marker TBD.
+0 errors. Warnings include the missing root licence and older unresolved-marker lines.
