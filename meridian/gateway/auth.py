@@ -171,6 +171,32 @@ def check_scope(key: dict, family: str) -> None:
         raise AuthError(f"key lacks scope '{need}' for {family}", 403)
 
 
+_TOUCH_INTERVAL_S = 60.0
+_TOUCHED: dict[str, float] = {}
+_TOUCH_LOCK = threading.Lock()
+
+
+def should_touch(key_id: str, now: float | None = None) -> bool:
+    """True at most once per minute per process.
+
+    ``touch_key`` only moves ``last_used_at`` when it is older than 60
+    seconds. Skipping the UPDATE inside that window avoids a round trip
+    on every request. Another process may write its own stamp.
+    """
+    ts = time.monotonic() if now is None else now
+    with _TOUCH_LOCK:
+        last = _TOUCHED.get(key_id)
+        if last is not None and ts - last < _TOUCH_INTERVAL_S:
+            return False
+        _TOUCHED[key_id] = ts
+        if len(_TOUCHED) > _CACHE_MAX:
+            cutoff = ts - _TOUCH_INTERVAL_S
+            stale = [k for k, v in _TOUCHED.items() if v < cutoff]
+            for k in stale:
+                _TOUCHED.pop(k, None)
+        return True
+
+
 def touch_key(conn, key_id: str) -> None:
     conn.execute(
         "UPDATE api_keys SET last_used_at=clock_timestamp()"

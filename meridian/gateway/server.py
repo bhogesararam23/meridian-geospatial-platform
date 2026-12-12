@@ -162,25 +162,42 @@ async def access_control(request: Request, call_next):
             conn, key["key_id"], family, key["rate_limit_rpm"])
         if not ok:
             conn.close()
+            conn = None
             return _err(429, "rate_limited",
                         f"rate limit exceeded for family '{family}'",
                         rid, retry_after=retry)
-        auth.touch_key(conn, key["key_id"])
+        if auth.should_touch(key["key_id"]):
+            auth.touch_key(conn, key["key_id"])
         conn.commit()
+        # The rate-limit row is committed. Do not hold this connection
+        # while the upstream search or tile read runs: one key's counter
+        # update plus a borrowed connection for the whole proxy was the
+        # gateway path that stopped scaling past a handful of clients.
+        conn.close()
+        conn = None
 
     def _meter(status: int) -> None:
-        if conn is None:
+        if key is None:
             return
         ms = int((time.time() - t0) * 1000)
-        ratelimit.record_usage(
-            conn, key_id=key["key_id"] if key else None,
-            key_prefix=key["prefix"] if key else None,
-            family=family, method=request.method,
-            path=path, status=status, duration_ms=ms)
+        meter = None
         try:
-            conn.commit()
+            meter = connect()
+            ratelimit.record_usage(
+                meter, key_id=key["key_id"],
+                key_prefix=key["prefix"],
+                family=family, method=request.method,
+                path=path, status=status, duration_ms=ms)
+            meter.commit()
+        except Exception:
+            if meter is not None:
+                try:
+                    meter.rollback()
+                except Exception:
+                    pass
         finally:
-            conn.close()
+            if meter is not None:
+                meter.close()
 
     if family in PROXY_FAMILIES:
         try:
