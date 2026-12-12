@@ -1,0 +1,32 @@
+name: native-geo-quality
+
+on:
+  push:
+    paths:
+      - "native/rust/meridian-geo/**"
+      - "tests/test_meridian_geo_parity.py"
+      - ".github/workflows/native-geo-quality.yml"
+  pull_request:
+    paths:
+      - "native/rust/meridian-geo/**"
+      - "tests/test_meridian_geo_parity.py"
+      - ".github/workflows/native-geo-quality.yml"
+
+jobs:
+  rust-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo test
+        run: cargo test --manifest-path native/rust/meridian-geo/Cargo.toml
+      - name: cargo build --release
+        run: cargo build --release --manifest-path native/rust/meridian-geo/Cargo.toml
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python haversine/dijkstra parity
+        env:
+          MERIDIAN_GEO_BIN: native/rust/meridian-geo/target/release/meridian-geo
+          PYTHONPATH: .
+        run: python -m unittest tests.test_meridian_geo_parity -v

@@ -1,8 +1,13 @@
 //! Meridian geospatial kernels (experimental).
 //!
-//! First surface: great-circle distance matching
-//! `meridian.search.rank._haversine_m` for cross-language parity tests.
+//! Surfaces:
+//! - great-circle distance matching `meridian.search.rank._haversine_m`
+//! - node-to-node Dijkstra on a directed weighted CSR graph
+//!
 //! This crate is not yet wired into production services.
+
+use std::cmp::Ordering;
+use std::collections::BinaryHeap;
 
 /// Mean Earth radius used by Meridian Python haversine (metres).
 pub const EARTH_RADIUS_M: f64 = 6_371_000.0;
@@ -28,6 +33,99 @@ pub fn haversine_batch_m(pairs: &[[f64; 4]]) -> Vec<f64> {
         .collect()
 }
 
+/// Directed adjacency: for each node, list of `(to_node, weight)`.
+#[derive(Clone, Debug)]
+pub struct Digraph {
+    pub adj: Vec<Vec<(usize, f64)>>,
+}
+
+impl Digraph {
+    pub fn from_edges(node_count: usize, edges: &[(usize, usize, f64)]) -> Self {
+        let mut adj = vec![Vec::new(); node_count];
+        for &(u, v, w) in edges {
+            assert!(u < node_count && v < node_count, "node out of range");
+            assert!(w.is_finite() && w >= 0.0, "weight must be finite >= 0");
+            adj[u].push((v, w));
+        }
+        Self { adj }
+    }
+
+    /// Dijkstra shortest-path distances and predecessors from `source`.
+    /// Unreachable nodes keep `f64::INFINITY` / `None`.
+    pub fn dijkstra(&self, source: usize) -> (Vec<f64>, Vec<Option<usize>>) {
+        let n = self.adj.len();
+        assert!(source < n);
+        let mut dist = vec![f64::INFINITY; n];
+        let mut prev = vec![None; n];
+        dist[source] = 0.0;
+        let mut heap = BinaryHeap::new();
+        heap.push(State {
+            cost: 0.0,
+            node: source,
+        });
+        while let Some(State { cost, node }) = heap.pop() {
+            if cost > dist[node] {
+                continue;
+            }
+            for &(nxt, w) in &self.adj[node] {
+                let nd = cost + w;
+                if nd < dist[nxt] {
+                    dist[nxt] = nd;
+                    prev[nxt] = Some(node);
+                    heap.push(State {
+                        cost: nd,
+                        node: nxt,
+                    });
+                }
+            }
+        }
+        (dist, prev)
+    }
+
+    pub fn shortest_path(&self, source: usize, target: usize) -> Option<(f64, Vec<usize>)> {
+        let (dist, prev) = self.dijkstra(source);
+        if !dist[target].is_finite() {
+            return None;
+        }
+        let mut path = vec![target];
+        let mut cur = target;
+        while cur != source {
+            cur = prev[cur]?;
+            path.push(cur);
+        }
+        path.reverse();
+        Some((dist[target], path))
+    }
+}
+
+#[derive(Copy, Clone)]
+struct State {
+    cost: f64,
+    node: usize,
+}
+
+impl Eq for State {}
+impl PartialEq for State {
+    fn eq(&self, other: &Self) -> bool {
+        self.cost == other.cost && self.node == other.node
+    }
+}
+impl Ord for State {
+    fn cmp(&self, other: &Self) -> Ordering {
+        // min-heap via reverse order on cost
+        other
+            .cost
+            .partial_cmp(&self.cost)
+            .unwrap_or(Ordering::Equal)
+            .then_with(|| self.node.cmp(&other.node))
+    }
+}
+impl PartialOrd for State {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -50,5 +148,24 @@ mod tests {
         let out = haversine_batch_m(&pairs);
         assert_eq!(out.len(), 2);
         assert!((out[0] - haversine_m(-75.5, 39.7, -75.4, 39.8)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn dijkstra_line() {
+        let g = Digraph::from_edges(3, &[(0, 1, 85.0), (1, 2, 85.0)]);
+        let (cost, path) = g.shortest_path(0, 2).expect("path");
+        assert!((cost - 170.0).abs() < 1e-9);
+        assert_eq!(path, vec![0, 1, 2]);
+    }
+
+    #[test]
+    fn dijkstra_prefers_shorter() {
+        let g = Digraph::from_edges(
+            3,
+            &[(0, 1, 100.0), (1, 2, 100.0), (0, 2, 50.0)],
+        );
+        let (cost, path) = g.shortest_path(0, 2).unwrap();
+        assert!((cost - 50.0).abs() < 1e-9);
+        assert_eq!(path, vec![0, 2]);
     }
 }

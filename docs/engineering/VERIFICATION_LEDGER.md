@@ -9,3 +9,6 @@
 | 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_coverage_cells` | 8 tests, OK. Pilot `meridian` still 51246 entities | after the column-index fix |
 | 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_storage.LocalStoreTest.test_get_key_roundtrip tests.test_routing_package.PackageExportDbTest.test_publish_records_content_addressed_key` | 2 tests, OK | routing package publish |
 | 2026-12-13 | Publish + offline route Delaware `8bfb4d19-…` via `package.publish` / `OfflineRoutingService.from_generation` | publish 29.9 s, 15495435 bytes, key `routing/graph/93074ba3…`; load 11.5 s; route distance_m 84551 in 3.6 s | local store under `data/artifacts` (not Git) |
+| 2026-12-13 | `cargo test --manifest-path native/rust/meridian-geo/Cargo.toml` | 3 tests OK | rustc 1.100.1 |
+| 2026-12-13 | `python -m unittest tests.test_meridian_geo_parity` | 2 tests OK (δ≤1e-6) | release `meridian-geo` binary |
+| 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_ratelimit_reserve tests.test_gateway.RateLimitTests` | 6 tests OK | reserve default remains 1 |

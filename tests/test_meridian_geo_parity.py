@@ -77,6 +77,53 @@ class MeridianGeoParityTest(unittest.TestCase):
                 (_haversine_m(*x) for x in PAIRS), rust, PAIRS):
             self.assertAlmostEqual(p, r, delta=1e-6, msg=f"pair={pair}")
 
+    def test_dijkstra_parity_with_python_heapq(self):
+        import heapq
+        edges = [(0, 1, 85.0), (1, 2, 85.0), (0, 2, 300.0),
+                 (2, 1, 85.0)]
+        nodes = 3
+        source, target = 0, 2
+
+        def py_dijkstra():
+            adj = [[] for _ in range(nodes)]
+            for u, v, w in edges:
+                adj[u].append((v, w))
+            dist = [math.inf] * nodes
+            prev = [None] * nodes
+            dist[source] = 0.0
+            heap = [(0.0, source)]
+            while heap:
+                cost, node = heapq.heappop(heap)
+                if cost > dist[node]:
+                    continue
+                for nxt, w in adj[node]:
+                    nd = cost + w
+                    if nd < dist[nxt]:
+                        dist[nxt] = nd
+                        prev[nxt] = node
+                        heapq.heappush(heap, (nd, nxt))
+            if not math.isfinite(dist[target]):
+                return None
+            path = [target]
+            cur = target
+            while cur != source:
+                cur = prev[cur]
+                path.append(cur)
+            path.reverse()
+            return dist[target], path
+
+        py = py_dijkstra()
+        payload = json.dumps({
+            "nodes": nodes, "edges": [list(e) for e in edges],
+            "source": source, "target": target,
+        })
+        out = subprocess.check_output(
+            [self.bin, "dijkstra"], input=payload, text=True).strip()
+        rust = json.loads(out)
+        self.assertTrue(rust["ok"])
+        self.assertAlmostEqual(py[0], rust["cost"], delta=1e-9)
+        self.assertEqual(py[1], rust["path"])
+
 
 if __name__ == "__main__":
     unittest.main()

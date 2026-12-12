@@ -8,7 +8,8 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Routing package publish/load | Python | Python (retain) | Content-addressed store path; not a language migration | Delaware publish 29.9 s, 15.5 MiB gzip | **done** (artifact path) | load+route OK | delete `stats.package` key; rows remain | Key `routing/graph/93074ba3…` |
 | Haversine distance kernel | Python (`rank._haversine_m`) | Rust (`native/rust/meridian-geo`) | GeoRust-aligned first kernel; CLI parity | Python↔Rust δ≤1e-6 on fixtures | **parity** | keep Python | Not wired into services yet |
-| Offline shortest-path hot loop | Python | Rust | Delaware load 11.5 s + route 3.6 s on package | measured 2026-12-13 | proposed | — | keep OfflineRoutingService | Needs CSR + parity fixtures |
+| Node Dijkstra (distance) | Python heapq reference | Rust Digraph | CSR-style adj + binary heap | parity test OK | **parity** | keep Python | Node-to-node only; not full edge-fraction A* |
+| Offline shortest-path hot loop | Python | Rust | Delaware load 11.5 s + route 3.6 s on package | measured 2026-12-13 | proposed | — | keep OfflineRoutingService | Next: edge-fraction A* parity |
 | MVT partition encode | Python | Rust | Tile CPU bound historically | spool candidate 459 tiles | proposed | — | keep Python encode | Deterministic bytes required |
 | Coverage aggregation | Python/SQL | SQL tune then Rust if needed | Recent SQL sum(sv) fix | coverage cell tests | proposed | — | SQL path | Measure first |
 | Acquisition workers | Python | Go | Process fan-out / deploy | — | proposed | — | Python acquire | Same checksum contract |
