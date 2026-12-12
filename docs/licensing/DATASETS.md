@@ -10,7 +10,7 @@ The software licence gap in [SOFTWARE.md](SOFTWARE.md) does not apply to these d
 
 ## Rules the code enforces
 
-`ReleaseService._check_gates_sql` refuses a release that mixes the `osm` domain with any other domain, that contains `unclassified`, or that contains `restricted` unless `allow_restricted` is set. Quarantined geometries and failed quality assessments block publication. OSM planet and Overture buildings stay in the `osm` domain and are `admission_status: quarantined` in their cards.
+`ReleaseService._check_gates_sql` refuses a release that mixes the `osm` domain with any other domain, that contains `unclassified`, or that contains `restricted` unless `allow_restricted` is set. Quarantined geometries and failed quality assessments block publication. OSM planet and Overture buildings stay in the `osm` domain and are `admission_status: quarantined` in their cards. `scripts/registry_check.py` rejects an `osm` card that does not set `evaluation_only` to true, matching `meridian/acquire/policy.py`, which never treats `osm` as acquirable.
 
 Admission status on a card is the registry decision. It is not permission to copy the dataset into this Git repository. Bulk archives stay out of Git (`AGENTS.md`, `README.md`).
 

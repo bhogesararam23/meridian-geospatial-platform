@@ -274,7 +274,8 @@ def validate_dataset(path: Path, provider_ids: set[str]) -> dict | None:
     if eval_only and ads_eligible:
         err(ctx, "evaluation_only dataset cannot be acquisition-eligible (OSM isolation, ADR-0008)")
     if domain == "osm" and not eval_only:
-        warn(ctx, "licence_domain 'osm' without evaluation_only=true — verify isolation intent")
+        err(ctx, "licence_domain 'osm' requires evaluation_only=true "
+                 "(ADR-0008 isolation)")
     if not domain_eligible and ads_eligible:
         err(ctx, f"licence_domain '{domain}' cannot be acquisition-eligible "
                  f"(only {sorted(ACQUISITION_DOMAINS)} may be)")

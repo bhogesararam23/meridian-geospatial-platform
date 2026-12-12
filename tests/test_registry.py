@@ -120,6 +120,12 @@ class RegistryCase(unittest.TestCase):
         self.check(rec)
         self.assertEqual(rc.errors, [])
 
+    def test_osm_without_evaluation_only_is_rejected(self):
+        rec = base_dataset(admission_status="quarantined", licence_domain="osm",
+                           evaluation_only=False)
+        self.check(rec)
+        self.assertTrue(any("evaluation_only" in e for e in rc.errors))
+
     def test_valid_evaluation_only_osm(self):
         rec = base_dataset(admission_status="quarantined", licence_domain="osm",
                            evaluation_only=True)
