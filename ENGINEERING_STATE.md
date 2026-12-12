@@ -4,7 +4,7 @@
 
 **Branch:** `main`.
 
-**HEAD:** recorded in git after this file is committed. Before this checkpoint the remote was `bde192e18e2178818dad6c0c8beb7d1921cf1459`.
+**HEAD:** `3a22b382cecd6fdbea9b082e08e32d81d2d1e40b` on `origin/main` when this line was written. The commit that updates this line is the next one. Read `git rev-parse HEAD` if they differ.
 
 **Working tree:** clean aside from the commit that adds this file, unless a later section says otherwise.
 
