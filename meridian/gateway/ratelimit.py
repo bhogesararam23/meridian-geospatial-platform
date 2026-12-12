@@ -4,10 +4,17 @@ Concurrency-safe across workers: counters live in
 api_rate_counters and are incremented with INSERT .. ON CONFLICT —
 no read-modify-write races. Fixed windows may allow ~2x burst at
 boundaries; documented limitation.
+
+Optional reservation batching (`MERIDIAN_RATELIMIT_RESERVE`, default 1):
+a worker may claim K counts in one upsert and serve K-1 further requests
+from a process-local bucket for the same window. The shared Postgres
+counter remains authoritative — this is not a cache of the limit state.
+See docs/engineering/RATE_LIMIT_REDESIGN.md.
 """
 from __future__ import annotations
 
 import os
+import threading
 import time
 from datetime import datetime, timezone
 
@@ -22,11 +29,60 @@ USAGE_RETENTION_DAYS = int(os.environ.get(
     "MERIDIAN_USAGE_RETENTION_DAYS", "30"))
 COUNTER_RETENTION_HOURS = 24
 
+# (key_id, family, window_epoch) -> remaining local reservations
+_RESERVE_LOCK = threading.Lock()
+_RESERVE: dict[tuple, int] = {}
+
+
+def reserve_size() -> int:
+    """How many counter units to claim per Postgres round-trip.
+
+    1 = CURRENT behaviour (one upsert per request). Values >1 reduce
+    write amplification; the aggregate across workers still cannot
+    under-count. Upper bound 64 keeps overclaim refunds small.
+    """
+    raw = os.environ.get("MERIDIAN_RATELIMIT_RESERVE", "1")
+    try:
+        return max(1, min(64, int(raw)))
+    except ValueError:
+        return 1
+
+
+def clear_reservations() -> None:
+    """Test helper: drop process-local reservation buckets."""
+    with _RESERVE_LOCK:
+        _RESERVE.clear()
+
 
 def _window_start(now: float | None = None) -> datetime:
     ts = int(now if now is not None else time.time())
     ws = ts - (ts % WINDOW_SECONDS)
     return datetime.fromtimestamp(ws, tz=timezone.utc)
+
+
+def _retry_after(now_ts: float, ws: datetime) -> int:
+    return max(1, WINDOW_SECONDS - int(now_ts - ws.timestamp()))
+
+
+def _upsert_add(conn, key_id: str, family: str, ws: datetime,
+                n: int) -> int:
+    row = conn.execute(
+        "INSERT INTO api_rate_counters (key_id, family, window_start,"
+        " count) VALUES (%s,%s,%s,%s)"
+        " ON CONFLICT (key_id, family, window_start)"
+        " DO UPDATE SET count = api_rate_counters.count + EXCLUDED.count"
+        " RETURNING count",
+        (key_id, family, ws, n)).fetchone()
+    return int(row[0])
+
+
+def _refund(conn, key_id: str, family: str, ws: datetime, n: int) -> None:
+    if n <= 0:
+        return
+    conn.execute(
+        "UPDATE api_rate_counters SET count = GREATEST(0, count - %s)"
+        " WHERE key_id=%s AND family=%s AND window_start=%s",
+        (n, key_id, family, ws))
 
 
 def check_and_increment(conn, key_id: str, family: str,
@@ -35,18 +91,41 @@ def check_and_increment(conn, key_id: str, family: str,
     allowed=False means the caller must emit 429."""
     ws = _window_start()
     now_ts = time.time()
-    row = conn.execute(
-        "INSERT INTO api_rate_counters (key_id, family, window_start,"
-        " count) VALUES (%s,%s,%s,1)"
-        " ON CONFLICT (key_id, family, window_start)"
-        " DO UPDATE SET count = api_rate_counters.count + 1"
-        " RETURNING count",
-        (key_id, family, ws)).fetchone()
-    used = row[0]
-    if used <= limit_rpm:
-        return True, used, 0
-    retry = WINDOW_SECONDS - int(now_ts - ws.timestamp())
-    return False, used, max(1, retry)
+    k = reserve_size()
+    slot = (key_id, family, int(ws.timestamp()))
+
+    if k == 1:
+        used = _upsert_add(conn, key_id, family, ws, 1)
+        if used <= limit_rpm:
+            return True, used, 0
+        return False, used, _retry_after(now_ts, ws)
+
+    with _RESERVE_LOCK:
+        local = _RESERVE.get(slot, 0)
+        if local > 0:
+            _RESERVE[slot] = local - 1
+            # used is unknown precisely without a read; report limit
+            # when locally serving so headers stay honest-ish
+            return True, max(1, limit_rpm - local + 1), 0
+
+    # Claim K from Postgres, then keep (usable-1) locally if under the cap.
+    used = _upsert_add(conn, key_id, family, ws, k)
+    prev = used - k
+    if prev >= limit_rpm:
+        _refund(conn, key_id, family, ws, k)
+        return False, prev, _retry_after(now_ts, ws)
+
+    # How many of this claim are within the limit.
+    usable = min(k, limit_rpm - prev)
+    overclaim = k - usable
+    if overclaim > 0:
+        _refund(conn, key_id, family, ws, overclaim)
+        used = prev + usable
+    # Consume one for this request; stash only the remainder of *this* claim.
+    keep = max(0, usable - 1)
+    with _RESERVE_LOCK:
+        _RESERVE[slot] = _RESERVE.get(slot, 0) + keep
+    return True, min(used, limit_rpm), 0
 
 
 def record_usage(conn, *, key_id, key_prefix, family, method, path,
