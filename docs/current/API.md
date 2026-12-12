@@ -1,0 +1,60 @@
+# HTTP surfaces that exist
+
+**Purpose:** List routes implemented in the servers. A route not listed here was not found in those modules on 2026-12-13.
+
+**Last verified:** 2026-12-13.
+
+Authentication for `/v1/*` on the gateway is a bearer key `mrk_...` unless `MERIDIAN_GATEWAY_AUTH=off`. Keys, scopes, and the Postgres rate counter are ADR-0015, implemented in `meridian/gateway/auth.py` and `meridian/gateway/ratelimit.py`. The ADR file header still says proposed.
+
+## Gateway (`meridian/gateway/server.py`)
+
+Owned by the gateway process:
+
+| Method | Path |
+| --- | --- |
+| GET | `/health`, `/metrics` |
+| GET | `/v1/system/health`, `/v1/system/capabilities`, `/v1/system/version` |
+| GET | `/v1/data/datasets`, `/v1/data/releases`, `/v1/data/releases/{release_key}` |
+| GET | `/v1/data/artifacts/{artifact_id}`, `/v1/data/raster`, `/v1/data/freshness` |
+| GET | `/v1/data/coverage`, `/v1/data/coverage/grid`, `/v1/data/coverage/gaps` |
+| GET | `/v1/data/coverage/cells`, `/v1/data/coverage/attribution` |
+| GET | `/v1/data/regions`, `/v1/data/regions/{region_id}`, `/v1/data/regions/{region_id}/package` |
+| GET | `/v1/styles`, `/v1/styles/{name}` |
+| POST | `/v1/admin/keys`, `/v1/admin/keys/{key_id}/revoke` |
+| GET | `/v1/admin/keys`, `/v1/usage` |
+
+Proxied (the gateway does not implement the body):
+
+| Prefix | Upstream module |
+| --- | --- |
+| `/v1/tiles/...` | `meridian/tile/server.py` as `/tiles/...` |
+| `/v1/search`, `/v1/search/...` | `meridian/search/server.py` |
+| `/v1/geocode/...` | `meridian/search/server.py` |
+| `/v1/autocomplete` | `meridian/search/server.py` |
+| `/v1/routing/...` | `meridian/routing/server.py` |
+| `/v1/raster/...` | `meridian/raster/server.py` |
+
+Errors use a JSON body with a code such as `unauthorized`, `rate_limited`, or `upstream_unavailable`, plus `x-request-id`.
+
+## Search service
+
+See [ENGINES.md](ENGINES.md). Paths are under `/v1` on the search port, and the same paths are reachable through the gateway.
+
+## Tile service
+
+| Method | Path |
+| --- | --- |
+| GET | `/health`, `/tiles` |
+| GET | `/tiles/{tileset_key}/tilejson.json` |
+| GET, HEAD | `/tiles/{tileset_key}/archive.pmtiles` |
+| GET | `/dynamic/{release_key}/{layer}/{z}/{x}/{y}.mvt` |
+
+A tileset key is served whether its status is `built` or `active`. The renderer picks `?tileset=` or else the active row.
+
+## Routing service
+
+`GET /v1/routing/profiles`, `GET /v1/routing/graphs/active`, `GET /v1/routing/nearest`, `POST /v1/routing/route`, `POST /v1/routing/matrix`, `POST /v1/routing/isochrone`, `POST /v1/routing/map-match`.
+
+## Clients
+
+`meridian/gateway/client.py` is the Python client. `sdks/typescript` is the TypeScript package. Neither was published to a public registry in this audit.
