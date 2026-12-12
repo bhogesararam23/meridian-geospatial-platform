@@ -4,6 +4,8 @@
 
 Start with [current/README.md](current/README.md) when you need the system as it runs. Use the audit when an older document disagrees with that set: [audit/DOCUMENT_TRUST.md](audit/DOCUMENT_TRUST.md).
 
+People cloning the repository should read [public/GETTING_STARTED.md](public/GETTING_STARTED.md), [licensing/SOFTWARE.md](licensing/SOFTWARE.md), and [licensing/DATASETS.md](licensing/DATASETS.md). Decisions: [public/GOVERNANCE.md](public/GOVERNANCE.md). Security reports: `../SECURITY.md`. Citation: `../CITATION.cff`.
+
 ## Current record
 
 - [Architecture](current/ARCHITECTURE.md)

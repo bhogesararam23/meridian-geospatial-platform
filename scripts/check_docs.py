@@ -47,6 +47,10 @@ def check_required():
     for f in REQUIRED_FILES:
         if not (ROOT / f).exists():
             errors.append(f"required file missing: {f}")
+    if not any((ROOT / name).exists() for name in ("LICENSE", "LICENCE", "COPYING")):
+        warnings.append(
+            "no root LICENSE file; docs/licensing/SOFTWARE.md records the gap. "
+            "Do not invent a licence in this check.")
 
 
 def check_links():
