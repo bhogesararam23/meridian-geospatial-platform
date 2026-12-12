@@ -49,3 +49,4 @@ __pycache__/
 *.pyc
 data/artifacts/
 tests/data/
+native/rust/**/target/
