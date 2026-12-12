@@ -1,0 +1,59 @@
+# Local operations that were actually used
+
+**Purpose:** Repeat the checks that produced the numbers in this directory, and name the checks that were not run.
+
+**Last verified:** 2026-12-13.
+
+## Environment
+
+- Windows, PowerShell, Python 3.13.
+- Docker engine 29.8.0 when the daemon is running. The engine is not always up. Start Docker Desktop, then `docker start meridian-geospatial-platform-postgis-1`. Do not `docker compose down -v`.
+- Pilot: `127.0.0.1:55432`, database `meridian`, user `meridian`. Password is `POSTGRES_PASSWORD` inside the container. Do not write it into Git.
+- Deploy compose, when present, uses host port 55433 and must not be confused with the pilot.
+- `s3mock` from `docker-compose.yml` publishes `127.0.0.1:59000`.
+
+## Commands that were run for the current record
+
+Unit tests, 2026-12-13:
+
+```text
+python -m unittest tests.test_gateway_touch tests.test_coverage_attribution
+```
+
+Result: 4 tests, OK.
+
+Search harness, twice, 20 seconds, levels 1, 4, 8, workloads `search,autocomplete,reverse,search_direct`, ports 8811 / 8794 / 8788, `--allow-non-scratch`, `--skip-tiles`:
+
+```text
+python benchmarks/load_m9.py --allow-non-scratch --duration 20 --levels 1,4,8 --skip-tiles --only search,autocomplete,reverse,search_direct --gateway-port 8811 --search-port 8794 --tile-port 8788 --out benchmarks/results/load_m9_geo0013_after.json
+```
+
+The first file is `benchmarks/results/load_m9_geo0013.json`. Both exited 0. The first run printed a traceback from the sampler thread because `/proc` is missing. The harness still finished. `_pg_pids` now returns an empty list when `/proc` is not a directory. The second run did not print that traceback.
+
+Pilot entity count:
+
+```text
+docker exec meridian-geospatial-platform-postgis-1 psql -U meridian -d meridian -tAc "SELECT count(*) FROM entities"
+```
+
+Result on 2026-12-13: `51246`.
+
+## Commands not run in this documentation pass
+
+- Any test module that imports `truncate_canonical`, including `tests/test_coverage_cells.py` and `tests/test_release_db.py`.
+- A full `python -m unittest discover`.
+- PITR restore.
+- Activation of `rel-m5-pilot-01-spool-webmerc`.
+- A fresh Delaware route timing.
+
+## Documentation check
+
+```text
+python scripts/check_docs.py
+```
+
+Run this after editing markdown. It fails on broken relative links and on ADR numbers that have no file. It does not fetch external URLs.
+
+## Secret handling
+
+`.env` is not in Git. Compose refuses to start PostGIS without `MERIDIAN_PG_PASSWORD`. Gateway admin actions use `MERIDIAN_ADMIN_TOKEN` or `X-Admin-Token`. Benchmarks create an API key and revoke it in a `finally` block (`benchmarks/load_m9.py`). Do not commit the raw key.
