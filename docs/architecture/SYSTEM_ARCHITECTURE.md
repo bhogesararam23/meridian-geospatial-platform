@@ -2,6 +2,7 @@
 
 **Status:** Proposed baseline (GEO-0001). Subsystem boundaries are stable enough to guide M1–M3 work; technology bindings remain `proposed` in ADRs.
 **Companion docs:** `CANONICAL_GEOGRAPHIC_DATA_MODEL.md`, `GLOBAL_GEOMETRY_AND_CRS.md`, `../data/DATA_AND_LICENSING_POLICY.md`, `../agent-protocol/AUTONOMOUS_DATA_OPERATIONS.md`, `../quality/QUALITY_AND_TESTING.md`, `../research/COMPETITOR_AND_OPEN_SOURCE_RESEARCH.md`.
+**Evolution (PROPOSED):** [LANGUAGE_STRATEGY.md](LANGUAGE_STRATEGY.md), [TARGET_ARCHITECTURE.md](TARGET_ARCHITECTURE.md), [COMPONENT_BOUNDARIES.md](COMPONENT_BOUNDARIES.md), [DATA_AND_COMPUTE_FLOWS.md](DATA_AND_COMPUTE_FLOWS.md), [../roadmap/TECHNOLOGY_EVOLUTION.md](../roadmap/TECHNOLOGY_EVOLUTION.md). CURRENT implementation record: `docs/current/ARCHITECTURE.md`.
 
 ## 1. Architectural objective
 

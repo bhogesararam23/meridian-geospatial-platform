@@ -1,0 +1,59 @@
+# Data and compute flows
+
+**Status:** CURRENT flows with TARGET annotations.  
+**Companions:** [TARGET_ARCHITECTURE.md](TARGET_ARCHITECTURE.md), [../current/STORAGE.md](../current/STORAGE.md).
+
+## Ingestion flow (CURRENT)
+
+```
+dataset card → acquire → immutable archive (sha256)
+  → extract adapter → staging / proposals
+  → canonical tables (entities, assertions, geometry_versions)
+  → quality assessments
+  → release build → object store artifacts + release_artifacts rows
+  → activate (single active release policy where applicable)
+```
+
+## Tile flow (CURRENT)
+
+```
+pinned release GeoJSON artifact
+  → tile_plan → partition children (MERPT1 parts in object store)
+  → tile_assemble → PMTiles in object store
+  → tileset activate
+  → tile service Range/ETag
+```
+
+TARGET: partition encode workers may move to Rust; assemble/activate stay orchestration.
+
+## Routing flow (CURRENT + package publish)
+
+```
+TIGER (or other admitted road source)
+  → routing_graph workflow → nodes/edges tables
+  → validate → activate (one active generation)
+  → optional: package.publish → object store key in stats.package
+  → online RoutingService (PostGIS snap) OR OfflineRoutingService.from_generation
+```
+
+Verified on Delaware active generation `8bfb4d19-…`: package key
+`routing/graph/93074ba3…mrgpkg.json.gz`, 15,495,435 bytes, 167,746 nodes / 334,879 edges.
+Load ~11.5 s, sample Wilmington→Dover offline route ~84.5 km (measured 2026-12-13).
+
+## Search flow (CURRENT)
+
+```
+canonical entities → search index build → search generation activate → /v1/search
+```
+
+## Compute placement (TARGET)
+
+| Workload | Data in | Data out | Preferred compute home |
+| --- | --- | --- | --- |
+| Licence / policy gates | SQL + cards | pass/fail | Python (retain) |
+| Geometry predicates batch | WKB/GeoJSON | booleans / indexes | Rust (proposed) |
+| Tile encode | release features | MVT bytes | Rust (proposed) |
+| Graph Dijkstra/A* | package / CSR | path | Rust (proposed) after parity |
+| Acquisition fan-out | URLs | archive blobs | Go (proposed) |
+| Ranking | docs | hits | Python until profiled otherwise |
+| Map render | tiles | pixels | TypeScript WebGL2 |
