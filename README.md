@@ -6,6 +6,7 @@ Meridian is an independent, open-core global geospatial platform intended to bec
 
 ## Read in this order
 
+0. `docs/current/README.md` — what the code does now, with measurements. If this list disagrees with that directory, follow `docs/current/`.
 1. `AGENTS.md` — mandatory instructions for every agent.
 2. `PROJECT_STATUS.md` — current state and immediate priorities.
 3. `docs/MERIDIAN_MASTER_PROJECT_REPORT_v0.1.md` — full project blueprint.

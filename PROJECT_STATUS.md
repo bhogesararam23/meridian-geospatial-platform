@@ -1,5 +1,7 @@
 # Project Status
 
+**Read first for the running system:** `docs/current/README.md` (verified 2026-12-13). The "immediate priorities" list below is the GEO-0001 sequence. Items 1 and 2 are drafts in that sequence; the tables now exist in `db/migrations/0001_canonical_core.sql`. The local pilot is 51,246 entities, not the 114,631-entity regional load.
+
 **Project:** Meridian — Global Geospatial Platform (working codename)  
 **Stage:** M1–M7 implemented and closed (GEO-0009); M8 public provider delivered as self-hostable developer preview (GEO-0010).  
 **Current milestone:** **GEO-0011 (M9) in progress — checkpointed, NOT complete** (see below). GEO-0010 complete pending final CI — unified public `/v1` gateway (streaming, body caps, scopes, Postgres rate limits, usage retention), TypeScript + Python SDKs, gateway-only web map with 17/17 Playwright E2E, Docker/Compose self-hosted deployment verified live, reviews G1–G3 dispositioned. GEO-0009 (M7) closed: raster cache implemented, hillshade fixes, browser E2E done; residuals are z8-only pilot archive coverage and line-label placement (documented).

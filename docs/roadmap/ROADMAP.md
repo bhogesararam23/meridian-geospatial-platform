@@ -1,5 +1,7 @@
 # Roadmap
 
+The evidence-based sorting of what is verified, partial, or blocked is `docs/current/ROADMAP.md` (2026-12-13). This file remains the milestone sequence. Its M9 counts describe the earlier regional database, not the local pilot of 51,246 entities. The ADR-0016 pilot archive was later measured; see `benchmarks/results/tile_spool_candidate.json`.
+
 This is a dependency-oriented sequence, not a delivery-date promise.
 
 - **M0 — Architecture and research:** entity model, geometry model, source rights, subsystem contracts, agent protocol, ADRs.
