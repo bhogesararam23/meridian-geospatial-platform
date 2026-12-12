@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: >-
+  Cite the Git commit you used. This repository has no tagged release
+  and no root software licence file. Cite geographic datasets from
+  their own source cards under source-manifests/datasets/, not as if
+  they were covered by a software licence.
+title: Meridian
+abstract: >-
+  Independent geospatial platform: canonical geographic records,
+  search, tiles, routing, and raster, with dataset licences kept
+  separate from the software.
+authors:
+  - name: Ram Bhogesara
+    alias: bhogesararam23
+repository-code: https://github.com/bhogesararam23/meridian-geospatial-platform
+url: https://github.com/bhogesararam23/meridian-geospatial-platform
+keywords:
+  - geospatial
+  - postgis
+  - geocoding
+  - vector-tiles
+version: 0.1.0
