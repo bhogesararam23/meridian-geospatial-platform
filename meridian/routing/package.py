@@ -35,20 +35,31 @@ slightly outside ``bbox_filter``.
 Integrity: ``meta.payload_sha256`` is the SHA-256 of the canonical
 JSON encoding of ``payload`` (sorted keys, no whitespace). ``verify``
 recomputes it; ``load`` refuses tampered files unless ``verify=False``.
+
+Content-addressed publication (``publish``): the gzipped package is
+written through ``ObjectStore.put_file`` under kind ``routing/graph``.
+Only a locator record is merged into ``routing_graph_generations.stats``
+under the ``package`` key — never the graph payload itself. The durable
+identity is the content-addressed ``key`` (``routing/graph/<sha256>.…``);
+machine-local ``file://`` URIs are not the catalogue contract.
 """
 from __future__ import annotations
 
 import gzip
 import hashlib
+import io
 import json
 import math
 import os
 import sys
+import tempfile
 from datetime import datetime, timezone
 
 FORMAT_ID = "meridian.routing.package"
 FORMAT_VERSION = 1
 SUFFIX = ".mrgpkg.json.gz"
+STORE_KIND = "routing/graph"
+STORE_EXT = "mrgpkg.json.gz"
 
 _EDGE_COLS = ("edge_id", "from_node", "to_node", "coords", "length_m",
               "road_class", "road_kind", "name", "oneway",
@@ -240,6 +251,10 @@ def load(path: str, verify_integrity: bool = True):
         if not v["ok"]:
             raise ValueError(
                 f"package integrity check failed: {v.get('error') or 'sha256 mismatch'}")
+    return _doc_to_topo(doc)
+
+
+def _doc_to_topo(doc: dict):
     meta, payload = doc["meta"], doc["payload"]
     topo = {
         "nodes": [(n[0], (n[1], n[2])) for n in payload["nodes"]],
@@ -251,16 +266,165 @@ def load(path: str, verify_integrity: bool = True):
     return meta, topo, restrictions
 
 
+def _read_doc_bytes(data: bytes) -> dict:
+    with gzip.GzipFile(fileobj=io.BytesIO(data), mode="rb") as gz:
+        doc = json.loads(gz.read().decode("utf-8"))
+    if not isinstance(doc, dict) or doc.get("format") != FORMAT_ID:
+        raise ValueError(f"bytes are not a {FORMAT_ID} package")
+    if doc.get("version") != FORMAT_VERSION:
+        raise ValueError(
+            f"unsupported package version {doc.get('version')}")
+    return doc
+
+
+def verify_bytes(data: bytes) -> dict:
+    """Integrity check over in-memory package bytes."""
+    try:
+        doc = _read_doc_bytes(data)
+    except Exception as exc:
+        return {"ok": False, "error": f"unreadable: {exc}"}
+    meta = doc.get("meta") or {}
+    payload = doc.get("payload")
+    if payload is None:
+        return {"ok": False, "error": "missing payload"}
+    actual = _sha256(payload)
+    expected = meta.get("payload_sha256")
+    return {"ok": actual == expected,
+            "generation_id": meta.get("generation_id"),
+            "counts": meta.get("counts"),
+            "licence_domains": meta.get("licence_domains"),
+            "expected_sha256": expected, "actual_sha256": actual,
+            "package_bytes": len(data)}
+
+
+def load_bytes(data: bytes, verify_integrity: bool = True):
+    """Load a package from gzipped bytes -> (meta, topo, restrictions)."""
+    doc = _read_doc_bytes(data)
+    if verify_integrity:
+        v = verify_bytes(data)
+        if not v["ok"]:
+            raise ValueError(
+                f"package integrity check failed: "
+                f"{v.get('error') or 'sha256 mismatch'}")
+    return _doc_to_topo(doc)
+
+
+def package_record(conn, generation_id: str) -> dict | None:
+    """Return ``stats.package`` for a generation, or None."""
+    row = conn.execute(
+        "SELECT stats->%s FROM routing_graph_generations"
+        " WHERE generation_id=%s",
+        ("package", str(generation_id))).fetchone()
+    if row is None:
+        raise ValueError(f"unknown routing generation {generation_id}")
+    pkg = row[0]
+    if pkg is None:
+        return None
+    if isinstance(pkg, str):
+        pkg = json.loads(pkg)
+    return pkg if isinstance(pkg, dict) else None
+
+
+def publish(conn, generation_id: str, store=None, bbox: list | None = None,
+            actor: str = "meridian/routing",
+            ) -> dict:
+    """Export a generation into the object store and record the locator.
+
+    Returns the ``stats.package`` record. Durable identity is the
+    content-addressed ``key`` — not a developer absolute path. The graph
+    payload is never written into Postgres JSONB.
+    """
+    from ..storage import open_store, sha256_file
+
+    store = store or open_store()
+    gid = str(generation_id)
+    fd, tmp = tempfile.mkstemp(suffix=SUFFIX, prefix="mrgpkg-")
+    os.close(fd)
+    try:
+        meta = export(conn, gid, tmp, bbox=bbox, actor=actor)
+        ref = store.put_file(
+            STORE_KIND, tmp, ext=STORE_EXT,
+            content_type="application/gzip")
+        # put_file builds key as kind/sha256.ext — verify digest match
+        file_sha, size = sha256_file(tmp)
+        if ref.sha256 != file_sha or ref.size_bytes != size:
+            raise ValueError(
+                "store publish digest mismatch "
+                f"(file={file_sha}/{size} store={ref.sha256}/{ref.size_bytes})")
+        key = f"{STORE_KIND}/{ref.sha256}.{STORE_EXT}"
+        record = {
+            "format": STORE_EXT,
+            "package_format": FORMAT_ID,
+            "package_version": FORMAT_VERSION,
+            "key": key,
+            "sha256": ref.sha256,
+            "size_bytes": ref.size_bytes,
+            "payload_sha256": meta["payload_sha256"],
+            "counts": meta["counts"],
+            "bbox_filter": meta.get("bbox_filter"),
+            "exported_bbox": meta.get("exported_bbox"),
+            "licence_domains": meta.get("licence_domains"),
+            "published_at": datetime.now(timezone.utc).isoformat(),
+            "published_by": actor,
+            # informational only — resolution uses ``key`` + open_store()
+            "backend": ref.backend,
+        }
+        conn.execute(
+            "UPDATE routing_graph_generations SET stats ="
+            " COALESCE(stats, '{}'::jsonb) || %s::jsonb"
+            " WHERE generation_id=%s",
+            (json.dumps({"package": record}), gid))
+        return record
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
+def load_from_store(package_meta: dict, store=None,
+                    verify_integrity: bool = True):
+    """Load (meta, topo, restrictions) using a ``stats.package`` record."""
+    from ..storage import open_store, sha256_hex
+
+    if not isinstance(package_meta, dict) or not package_meta.get("key"):
+        raise ValueError("package_meta must include content-addressed key")
+    store = store or open_store()
+    data = store.get_key(package_meta["key"])
+    expected = package_meta.get("sha256")
+    if expected and sha256_hex(data) != expected:
+        raise ValueError(
+            f"package object sha256 mismatch for key {package_meta['key']}")
+    return load_bytes(data, verify_integrity=verify_integrity)
+
+
+def load_generation(conn, generation_id: str, store=None,
+                    verify_integrity: bool = True):
+    """Resolve ``stats.package`` for a generation and load it from the store."""
+    pkg = package_record(conn, generation_id)
+    if pkg is None:
+        raise ValueError(
+            f"generation {generation_id} has no published package artifact")
+    return load_from_store(pkg, store=store,
+                           verify_integrity=verify_integrity)
+
+
 def main(argv=None) -> int:
     import argparse
     ap = argparse.ArgumentParser(
         prog="python -m meridian.routing.package",
         description="Export/verify Meridian offline routing packages")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    pe = sub.add_parser("export", help="export a generation to a package")
+    pe = sub.add_parser("export", help="export a generation to a package file")
     pe.add_argument("--generation", required=True)
     pe.add_argument("--out", required=True)
     pe.add_argument("--bbox", nargs=4, type=float, default=None,
+                    metavar=("MINX", "MINY", "MAXX", "MAXY"))
+    pp = sub.add_parser(
+        "publish",
+        help="export into the object store and record stats.package")
+    pp.add_argument("--generation", required=True)
+    pp.add_argument("--bbox", nargs=4, type=float, default=None,
                     metavar=("MINX", "MINY", "MAXX", "MAXY"))
     pv = sub.add_parser("verify", help="verify package integrity")
     pv.add_argument("package")
@@ -274,6 +438,11 @@ def main(argv=None) -> int:
     from ..db import connect
     conn = connect()
     try:
+        if args.cmd == "publish":
+            record = publish(conn, args.generation, bbox=args.bbox)
+            conn.commit()
+            print(json.dumps(record, indent=2))
+            return 0
         meta = export(conn, args.generation, args.out, bbox=args.bbox)
     finally:
         conn.close()

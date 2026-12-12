@@ -75,6 +75,7 @@ class ObjectStore(Protocol):
     def put_file(self, kind: str, path: str | Path, ext: str | None = None,
                  content_type: str | None = None) -> ObjectRef: ...
     def get(self, ref: str | ObjectRef) -> bytes: ...
+    def get_key(self, key: str) -> bytes: ...
     def get_range(self, ref: str | ObjectRef, start: int,
                   end: int) -> bytes: ...
     def exists(self, ref: str | ObjectRef) -> bool: ...
@@ -187,6 +188,13 @@ class LocalStore:
         p = _local_path(loc)
         if not p.is_file():
             raise NotFoundError(f"object not found: {loc}")
+        return p.read_bytes()
+
+    def get_key(self, key: str) -> bytes:
+        """Fetch by content-addressed key under this store root."""
+        p = self._path(key)
+        if not p.is_file():
+            raise NotFoundError(f"object not found: {key}")
         return p.read_bytes()
 
     def get_range(self, ref: str | ObjectRef, start: int,
@@ -396,6 +404,17 @@ class S3Store:
         try:
             return self._s3.get_object(Bucket=self.bucket,
                                        Key=key)["Body"].read()
+        except Exception as exc:
+            if self._is_not_found(exc):
+                raise NotFoundError(f"object not found: {key}") from exc
+            raise
+
+    def get_key(self, key: str) -> bytes:
+        """Fetch by content-addressed key (applies store prefix)."""
+        full = self._key(key)
+        try:
+            return self._s3.get_object(Bucket=self.bucket,
+                                       Key=full)["Body"].read()
         except Exception as exc:
             if self._is_not_found(exc):
                 raise NotFoundError(f"object not found: {key}") from exc

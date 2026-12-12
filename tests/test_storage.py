@@ -36,6 +36,14 @@ class LocalStoreTest(unittest.TestCase):
         self.assertEqual(self.store.get(ref), data)
         self.assertEqual(read_ref(ref.locator), data)
 
+    def test_get_key_roundtrip(self):
+        data = _payload(256)
+        key = content_key("art", data, "bin")
+        self.store.put(key, data)
+        self.assertEqual(self.store.get_key(key), data)
+        with self.assertRaises(NotFoundError):
+            self.store.get_key("art/" + ("0" * 64) + ".bin")
+
     def test_idempotent_reput(self):
         data = _payload(64)
         key = content_key("art", data)

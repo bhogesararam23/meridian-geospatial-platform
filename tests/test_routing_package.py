@@ -230,6 +230,41 @@ class PackageExportDbTest(unittest.TestCase):
                            str(Path(self.tmp.name) / "x.gz"),
                            bbox=[0, 0, -1, 1])
 
+    def test_publish_records_content_addressed_key(self):
+        from meridian.storage import LocalStore
+        store = LocalStore(Path(self.tmp.name) / "artifacts")
+        record = package.publish(self.conn, self.GID, store=store,
+                                 actor="test/publish")
+        self.conn.commit()
+        self.assertTrue(record["key"].startswith("routing/graph/"))
+        self.assertTrue(record["key"].endswith(".mrgpkg.json.gz"))
+        self.assertEqual(
+            record["sha256"],
+            record["key"].rsplit("/", 1)[-1].split(".", 1)[0])
+        self.assertNotIn("package_path", record)
+        # no absolute developer path in the durable record
+        for v in record.values():
+            if isinstance(v, str):
+                self.assertNotIn("D:", v)
+                self.assertNotIn("C:", v)
+                self.assertFalse(v.startswith("/Users/"))
+                self.assertFalse(v.startswith("file://"))
+
+        stored = package.package_record(self.conn, self.GID)
+        self.assertEqual(stored["key"], record["key"])
+        self.assertEqual(stored["counts"]["edges"], 7)
+
+        meta, topo, _ = package.load_from_store(record, store=store)
+        self.assertEqual(meta["generation_id"], self.GID)
+        self.assertEqual(len(topo["edges"]), 7)
+
+        offline = OfflineRoutingService.from_generation(
+            self.conn, self.GID, store=store)
+        r = offline.route([[-75.5000, 39.7005], [-75.4980, 39.7005]],
+                          profile="car")
+        self.assertNotIn("error", r)
+        self.assertEqual(offline.package_key, record["key"])
+
 
 if __name__ == "__main__":
     unittest.main()

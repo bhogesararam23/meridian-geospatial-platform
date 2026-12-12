@@ -105,14 +105,44 @@ def _snap_on_coords(coords: list, lon: float, lat: float):
 class OfflineRoutingService:
     """Request-level facade over an exported graph package."""
 
-    def __init__(self, package_path: str, actor: str = "meridian/offline"):
-        self.meta, self.topo, self.restrictions = package.load(
-            package_path)
+    def __init__(self, package_path: str | None = None,
+                 actor: str = "meridian/offline", *,
+                 _loaded: tuple | None = None,
+                 package_key: str | None = None):
+        if _loaded is not None:
+            self.meta, self.topo, self.restrictions = _loaded
+            self.package_path = package_path
+            self.package_key = package_key
+        elif package_path:
+            self.meta, self.topo, self.restrictions = package.load(
+                package_path)
+            self.package_path = package_path
+            self.package_key = package_key
+        else:
+            raise ValueError(
+                "OfflineRoutingService requires package_path or _loaded")
         self.generation_id = self.meta["generation_id"]
-        self.package_path = package_path
         self.actor = actor
         self._graphs: dict[tuple, engine.RoutingGraph] = {}
         self._index = _SnapIndex(self.topo["edges"])
+
+    @classmethod
+    def from_store(cls, package_meta: dict, store=None,
+                   actor: str = "meridian/offline"):
+        """Build from a ``stats.package`` locator (content-addressed key)."""
+        loaded = package.load_from_store(package_meta, store=store)
+        return cls(_loaded=loaded, package_key=package_meta.get("key"),
+                   actor=actor)
+
+    @classmethod
+    def from_generation(cls, conn, generation_id: str, store=None,
+                        actor: str = "meridian/offline"):
+        """Resolve ``stats.package`` for a generation and load it."""
+        pkg = package.package_record(conn, generation_id)
+        if pkg is None:
+            raise ValueError(
+                f"generation {generation_id} has no published package")
+        return cls.from_store(pkg, store=store, actor=actor)
 
     # ---------------------------------------------------------- graphs
 
