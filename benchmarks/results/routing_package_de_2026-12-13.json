@@ -1,0 +1,26 @@
+{
+  "benchmark": "routing_package_delaware",
+  "date": "2026-12-13",
+  "generation_id": "8bfb4d19-fbca-460b-a47a-78735c7d1109",
+  "source_dataset_id": "census-tiger-line",
+  "package": {
+    "key": "routing/graph/93074ba3c727d46937b0e991b89449a257036ccd1785f9b78bcb365ee1183029.mrgpkg.json.gz",
+    "sha256": "93074ba3c727d46937b0e991b89449a257036ccd1785f9b78bcb365ee1183029",
+    "size_bytes": 15495435,
+    "counts": {"nodes": 167746, "edges": 334879, "restrictions": 0}
+  },
+  "measurements": {
+    "publish_s": 29.9,
+    "offline_load_s": 11.46,
+    "offline_route": {
+      "from": [-75.55, 39.75],
+      "to": [-75.52, 39.16],
+      "profile": "car",
+      "distance_m": 84551.0,
+      "duration_s": 5917.6,
+      "wall_s": 3.617
+    }
+  },
+  "host_notes": "Windows agent host; LocalStore under data/artifacts; MERIDIAN_PG_DB=meridian port 55432",
+  "not_compared": "PostGIS online route wall time not re-measured in this run"
+}

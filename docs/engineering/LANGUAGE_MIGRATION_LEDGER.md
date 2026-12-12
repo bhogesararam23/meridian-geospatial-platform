@@ -7,11 +7,12 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Component | Current lang | Proposed lang | Evidence / rationale | Baseline | Status | Parity | Rollback | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Routing package publish/load | Python | Python (retain) | Content-addressed store path; not a language migration | Delaware publish 29.9 s, 15.5 MiB gzip | **done** (artifact path) | load+route OK | delete `stats.package` key; rows remain | Key `routing/graph/93074ba3…` |
+| Haversine distance kernel | Python (`rank._haversine_m`) | Rust (`native/rust/meridian-geo`) | GeoRust-aligned first kernel; CLI parity | Python↔Rust δ≤1e-6 on fixtures | **parity** | keep Python | Not wired into services yet |
 | Offline shortest-path hot loop | Python | Rust | Delaware load 11.5 s + route 3.6 s on package | measured 2026-12-13 | proposed | — | keep OfflineRoutingService | Needs CSR + parity fixtures |
 | MVT partition encode | Python | Rust | Tile CPU bound historically | spool candidate 459 tiles | proposed | — | keep Python encode | Deterministic bytes required |
 | Coverage aggregation | Python/SQL | SQL tune then Rust if needed | Recent SQL sum(sv) fix | coverage cell tests | proposed | — | SQL path | Measure first |
 | Acquisition workers | Python | Go | Process fan-out / deploy | — | proposed | — | Python acquire | Same checksum contract |
-| Gateway rate-limit counter | Python+PG | TBD | Per-request DB write | — | proposed | — | current SQL | Must preserve shared count |
+| Gateway rate-limit counter | Python+PG | Python+PG reserve batches | Optional `MERIDIAN_RATELIMIT_RESERVE` claims K per upsert; default 1 | reserve tests OK | **in_progress** (flag off by default) | set reserve=1 | ADR-0015 shared counter preserved |
 | Renderer geometry prep | TypeScript | Rust WASM | Unprofiled | — | proposed | — | TS path | Optional |
 | Canonical / workflow / policy | Python | Python | Orchestration fit | — | **retain** | — | — | No migration |
 | WebGL2 renderer shell | TypeScript | TypeScript | Ships today | — | **retain** | — | — | No migration |
