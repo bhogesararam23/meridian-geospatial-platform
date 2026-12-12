@@ -22,7 +22,7 @@
 | Id | State | Next concrete action |
 | --- | --- | --- |
 | OSM registry gate | implementing in this checkpoint | Commit the fail-closed `evaluation_only` check |
-| Scratch-database coverage test | not run | Run `tests/test_coverage_cells.py` only against a database whose name contains `test` |
+| Scratch-database coverage test | passed | 8 tests OK on `meridian_test`. Do not rerun against `meridian` |
 | Delaware graph artifact | not started | Export through `meridian/routing/package.py` into the object store, not into Git |
 | Root software licence | blocked on owners | Do not choose one |
 | Gateway rate-limit row | open | Still one Postgres increment per request. Do not cache the counter without a cross-worker design |

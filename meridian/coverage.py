@@ -232,7 +232,7 @@ def attribution(conn, zoom: int = 6, limit: int = 50) -> dict:
         "served_features": int(r[2]),
         "unserved_features": int(r[3]),
         "served_ratio": round(int(r[2]) / int(r[1]), 4),
-        "staged_cells": int(r[3]), "unserved_cells": int(r[4])}
+        "staged_cells": int(r[4]), "unserved_cells": int(r[5])}
         for r in rows]
     tot = conn.execute(
         "SELECT COALESCE(sum(features_binned),0) FROM coverage_builds b"
