@@ -11,5 +11,7 @@
 | Contributor setup without the pilot | Written and unit-tested | `docs/public/GETTING_STARTED.md` |
 | Search benchmark | Measured twice | `benchmarks/results/load_m9_geo0013.json`, `benchmarks/results/load_m9_geo0013_after.json` |
 | Spool tileset | Built, not activated | `benchmarks/results/tile_spool_candidate.json` |
-| Routing artifact | Not started | Edges remain rows in Postgres |
+| Routing artifact | Published for active Delaware generation | `stats.package.key` → object store; edges still also in Postgres |
+| Language strategy / target architecture | PROPOSED docs on `main` | `docs/architecture/LANGUAGE_STRATEGY.md`, `TARGET_ARCHITECTURE.md` |
+| Rust/Go native kernels | Blocked on toolchain | Host lacked `rustc`/`go` when checked |
 | PITR, TLS, second road source | Not started | No drill and no new admitted source |

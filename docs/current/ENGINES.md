@@ -34,7 +34,7 @@ Windows has no `/proc`. Postgres proportional-set size in those JSON files is 0.
 
 `meridian/routing/engine.py` `RoutingGraph` loads one generation and runs A*. Alternatives are in `meridian/routing/alternatives.py`. Direction `oneway = 'unknown'` is routed both ways. The code does not invent one-way restrictions.
 
-The active local generation on 2026-12-08 was `census-tiger-line`: 167,746 nodes, 334,879 edges. A retired generation with the same counts exists. Edges are rows in `routing_edges` (migration `0010_routing.sql`), not a JSONB blob and not yet a content-addressed graph artifact.
+The active local generation is `census-tiger-line` id `8bfb4d19-fbca-460b-a47a-78735c7d1109`: 167,746 nodes, 334,879 edges. Edges remain rows in `routing_edges`. A content-addressed `.mrgpkg.json.gz` for that generation is published in the object store and referenced from `stats.package` (key only — not JSONB graph payload). Offline load/route over that package was measured 2026-12-13.
 
 HTTP (`meridian/routing/server.py`): `/v1/routing/route`, `matrix`, `nearest`, `isochrone`, `map-match`, `profiles`, `graphs/active`.
 

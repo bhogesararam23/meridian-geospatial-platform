@@ -12,6 +12,14 @@ No root `LICENSE` exists. Choosing MIT, Apache-2.0, or another SPDX id would be 
 
 Decoded MVT matches the active archive on 459 tiles. Compressed protobuf bytes do not. Activation would retire `rel-m5-pilot-01-adr0016-webmerc`. That was not done.
 
+## 2026-12-13 — Routing package locator is a store key
+
+`routing_graph_generations.stats.package` records content-addressed `key` + digests + counts. It must not embed the graph payload or treat a developer absolute path as the contract. Resolution uses `ObjectStore.get_key`.
+
+## 2026-12-13 — Language strategy is PROPOSED
+
+`docs/architecture/LANGUAGE_STRATEGY.md` and `TARGET_ARCHITECTURE.md` are evidence-oriented proposals. They are not ADRs. No Rust/Go code lands until toolchains exist and parity baselines are recorded.
+
 ## Rejected
 
 - Caching the Postgres rate-limit counter in process. ADR-0015 keeps the counter in Postgres so workers share one count. A local cache would under-count across processes. Not implemented.

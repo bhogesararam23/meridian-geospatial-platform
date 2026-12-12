@@ -1,5 +1,15 @@
 # Execution journal
 
+## 2026-12-13 (architecture evolution / routing package)
+
+Verified HEAD at session start against `origin/main` (`71b6976…` family). Implemented content-addressed routing package publish: `ObjectStore.get_key`, `meridian.routing.package.publish` / `load_from_store` / `load_generation`, `OfflineRoutingService.from_generation`. Durable locator is `stats.package.key` (`routing/graph/<sha256>.mrgpkg.json.gz`), not a developer absolute path and not graph JSONB.
+
+Published active Delaware generation `8bfb4d19-fbca-460b-a47a-78735c7d1109` into `data/artifacts` (local store). Package 15,495,435 bytes; publish ~29.9 s; offline load ~11.5 s; offline Wilmington→Dover route distance_m≈84551 in ~3.6 s.
+
+Wrote PROPOSED architecture docs: `LANGUAGE_STRATEGY`, `TARGET_ARCHITECTURE`, `COMPONENT_BOUNDARIES`, `DATA_AND_COMPUTE_FLOWS`, `TECHNOLOGY_EVOLUTION`, `LANGUAGE_MIGRATION_LEDGER`. Host has no `rustc`/`cargo`/`go`.
+
+`MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_routing_package.PackageExportDbTest.test_publish_records_content_addressed_key tests.test_storage.LocalStoreTest.test_get_key_roundtrip` — OK.
+
 ## 2026-12-13
 
 Remote `main` was `bde192e18e2178818dad6c0c8beb7d1921cf1459` at the start of this pass. The open-source documents from that commit were not rewritten.

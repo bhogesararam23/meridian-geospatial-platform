@@ -7,3 +7,5 @@
 | 2026-12-13 | `python scripts/registry_check.py` | 0 errors, 0 warnings, 24 datasets | this OSM registry change |
 | 2026-12-13 | `python -m unittest tests.test_registry.RegistryCase.test_osm_without_evaluation_only_is_rejected tests.test_registry.RegistryCase.test_valid_evaluation_only_osm tests.test_registry.RegistryCase.test_valid_candidate_quarantined_rejected_deprecated` | 3 tests, OK | this OSM registry change |
 | 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_coverage_cells` | 8 tests, OK. Pilot `meridian` still 51246 entities | after the column-index fix |
+| 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_storage.LocalStoreTest.test_get_key_roundtrip tests.test_routing_package.PackageExportDbTest.test_publish_records_content_addressed_key` | 2 tests, OK | routing package publish |
+| 2026-12-13 | Publish + offline route Delaware `8bfb4d19-…` via `package.publish` / `OfflineRoutingService.from_generation` | publish 29.9 s, 15495435 bytes, key `routing/graph/93074ba3…`; load 11.5 s; route distance_m 84551 in 3.6 s | local store under `data/artifacts` (not Git) |
