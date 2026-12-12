@@ -1,5 +1,7 @@
 # Contributing
 
+External contributors can run the checks in `docs/public/GETTING_STARTED.md` without the pilot database password. Decisions follow `docs/public/GOVERNANCE.md`. Dataset rights follow `docs/licensing/DATASETS.md`. There is no root software `LICENSE` yet (`docs/licensing/SOFTWARE.md`). Do not add one in a drive-by patch.
+
 Read `AGENTS.md`, the project charter, and relevant architecture decisions before working.
 
 1. Identify/create a task with a stable ID.
