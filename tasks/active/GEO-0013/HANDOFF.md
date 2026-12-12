@@ -12,6 +12,8 @@ Local and S3 stores hash object bodies before reuse. Live s3mock on `127.0.0.1:5
 
 Candidate `rel-m5-pilot-01-spool-webmerc` is `built`. Decoded tiles match the active archive. It was not activated. Active tileset sha256 is still `370230ba02d8013b1c094d9b652d0f1ed5915cce7cc8b4340804fc583d0527d9`. Pilot entity count is 51246.
 
-`benchmarks/results/load_m9_geo0013.json` is the 20-second harness run. Gateway search slows from concurrency 4 to 8. Direct search stays near 39 req/s. The direct client does not send the API key.
+`benchmarks/results/load_m9_geo0013.json` is the before run. `benchmarks/results/load_m9_geo0013_after.json` is the same harness after the gateway stopped holding its database connection across the upstream call. Gateway search at concurrency 8 rose from 11.1 to 15.9 req/s and p99 fell from 1,602 ms to 819 ms. Direct search at concurrency 1 was slower on the second run, so the machine was not identical.
 
-Next: profile one gateway search, including the API-key lookup, before changing search SQL. Do not activate the spool candidate unless a later check says the protobuf difference is acceptable to publish. Do not run truncating tests against the pilot database. Do not recreate the PostGIS volume.
+Served coverage is the indexed count. `unserved_features` is the per-cell gap `max(0, staged - served)`.
+
+Next: persist the Delaware graph as a content-addressed artifact and exercise activation and rollback without a developer absolute path. Do not activate the spool candidate. Do not run truncating tests against the pilot database. Do not recreate the PostGIS volume.

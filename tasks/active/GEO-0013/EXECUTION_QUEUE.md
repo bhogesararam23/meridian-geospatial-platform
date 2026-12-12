@@ -27,7 +27,7 @@ COMPLETE requires integration evidence, not only code.
 | Item | Priority | Depends on | State | Files | Tests | Evidence | Last action | Next action |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `load_m9.py` execution | P0 | free ports | COMPLETE | `benchmarks/load_m9.py`, `benchmarks/results/load_m9_geo0013.json` | harness | 20 s trials, levels 1/4/8, zero errors. Gateway search 5.1 / 15.3 / 11.1 req/s. Direct search 12.1 / 38.4 / 39.0 req/s. Ports 8811, 8794, 8788. Database `meridian` on 55432 with `--allow-non-scratch`. Key created and revoked | Ran the harness | Keep the JSON |
-| Latency investigation | P0 | harness run | INVESTIGATING | `benchmarks/load_m9.py` | same config after a change | Gateway search slows from concurrency 4 to 8. Direct search does not. The gateway path checks an API key; the direct path does not. Sampler died on `/proc` after one RSS sample | Recorded the gap | Profile the gateway request, including key lookup, before changing search SQL |
+| Latency investigation | P0 | harness run | COMPLETE | `meridian/gateway/server.py`, `benchmarks/results/load_m9_geo0013_after.json` | `tests/test_gateway_touch.py` plus the same harness | Auth connection is closed before the upstream call. Gateway search concurrency 8 went from 11.1 req/s, p99 1,602 ms to 15.9 req/s, p99 819 ms. Direct search concurrency 1 was slower on the second run, so the host was not identical. The rate-limit counter still updates on every request | Re-ran `load_m9.py` | Keep. Do not treat autocomplete's drop as a search-SQL regression |
 
 ## P1 — Routing
 
@@ -40,7 +40,7 @@ COMPLETE requires integration evidence, not only code.
 
 | Item | Priority | Depends on | State | Files | Tests | Evidence | Last action | Next action |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Multi-source attribution | P1 | none | NOT STARTED | coverage accounting | fixture with two sources | `min(staged, served)` can hide a second dataset | Not started | Count entities once and source records separately |
+| Multi-source attribution | P1 | none | TESTING | `meridian/coverage.py` | `tests/test_coverage_attribution.py` | Served count is `sum(sv)`. Unserved is `sum(max(0, staged-served))` per cell. The database fixture in `tests/test_coverage_cells.py` was updated and NOT RUN, because that suite truncates the pilot | SQL changed in `f0c4542` | Run `tests/test_coverage_cells.py` on a scratch database |
 
 ## P2 — Raster, reliability, review
 

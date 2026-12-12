@@ -72,4 +72,20 @@ The same queries against search directly, without the gateway or the API key: co
 
 Autocomplete through the gateway peaked at 17.4 req/s (concurrency 4) and fell to 14.1 req/s at concurrency 8. Reverse geocoding kept rising: 7.9, 12.3, then 17.4 req/s.
 
-The sampler thread died on each trial because `/proc` is absent on Windows, after recording one RSS sample (search about 50 MB, gateway about 64 MB, postgres PSS 0). Host CPU counters are null. `_pg_pids` now returns an empty list when `/proc` is missing, and the Windows RSS call sets argument types so later runs keep sampling. No search SQL was changed, so there is no before/after of a query rewrite.
+The sampler thread died on each trial because `/proc` is absent on Windows, after recording one RSS sample (search about 50 MB, gateway about 64 MB, postgres PSS 0). Host CPU counters are null. `_pg_pids` now returns an empty list when `/proc` is missing, and the Windows RSS call sets argument types so later runs keep sampling. No search SQL was changed in that commit.
+
+## 2026-12-13 gateway connection
+
+`017ee81` commits the rate-limit update and closes that connection before the gateway calls search. Usage is written on a second short connection. `last_used_at` is updated at most once a minute per process. `f0c4542` reports served coverage as the indexed count. Unserved features are `max(0, staged - served)` per cell.
+
+Same harness, same ports, same 20 second levels, after those commits: `benchmarks/results/load_m9_geo0013_after.json`. Zero errors. No sampler traceback.
+
+Gateway forward search before → after:
+
+- Concurrency 1: 5.1 req/s, p95 642 ms, p99 1,007 ms → 6.4 req/s, p95 254 ms, p99 495 ms.
+- Concurrency 4: 15.3 req/s, p50 206 ms, p99 736 ms → 14.6 req/s, p50 241 ms, p99 523 ms.
+- Concurrency 8: 11.1 req/s, p50 574 ms, p95 1,317 ms, p99 1,602 ms → 15.9 req/s, p50 464 ms, p95 642 ms, p99 819 ms.
+
+Concurrency 8 no longer falls below concurrency 4. Direct search at concurrency 1 was slower in the second run (12.1 req/s → 7.8 req/s), so the host was not identical. Autocomplete at concurrency 4 also fell (17.4 → 8.9 req/s). The gateway search tail is the comparison that matches the connection change. Peak RSS in the second run stayed about 62 MB for search and 72 MB for the gateway. Postgres PSS is 0 because Windows has no `/proc`.
+
+`python -m unittest tests.test_gateway_touch tests.test_coverage_attribution` — 4 tests, OK. The coverage database test was not run. It truncates canonical tables.

@@ -1,0 +1,376 @@
+{
+  "config": {
+    "duration_s": 20.0,
+    "levels": [
+      1,
+      4,
+      8
+    ],
+    "services": "one uvicorn worker per service (as deployed)",
+    "loop": "closed (no coordinated-omission correction)",
+    "queries": 289,
+    "prefixes": 42,
+    "points": 500,
+    "host": {
+      "cpus": 18
+    }
+  },
+  "workloads": {
+    "search": [
+      {
+        "concurrency": 1,
+        "requests": 129,
+        "ok": 129,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 6.4,
+        "p50_ms": 124.83,
+        "p95_ms": 253.72,
+        "p99_ms": 495.28,
+        "max_ms": 1601.4,
+        "mean_ms": 152.01,
+        "cpu_s": {
+          "search": 0.0,
+          "tile": 0.0,
+          "gateway": 0.0,
+          "load_generator": 0.0,
+          "postgres_and_other": 0.0,
+          "machine_total": null,
+          "machine_util_pct": null,
+          "note": "host CPU counters unavailable on this platform"
+        },
+        "peak_rss_mb": {
+          "search": 62,
+          "tile": 60,
+          "gateway": 72,
+          "postgres_pss": 0
+        }
+      },
+      {
+        "concurrency": 4,
+        "requests": 295,
+        "ok": 295,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 14.6,
+        "p50_ms": 241.34,
+        "p95_ms": 414.64,
+        "p99_ms": 522.81,
+        "max_ms": 631.9,
+        "mean_ms": 263.39,
+        "cpu_s": {
+          "search": 0.0,
+          "tile": 0.0,
+          "gateway": 0.0,
+          "load_generator": 0.0,
+          "postgres_and_other": 0.0,
+          "machine_total": null,
+          "machine_util_pct": null,
+          "note": "host CPU counters unavailable on this platform"
+        },
+        "peak_rss_mb": {
+          "search": 64,
+          "tile": 60,
+          "gateway": 73,
+          "postgres_pss": 0
+        }
+      },
+      {
+        "concurrency": 8,
+        "requests": 323,
+        "ok": 323,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 15.9,
+        "p50_ms": 463.5,
+        "p95_ms": 641.73,
+        "p99_ms": 819.24,
+        "max_ms": 909.0,
+        "mean_ms": 475.97,
+        "cpu_s": {
+          "search": 0.0,
+          "tile": 0.0,
+          "gateway": 0.0,
+          "load_generator": 0.0,
+          "postgres_and_other": 0.0,
+          "machine_total": null,
+          "machine_util_pct": null,
+          "note": "host CPU counters unavailable on this platform"
+        },
+        "peak_rss_mb": {
+          "search": 65,
+          "tile": 60,
+          "gateway": 74,
+          "postgres_pss": 0
+        }
+      }
+    ],
+    "autocomplete": [
+      {
+        "concurrency": 1,
+        "requests": 202,
+        "ok": 202,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 10.0,
+        "p50_ms": 91.0,
+        "p95_ms": 151.07,
+        "p99_ms": 180.98,
+        "max_ms": 218.7,
+        "mean_ms": 98.1,
+        "cpu_s": {
+          "search": 0.0,
+          "tile": 0.0,
+          "gateway": 0.0,
+          "load_generator": 0.0,
+          "postgres_and_other": 0.0,
+          "machine_total": null,
+          "machine_util_pct": null,
+          "note": "host CPU counters unavailable on this platform"
+        },
+        "peak_rss_mb": {
+          "search": 65,
+          "tile": 60,
+          "gateway": 74,
+          "postgres_pss": 0
+        }
+      },
+      {
+        "concurrency": 4,
+        "requests": 184,
+        "ok": 184,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 8.9,
+        "p50_ms": 373.24,
+        "p95_ms": 774.65,
+        "p99_ms": 1316.02,
+        "max_ms": 1439.9,
+        "mean_ms": 424.87,
+        "cpu_s": {
+          "search": 0.0,
+          "tile": 0.0,
+          "gateway": 0.0,
+          "load_generator": 0.0,
+          "postgres_and_other": 0.0,
+          "machine_total": null,
+          "machine_util_pct": null,
+          "note": "host CPU counters unavailable on this platform"
+        },
+        "peak_rss_mb": {
+          "search": 65,
+          "tile": 60,
+          "gateway": 68,
+          "postgres_pss": 0
+        }
+      },
+      {
+        "concurrency": 8,
+        "requests": 236,
+        "ok": 236,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 11.6,
+        "p50_ms": 508.68,
+        "p95_ms": 1058.84,
+        "p99_ms": 1816.27,
+        "max_ms": 1917.5,
+        "mean_ms": 595.87,
+        "cpu_s": {
+          "search": 0.0,
+          "tile": 0.0,
+          "gateway": 0.0,
+          "load_generator": 0.0,
+          "postgres_and_other": 0.0,
+          "machine_total": null,
+          "machine_util_pct": null,
+          "note": "host CPU counters unavailable on this platform"
+        },
+        "peak_rss_mb": {
+          "search": 50,
+          "tile": 31,
+          "gateway": 69,
+          "postgres_pss": 0
+        }
+      }
+    ],
+    "reverse": [
+      {
+        "concurrency": 1,
+        "requests": 130,
+        "ok": 130,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 6.5,
+        "p50_ms": 129.2,
+        "p95_ms": 286.24,
+        "p99_ms": 380.18,
+        "max_ms": 425.6,
+        "mean_ms": 151.88,
+        "cpu_s": {
+          "search": 0.0,
+          "tile": 0.0,
+          "gateway": 0.0,
+          "load_generator": 0.0,
+          "postgres_and_other": 0.0,
+          "machine_total": null,
+          "machine_util_pct": null,
+          "note": "host CPU counters unavailable on this platform"
+        },
+        "peak_rss_mb": {
+          "search": 51,
+          "tile": 31,
+          "gateway": 68,
+          "postgres_pss": 0
+        }
+      },
+      {
+        "concurrency": 4,
+        "requests": 270,
+        "ok": 270,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 13.4,
+        "p50_ms": 243.91,
+        "p95_ms": 420.3,
+        "p99_ms": 1501.38,
+        "max_ms": 2236.1,
+        "mean_ms": 284.3,
+        "cpu_s": {
+          "search": 0.0,
+          "tile": 0.0,
+          "gateway": 0.0,
+          "load_generator": 0.0,
+          "postgres_and_other": 0.0,
+          "machine_total": null,
+          "machine_util_pct": null,
+          "note": "host CPU counters unavailable on this platform"
+        },
+        "peak_rss_mb": {
+          "search": 51,
+          "tile": 31,
+          "gateway": 69,
+          "postgres_pss": 0
+        }
+      },
+      {
+        "concurrency": 8,
+        "requests": 259,
+        "ok": 259,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 12.7,
+        "p50_ms": 514.98,
+        "p95_ms": 922.64,
+        "p99_ms": 1093.91,
+        "max_ms": 1500.4,
+        "mean_ms": 565.71,
+        "cpu_s": {
+          "search": 0.0,
+          "tile": 0.0,
+          "gateway": 0.0,
+          "load_generator": 0.0,
+          "postgres_and_other": 0.0,
+          "machine_total": null,
+          "machine_util_pct": null,
+          "note": "host CPU counters unavailable on this platform"
+        },
+        "peak_rss_mb": {
+          "search": 51,
+          "tile": 31,
+          "gateway": 39,
+          "postgres_pss": 0
+        }
+      }
+    ],
+    "search_direct": [
+      {
+        "concurrency": 1,
+        "requests": 157,
+        "ok": 157,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 7.8,
+        "p50_ms": 85.45,
+        "p95_ms": 402.65,
+        "p99_ms": 572.15,
+        "max_ms": 689.3,
+        "mean_ms": 122.32,
+        "cpu_s": {
+          "search": 0.0,
+          "tile": 0.0,
+          "gateway": 0.0,
+          "load_generator": 0.0,
+          "postgres_and_other": 0.0,
+          "machine_total": null,
+          "machine_util_pct": null,
+          "note": "host CPU counters unavailable on this platform"
+        },
+        "peak_rss_mb": {
+          "search": 35,
+          "tile": 31,
+          "gateway": 39,
+          "postgres_pss": 0
+        }
+      },
+      {
+        "concurrency": 4,
+        "requests": 642,
+        "ok": 642,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 32.0,
+        "p50_ms": 101.56,
+        "p95_ms": 185.58,
+        "p99_ms": 254.9,
+        "max_ms": 446.6,
+        "mean_ms": 110.1,
+        "cpu_s": {
+          "search": 0.0,
+          "tile": 0.0,
+          "gateway": 0.0,
+          "load_generator": 0.0,
+          "postgres_and_other": 0.0,
+          "machine_total": null,
+          "machine_util_pct": null,
+          "note": "host CPU counters unavailable on this platform"
+        },
+        "peak_rss_mb": {
+          "search": 49,
+          "tile": 6,
+          "gateway": 22,
+          "postgres_pss": 0
+        }
+      },
+      {
+        "concurrency": 8,
+        "requests": 965,
+        "ok": 965,
+        "errors": 0,
+        "error_kinds": {},
+        "rps": 47.7,
+        "p50_ms": 148.92,
+        "p95_ms": 258.58,
+        "p99_ms": 325.48,
+        "max_ms": 405.8,
+        "mean_ms": 158.32,
+        "cpu_s": {
+          "search": 0.0,
+          "tile": 0.0,
+          "gateway": 0.0,
+          "load_generator": 0.0,
+          "postgres_and_other": 0.0,
+          "machine_total": null,
+          "machine_util_pct": null,
+          "note": "host CPU counters unavailable on this platform"
+        },
+        "peak_rss_mb": {
+          "search": 52,
+          "tile": 6,
+          "gateway": 22,
+          "postgres_pss": 0
+        }
+      }
+    ]
+  }
+}
