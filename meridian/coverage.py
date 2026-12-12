@@ -205,7 +205,13 @@ def attribution(conn, zoom: int = 6, limit: int = 50) -> dict:
     """Per-country gap attribution: staged vs served features, unserved
     cells, and a ranked 'promote next' list. A feature counts as served
     when the active search generations index a point in the same
-    (cell, country); this is a measured spatial join, not a bbox test."""
+    (cell, country); this is a measured spatial join, not a bbox test.
+
+    ``served_features`` is the indexed count, not ``min(staged, served)``.
+    A cell whose index is larger than its staged layer stays visible.
+    ``unserved_features`` is the sum of ``max(0, staged - served)`` per
+    cell, so one over-served cell does not cancel a gap in another.
+    """
     if not (0 <= zoom <= BASE_ZOOM):
         raise ValueError(f"zoom must be 0..{BASE_ZOOM}")
     rows = conn.execute(
@@ -215,15 +221,16 @@ def attribution(conn, zoom: int = 6, limit: int = 50) -> dict:
         "),0) sv FROM coverage_cells WHERE zoom=%s"
         "  AND (layer='staged' OR " + _SERVED + ")"
         "  GROUP BY x, y, country_code)"
-        " SELECT country_code, sum(st), sum(LEAST(st, sv)),"
+        " SELECT country_code, sum(st), sum(sv),"
+        "  sum(GREATEST(st - sv, 0)),"
         "  count(*) FILTER (WHERE st>0), count(*) FILTER (WHERE st>0 AND"
         "  sv=0) FROM c WHERE country_code<>'' GROUP BY 1"
-        " HAVING sum(st) > 0 ORDER BY sum(st) - sum(LEAST(st, sv)) DESC,"
+        " HAVING sum(st) > 0 ORDER BY sum(GREATEST(st - sv, 0)) DESC,"
         " 1 LIMIT %s", (zoom, limit)).fetchall()
     countries = [{
         "country": r[0], "staged_features": int(r[1]),
         "served_features": int(r[2]),
-        "unserved_features": int(r[1]) - int(r[2]),
+        "unserved_features": int(r[3]),
         "served_ratio": round(int(r[2]) / int(r[1]), 4),
         "staged_cells": int(r[3]), "unserved_cells": int(r[4])}
         for r in rows]

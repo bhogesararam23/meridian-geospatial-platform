@@ -129,10 +129,12 @@ class CoverageCellsTest(unittest.TestCase):
         self.assertEqual(by["JP"]["unserved_features"], 2)
         self.assertEqual(by["JP"]["served_ratio"], 0.0)
         self.assertEqual(by["CH"]["unserved_cells"], 0)
-        # 3 staged P/A CH points: Zurich+Zurich2 share a cell served by
-        # one doc -> served is min(staged, served) = 1 + Bern 1 = 2
+        # 3 staged P/A CH points. Zurich and Zurich2 share a cell that
+        # the index serves once; Bern is its own served cell. Served
+        # is the indexed count (1 + 1), not a clip of the staged count.
         self.assertEqual(by["CH"]["staged_features"], 3)
         self.assertEqual(by["CH"]["served_features"], 2)
+        self.assertEqual(by["CH"]["unserved_features"], 1)
         self.assertEqual(att["promote_next"][0], "JP")
         grid = self.cov.cell_grid(self.conn, zoom=8)
         self.assertEqual(grid["summary"]["unserved_cells"], 2)   # Tokyo,Osaka
