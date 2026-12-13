@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~233 commits / mosaic plan + turn differential)
+
+COG mosaic job planner; turn-restriction differentials; supply-chain
+evidence; graph QC admission. Canonical green on `752b0e7`. Still
+blocked: spool activate, LICENSE, 1.3 rebuild (55432), live PITR/TLS/
+pip-audit. Next: CI on HEAD; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~229 commits / admission in graph QC)
 
 Supply-chain evidence gate; graph QC folds admission rules; TS/Python
