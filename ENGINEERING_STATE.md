@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ `b6a9251` (~386 commits since `ac03957`). Prefer `git rev-parse HEAD`.
+**Branch:** `main` @ `c74a846` (~390 commits since `ac03957`). Prefer `git rev-parse HEAD`.
 
-**CI:** Canonical **success** on soft-mode gate / speed / QueryCache pins; Native Geo **success** on `8f7e577`. Confirm Canonical on `05558a6`/`5c30503`/`b6a9251`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** on soft_mode_gate fold / replication_verify; Native Geo **success** on `8f7e577`. Confirm Canonical on `b6a9251`/`c74a846`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -56,15 +56,16 @@
 - SDK fixtures are offline evaluation documents — not live API results.
 - Speed profile inventory does not invent default km/h tables.
 - Client artifact_cache_plan does not fetch/delete artifacts or activate tilesets.
+- Deploy plan / quota plan are planning only — live evidence required for completion claims.
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~46 commits from `4bdfec5`): partitioned geo compute; distributed job protocol; native engine facade + engine-batch; search evals + opt-in QueryCache; tile/CDN/raster/CAS; hierarchical routing; access+speed+soft_mode_gate→graph_qc; client cache residency; Python/TS SDK fixtures.
-- Native Geo **success** on `8f7e577`; Canonical **success** on soft-mode gate / speed / QueryCache.
+- Campaign 03 (~50 commits from `4bdfec5`): global XYZ compute; distributed job protocol (0.1.22); native engine facade + engine-batch; search evals + QueryCache; tiles/raster/CAS; hierarchical routing; access+speed+soft_mode_gate→graph_qc; client cache; ops quotas + graceful deploy plan; SDKs.
+- Canonical **success** on soft_mode_gate fold + replication_verify; Native Geo **success** on `8f7e577`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `b6a9251`+.
+1. Confirm Canonical green on `c74a846`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
@@ -77,5 +78,5 @@
 11. Pedestrian/cycling routing only behind soft_mode_gate + rights review.
 12. Renderer/WebGPU research only with measured benefit vs WebGL2.
 13. Measure QueryCache hit rates under real DE search load when PG up.
-14. Wire client cache plan into renderer TileCache residency hints.
+14. Pair deploy_plan with live drain probes when gateway up.
 15. Keep discovering integrated global-compute / routing / client / ops units.
