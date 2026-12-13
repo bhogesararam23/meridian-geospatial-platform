@@ -441,20 +441,16 @@ def _nearby_boxes(lon: float, lat: float, meters: float) -> list[tuple]:
     index-friendly prefilter (`point && envelope` hits the GiST index on
     the geometry column) in front of the exact ST_DWithin on geography,
     which cannot use that index and previously scanned the whole
-    generation. Margins are generous; the exact test still decides."""
-    import math
-    dlat = meters / 111_000.0 * 1.05
-    south, north = max(-90.0, lat - dlat), min(90.0, lat + dlat)
-    worst = min(89.9, max(abs(south), abs(north)))
-    dlon = meters / (111_320.0 * math.cos(math.radians(worst))) * 1.05
-    if dlon >= 180.0:
-        return [(-180.0, south, 180.0, north)]
-    w, e = lon - dlon, lon + dlon
-    if w < -180.0:
-        return [(-180.0, south, e, north), (w + 360.0, south, 180.0, north)]
-    if e > 180.0:
-        return [(w, south, 180.0, north), (-180.0, south, e - 360.0, north)]
-    return [(w, south, e, north)]
+    generation. Built from spherical cardinal destinations
+    (``bboxutil.radius_bbox``) with a 5% margin; the exact test still
+    decides membership."""
+    from .bboxutil import radius_bbox, split_lonlat_bbox
+
+    if meters <= 0:
+        return [(lon, lat, lon, lat)]
+    padded = meters * 1.05
+    mnx, mny, mxx, mxy = radius_bbox(lon, lat, padded)
+    return split_lonlat_bbox(mnx, mny, mxx, mxy)
 
 
 AUTOCOMPLETE_CANDIDATE_LIMIT = 400

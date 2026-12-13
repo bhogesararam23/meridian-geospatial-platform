@@ -104,8 +104,10 @@ Rust Douglas–Peucker (`simplify_rdp`) matched Shapely `out_len` but ran
 Destination/midpoint/haversine remain mean-sphere (R=6_371_000) matching
 existing search ranking. Community from-scratch timings (~0.23 µs
 haversine) support avoiding Vincenty/geographiclib until ellipsoid
-error is profiled as material. Search `radius_bbox` uses the Python twin
-of Rust `destination_point` for proximity AABBs.
+error is profiled as material. Search `radius_bbox` uses analytic
+δ-lat / ``asin(sin δ / cos φ)`` lon half-width (not cardinal destinations
+alone — those under-cover near poles). Reverse-geocode `_nearby_boxes`
+now calls `radius_bbox` + `split_lonlat_bbox`.
 
 ## Rejected
 

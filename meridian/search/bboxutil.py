@@ -32,10 +32,12 @@ def radius_bbox(lon: float, lat: float, radius_m: float
                 ) -> tuple[float, float, float, float]:
     """Axis-aligned lon/lat box covering a great-circle radius.
 
-    Uses cardinal destinations (N/E/S/W). Near the poles the box can
-    span the full longitude range; wrapping (min_lon > max_lon) is
-    returned when the circle crosses the antimeridian so callers can
-    pass the result through ``split_lonlat_bbox``.
+    Lat extremes use angular distance δ = radius/R. Lon half-width uses
+    ``asin(sin(δ) / cos(φ))`` so high-latitude circles are not under-covered
+    (cardinal destinations alone miss lon extremes near the poles). When
+    the circle contains a pole or Δlon ≥ 180°, the box spans full
+    longitude. Wrapping (min_lon > max_lon) is returned when the circle
+    crosses the antimeridian so callers can use ``split_lonlat_bbox``.
     """
     if not (-180.0 <= lon <= 180.0 and -90.0 <= lat <= 90.0):
         raise ValueError("lon/lat out of range")
@@ -44,23 +46,34 @@ def radius_bbox(lon: float, lat: float, radius_m: float
     if radius_m == 0:
         return (lon, lat, lon, lat)
 
-    north = _destination(lon, lat, 0.0, radius_m)
-    east = _destination(lon, lat, 90.0, radius_m)
-    south = _destination(lon, lat, 180.0, radius_m)
-    west = _destination(lon, lat, 270.0, radius_m)
+    delta = radius_m / _EARTH_RADIUS_M
+    lat_rad = math.radians(lat)
+    min_lat = max(-90.0, math.degrees(lat_rad - delta))
+    max_lat = min(90.0, math.degrees(lat_rad + delta))
 
-    max_lat = min(90.0, max(north[1], east[1], south[1], west[1]))
-    min_lat = max(-90.0, min(north[1], east[1], south[1], west[1]))
-
-    # Polar: circle reaches a pole → full longitude span.
-    if max_lat >= 89.999999 or min_lat <= -89.999999:
+    # Circle reaches a pole → every longitude is inside the band.
+    if abs(lat_rad) + delta >= (math.pi / 2.0) - 1e-12:
         return (-180.0, min_lat, 180.0, max_lat)
 
-    west_lon, east_lon = west[0], east[0]
-    # Antimeridian: travelling west/east can reorder longitudes.
-    if west_lon > east_lon:
-        return (west_lon, min_lat, east_lon, max_lat)
-    return (west_lon, min_lat, east_lon, max_lat)
+    cos_lat = math.cos(lat_rad)
+    if cos_lat <= 1e-15:
+        return (-180.0, min_lat, 180.0, max_lat)
+    arg = math.sin(delta) / cos_lat
+    if arg >= 1.0 - 1e-15:
+        return (-180.0, min_lat, 180.0, max_lat)
+    dlon = math.degrees(math.asin(min(1.0, arg)))
+
+    west = lon - dlon
+    east = lon + dlon
+    if west < -180.0 or east > 180.0:
+        # Normalize into wrapping form: min_lon > max_lon.
+        west_n = ((west + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+        east_n = ((east + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+        if west_n > east_n:
+            return (west_n, min_lat, east_n, max_lat)
+        # Full-world after normalize (rare numerical edge).
+        return (-180.0, min_lat, 180.0, max_lat)
+    return (west, min_lat, east, max_lat)
 
 
 def split_lonlat_bbox(min_lon: float, min_lat: float,
