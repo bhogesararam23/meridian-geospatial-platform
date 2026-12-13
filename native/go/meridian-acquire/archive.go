@@ -245,6 +245,9 @@ func downloadHTTPS(t Ticket) (string, error) {
 	if strings.Contains(ct, "text/html") {
 		return "", fmt.Errorf("refusing text/html content-type")
 	}
+	if resp.ContentLength > 0 && resp.ContentLength > maxBytes {
+		return "", fmt.Errorf("content-length %d exceeds max_bytes", resp.ContentLength)
+	}
 	tmp, err := os.CreateTemp("", "meridian-acquire-*")
 	if err != nil {
 		return "", err
