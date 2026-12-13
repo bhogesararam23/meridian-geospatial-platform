@@ -102,6 +102,19 @@ def cmd_archive_purge_tmp(args) -> int:
     return 0 if rep.get("ok") else 1
 
 
+def cmd_archive_gc(args) -> int:
+    """Reference-safe GC of unreferenced CAS blobs (default dry-run)."""
+    store = _store(args.root)
+    protect = set(args.protect or [])
+    rep = store.gc_unreferenced(
+        dry_run=not bool(args.execute),
+        protect_sha256=protect,
+        min_age_s=float(args.min_age_s),
+    )
+    print(json.dumps(rep, indent=2, sort_keys=True))
+    return 0 if rep.get("ok") else 1
+
+
 def cmd_archive_verify_blobs(args) -> int:
     """Batch re-hash CAS blobs by sha256 (capped at 256)."""
     store = _store(args.root)
@@ -760,6 +773,20 @@ def main(argv=None) -> int:
     ppt.add_argument("--root", default=str(DEFAULT_ROOT))
     ppt.add_argument("--dry-run", action="store_true")
     ppt.set_defaults(fn=cmd_archive_purge_tmp)
+    pgc = asub.add_parser(
+        "gc",
+        help="GC unreferenced CAS blobs (dry-run by default; never deletes ledger refs)")
+    pgc.add_argument("--root", default=str(DEFAULT_ROOT))
+    pgc.add_argument(
+        "--execute", action="store_true",
+        help="actually delete candidates (default is dry-run)")
+    pgc.add_argument(
+        "--protect", action="append", default=[],
+        help="sha256 to keep even if unreferenced (repeatable)")
+    pgc.add_argument(
+        "--min-age-s", type=float, default=3600.0,
+        help="grace period; skip blobs newer than this many seconds")
+    pgc.set_defaults(fn=cmd_archive_gc)
     pvb = asub.add_parser(
         "verify-blobs", help="batch re-hash CAS blobs (max 256)")
     pvb.add_argument("sha256", nargs="+")

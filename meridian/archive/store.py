@@ -421,6 +421,86 @@ class ArchiveStore:
             "path": str(self.root),
         }
 
+    def gc_unreferenced(
+            self,
+            *,
+            dry_run: bool = True,
+            protect_sha256: set[str] | frozenset[str] | None = None,
+            min_age_s: float = 3600.0,
+    ) -> dict:
+        """Reference-safe garbage collection of unreferenced CAS blobs.
+
+        Candidates are blobs present on disk but absent from the put/acquire
+        ledger (``inventory()['unreferenced']``), minus any ``protect_sha256``
+        set (active tilesets, routing packages, in-flight workflows).
+
+        Safety:
+        - Default ``dry_run=True`` (list only).
+        - Never deletes ledger-referenced digests.
+        - Never deletes ``.tmp-`` files here (use ``purge_tmp``).
+        - Skips blobs newer than ``min_age_s`` (grace for in-progress puts).
+        - Does not touch manifests or the ledger file.
+        """
+        inv = self.inventory()
+        if inv.get("error"):
+            return {
+                "ok": False,
+                "dry_run": dry_run,
+                "error": inv["error"],
+                "candidates": [],
+                "deleted": [],
+                "protected_skipped": [],
+                "too_young": [],
+            }
+        protect = {s.lower() for s in (protect_sha256 or set()) if isinstance(s, str)}
+        now = time.time()
+        candidates: list[dict] = []
+        protected_skipped: list[str] = []
+        too_young: list[str] = []
+        deleted: list[str] = []
+        errors: list[dict] = []
+
+        for sha in inv.get("unreferenced") or []:
+            if sha.lower() in protect:
+                protected_skipped.append(sha)
+                continue
+            path = self.blob_path(sha)
+            if not path.is_file():
+                continue
+            age = now - path.stat().st_mtime
+            if age < min_age_s:
+                too_young.append(sha)
+                continue
+            candidates.append({
+                "sha256": sha,
+                "size_bytes": path.stat().st_size,
+                "age_s": round(age, 3),
+                "path": str(path),
+            })
+            if dry_run:
+                continue
+            try:
+                path.unlink()
+                deleted.append(sha)
+            except OSError as e:
+                errors.append({"sha256": sha, "error": str(e)})
+
+        return {
+            "ok": len(errors) == 0,
+            "dry_run": dry_run,
+            "min_age_s": min_age_s,
+            "candidate_count": len(candidates),
+            "deleted_count": len(deleted),
+            "protected_skipped_count": len(protected_skipped),
+            "too_young_count": len(too_young),
+            "candidates": candidates,
+            "deleted": deleted,
+            "protected_skipped": protected_skipped,
+            "too_young": too_young,
+            "errors": errors,
+            "path": str(self.root),
+        }
+
     def purge_tmp(self, *, dry_run: bool = False) -> dict:
         """Remove crash leftover ``.tmp-`` files under the blob tree.
 
