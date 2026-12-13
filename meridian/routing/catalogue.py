@@ -71,6 +71,7 @@ def register_mralt(
         key: str | None = None,
         size_bytes: int | None = None,
         landmarks: int | None = None,
+        generation_id: str | None = None,
 ) -> dict:
     """Register an MRALT01 landmark sidecar linked to a graph digest.
 
@@ -84,6 +85,7 @@ def register_mralt(
         "key": key,
         "size_bytes": size_bytes,
         "landmarks": landmarks,
+        "generation_id": generation_id,
         "format": "MRALT01",
     }
     return register(path, record, kind="mralt")

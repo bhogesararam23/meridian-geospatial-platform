@@ -82,6 +82,7 @@ def register_catalogue(record: dict, catalogue_path: str | os.PathLike) -> dict:
         key=record.get("key"),
         size_bytes=record.get("size_bytes"),
         landmarks=record.get("landmarks"),
+        generation_id=record.get("generation_id"),
     )
 
 

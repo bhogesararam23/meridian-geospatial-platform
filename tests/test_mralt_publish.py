@@ -34,12 +34,14 @@ class MraltPublishTest(unittest.TestCase):
             _tiny_mralt(mralt)
             gsha = "a" * 64
             rec = P.publish_file(mralt, graph_sha256=gsha, store=store,
-                                 landmarks=1)
+                                 landmarks=1, generation_id="gen-de-local")
             self.assertEqual(rec["format"], "MRALT01")
+            self.assertEqual(rec["generation_id"], "gen-de-local")
             self.assertTrue(rec["key"].startswith("routing/alt/"))
             cat = root / "cat.json"
             entry = P.register_catalogue(rec, cat)
             self.assertEqual(entry["kind"], "mralt")
+            self.assertEqual(entry["generation_id"], "gen-de-local")
             v = P.verify_record(rec, store=store)
             self.assertTrue(v["ok"])
 
