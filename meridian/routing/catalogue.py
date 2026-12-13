@@ -25,7 +25,11 @@ def load_catalogue(path: str | Path) -> dict:
 
 def register(path: str | Path, record: Mapping, *,
              kind: str = "mrgbin") -> dict:
-    """Append or replace an artifact by sha256; write catalogue atomically."""
+    """Append or replace an artifact by sha256; write catalogue atomically.
+
+    ``kind`` may be ``mrgbin``, ``mrgpkg``, ``mrgovl`` (border overlay),
+    or ``partition_set`` (ADR-0018 partition set + overlay digest).
+    """
     p = Path(path)
     doc = load_catalogue(p)
     arts = list(doc.get("artifacts") or [])
@@ -39,6 +43,8 @@ def register(path: str | Path, record: Mapping, *,
         "size_bytes": record.get("size_bytes"),
         "generation_id": record.get("generation_id"),
         "format": record.get("format") or record.get("mrgbin_version") or kind,
+        "partition_set_sha256": record.get("partition_set_sha256"),
+        "overlay_sha256": record.get("overlay_sha256"),
         "registered_at": datetime.now(timezone.utc).isoformat(),
         "record": dict(record),
     }
@@ -53,6 +59,35 @@ def register(path: str | Path, record: Mapping, *,
                    encoding="utf-8")
     tmp.replace(p)
     return entry
+
+
+def register_partition_set(
+        path: str | Path,
+        *,
+        partition_set_sha256: str,
+        overlay_sha256: str,
+        partition_shas: list[str] | None = None,
+        key: str | None = None,
+        size_bytes: int | None = None,
+) -> dict:
+    """Register an ADR-0018 partition set linking overlay + member digests.
+
+    ``partition_set_sha256`` is the content id of the set (caller-computed).
+    Does not invent member digests or directionality.
+    """
+    if not isinstance(overlay_sha256, str) or len(overlay_sha256) != 64:
+        raise ValueError("overlay_sha256 required (64 hex)")
+    members = [s.lower() for s in (partition_shas or []) if isinstance(s, str)]
+    record = {
+        "sha256": partition_set_sha256.lower(),
+        "overlay_sha256": overlay_sha256.lower(),
+        "partition_set_sha256": partition_set_sha256.lower(),
+        "partition_shas": members,
+        "key": key,
+        "size_bytes": size_bytes,
+        "format": "partition_set_v1",
+    }
+    return register(path, record, kind="partition_set")
 
 
 def find_by_sha(path: str | Path, sha256: str) -> dict | None:

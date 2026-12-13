@@ -42,6 +42,32 @@ class RoutingCatalogueTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 C.register(path, {"sha256": "short"})
 
+    def test_register_mrgovl_and_partition_set(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "cat.json"
+            ovl = "c" * 64
+            C.register(
+                path,
+                {"sha256": ovl, "key": f"routing/overlay/{ovl}.mrgovl.json",
+                 "size_bytes": 807090, "format": "MRGOVL01"},
+                kind="mrgovl",
+            )
+            pset = "d" * 64
+            part_a = "e" * 64
+            entry = C.register_partition_set(
+                path,
+                partition_set_sha256=pset,
+                overlay_sha256=ovl,
+                partition_shas=[part_a],
+                key=f"routing/partition_set/{pset}.json",
+            )
+            self.assertEqual(entry["kind"], "partition_set")
+            self.assertEqual(entry["overlay_sha256"], ovl)
+            active_ovl = C.list_active(path, kind="mrgovl")
+            active_set = C.list_active(path, kind="partition_set")
+            self.assertEqual(len(active_ovl), 1)
+            self.assertEqual(len(active_set), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
