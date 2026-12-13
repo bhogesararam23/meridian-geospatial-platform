@@ -273,7 +273,8 @@ def run_worker_batch(tickets: list[dict], *, concurrency: int = 4,
                      lease_owner: str | None = None,
                      lease_ttl_s: float = 300.0,
                      rate_per_sec: float | None = None,
-                     rate_table: dict | str | Path | None = None) -> list[dict]:
+                     rate_table: dict | str | Path | None = None,
+                     end_control: str = "quit") -> list[dict]:
     """Run tickets through ``meridian-acquire worker`` (NDJSON; ≥ 0.1.13).
 
     Tickets may include ``idempotency_key`` (worker process cache). When
@@ -282,11 +283,15 @@ def run_worker_batch(tickets: list[dict], *, concurrency: int = 4,
     tickets are skipped with ``status=lease_busy``. ``rate_per_sec``
     (``≥ 0.1.15``) enables a uniform Go token bucket. ``rate_table``
     (``≥ 0.1.16``) prefers a policy JSON table (dict or path); written
-    to a temp file when a dict is passed. Returns result objects in
-    completion order (not input order). Metrics/control lines are
-    omitted unless ``include_metrics``. Raises if the binary is unset
-    or the worker exits without a ready banner.
+    to a temp file when a dict is passed. ``end_control`` is ``quit``
+    (default) or ``drain`` (``≥ 0.1.18``, emits draining metrics).
+    Returns result objects in completion order (not input order).
+    Metrics/control lines are omitted unless ``include_metrics``. Raises
+    if the binary is unset or the worker exits without a ready banner.
     """
+    ctrl = (end_control or "quit").strip().lower()
+    if ctrl not in ("quit", "exit", "drain"):
+        raise ValueError(f"end_control must be quit|exit|drain, got {end_control!r}")
     owner = lease_owner or f"go_worker-{os.getpid()}"
     lease_mgr = None
     held: list[str] = []
@@ -320,7 +325,7 @@ def run_worker_batch(tickets: list[dict], *, concurrency: int = 4,
         if not bin_path:
             raise RuntimeError("MERIDIAN_ACQUIRE_BIN not set or missing")
         body = "".join(json.dumps(t, separators=(",", ":")) + "\n" for t in runnable)
-        body += "quit\n"
+        body += ctrl + "\n"
         cmd = [bin_path, "worker", "--concurrency", str(max(1, int(concurrency)))]
         tmp_rate = None
         if rate_table is not None:

@@ -46,6 +46,26 @@ class GoWorkerBatchTest(unittest.TestCase):
             self.assertEqual(len(results), 4)
             self.assertTrue(all(r.get("ok") and r.get("exists") for r in results))
 
+    def test_batch_drain_emits_draining_metrics(self):
+        os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
+        from meridian.acquire import go_worker
+        from meridian.archive.store import ArchiveStore
+
+        with tempfile.TemporaryDirectory() as td:
+            store = ArchiveStore(Path(td) / "archive")
+            put = store.put_stream(__import__("io").BytesIO(b"drain-payload"))
+            tickets = [{
+                "ticket_version": 1,
+                "op": "has_blob",
+                "archive_root": str(store.root),
+                "expected_sha": put["sha256"],
+            }]
+            results = go_worker.run_worker_batch(
+                tickets, concurrency=1, include_metrics=True,
+                end_control="drain")
+            self.assertTrue(any(r.get("ok") and r.get("exists") for r in results))
+            self.assertTrue(any(r.get("draining") for r in results), results)
+
     def test_batch_skips_busy_lease(self):
         os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
         from meridian.acquire import go_worker
@@ -90,6 +110,12 @@ class GoWorkerLeaseUnitTest(unittest.TestCase):
                 lease_owner="other",
             )
             self.assertEqual(results[0]["status"], "lease_busy")
+
+    def test_end_control_rejects_unknown(self):
+        from meridian.acquire import go_worker
+        with self.assertRaises(ValueError):
+            go_worker.run_worker_batch(
+                [{"op": "noop"}], end_control="explode")
 
 
 if __name__ == "__main__":
