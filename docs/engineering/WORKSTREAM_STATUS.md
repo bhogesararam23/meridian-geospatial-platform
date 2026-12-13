@@ -91,3 +91,7 @@
 | Search autocomplete eval | Fixture hit@k / MRR | `autocomplete_eval.py` |
 | Job bridge | meridian-job-v1 → AcquireScheduler tickets | `job_bridge.py` |
 | Rust engine facade | Ring/PIP/tile/graph/terrain over existing kernels | `engine.rs` |
+| Access inventory | unknown≠no; folded into graph_qc | `access_inventory.py` |
+| Multi-worker acquire | Registry + job_bridge + scheduler integration | `test_acquire_multi_worker_integration` |
+| HTTP Range / CDN | Byte-range + immutable header plans | `http_range_plan.py` |
+| SDK eval fixtures | Python + TypeScript offline cases | `meridian_client.fixtures`; `fixtures.ts` |

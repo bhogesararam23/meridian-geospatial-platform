@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ `ab94224` (~372 commits since `ac03957`). Prefer `git rev-parse HEAD`.
+**Branch:** `main` @ `2d55fd3` (~374 commits since `ac03957`). Prefer `git rev-parse HEAD`.
 
-**CI:** Canonical **success** on `5ad932c`, hierarchical, query_cache, http_range, reverse_eval, failure_inject `d401012`. Native Go **0.1.22**. Confirm Canonical on `b142601`/`ab94224` when runs finish. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** on `ab94224`, `b142601`, `4429446`, failure_inject, query_cache, http_range, reverse_eval (+ earlier C03). Native Go **0.1.22**. Confirm Canonical on `2d55fd3` when runs finish. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -57,13 +57,13 @@
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~30 commits from `4bdfec5`): global XYZ compute, distributed job protocol, native engine facade, search evals, tile/CDN plans, raster shards, SDKs, multi-worker integration, access inventory.
-- Canonical **success** through failure_inject `d401012` and prior C03 wave.
-- Local: multi-worker integration OK; access_inventory OK; go 0.1.22; engine:: 8 OK.
+- Campaign 03 (~31 commits from `4bdfec5`): global XYZ compute, distributed job protocol, native engine facade, search evals, tile/CDN plans, raster shards, SDKs, multi-worker integration, access inventory→graph_qc.
+- Canonical **success** through `ab94224` / `b142601` / `4429446` and prior C03 wave.
+- Local: multi-worker integration OK; graph_qc access fold OK; go 0.1.22; engine:: 8 OK.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `ab94224`+.
+1. Confirm Canonical green on `2d55fd3`+.
 2. Opt-in gateway QueryCache wire (env-gated TTL).
 3. Native engine batch CLI for validate_ring / filter / tile_xy.
 4. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
@@ -75,6 +75,6 @@
 10. LICENSE blocked.
 11. Do not activate spool / LICENSE / production flags.
 12. Expand CH toward DE-scale only with measured evidence first.
-13. Fold access_inventory into graph_qc soft-mode reports.
+13. Pedestrian/cycling routing only with access_inventory readiness gates.
 14. Renderer/WebGPU research only with measured benefit vs WebGL2.
 15. Keep discovering integrated global-compute / routing / client / ops units.
