@@ -78,6 +78,7 @@ def smoke(path: Path, host: str = "127.0.0.1", port: int = 0) -> dict:
             }
     finally:
         server.shutdown()
+        server.server_close()
     return report
 
 

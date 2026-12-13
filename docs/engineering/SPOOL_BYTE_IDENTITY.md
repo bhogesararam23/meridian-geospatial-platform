@@ -58,7 +58,11 @@ tests already prove spool↔in-memory encode bytes match under 1.3.
 2. Either rebuild the serving archive under BUILD 1.3 and confirm
    compressed tile payloads match the spool13 candidate, **or** get
    explicit owner approval for a decoded-equivalent swap.
-3. Confirm HTTP range + browser smoke against the candidate.
+3. HTTP Range smoke: **local pass** via
+   `benchmarks/pmtiles_range_smoke.py` →
+   `benchmarks/results/spool13_range_smoke.json`
+   (`206`, `bytes 0-15/18080848`, magic `PMTiles`). Deploy tile
+   service is not host-published; browser smoke still pending.
 4. Explicit owner approval before retiring the active tileset.
 
 Do not activate `rel-m5-pilot-01-spool-webmerc` (1.2) or
