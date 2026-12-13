@@ -7,6 +7,7 @@
 //!
 //! This crate is not yet wired into production services.
 
+mod bbox;
 mod clip;
 mod connectivity;
 mod edge_route;
@@ -17,6 +18,7 @@ mod ring;
 mod simplify;
 mod webmerc;
 
+pub use bbox::{filter_points_in_aabb, point_in_aabb};
 pub use clip::{clip_polyline, clip_segment, Aabb};
 pub use connectivity::{undirected_components, ComponentStats};
 pub use edge_route::{

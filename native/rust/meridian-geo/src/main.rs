@@ -38,6 +38,7 @@ fn main() -> ExitCode {
         Some("simplify-rdp") => cmd_simplify_rdp(args),
         Some("clip-polyline") => cmd_clip_polyline(args),
         Some("bearing") => cmd_bearing(args),
+        Some("filter-bbox") => cmd_filter_bbox(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -65,11 +66,72 @@ fn main() -> ExitCode {
                  simplify-rdp --tol F < [[x,y],...]\n\
                  bench-simplify-rdp --points N --iters N --tol F\n\
                  clip-polyline --minx F --miny F --maxx F --maxy F < [[x,y],...]\n\
-                 bearing --lon1 F --lat1 F --lon2 F --lat2 F"
+                 bearing --lon1 F --lat1 F --lon2 F --lat2 F\n\
+                 filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]"
             );
             ExitCode::from(2)
         }
     }
+}
+
+fn cmd_filter_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::{filter_points_in_aabb, Aabb};
+
+    let mut minx = None;
+    let mut miny = None;
+    let mut maxx = None;
+    let mut maxy = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--minx", Some(v)) => minx = v.parse().ok(),
+            ("--miny", Some(v)) => miny = v.parse().ok(),
+            ("--maxx", Some(v)) => maxx = v.parse().ok(),
+            ("--maxy", Some(v)) => maxy = v.parse().ok(),
+            _ => {
+                eprintln!(
+                    "usage: filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]"
+                );
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(minx), Some(miny), Some(maxx), Some(maxy)) = (minx, miny, maxx, maxy) else {
+        eprintln!("usage: filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]");
+        return ExitCode::from(2);
+    };
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let arr = match v.as_array() {
+        Some(a) => a,
+        None => {
+            eprintln!("expected [[lon,lat],...]");
+            return ExitCode::from(2);
+        }
+    };
+    let mut pts = Vec::with_capacity(arr.len());
+    for pt in arr {
+        let p = match pt.as_array() {
+            Some(a) if a.len() >= 2 => a,
+            _ => {
+                eprintln!("bad point");
+                return ExitCode::from(2);
+            }
+        };
+        pts.push((p[0].as_f64().unwrap_or(f64::NAN), p[1].as_f64().unwrap_or(f64::NAN)));
+    }
+    let idx = filter_points_in_aabb(&pts, Aabb::new(minx, miny, maxx, maxy));
+    println!("{}", serde_json::json!({"indices": idx, "count": idx.len()}));
+    ExitCode::SUCCESS
 }
 
 fn cmd_bearing(mut args: impl Iterator<Item = String>) -> ExitCode {
