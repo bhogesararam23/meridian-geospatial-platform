@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `33b8990` (~150 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `859e9fa` (~152 commits since `ac03957`).
 
 **CI:** Native Go **0.1.17** success. Native Geo success on MRALT01.
 Confirm latest HEAD Canonical. Do not re-audit.
@@ -41,10 +41,11 @@ Confirm latest HEAD Canonical. Do not re-audit.
 - Tile spool recovery_report + shard_plan; COG geo window tests.
 - Supply-chain probe; DB connection budget + opt-in connect + `/metrics` gauges
   (gauges test **NOT RUN** locally — PG hang; CI Canonical expected).
+- Gateway process-local drain flag on lifespan shutdown.
 
 ## Active next (15)
 
-1. Confirm Canonical green on latest HEAD (incl. metrics gauges).
+1. Confirm Canonical green on latest HEAD (incl. metrics gauges + drain).
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
@@ -54,8 +55,8 @@ Confirm latest HEAD Canonical. Do not re-audit.
 8. Soft-mode admitted source research (not OSM product merge).
 9. Cross-host acquire leases / distributed rate counters.
 10. Opt-in multi-process encode bench vs sequential (scratch only).
-11. DE ALT publish end-to-end with mralt attach (local CAS only).
-12. Time-dependent / transit research only with admitted feeds.
+11. Middleware 503 when draining (wire drain.is_draining).
+12. DE ALT publish end-to-end with mralt attach (local CAS only).
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
 15. Keep discovering integrated subsystems.
