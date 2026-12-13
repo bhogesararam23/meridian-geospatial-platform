@@ -115,8 +115,20 @@ func publishLocalFile(t Ticket) Result {
 }
 
 func ipIsDenied(ip net.IP) bool {
-	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() ||
-		ip.IsLinkLocalMulticast() || ip.IsUnspecified() || !ip.IsGlobalUnicast()
+	if ip == nil {
+		return true
+	}
+	if ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() ||
+		ip.IsLinkLocalMulticast() || ip.IsUnspecified() || !ip.IsGlobalUnicast() {
+		return true
+	}
+	// Carrier-grade NAT (RFC 6598) — not always IsPrivate depending on Go version.
+	if v4 := ip.To4(); v4 != nil {
+		if v4[0] == 100 && v4[1] >= 64 && v4[1] <= 127 {
+			return true
+		}
+	}
+	return false
 }
 
 // resolvePublicIP resolves hostname, refuses non-public addresses, returns

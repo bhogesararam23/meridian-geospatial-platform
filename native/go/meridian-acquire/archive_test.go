@@ -15,6 +15,7 @@ func TestRejectNonPublicHost(t *testing.T) {
 		{"https://10.0.0.1/x", false},
 		{"https://192.168.1.1/x", false},
 		{"https://169.254.1.1/x", false},
+		{"https://100.64.0.1/x", false},
 		{"https://[::1]/x", false},
 		{"https://example.com/x", true},
 	}
