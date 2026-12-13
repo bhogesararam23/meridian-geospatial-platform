@@ -147,10 +147,33 @@ async def _read_body_limited(request: Request) -> bytes:
     return b"".join(chunks)
 
 
+def _utf8_capped(value: str | bytes | None, *, max_len: int = 4096) -> bytes:
+    """Encode a header/env token for compare_digest without raising."""
+    if value is None:
+        return b""
+    if isinstance(value, bytes):
+        raw = value
+    else:
+        raw = str(value).encode("utf-8", errors="surrogateescape")
+    if len(raw) > max_len:
+        return b""
+    return raw
+
+
 def _admin_ok(request: Request) -> bool:
-    token = os.environ.get("MERIDIAN_ADMIN_TOKEN")
-    given = request.headers.get("x-admin-token", "")
-    return bool(token) and secrets.compare_digest(given, token)
+    """Constant-time admin token check. Hostile/non-ASCII headers are 403, not 500."""
+    token = os.environ.get("MERIDIAN_ADMIN_TOKEN") or ""
+    given = request.headers.get("x-admin-token") or ""
+    if not token:
+        return False
+    expected = _utf8_capped(token)
+    provided = _utf8_capped(given)
+    if not expected or len(expected) != len(provided):
+        return False
+    try:
+        return secrets.compare_digest(provided, expected)
+    except (TypeError, ValueError):
+        return False
 
 
 @app.middleware("http")
@@ -195,36 +218,38 @@ async def access_control(request: Request, call_next):
     if not _auth_disabled():
         raw = auth.extract_key(request.headers)
         try:
-            conn = connect()
-            key = auth.verify_key(conn, raw)
-        except auth.AuthError as exc:
-            if conn:
-                conn.close()
-            return _err(exc.status, "unauthorized", str(exc), rid)
-        scope = required_scope(family)
-        if (not needs_admin) and scope:
             try:
-                auth.check_scope(key, family)
-            except auth.AuthError as exc:
+                conn = connect()
+                key = auth.verify_key(conn, raw)
+                scope = required_scope(family)
+                if (not needs_admin) and scope:
+                    auth.check_scope(key, family)
+                ok, _used, retry = ratelimit.check_and_increment(
+                    conn, key["key_id"], family, key["rate_limit_rpm"])
+                if not ok:
+                    return _err(429, "rate_limited",
+                                f"rate limit exceeded for family '{family}'",
+                                rid, retry_after=retry)
+                if auth.should_touch(key["key_id"]):
+                    auth.touch_key(conn, key["key_id"])
+                conn.commit()
+                # Do not hold this connection while upstream work runs.
                 conn.close()
-                return _err(exc.status, "forbidden", str(exc), rid)
-        ok, _used, retry = ratelimit.check_and_increment(
-            conn, key["key_id"], family, key["rate_limit_rpm"])
-        if not ok:
-            conn.close()
-            conn = None
-            return _err(429, "rate_limited",
-                        f"rate limit exceeded for family '{family}'",
-                        rid, retry_after=retry)
-        if auth.should_touch(key["key_id"]):
-            auth.touch_key(conn, key["key_id"])
-        conn.commit()
-        # The rate-limit row is committed. Do not hold this connection
-        # while the upstream search or tile read runs: one key's counter
-        # update plus a borrowed connection for the whole proxy was the
-        # gateway path that stopped scaling past a handful of clients.
-        conn.close()
-        conn = None
+                conn = None
+            except auth.AuthError as exc:
+                code = "unauthorized" if exc.status == 401 else "forbidden"
+                return _err(exc.status, code, str(exc), rid)
+            except Exception:
+                log.warning("gateway auth database error", exc_info=True)
+                return _err(503, "upstream_unavailable",
+                            "database unavailable", rid)
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+                conn = None
 
     def _meter(status: int) -> None:
         if key is None:
