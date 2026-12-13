@@ -316,6 +316,40 @@ def cmd_acquire_schedule(args) -> int:
     """Plan a bounded acquire ticket batch (no network; policy stays elsewhere)."""
     from .acquire.leases import FileLeaseManager
     from .acquire.scheduler import AcquireScheduler
+    from .acquire.worker_loop import echo_worker, run_ticket_file
+
+    rate_table = None
+    if args.rate_table:
+        rate_table = json.loads(Path(args.rate_table).read_text(encoding="utf-8"))
+
+    if args.sub == "worker-plan":
+        print(json.dumps(run_ticket_file(
+            args.tickets_json,
+            echo_worker,
+            lease_dir=args.leases,
+            owner=args.owner,
+            idempo_path=args.idempo,
+            rate_table=rate_table,
+            max_inflight=args.max_inflight,
+            lease_ttl_s=args.lease_ttl,
+            plan_only=True,
+        ), indent=2))
+        return 0
+
+    if args.sub == "worker-echo":
+        # Dev/test only — echoes tickets through the scheduler (no network).
+        print(json.dumps(run_ticket_file(
+            args.tickets_json,
+            echo_worker,
+            lease_dir=args.leases,
+            owner=args.owner,
+            idempo_path=args.idempo,
+            rate_table=rate_table,
+            max_inflight=args.max_inflight,
+            lease_ttl_s=args.lease_ttl,
+            plan_only=False,
+        ), indent=2))
+        return 0
 
     tickets = json.loads(Path(args.tickets_json).read_text(encoding="utf-8"))
     if isinstance(tickets, dict) and "tickets" in tickets:
@@ -325,9 +359,6 @@ def cmd_acquire_schedule(args) -> int:
             "error": "tickets_json must be a list or {tickets: [...]}",
         }))
         return 2
-    rate_table = None
-    if args.rate_table:
-        rate_table = json.loads(Path(args.rate_table).read_text(encoding="utf-8"))
     sched = AcquireScheduler(
         FileLeaseManager(args.leases, default_ttl_s=args.lease_ttl),
         owner=args.owner,
@@ -1109,16 +1140,28 @@ def main(argv=None) -> int:
         help="bounded acquire ticket scheduler (plan only; no network)",
     )
     ass = p.add_subparsers(dest="sub", required=True)
+    def _add_schedule_common(sp):
+        sp.add_argument("--tickets-json", required=True,
+                        help="JSON list / {tickets:[...]} / JSONL of tickets")
+        sp.add_argument("--leases", required=True, help="lease directory")
+        sp.add_argument("--idempo", default=None, help="idempotency JSON path")
+        sp.add_argument("--rate-table", default=None,
+                        help="optional rate table JSON")
+        sp.add_argument("--owner", default="scheduler")
+        sp.add_argument("--max-inflight", type=int, default=2)
+        sp.add_argument("--lease-ttl", type=float, default=300.0)
+        sp.set_defaults(fn=cmd_acquire_schedule)
+
     asp = ass.add_parser("plan", help="classify runnable vs idempo-skipped tickets")
-    asp.add_argument("--tickets-json", required=True,
-                     help="JSON list of tickets or {tickets: [...]}")
-    asp.add_argument("--leases", required=True, help="lease directory")
-    asp.add_argument("--idempo", default=None, help="idempotency JSON path")
-    asp.add_argument("--rate-table", default=None, help="optional rate table JSON")
-    asp.add_argument("--owner", default="scheduler")
-    asp.add_argument("--max-inflight", type=int, default=2)
-    asp.add_argument("--lease-ttl", type=float, default=300.0)
-    asp.set_defaults(fn=cmd_acquire_schedule)
+    _add_schedule_common(asp)
+    awp = ass.add_parser(
+        "worker-plan",
+        help="persistent worker loop plan over a ticket file (no network)")
+    _add_schedule_common(awp)
+    awe = ass.add_parser(
+        "worker-echo",
+        help="dev: run ticket file through scheduler with echo worker (no network)")
+    _add_schedule_common(awe)
 
     p = sub.add_parser("eligibility", help="show acquisition eligibility")
     p.add_argument("--dataset-id", default=None)
