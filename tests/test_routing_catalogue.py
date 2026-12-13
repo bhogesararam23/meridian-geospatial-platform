@@ -147,6 +147,49 @@ class RoutingCatalogueTest(unittest.TestCase):
             self.assertEqual(rep["orphans"], [orphan])
             self.assertIn(kept, C.catalogue_digest_set(path))
 
+    def test_verify_catalogue_content_rehash(self):
+        class FakeStore:
+            def __init__(self, present, *, mismatch=None):
+                self.present = {s.lower() for s in present}
+                self.mismatch = set(mismatch or [])
+
+            def has(self, sha):
+                return sha.lower() in self.present
+
+            def verify_blobs(self, shas):
+                results = []
+                fail = 0
+                ok_n = 0
+                for s in shas:
+                    if s.lower() in self.mismatch:
+                        results.append({
+                            "sha256": s, "ok": False,
+                            "error": "blob digest mismatch"})
+                        fail += 1
+                    else:
+                        results.append({"sha256": s, "ok": True})
+                        ok_n += 1
+                return {
+                    "ok": fail == 0,
+                    "verified_count": ok_n,
+                    "failed_count": fail,
+                    "verify_results": results,
+                }
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "cat.json"
+            sha = "c" * 64
+            C.register(path, {"sha256": sha, "key": "routing/graph/" + sha})
+            ok = C.verify_catalogue_content(
+                path, FakeStore({sha}), sample_limit=8)
+            self.assertTrue(ok["ok"])
+            self.assertEqual(ok["content_sample_size"], 1)
+            self.assertTrue(ok["content_verify"]["ok"])
+            bad = C.verify_catalogue_content(
+                path, FakeStore({sha}, mismatch={sha}), sample_limit=8)
+            self.assertFalse(bad["ok"])
+            self.assertEqual(bad["content_verify"]["failed_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

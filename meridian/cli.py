@@ -226,6 +226,7 @@ def cmd_archive_catalogue_verify(args) -> int:
     from .routing.catalogue import (
         store_orphans_vs_catalogue,
         verify_against_store,
+        verify_catalogue_content,
     )
     store = ArchiveStore(args.root)
     if getattr(args, "orphans", False):
@@ -239,7 +240,14 @@ def cmd_archive_catalogue_verify(args) -> int:
             store_orphans_vs_catalogue(args.catalogue, shas),
             indent=2, sort_keys=True))
         return 0
-    rep = verify_against_store(args.catalogue, store)
+    if getattr(args, "rehash", False):
+        rep = verify_catalogue_content(
+            args.catalogue, store,
+            sample_limit=int(getattr(args, "sample_limit", 32) or 32),
+            include_retired=bool(getattr(args, "include_retired", False)),
+        )
+    else:
+        rep = verify_against_store(args.catalogue, store)
     print(json.dumps(rep, indent=2, sort_keys=True, default=str))
     return 0 if rep.get("ok") else 1
 
@@ -1121,6 +1129,15 @@ def main(argv=None) -> int:
     pcv.add_argument(
         "--orphans", action="store_true",
         help="list store digests not referenced by the catalogue (no delete)")
+    pcv.add_argument(
+        "--rehash", action="store_true",
+        help="also re-hash a capped sample of present catalogue digests")
+    pcv.add_argument(
+        "--sample-limit", type=int, default=32,
+        help="max digests to re-hash with --rehash (cap 256)")
+    pcv.add_argument(
+        "--include-retired", action="store_true",
+        help="include retired catalogue entries in --rehash sample")
     pcv.set_defaults(fn=cmd_archive_catalogue_verify)
     psv = asub.add_parser(
         "stream-verify",

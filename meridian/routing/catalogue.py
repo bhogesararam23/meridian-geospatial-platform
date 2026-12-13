@@ -309,6 +309,72 @@ def catalogue_digest_set(path: str | Path) -> set[str]:
     return protect_set_from_catalogue(path)
 
 
+def verify_catalogue_content(
+        path: str | Path,
+        store,
+        *,
+        sample_limit: int = 32,
+        include_retired: bool = False,
+) -> dict:
+    """Presence check plus capped content re-hash of catalogue digests.
+
+    Uses ``verify_against_store`` for has()-style presence, then
+    ``store.verify_blobs`` on a deterministic sample of active digests
+    (and links). Never deletes. Caps sample at 256 (store batch limit).
+    """
+    presence = verify_against_store(path, store)
+    doc = load_catalogue(path)
+    candidates: list[str] = []
+    for a in doc.get("artifacts") or []:
+        if a.get("retired") and not include_retired:
+            continue
+        sha = a.get("sha256")
+        if isinstance(sha, str) and len(sha) == 64:
+            candidates.append(sha.lower())
+        for link_key in (
+            "graph_sha256", "overlay_sha256", "partition_set_sha256",
+        ):
+            link = a.get(link_key) or (a.get("record") or {}).get(link_key)
+            if isinstance(link, str) and len(link) == 64:
+                candidates.append(link.lower())
+    # Prefer digests that are present; skip known-missing for rehash sample
+    missing = set(presence.get("missing_active_blobs") or [])
+    missing |= {
+        m.get("sha256") for m in (presence.get("missing_link_blobs") or [])
+        if isinstance(m, dict) and isinstance(m.get("sha256"), str)
+    }
+    present = sorted({c for c in candidates if c not in missing})
+    limit = max(0, min(int(sample_limit), 256))
+    sample = present[:limit]
+    content = None
+    if sample and hasattr(store, "verify_blobs"):
+        content = store.verify_blobs(sample)
+    elif sample:
+        # Minimal FakeStore / has-only: report skipped rehash
+        content = {
+            "ok": None,
+            "verified_count": 0,
+            "failed_count": 0,
+            "verify_results": [],
+            "skipped": True,
+            "note": "store lacks verify_blobs — presence-only",
+        }
+    ok = bool(presence.get("ok")) and (
+        content is None or content.get("ok") in (True, None)
+    )
+    return {
+        **presence,
+        "ok": ok,
+        "content_sample_limit": limit,
+        "content_sample_size": len(sample),
+        "content_verify": content,
+        "note": (
+            "Catalogue presence + capped content re-hash — never deletes; "
+            "combine with integrity-audit / GC protect before execute."
+        ),
+    }
+
+
 def store_orphans_vs_catalogue(
         path: str | Path,
         store_shas: list[str] | set[str],
