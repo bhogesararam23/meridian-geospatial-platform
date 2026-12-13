@@ -21,7 +21,7 @@ func main() {
 				"ops": []string{
 					"publish", "check_url", "hash_file", "head_url",
 					"verify_blob", "verify_blobs", "stat_blob", "has_blob",
-					"list_blobs", "inventory_blobs",
+					"purge_tmp", "list_blobs", "inventory_blobs",
 				},
 			})
 			return

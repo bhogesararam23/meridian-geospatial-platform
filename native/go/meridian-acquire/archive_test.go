@@ -167,6 +167,46 @@ func TestStatBlobTicket(t *testing.T) {
 	}
 }
 
+func TestPurgeTmpTicket(t *testing.T) {
+	root := t.TempDir()
+	src := filepath.Join(root, "src.bin")
+	if err := osWrite(src, []byte("purge-keep")); err != nil {
+		t.Fatal(err)
+	}
+	pub := publishLocalFile(Ticket{
+		TicketVersion: 1, Op: "publish", DatasetID: "t",
+		SourcePath: src, ArchiveRoot: root,
+	})
+	if !pub.OK {
+		t.Fatalf("publish: %+v", pub)
+	}
+	junk := pub.Path + ".tmp-crash"
+	if err := osWrite(junk, []byte("leftover")); err != nil {
+		t.Fatal(err)
+	}
+	dry := purgeTmpTicket(Ticket{
+		TicketVersion: 1, Op: "purge_tmp", ArchiveRoot: root, DryRun: true,
+	}, "test")
+	if !dry.OK || dry.TmpFound == nil || *dry.TmpFound != 1 || *dry.TmpRemoved != 0 {
+		t.Fatalf("dry: %+v", dry)
+	}
+	if _, err := os.Stat(junk); err != nil {
+		t.Fatal("dry-run should keep file")
+	}
+	live := purgeTmpTicket(Ticket{
+		TicketVersion: 1, Op: "purge_tmp", ArchiveRoot: root,
+	}, "test")
+	if !live.OK || live.TmpRemoved == nil || *live.TmpRemoved != 1 {
+		t.Fatalf("live: %+v", live)
+	}
+	if _, err := os.Stat(junk); !os.IsNotExist(err) {
+		t.Fatal("expected junk removed")
+	}
+	if _, err := os.Stat(pub.Path); err != nil {
+		t.Fatal("blob must remain")
+	}
+}
+
 func TestHasBlobTicket(t *testing.T) {
 	root := t.TempDir()
 	src := filepath.Join(root, "src.bin")

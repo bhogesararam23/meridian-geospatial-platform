@@ -19,7 +19,7 @@ import (
 )
 
 // AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
-const AcquireVersion = "0.1.9"
+const AcquireVersion = "0.1.10"
 
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
@@ -46,6 +46,8 @@ type Ticket struct {
 	// ExpectedSHAs, when set for verify_blobs (batch), lists digests to re-hash
 	// (capped at MaxVerifyBatch).
 	ExpectedSHAs []string `json:"expected_shas,omitempty"`
+	// DryRun, when set for purge_tmp, lists candidates without deleting.
+	DryRun bool `json:"dry_run,omitempty"`
 }
 
 // MaxVerifyBatch caps verify_blobs ticket size.
@@ -84,6 +86,13 @@ type Result struct {
 	FailedCount   *int              `json:"failed_count,omitempty"`
 	// has_blob (≥0.1.9) — pointer so false is still emitted.
 	Exists *bool `json:"exists,omitempty"`
+	// purge_tmp (≥0.1.10)
+	DryRun     bool     `json:"dry_run,omitempty"`
+	TmpFound   *int     `json:"tmp_found,omitempty"`
+	TmpRemoved *int     `json:"tmp_removed,omitempty"`
+	Found      []string `json:"found,omitempty"`
+	Removed    []string `json:"removed,omitempty"`
+	PurgeErrors []string `json:"purge_errors,omitempty"`
 }
 
 // BlobListEntry is one CAS blob discovered under archive_root.
@@ -362,6 +371,44 @@ func hasBlobTicket(t Ticket, fetcher string) Result {
 	}
 }
 
+func purgeTmpTicket(t Ticket, fetcher string) Result {
+	// Remove .tmp- crash leftovers under blobs/. Parity with ArchiveStore.purge_tmp.
+	if t.ArchiveRoot == "" {
+		return Result{OK: false, Error: "archive_root required for purge_tmp"}
+	}
+	root := filepath.Join(t.ArchiveRoot, "blobs")
+	var found, removed, errs []string
+	if st, err := os.Stat(root); err == nil && st.IsDir() {
+		_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+			if err != nil || d == nil || d.IsDir() {
+				return nil
+			}
+			if !strings.Contains(d.Name(), ".tmp-") {
+				return nil
+			}
+			found = append(found, path)
+			if t.DryRun {
+				return nil
+			}
+			if rmErr := os.Remove(path); rmErr != nil {
+				errs = append(errs, path+": "+rmErr.Error())
+				return nil
+			}
+			removed = append(removed, path)
+			return nil
+		})
+	}
+	sort.Strings(found)
+	sort.Strings(removed)
+	nFound, nRemoved := len(found), len(removed)
+	return Result{
+		OK: len(errs) == 0, Fetcher: fetcher, DatasetID: t.DatasetID,
+		Path: root, DryRun: t.DryRun,
+		TmpFound: &nFound, TmpRemoved: &nRemoved,
+		Found: found, Removed: removed, PurgeErrors: errs,
+	}
+}
+
 func inventoryBlobsTicket(t Ticket, fetcher string) Result {
 	if t.ArchiveRoot == "" {
 		return Result{OK: false, Error: "archive_root required for inventory_blobs"}
@@ -471,6 +518,8 @@ func publishLocalFile(t Ticket) Result {
 		return statBlobTicket(t, fetcher)
 	case "has_blob":
 		return hasBlobTicket(t, fetcher)
+	case "purge_tmp":
+		return purgeTmpTicket(t, fetcher)
 	case "list_blobs":
 		return listBlobsTicket(t, fetcher)
 	case "inventory_blobs":

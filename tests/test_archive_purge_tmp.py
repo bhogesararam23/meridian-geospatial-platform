@@ -14,6 +14,17 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.archive.store import ArchiveStore  # noqa: E402
+from meridian.acquire import go_worker  # noqa: E402
+
+
+def _go_bin() -> Path | None:
+    for p in (
+        ROOT / "native/go/meridian-acquire/meridian-acquire.exe",
+        ROOT / "native/go/meridian-acquire/meridian-acquire",
+    ):
+        if p.is_file():
+            return p
+    return None
 
 
 class ArchivePurgeTmpTest(unittest.TestCase):
@@ -48,6 +59,20 @@ class ArchivePurgeTmpTest(unittest.TestCase):
             out = json.loads(proc.stdout)
             self.assertEqual(out["tmp_removed"], 1)
             self.assertFalse(junk.exists())
+
+    @unittest.skipUnless(_go_bin() is not None, "meridian-acquire not built")
+    def test_go_purge_matches_python(self):
+        os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_go_bin())
+        with tempfile.TemporaryDirectory() as td:
+            store = ArchiveStore(Path(td) / "archive")
+            put = store.put_stream(io.BytesIO(b"go-purge"), meta={"t": 1})
+            junk = Path(put["path"]).parent / "aaaa.tmp-go"
+            junk.write_bytes(b"y")
+            go = go_worker.purge_tmp(archive_root=str(store.root), dry_run=False)
+            self.assertTrue(go.get("ok"))
+            self.assertEqual(go.get("tmp_removed"), 1)
+            self.assertFalse(junk.exists())
+            self.assertTrue(store.has(put["sha256"]))
 
 
 if __name__ == "__main__":
