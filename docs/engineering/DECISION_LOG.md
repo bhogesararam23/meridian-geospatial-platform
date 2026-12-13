@@ -12,6 +12,23 @@ No root `LICENSE` exists. Choosing MIT, Apache-2.0, or another SPDX id would be 
 
 Decoded MVT matches the active archive on 459 tiles. Compressed protobuf bytes do not. Activation would retire `rel-m5-pilot-01-adr0016-webmerc`. That was not done.
 
+## 2026-12-13 — CI env isolation (port + password)
+
+`test_build_spool_pilot_db` pinned `MERIDIAN_PG_PORT=55432` without
+restore → Canonical CI Connection refused. Fixed with
+`_restore_pg_env` + tearDown. Follow-on: `test_pg_env_isolation`
+dsn helper set `MERIDIAN_PG_PASSWORD=x` without restore → mid-suite
+password auth failures. Fixed with setUp/tearDown snapshot. Canonical
+green on `a5731a0`. Native Geo installs full `requirements.txt`;
+Registry scoped away from full discover.
+
+## 2026-12-13 — Directionality completeness model
+
+`meridian.routing.directionality` distinguishes asserted
+yes/reverse/no from unknown. Package export records completeness.
+`unknown` remains exploratory both-ways — not equivalent to `no`.
+Second source not admitted (see ROAD_SOURCE_DIRECTIONALITY.md).
+
 ## 2026-12-13 — DE mrgbin oneway bytes are all bidirectional (expected)
 
 `graph-degrees` on `de_active.mrgbin` reports `directed_arcs == 2 × edges`

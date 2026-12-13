@@ -10,6 +10,7 @@
 mod antimeridian;
 mod bbox;
 mod clip;
+pub mod engine;
 mod connectivity;
 mod destination;
 mod midpoint;
