@@ -50,6 +50,14 @@ export class TileCache {
   }
 
   /**
+   * CPU-side residency estimate from entry byte hints (not RSS / GPU).
+   * Looks for ``byteLength``, ``bytes``, or ``payloadBytes`` on values.
+   */
+  residencyReport() {
+    return residencyReport(this.map, { max: this.max, stats: this.stats() });
+  }
+
+  /**
    * Drop entries whose keys fail ``keep(key)``. Returns dropped keys.
    * Useful when layer visibility or zoom band changes invalidate tiles.
    */
@@ -111,6 +119,56 @@ export function evictOldest(map, max = TILE_CACHE_MAX_DEFAULT) {
   const drop = byAge.slice(0, map.size - max).map(([k]) => k);
   for (const k of drop) map.delete(k);
   return drop;
+}
+
+/** Best-effort byte size from a cache entry (0 when unknown). */
+export function estimateEntryBytes(entry) {
+  if (!entry || typeof entry !== "object") return 0;
+  for (const key of ["byteLength", "bytes", "payloadBytes", "size_bytes"]) {
+    const n = Number(entry[key]);
+    if (Number.isFinite(n) && n >= 0) return n;
+  }
+  return 0;
+}
+
+/**
+ * Aggregate cache residency. Planning only — not process RSS or VRAM.
+ */
+export function residencyReport(map, { max = null, stats = null } = {}) {
+  let known = 0;
+  let unknown = 0;
+  let totalBytes = 0;
+  const byZoom = new Map();
+  for (const [key, entry] of map instanceof Map ? map.entries() : []) {
+    const b = estimateEntryBytes(entry);
+    if (b > 0) {
+      known += 1;
+      totalBytes += b;
+    } else {
+      unknown += 1;
+    }
+    const z = zoomFromTileKey(key);
+    if (z != null) {
+      const row = byZoom.get(z) || { tiles: 0, bytes: 0 };
+      row.tiles += 1;
+      row.bytes += b;
+      byZoom.set(z, row);
+    }
+  }
+  return {
+    size: map instanceof Map ? map.size : 0,
+    max,
+    known_byte_entries: known,
+    unknown_byte_entries: unknown,
+    estimated_resident_bytes: totalBytes,
+    by_zoom: [...byZoom.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([z, row]) => ({ z, tiles: row.tiles, bytes: row.bytes })),
+    stats,
+    note:
+      "CPU cache residency from entry byte hints — not browser RSS, "
+      + "GPU memory, or decoded geometry footprint.",
+  };
 }
 
 /**

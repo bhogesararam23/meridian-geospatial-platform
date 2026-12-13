@@ -4,7 +4,9 @@ import {
   TileCache,
   evictOldest,
   estimateDrawBudget,
+  estimateEntryBytes,
   geometryFingerprint,
+  residencyReport,
 } from "../src/tile_cache.js";
 
 test("evictOldest drops oldest until max", () => {
@@ -80,6 +82,21 @@ test("estimateDrawBudget scales with visibleLayerIds", () => {
   });
   assert.equal(half.visible_layer_scale, 1 / 3);
   assert.ok(half.estimated_feature_passes < full.estimated_feature_passes);
+});
+
+test("residencyReport aggregates byte hints by zoom", () => {
+  const c = new TileCache(10, () => 1);
+  c.touch("10/1/1", { bytes: 1000 });
+  c.touch("10/2/2", { byteLength: 500 });
+  c.touch("11/0/0", {});
+  assert.equal(estimateEntryBytes({ bytes: 42 }), 42);
+  const r = c.residencyReport();
+  assert.equal(r.estimated_resident_bytes, 1500);
+  assert.equal(r.known_byte_entries, 2);
+  assert.equal(r.unknown_byte_entries, 1);
+  assert.equal(r.by_zoom.find((x) => x.z === 10)?.tiles, 2);
+  const bare = residencyReport(c.map, { max: 10 });
+  assert.equal(bare.estimated_resident_bytes, 1500);
 });
 
 test("geometryFingerprint is stable for same rings", () => {
