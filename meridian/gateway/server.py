@@ -363,7 +363,19 @@ def capabilities():
 
 @app.get("/v1/system/version")
 def version():
-    return {"version": GATEWAY_VERSION, "api": "v1"}
+    """Gateway version plus optional native worker probes (best-effort)."""
+    out = {"version": GATEWAY_VERSION, "api": "v1", "native": {}}
+    try:
+        from meridian.acquire import go_worker
+        h = go_worker.probe_health()
+        if h and h.get("ok"):
+            out["native"]["acquire"] = {
+                "version": h.get("version"),
+                "ops": h.get("ops") or [],
+            }
+    except Exception:
+        pass
+    return out
 
 
 # ---------------- data catalogue ----------------
