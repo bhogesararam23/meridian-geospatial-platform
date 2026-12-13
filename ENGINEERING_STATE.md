@@ -4,12 +4,10 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `f4bc1ca` (~105 commits since `ac03957`) — verify with
-`git rev-parse HEAD`.
+**HEAD:** verify with `git rev-parse HEAD` (~107 commits since `ac03957`).
 
-**CI:** Native Go **success** on **0.1.15** (`4a84417`). Canonical
-**success** on lab optional fix (`0e6b9ed`). Confirm latest HEAD. Do not
-re-audit.
+**CI:** Native Go **success** on **0.1.15**. Canonical **success** on lab
+optional fix. Confirm latest HEAD. Do not re-audit.
 
 ## Do not repeat
 
@@ -47,7 +45,8 @@ re-audit.
 ## Active next (15)
 
 1. Confirm Actions green on `2a3f3a8`+.
-2. Owner spool vs 1.3 serving rebuild (no activate).
+2. Owner spool vs 1.3 serving rebuild — checklist at
+   `scripts/serving_rebuild_1_3_checklist.py` (no activate).
 3. Reserve=8 scratch when meridian_test is reachable.
 4. ~~Edge-fraction ALT settled counts~~ done (`alt_settled_sum` ≈36k / 8).
 5. ADR-0018 owner acceptance.
