@@ -146,6 +146,45 @@ class FileLeaseManager:
             return {"ok": False, "status": "unlink_failed", "error": str(exc)}
         return {"ok": True, "status": "released", "lease": doc}
 
+    def inventory(self, *, now: float | None = None) -> dict[str, Any]:
+        """Report live vs expired leases without deleting anything."""
+        now = time.time() if now is None else now
+        live: list[dict[str, Any]] = []
+        expired: list[dict[str, Any]] = []
+        corrupt = 0
+        for path in sorted(self.root.glob("*.lease")):
+            doc = self._read(path)
+            if doc is None:
+                corrupt += 1
+                continue
+            row = {
+                "file": path.name,
+                "key": doc.get("key"),
+                "owner": doc.get("owner"),
+                "expires_at": doc.get("expires_at"),
+                "ttl_s": doc.get("ttl_s"),
+                "remaining_s": None,
+            }
+            try:
+                remaining = float(doc.get("expires_at", 0)) - now
+                row["remaining_s"] = remaining
+            except (TypeError, ValueError):
+                remaining = -1.0
+                row["remaining_s"] = None
+            if remaining <= 0 or self._expired(doc, now=now):
+                expired.append(row)
+            else:
+                live.append(row)
+        return {
+            "ok": True,
+            "live_count": len(live),
+            "expired_count": len(expired),
+            "corrupt_count": corrupt,
+            "live": live,
+            "expired": expired,
+            "note": "Inventory only — use cleanup_expired to remove stale leases",
+        }
+
     def cleanup_expired(self) -> dict[str, Any]:
         now = time.time()
         removed: list[str] = []
