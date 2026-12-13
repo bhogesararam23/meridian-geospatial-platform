@@ -2,7 +2,8 @@
 
 **Status:** PARTIAL — `worker` keep-alive landed in **0.1.11**;
 **metrics/stats** in **0.1.12**; **idempotency_key** process cache in
-**0.1.13**. Remaining items below stay PROPOSED.
+**0.1.13**; optional durable **`--idempo-file`** in **0.1.14**.
+Remaining items below stay PROPOSED.
 
 ## CURRENT
 
@@ -14,6 +15,8 @@
   completed_ok/err, in_flight); final drained metrics on exit.
 - Optional `idempotency_key` on tickets: in-process Result cache for
   the worker lifetime (`idempotent_replay` on hits).
+- Optional `--idempo-file PATH` / `MERIDIAN_ACQUIRE_IDEMPO_FILE`: JSON
+  map persisted across worker restarts (single-process; not distributed).
 - Python policy / registry authorization remains authoritative.
 - Opt-in via `MERIDIAN_ACQUIRE_USE_GO`.
 

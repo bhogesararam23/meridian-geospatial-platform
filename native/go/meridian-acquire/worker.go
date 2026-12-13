@@ -37,7 +37,7 @@ func (m *workerMetrics) snapshot(concurrency int) map[string]any {
 // concurrency, and writes one JSON result per line. Control lines:
 //   quit / exit — stop after draining in-flight work
 //   metrics / stats — emit a metrics snapshot (does not consume a slot)
-func runWorker(concurrency int, r io.Reader, w io.Writer) int {
+func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string) int {
 	if concurrency < 1 {
 		concurrency = 1
 	}
@@ -51,6 +51,10 @@ func runWorker(concurrency int, r io.Reader, w io.Writer) int {
 	var metrics workerMetrics
 	idempo := make(map[string]Result)
 	var idempoMu sync.Mutex
+	var durable *fileIdempo
+	if idempoPath != "" {
+		durable = openIdempoFile(idempoPath)
+	}
 	enc := json.NewEncoder(w)
 	scanner := bufio.NewScanner(r)
 	// Large tickets (base64-ish metadata) — 16 MiB line cap.
@@ -64,7 +68,8 @@ func runWorker(concurrency int, r io.Reader, w io.Writer) int {
 		"version":     AcquireVersion,
 		"concurrency": concurrency,
 		"ready":       true,
-		"controls":    []string{"quit", "exit", "metrics", "stats"},
+		"controls":     []string{"quit", "exit", "metrics", "stats"},
+		"idempo_file":  idempoPath != "",
 	})
 	fmt.Fprintln(w, string(ready))
 
@@ -104,6 +109,9 @@ func runWorker(concurrency int, r io.Reader, w io.Writer) int {
 				idempoMu.Lock()
 				cached, hit := idempo[t.IdempotencyKey]
 				idempoMu.Unlock()
+				if !hit && durable != nil {
+					cached, hit = durable.get(t.IdempotencyKey)
+				}
 				if hit {
 					cached.IdempotentReplay = true
 					metrics.completedOK.Add(1)
@@ -123,6 +131,9 @@ func runWorker(concurrency int, r io.Reader, w io.Writer) int {
 				idempoMu.Lock()
 				idempo[t.IdempotencyKey] = res
 				idempoMu.Unlock()
+				if durable != nil {
+					durable.put(t.IdempotencyKey, res)
+				}
 			}
 			mu.Lock()
 			_ = enc.Encode(res)
@@ -163,4 +174,21 @@ func parseConcurrency(args []string) int {
 		}
 	}
 	return n
+}
+
+func parseIdempoFile(args []string) string {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--idempo-file" {
+			if i+1 < len(args) {
+				return args[i+1]
+			}
+		} else if strings.HasPrefix(a, "--idempo-file=") {
+			return strings.TrimPrefix(a, "--idempo-file=")
+		}
+	}
+	if env := os.Getenv("MERIDIAN_ACQUIRE_IDEMPO_FILE"); env != "" {
+		return env
+	}
+	return ""
 }

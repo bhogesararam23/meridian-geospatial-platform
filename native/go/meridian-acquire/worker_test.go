@@ -47,7 +47,7 @@ func TestWorkerHasBlobConcurrent(t *testing.T) {
 	in.WriteString("quit\n")
 
 	var out bytes.Buffer
-	code := runWorker(4, &in, &out)
+	code := runWorker(4, &in, &out, "")
 	if code != 0 {
 		t.Fatalf("worker exit %d out=%s", code, out.String())
 	}
@@ -105,7 +105,7 @@ func TestWorkerIdempotencyKey(t *testing.T) {
 
 	var out bytes.Buffer
 	// concurrency=1 so the second ticket sees the cached first result
-	if code := runWorker(1, &in, &out); code != 0 {
+	if code := runWorker(1, &in, &out, ""); code != 0 {
 		t.Fatalf("exit %d", code)
 	}
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
@@ -151,7 +151,7 @@ func TestWorkerMetricsControl(t *testing.T) {
 	in.WriteString("quit\n")
 
 	var out bytes.Buffer
-	code := runWorker(2, &in, &out)
+	code := runWorker(2, &in, &out, "")
 	if code != 0 {
 		t.Fatalf("exit %d out=%s", code, out.String())
 	}
@@ -176,5 +176,56 @@ func TestWorkerMetricsControl(t *testing.T) {
 	}
 	if accepted < 1 {
 		t.Fatalf("accepted=%v out=%s", accepted, out.String())
+	}
+}
+
+func TestWorkerDurableIdempoFile(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "archive")
+	_ = os.MkdirAll(filepath.Join(root, "blobs"), 0o755)
+	idempo := filepath.Join(dir, "idempo.json")
+
+	line, _ := json.Marshal(map[string]any{
+		"ticket_version":  1,
+		"op":              "has_blob",
+		"archive_root":    root,
+		"expected_sha":    strings.Repeat("c", 64),
+		"idempotency_key": "durable-1",
+	})
+
+	var in1 bytes.Buffer
+	in1.Write(line)
+	in1.WriteByte('\n')
+	in1.WriteString("quit\n")
+	var out1 bytes.Buffer
+	if runWorker(1, &in1, &out1, idempo) != 0 {
+		t.Fatalf("first worker: %s", out1.String())
+	}
+	if _, err := os.Stat(idempo); err != nil {
+		t.Fatalf("idempo file missing: %v", err)
+	}
+
+	// New worker process (new maps) but same file — should replay
+	var in2 bytes.Buffer
+	in2.Write(line)
+	in2.WriteByte('\n')
+	in2.WriteString("quit\n")
+	var out2 bytes.Buffer
+	if runWorker(1, &in2, &out2, idempo) != 0 {
+		t.Fatalf("second worker: %s", out2.String())
+	}
+	replay := false
+	for _, line := range strings.Split(strings.TrimSpace(out2.String()), "\n")[1:] {
+		var raw map[string]any
+		_ = json.Unmarshal([]byte(line), &raw)
+		if raw["mode"] == "metrics" {
+			continue
+		}
+		if raw["idempotent_replay"] == true {
+			replay = true
+		}
+	}
+	if !replay {
+		t.Fatalf("expected durable replay: %s", out2.String())
 	}
 }
