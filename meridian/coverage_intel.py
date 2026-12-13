@@ -89,6 +89,38 @@ def summarize_layer_rows(rows: list[Mapping[str, Any]]) -> dict:
     }
 
 
+def answer_coverage_questions(
+        layer_summary: Mapping[str, Any] | None,
+        *,
+        directionality: Mapping[str, Any] | None = None,
+) -> dict:
+    """High-level Q&A over coverage + directionality summaries.
+
+    Does not invent geographic completeness beyond provided rows.
+    """
+    layers = (layer_summary or {}).get("layers") or []
+    usable = [x for x in layers if x.get("usable")]
+    incomplete = (layer_summary or {}).get("incomplete_layers") or []
+    gap = routing_directionality_gap(directionality)
+    return {
+        "regions_with_usable_data": [
+            f"{x.get('layer')}:{x.get('scope')}" for x in usable
+        ],
+        "regions_incomplete": list(incomplete),
+        "sources": list((layer_summary or {}).get("sources") or []),
+        "licences": list((layer_summary or {}).get("licences") or []),
+        "directional_routing_coverage": gap,
+        "questions": {
+            "which_regions_usable": [f"{x.get('layer')}:{x.get('scope')}"
+                                     for x in usable],
+            "which_regions_incomplete": list(incomplete),
+            "which_sources": list((layer_summary or {}).get("sources") or []),
+            "which_licences": list((layer_summary or {}).get("licences") or []),
+            "poor_directional_routing": not gap.get("directional_routing_ready"),
+        },
+    }
+
+
 def routing_directionality_gap(summary: Mapping[str, Any] | None) -> dict:
     """Interpret a directionality completeness summary for coverage Q&A."""
     if not isinstance(summary, Mapping):

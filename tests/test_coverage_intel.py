@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.coverage_intel import (  # noqa: E402
+    answer_coverage_questions,
     routing_directionality_gap,
     summarize_layer_rows,
 )
@@ -45,6 +46,18 @@ class CoverageIntelTest(unittest.TestCase):
             "total": 50, "unknown": 0, "yes": 10, "reverse": 5, "no": 35,
         })
         self.assertTrue(g["directional_routing_ready"])
+
+    def test_answer_questions(self):
+        s = summarize_layer_rows([
+            {"layer": "roads", "scope": "de", "cell_count": 1,
+             "entity_count": 1, "source_dataset_id": "tiger",
+             "licence_domain": "us_gov"},
+        ])
+        q = answer_coverage_questions(
+            s, directionality={"total": 10, "unknown": 10})
+        self.assertIn("roads:de", q["regions_with_usable_data"])
+        self.assertTrue(q["questions"]["poor_directional_routing"])
+        self.assertEqual(q["sources"], ["tiger"])
 
 
 if __name__ == "__main__":
