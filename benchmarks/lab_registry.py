@@ -101,6 +101,13 @@ ENTRIES = [
         "metrics": ["python_dijkstra_s", "python_cost"],
         "results_glob": "alt_vs_dijkstra_grid_*.json",
     },
+    {
+        "id": "renderer_decode",
+        "subsystem": "renderer",
+        "script": "renderer/bench/decode_bench.mjs",
+        "metrics": ["mean_ms", "features"],
+        "results_glob": "renderer_decode_bench_*.json",
+    },
 ]
 
 

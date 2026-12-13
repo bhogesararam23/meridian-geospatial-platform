@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "created": "2026-12-13T07:42:20.363Z",
+  "mvt": {
+    "bytes": 148,
+    "iterations": 200,
+    "total_ms": 14.54849999999999,
+    "mean_ms": 0.07274249999999995,
+    "features": 3,
+    "layers": [
+      "country"
+    ]
+  },
+  "pmtiles_header": {
+    "bytes": 560,
+    "iterations": 200,
+    "total_ms": 0.7781999999999982,
+    "mean_ms": 0.0038909999999999913,
+    "tile_type": 1
+  },
+  "note": "CPU decode only; GPU/draw not measured. Visual suite remains separate."
+}
