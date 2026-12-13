@@ -7,6 +7,21 @@ import math
 _EARTH_RADIUS_M = 6_371_000.0
 
 
+def normalize_lon(lon: float) -> float:
+    """Normalize longitude into ``[-180, 180]``.
+
+    Parity with ``meridian_geo::normalize_lon``. Uses truncating remainder
+    semantics (Rust ``%`` on floats) so ``-180`` stays ``-180`` rather than
+    flipping to ``180`` under Python's floor-mod.
+    """
+    x = math.fmod(lon, 360.0)
+    if x > 180.0:
+        x -= 360.0
+    elif x < -180.0:
+        x += 360.0
+    return x
+
+
 def destination_point(lon: float, lat: float, bearing_deg: float,
                       distance_m: float) -> tuple[float, float]:
     """Spherical direct problem (parity with meridian_geo::destination_point)."""
