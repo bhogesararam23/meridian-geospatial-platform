@@ -140,3 +140,8 @@
 | Autocomplete federation | Prefix region select; no invented aliases | `search/autocomplete_plan.py` |
 | Native engine batch plan | Production vs research op gates | `native_batch_plan.py` |
 | Tile multi-res pyramid | Zoom ladder plans; activatable=false | `tile/multires_plan.py` |
+| CH publish gate | Never production_wired/publishable | `routing/ch_publish_gate.py` |
+| Worker observability | Scheduler/worker signals; no bus | `ops/worker_observability.py` |
+| QueryCache metrics | Hit-rate samples; TTL default 0 gate | `search/query_cache_metrics.py` |
+| CAS integrity sample | Bounded digests; sample_ok not invented | `archive/integrity_sample_plan.py` |
+| Vegetation catalogue | NDVI/EVI/NDWI inventory + gates | `raster/vegetation_catalogue.py` |

@@ -135,3 +135,27 @@ Entries are durable; chat is not. Do not invent measurements.
 - **Limitations:** No live TLS handshake evidence in this segment.
 - **Follow-up:** Pair with ops TLS score when endpoint up.
 
+
+## 2026-12-13 — QueryCache enablement vs default TTL 0
+
+- **Hypothesis:** Hit-rate gates prevent enabling search QueryCache TTL
+  without measured samples.
+- **Experiment:** `search.query_cache_metrics` unit tests.
+- **Baseline:** In-process QueryCache with TTL default 0.
+- **Result:** Gate requires min_samples + hit_rate + evidence_refs;
+  ttl_default_remains_zero.
+- **Decision:** Land metrics; do not change default TTL.
+- **Limitations:** No DE gateway capture in this segment.
+- **Follow-up:** Capture samples when PG/gateway up.
+
+## 2026-12-13 — CH publish never silently production-wired
+
+- **Hypothesis:** Explicit publish gate blocks toy-CH enablement even when
+  research_complete.
+- **Experiment:** `routing.ch_publish_gate` with full readiness evidence.
+- **Baseline:** ch_readiness research_complete possible; production_wired false.
+- **Result:** publishable and production_wired stay false always.
+- **Decision:** Keep gate; require owner ADR + DE-scale speedup.
+- **Limitations:** No new DE-scale CH bench here.
+- **Follow-up:** Owner ADR only after measured speedup evidence.
+
