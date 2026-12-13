@@ -1,10 +1,12 @@
 //! Edge-fraction shortest path (distance objective, bidirectional edges).
 //!
-//! First slice toward Python `RoutingGraph.route` parity. No turn
-//! restrictions, no oneway tri-state, no speed costs yet.
+//! Toward Python `RoutingGraph.route` parity. Turn restrictions: absolute
+//! triple bans on `(via_node, in_edge_id, out_edge_id)` when any kind is
+//! present (bearing-aware classification deferred until node coordinates
+//! ship in the graph artifact).
 
 use std::cmp::Ordering;
-use std::collections::BinaryHeap;
+use std::collections::{BinaryHeap, HashMap};
 
 /// Oneway: `No` both ways, `Forward` from→to only, `Reverse` to→from only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -97,6 +99,10 @@ pub struct EdgeGraph {
     pub edges: Vec<Edge>,
     /// node -> list of (edge_index, to_node, forward?)
     pub adj: Vec<Vec<(usize, usize, bool)>>,
+    /// Absolute bans: (via_node, in_edge_id, out_edge_id) -> kinds.
+    /// Any non-empty entry blocks that transition (conservative vs Python
+    /// bearing classification).
+    pub restrictions: HashMap<(usize, u64, u64), Vec<String>>,
 }
 
 impl EdgeGraph {
@@ -114,7 +120,37 @@ impl EdgeGraph {
                 Oneway::Reverse => adj[e.to].push((i, e.from, false)),
             }
         }
-        Self { edges, adj }
+        Self {
+            edges,
+            adj,
+            restrictions: HashMap::new(),
+        }
+    }
+
+    pub fn with_restriction(
+        mut self,
+        via: usize,
+        in_edge_id: u64,
+        out_edge_id: u64,
+        kind: impl Into<String>,
+    ) -> Self {
+        self.restrictions
+            .entry((via, in_edge_id, out_edge_id))
+            .or_default()
+            .push(kind.into());
+        self
+    }
+
+    fn turn_blocked(&self, via: usize, in_ei: usize, out_ei: usize) -> bool {
+        let key = (
+            via,
+            self.edges[in_ei].id,
+            self.edges[out_ei].id,
+        );
+        self.restrictions
+            .get(&key)
+            .map(|k| !k.is_empty())
+            .unwrap_or(false)
     }
 
     /// Shortest path by length between mid-edge snaps.
@@ -216,6 +252,10 @@ impl EdgeGraph {
             // Can we finish onto the goal edge from this node?
             // Match Python: turn_penalty_s when entering goal from a different edge.
             let ge_full = ge.cost(objective);
+            let goal_turn_ok = match prev_edge[node] {
+                Some(in_ei) if in_ei != goal_edge => !self.turn_blocked(node, in_ei, goal_edge),
+                _ => true,
+            };
             let turn_onto_goal = if objective == Objective::Fastest
                 && prev_edge[node].is_some()
                 && prev_edge[node] != Some(goal_edge)
@@ -224,13 +264,19 @@ impl EdgeGraph {
             } else {
                 0.0
             };
-            if node == ge.from && matches!(ge.oneway, Oneway::No | Oneway::Forward) {
+            if goal_turn_ok
+                && node == ge.from
+                && matches!(ge.oneway, Oneway::No | Oneway::Forward)
+            {
                 let finish = cost + ge_full * gf + turn_onto_goal;
                 if best.map(|b| finish < b.0).unwrap_or(true) {
                     best = Some((finish, node, true));
                 }
             }
-            if node == ge.to && matches!(ge.oneway, Oneway::No | Oneway::Reverse) {
+            if goal_turn_ok
+                && node == ge.to
+                && matches!(ge.oneway, Oneway::No | Oneway::Reverse)
+            {
                 let finish = cost + ge_full * (1.0 - gf) + turn_onto_goal;
                 if best.map(|b| finish < b.0).unwrap_or(true) {
                     best = Some((finish, node, false));
@@ -239,6 +285,11 @@ impl EdgeGraph {
             for &(ei, nxt, _fwd) in &self.adj[node] {
                 if ei == start_edge && (node == se.from || node == se.to) {
                     // do not immediately re-traverse start as expansion seed artifact
+                }
+                if let Some(in_ei) = prev_edge[node] {
+                    if self.turn_blocked(node, in_ei, ei) {
+                        continue;
+                    }
                 }
                 let mut w = self.edges[ei].cost(objective);
                 // Apply car turn penalty when leaving a previous edge
@@ -476,6 +527,34 @@ mod tests {
         assert_eq!(det.segments[1].edge_id, 11);
         assert!((det.segments[1].f0 - 0.0).abs() < 1e-9);
         assert!((det.segments[1].f1 - 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn absolute_restriction_blocks_transition() {
+        // 0 --10-- 1 --11-- 2 with ban on (1, 10, 11) → no path
+        let g = line_graph().with_restriction(1, 10, 11, "no_straight_on");
+        assert!(g.route(0, 0.5, 1, 0.5).is_none());
+    }
+
+    #[test]
+    fn absolute_restriction_forces_detour() {
+        // Diamond: 0-1-3 direct vs 0-2-3; ban 0→1→3 forces detour via 2.
+        // edges: 10:0-1, 11:1-3, 12:0-2, 13:2-3
+        let g = EdgeGraph::from_edges(
+            4,
+            vec![
+                Edge::bidirectional(10, 0, 1, 100.0),
+                Edge::bidirectional(11, 1, 3, 100.0),
+                Edge::bidirectional(12, 0, 2, 150.0),
+                Edge::bidirectional(13, 2, 3, 150.0),
+            ],
+        )
+        .with_restriction(1, 10, 11, "no_straight_on");
+        let (c, path) = g.route(0, 0.0, 1, 1.0).unwrap();
+        // Must not take the banned 10→11 transition; detour uses 12+13.
+        assert!(path.windows(2).all(|w| w != [10, 11]), "path={path:?}");
+        assert!(path.contains(&12) && path.contains(&13));
+        assert!((c - 300.0).abs() < 1e-6, "cost={c}");
     }
 
     #[test]
