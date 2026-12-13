@@ -45,6 +45,10 @@ class MrgbinPublishTest(unittest.TestCase):
             self.assertTrue(v["ok"])
             self.assertEqual(v["magic"], "MRGBIN01")
             self.assertEqual(v["sha256"], rec["sha256"])
+            cat = Path(td) / "catalogue.json"
+            entry = mrgbin_publish.register_catalogue(rec, cat)
+            self.assertEqual(entry["sha256"], rec["sha256"])
+            self.assertTrue(cat.is_file())
 
     def test_rejects_non_mrgbin(self):
         with tempfile.TemporaryDirectory() as td:

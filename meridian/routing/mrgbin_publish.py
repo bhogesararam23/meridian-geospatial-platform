@@ -77,6 +77,12 @@ def attach_to_generation(conn, generation_id: str, record: dict) -> dict:
     return record
 
 
+def register_catalogue(record: dict, catalogue_path: str | os.PathLike) -> dict:
+    """Register a published mrgbin locator into a JSON artefact catalogue."""
+    from . import catalogue
+    return catalogue.register(catalogue_path, record, kind="mrgbin")
+
+
 def verify_record(record: dict, store=None) -> dict:
     """Re-fetch by key and confirm sha256 / MRGBIN01 magic."""
     from ..storage import open_store, sha256_hex

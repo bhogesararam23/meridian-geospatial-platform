@@ -119,6 +119,9 @@ def main() -> int:
     ap.add_argument(
         "--store-root", type=Path, default=None,
         help="LocalStore root for --publish (default: MERIDIAN_STORE or temp)")
+    ap.add_argument(
+        "--catalogue", type=Path, default=None,
+        help="optional JSON artefact catalogue path to register after publish")
     args = ap.parse_args()
     if not args.package.is_file():
         print(json.dumps({"error": f"missing package {args.package}"}))
@@ -139,6 +142,9 @@ def main() -> int:
             directionality=info.get("directionality"))
         info["mrgbin_artifact"] = rec
         info["mrgbin_verify"] = mrgbin_publish.verify_record(rec, store=store)
+        if args.catalogue is not None:
+            info["catalogue_entry"] = mrgbin_publish.register_catalogue(
+                rec, args.catalogue)
     print(json.dumps(info, indent=2))
     return 0
 
