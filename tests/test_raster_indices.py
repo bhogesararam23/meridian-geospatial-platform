@@ -151,6 +151,18 @@ class IndexTest(unittest.TestCase):
         _, arr, _ = self.run_idx("ndwi")
         self.assertTrue(np.allclose(arr, (0.20 - 0.40) / (0.20 + 0.40), atol=1e-6))
 
+    def test_nbr_registered_as_normalised_difference(self):
+        """NBR uses the same (NIR-SWIR)/(NIR+SWIR) family as NDVI/NDWI."""
+        self.assertEqual(ix.INDICES["nbr"], ("nir", "swir"))
+        write(self.d / "swir.tif", np.full((H, W), 2000, "uint16"))  # 0.10
+        self.bands["swir"] = {
+            **self.bands["nir"],
+            "path": str(self.d / "swir.tif"),
+        }
+        _, arr, _ = self.run_idx("nbr")
+        # NIR 0.40, SWIR 0.10 → (0.3)/(0.5) = 0.6
+        self.assertTrue(np.allclose(arr, 0.6, atol=1e-6))
+
     def test_errors(self):
         with self.assertRaises(ValueError):
             self.run_idx("evi")
