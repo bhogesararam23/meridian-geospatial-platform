@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `cedb8ed` — verify with `git rev-parse HEAD` (`71b6976` → **184** commits).
+**HEAD:** `ef8f9a6` — verify with `git rev-parse HEAD` (`71b6976` → **188** commits).
 
 ## Do not repeat
 
@@ -19,16 +19,16 @@
 
 ## Recently verified
 
-- spool13/spool13r `b33c8ed0…`; Range smoke; tile host port in deploy compose.
+- spool13/spool13r `b33c8ed0…`; Range smoke; deploy tile port; CURRENT roadmap updated.
 - Rust bearing + nodes; DE corridor Δ0; turn_kind table + CI.
-- Go acquire ops; coverage append_points (+aggregation, OOR).
-- Native CLI verifier checks acquire ops.
+- Go acquire ops advertised; coverage append_points + CLI + parse helper.
+- `scripts/check_docs.py` → 0 errors.
 
 ## Active next (15)
 
 1. Owner decision: activate spool (decoded swap) vs rebuild active under 1.3.
 2. Recreate deploy stack for tile host port; browser smoke vs spool13.
-3. Wire append_points into staged ingest delta path.
+3. Optional: hook append_points from staged ingest refresh workflow.
 4. Gateway reserve=8 ops trial (default stays 1).
 5. Optional H3 polyfill only after licence review.
 6. NDVI COG FFI only if profiled.
