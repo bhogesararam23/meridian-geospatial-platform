@@ -50,6 +50,7 @@ on:
       - "tests/test_filter_radius_parity.py"
       - "tests/test_final_bearing_parity.py"
       - "tests/test_interpolate_rhumb_parity.py"
+      - "tests/test_corridor_aabb_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -105,6 +106,7 @@ on:
       - "tests/test_filter_radius_parity.py"
       - "tests/test_final_bearing_parity.py"
       - "tests/test_interpolate_rhumb_parity.py"
+      - "tests/test_corridor_aabb_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -179,4 +181,5 @@ jobs:
           tests.test_filter_radius_parity
           tests.test_final_bearing_parity
           tests.test_interpolate_rhumb_parity
+          tests.test_corridor_aabb_parity
           -v
