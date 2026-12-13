@@ -89,3 +89,4 @@
 | 2026-12-13 | `cargo test --lib` meridian-geo | **90** OK | filter_points_in_boxes |
 | 2026-12-13 | Go acquire has_blob + purge_tmp | OK; **0.1.10** | CAS ops |
 | 2026-12-13 | `scripts/verify_native_cli.py` | ok (+interpolate +filter-radius +has/purge) | release binaries |
+| 2026-12-13 | filter_radius prefilter @50k pts | exact 0.0525 s; prefilter 0.0032 s; **16.27×**; results equal | filter_radius_prefilter JSON |

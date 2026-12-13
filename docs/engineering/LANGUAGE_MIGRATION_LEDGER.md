@@ -52,7 +52,8 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Final / initial bearing | Python routing._bearing | Rust + bboxutil | Arrival + initial GC bearings | test_final_bearing_parity | **research** | keep routing._bearing | densify/track helpers |
 | Geodesic midpoint | inline test helpers | Rust + bboxutil | Half-haversine midpoint | test_midpoint_parity | **parity** (CLI) | — | = interpolate @0.5 |
 | Polyline length (search R) | inline / network | Rust + bboxutil | Dual-R CLI; search helper | test_polyline_length_parity | **parity** (CLI) | keep network.path_length_m | ADR-0017 dual R |
-| Point AABB / radius filters | inline tests | Rust + bboxutil | Inclusive AABB + haversine radius | test_filter_*_parity | **research** | — | Prefilter helpers |
+| Point AABB / radius filters | inline tests | Rust + bboxutil | Inclusive AABB + haversine radius; optional bbox prefilter ~16× @50k | test_filter_*_parity | **research** | — | `prefilter=True`; PostGIS ST_DWithin remains product path |
+| Lon normalize | ad-hoc wrap | Rust + bboxutil `normalize_lon` | fmod parity (−180 preserved) | test_bboxutil | **parity** (CLI) | — | Do not use Python `%` |
 
 ## Rejected / blocked
 
