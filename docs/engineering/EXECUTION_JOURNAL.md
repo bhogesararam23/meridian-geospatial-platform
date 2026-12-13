@@ -1,19 +1,22 @@
 # Execution journal
 
-## 2026-12-13 (continuation after compaction — ~71b6976+90 → +99)
+## 2026-12-13 (continuation after compaction — ~71b6976+90 → +125)
 
 Resumed from `ENGINEERING_STATE` without full re-audit. Landed:
 
 - MVT multi-layer dual-run (`encode-mvt-layers` + harness); CI extended.
 - Haversine ranking share measured; FFI deferred (2.9 ms / 5k).
 - Rate-limit reserve=1 deny refunds; 8×200 benches.
-- Rust absolute turn restrictions + JSON sidecar + Python export helper.
+- Rust absolute turn restrictions + JSON sidecar + export + MrgbinRouter auto-load.
 - DE undirected connectivity (36 components, ~99.93% giant).
-- Go CGNAT denial + `version`/`health` probe; inventory registry URLs.
-- Rust NDVI kernel research (~6× vs numpy synthetic).
+- Go CGNAT, health, 512MiB default max_bytes, refuse HTML, Content-Length check.
+- Spool MVT byte gap = property key order; BUILD_VERSION **1.3**; still not activated.
+- Rust NDVI ~6×; normalize-name + ring-area + flip-y; XYZ DE baseline; H3 note PROPOSED.
+- Architecture docs refreshed (inventory, TARGET, flows, technology waves).
 
 Still blocked: spool activation, root LICENSE, production flag flips.
-Still open: bearing-aware restrictions, NDVI COG FFI, PITR/TLS, second road source.
+Still open: 1.3 spool rebuild compare, bearing-aware restrictions, NDVI COG FFI,
+PITR/TLS, second road source.
 
 ## 2026-12-13 (architecture evolution / multi-language)
 
