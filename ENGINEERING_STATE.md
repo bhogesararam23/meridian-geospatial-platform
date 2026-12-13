@@ -30,7 +30,7 @@ Canonical green through overlay helpers. Confirm latest HEAD. Do not re-audit.
 - TLS/PITR: config files alone ≠ complete (need handshake / drill evidence).
 - Digraph CLI wall spawn-dominated; undirected grid: uni beats bi/ALT.
 - **DE mrgbin ALT (nodes):** settled **0.16×** uni; bi **0.95×**; cost parity.
-- **DE edge-fraction ALT:** cost/path equal 8/8; query wall ALT **slower** than Dijkstra (no f-prune yet).
+- **DE edge-fraction ALT:** cost equal 8/8; with f-prune query wall **~0.05×** Dijkstra (0.028 s vs 0.57 s).
 - No fake global graph coverage; DE border **0.078%**; stitch equal=10; MRGOVL01 local CAS `7e405fef…`.
 
 ## Recently verified (Campaign 02)
@@ -46,7 +46,7 @@ Canonical green through overlay helpers. Confirm latest HEAD. Do not re-audit.
 1. Confirm Actions green on `787f48c`+.
 2. Owner spool vs 1.3 serving rebuild (no activate).
 3. Reserve=8 scratch when meridian_test is reachable (probe hung earlier).
-4. Edge-fraction ALT f-prune + settled counts (wall time still loses).
+4. ~~Edge-fraction ALT f-prune~~ done (~20×); add settled counts next.
 5. Landmark table RSS measurement.
 6. ADR-0018 owner acceptance.
 7. Actual PITR drill + TLS handshake evidence.

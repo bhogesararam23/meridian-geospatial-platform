@@ -123,6 +123,7 @@
 | 2026-12-13 | `python -m unittest tests.test_acquire_leases tests.test_acquire_go_worker_batch` | OK | file leases + batch skip |
 | 2026-12-13 | `python -m unittest tests.test_hpms_schema tests.test_graph_partition` | OK | orientation inventory + stitch |
 | 2026-12-13 | `bench-edge-alt-mrgbin` DE 8×8 | equal 8/8; alt wall 0.89 vs dijk 0.58 | de_edge_alt_mrgbin JSON |
+| 2026-12-13 | `bench-edge-alt-mrgbin` + f-prune | equal 8/8; alt **0.028** vs dijk **0.57** (~0.05×) | same JSON refreshed |
 | 2026-12-13 | `cargo test --lib` meridian-geo | 105 OK | edge-fraction ALT |
 | 2026-12-13 | `node --test renderer/test/tile_cache.test.mjs` | 2 pass | tile cache helpers |
 | 2026-12-13 | `node renderer/bench/draw_budget_bench.mjs` | DE viewports 24/18/6 tiles | draw_budget JSON |
