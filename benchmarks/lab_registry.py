@@ -131,6 +131,7 @@ ENTRIES = [
                      "--landmarks", "8", "--pairs", "8"],
         "metrics": ["settled_ratio_alt_over_uni", "preprocess_s", "cost_equal"],
         "results_glob": "de_alt_mrgbin_*.json",
+        "optional": True,
         "note": "Requires release meridian-geo binary and local DE mrgbin",
     },
     {
@@ -142,7 +143,8 @@ ENTRIES = [
                      "--landmarks", "8", "--pairs", "8"],
         "metrics": ["cost_equal", "dijk_query_s_sum", "alt_query_s_sum"],
         "results_glob": "de_edge_alt_mrgbin_*.json",
-        "note": "Edge-fraction ALT with f-prune; local DE artifacts",
+        "optional": True,
+        "note": "Requires release meridian-geo binary and local DE artifacts",
     },
     {
         "id": "renderer_draw_budget",
@@ -189,7 +191,8 @@ def check_scripts() -> dict:
     for e in ENTRIES:
         if _script_exists(e["script"]):
             present.append(e["id"])
-        elif e.get("note") and "Requires" in str(e.get("note")):
+        elif e.get("optional") or (
+                e.get("note") and "Requires" in str(e.get("note"))):
             optional_missing.append(e["script"])
         else:
             missing.append(e["script"])
