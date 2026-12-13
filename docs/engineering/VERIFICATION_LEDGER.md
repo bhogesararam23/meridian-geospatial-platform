@@ -65,3 +65,8 @@
 | 2026-12-13 | `go test` + version 0.1.3 | OK; ops include head_url | Range + HEAD |
 | 2026-12-13 | `tests.test_bboxutil` + split-bbox CLI | OK | search wrap viewbox |
 | 2026-12-13 | `scripts/smoke_tile_host_port.py` | health ok; tilesets=0 | after recreate |
+| 2026-12-13 | `cargo test` meridian-geo | **61** lib tests OK | destination/midpoint/PIP/resample/radius/length/track |
+| 2026-12-13 | destination/midpoint/PIP/radius_bbox/polyline/cross-track parity | OK | CLI ↔ Python |
+| 2026-12-13 | `NearbyBoxesTest` after analytic radius_bbox | 3 OK | reverse-geocode prefilter |
+| 2026-12-13 | `go test` acquire + verify_blob bridge | OK; **0.1.4** | CAS re-hash op |
+| 2026-12-13 | polyline dual-radius (search vs routing) | Δ≈0.15 m / 1° arc documented | ADR needed to unify |

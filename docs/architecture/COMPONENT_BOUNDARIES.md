@@ -20,9 +20,9 @@
 | Gateway | Auth, rate limits, proxy | Engine internals | `/v1/*` |
 | Renderer | Presentation | Geographic truth | TileJSON + style |
 | Coverage index | Measured Web-Mercator cells + attribution; `append_points` deltas | Fabricating coverage; canonical geometry truth | SQL `coverage_cells` / `coverage_builds` |
-| `meridian-geo` (Rust, opt-in) | Pure compute: distance, edge-fraction route, bearing restrictions, MVT research encode, connectivity, NDVI, normalize | Policy, Postgres, production serve defaults | CLI / keep-alive JSON; env-gated Python bridge; optional `.nodes.json` |
-| `meridian-acquire` (Go, opt-in) | Local/HTTPS blob publish + SSRF-safe dial; `check_url` / `hash_file` / `head_url`; Range `partial_path` | Licence admission decisions | Ticket JSON stdin; `MERIDIAN_ACQUIRE_USE_GO` |
-| Search viewbox | Lon/lat filters; antimeridian wrap (`min_lon>max_lon`) split | Fabricating coverage | `bboxutil` + retrieve/rank OR |
+| `meridian-geo` (Rust, opt-in) | Pure compute: sphere kernels (haversine/bearing/destination/midpoint/radius_bbox/length/cross-track), edge-route, MVT research, connectivity, NDVI, terrain, resample, PIP | Policy, Postgres, production serve defaults | CLI / keep-alive JSON; env-gated Python bridge; optional `.nodes.json` |
+| `meridian-acquire` (Go, opt-in) | Local/HTTPS blob publish + SSRF-safe dial; `check_url` / `hash_file` / `head_url` / `verify_blob` (0.1.4); Range `partial_path` | Licence admission decisions | Ticket JSON stdin; `MERIDIAN_ACQUIRE_USE_GO` |
+| Search viewbox / proximity | Lon/lat filters; antimeridian wrap; analytic `radius_bbox` for reverse prefilters | Fabricating coverage | `bboxutil` + retrieve/rank OR; `_nearby_boxes` |
 
 ## Cross-language boundary (CURRENT opt-in + TARGET)
 
