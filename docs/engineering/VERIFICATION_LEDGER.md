@@ -72,3 +72,6 @@
 | 2026-12-13 | polyline dual-radius (search vs routing) | Δ≈0.15 m / 1° arc documented | ADR needed to unify |
 | 2026-12-13 | `snap_planar_vs_sphere.py` | DE Δ≈6 m; lat65 Δ≈99 m; retain planar offline | `snap_planar_vs_sphere_2026-12-13.json` |
 | 2026-12-13 | `scripts/verify_native_cli.py` | ok (+destination +radius_bbox +verify_blob) | release binaries |
+| 2026-12-13 | sphere/PIP/acquire consolidated suite | 32 tests OK | destination→PIP + NearbyBoxes + Go 0.1.6 |
+| 2026-12-13 | `cargo test --lib` meridian-geo | **65** OK | +grid-stats |
+| 2026-12-13 | `go test` acquire 0.1.6 | OK | list_blobs + stat_blob |
