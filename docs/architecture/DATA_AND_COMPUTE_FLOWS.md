@@ -19,12 +19,17 @@ dataset card → acquire → immutable archive (sha256)
 ```
 pinned release GeoJSON artifact
   → tile_plan → partition children (MERPT1 parts in object store)
+  → optional TileSpool NDJSON (memory bound)
+  → MVT encode (BUILD_VERSION 1.3 canonical property key order)
   → tile_assemble → PMTiles in object store
   → tileset activate
   → tile service Range/ETag
 ```
 
-TARGET: partition encode workers may move to Rust; assemble/activate stay orchestration.
+TARGET: partition encode workers may move to Rust (dual-run structural
+parity harness exists); assemble/activate stay orchestration. Spool
+candidate remains **built, not activated** until a 1.3 rebuild matches
+a fresh direct archive (`docs/engineering/SPOOL_BYTE_IDENTITY.md`).
 
 ## Routing flow (CURRENT + package publish)
 
@@ -57,5 +62,7 @@ canonical entities → search index build → search generation activate → /v1
 | Tile encode | release features | MVT bytes | Python CURRENT; Rust research (y-down) |
 | Graph edge-fraction route | mrgpkg / mrgbin | path + segments | Rust opt-in; Python default |
 | Acquisition fan-out | URLs | archive blobs | Go opt-in; Python default |
-| Ranking | docs | hits | Python until profiled otherwise |
+| Ranking | docs | hits | Python retained (haversine absolute cost low) |
+| Graph connectivity QC | mrgbin | component stats | Rust CLI (`graph-connectivity`) |
+| Restrictions (absolute) | JSON sidecar | blocked turns | Rust opt-in; bearing-aware deferred |
 | Map render | tiles | pixels | TypeScript WebGL2 |
