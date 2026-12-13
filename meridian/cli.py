@@ -288,6 +288,37 @@ def _file_opener(path_map: dict):
     return opener
 
 
+def cmd_acquire_schedule(args) -> int:
+    """Plan a bounded acquire ticket batch (no network; policy stays elsewhere)."""
+    from .acquire.leases import FileLeaseManager
+    from .acquire.scheduler import AcquireScheduler
+
+    tickets = json.loads(Path(args.tickets_json).read_text(encoding="utf-8"))
+    if isinstance(tickets, dict) and "tickets" in tickets:
+        tickets = tickets["tickets"]
+    if not isinstance(tickets, list):
+        print(json.dumps({
+            "error": "tickets_json must be a list or {tickets: [...]}",
+        }))
+        return 2
+    rate_table = None
+    if args.rate_table:
+        rate_table = json.loads(Path(args.rate_table).read_text(encoding="utf-8"))
+    sched = AcquireScheduler(
+        FileLeaseManager(args.leases, default_ttl_s=args.lease_ttl),
+        owner=args.owner,
+        max_inflight=args.max_inflight,
+        idempo_path=args.idempo,
+        rate_table=rate_table,
+        lease_ttl_s=args.lease_ttl,
+    )
+    if args.sub == "plan":
+        print(json.dumps(sched.plan(tickets), indent=2))
+        return 0
+    print(json.dumps({"error": f"unknown sub {args.sub}"}))
+    return 2
+
+
 def cmd_acquire(args) -> int:
     store = _store(args.root)
     allow_file = args.opener == "file"
@@ -1021,6 +1052,22 @@ def main(argv=None) -> int:
     p.add_argument("--url", default=None,
                    help="override download URL (required for file:// unless card lists one)")
     p.set_defaults(fn=cmd_acquire)
+
+    p = sub.add_parser(
+        "acquire-schedule",
+        help="bounded acquire ticket scheduler (plan only; no network)",
+    )
+    ass = p.add_subparsers(dest="sub", required=True)
+    asp = ass.add_parser("plan", help="classify runnable vs idempo-skipped tickets")
+    asp.add_argument("--tickets-json", required=True,
+                     help="JSON list of tickets or {tickets: [...]}")
+    asp.add_argument("--leases", required=True, help="lease directory")
+    asp.add_argument("--idempo", default=None, help="idempotency JSON path")
+    asp.add_argument("--rate-table", default=None, help="optional rate table JSON")
+    asp.add_argument("--owner", default="scheduler")
+    asp.add_argument("--max-inflight", type=int, default=2)
+    asp.add_argument("--lease-ttl", type=float, default=300.0)
+    asp.set_defaults(fn=cmd_acquire_schedule)
 
     p = sub.add_parser("eligibility", help="show acquisition eligibility")
     p.add_argument("--dataset-id", default=None)
