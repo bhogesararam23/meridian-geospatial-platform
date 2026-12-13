@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ `c74a846` (~390 commits since `ac03957`). Prefer `git rev-parse HEAD`.
+**Branch:** \main\ @ bb8837\ (~392 commits since \c03957\). Prefer \git rev-parse HEAD\.
 
 **CI:** Canonical **success** on soft_mode_gate fold / replication_verify; Native Geo **success** on `8f7e577`. Confirm Canonical on `b6a9251`/`c74a846`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
@@ -60,7 +60,7 @@
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~50 commits from `4bdfec5`): global XYZ compute; distributed job protocol (0.1.22); native engine facade + engine-batch; search evals + QueryCache; tiles/raster/CAS; hierarchical routing; access+speed+soft_mode_gate→graph_qc; client cache; ops quotas + graceful deploy plan; SDKs.
+- Campaign 03 (~54 commits from bdfec5\): global XYZ compute; distributed job protocol; native engine; search/QueryCache; tiles/raster/CAS; hierarchical routing; access/speed/soft_mode_gate; client cache; ops quotas/deploy/migration/storage/DR; SDKs.
 - Canonical **success** on soft_mode_gate fold + replication_verify; Native Geo **success** on `8f7e577`.
 
 ## Active next (15)

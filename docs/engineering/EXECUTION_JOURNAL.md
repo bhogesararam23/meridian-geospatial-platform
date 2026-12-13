@@ -1,5 +1,15 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~54 commits / ops DR + client cache + soft-mode)
+
+Campaign 03 continuum: geo_compute; job_protocol Go 0.1.22; engine-batch;
+QueryCache; tile/CDN/raster/CAS replication_verify; hierarchical routing;
+access/speed/soft_mode_gate→graph_qc; client artifact cache; ops
+quota/deploy/migration/storage/disaster_recovery; SDKs. HEAD bb8837\.
+Canonical green on soft_mode_gate fold + replication_verify; Native Geo on
+\8f7e577\. Still blocked: spool activate, LICENSE, 1.3, live PITR/TLS.
+Next: confirm Canonical on HEAD; keep discovering.
+
 ## 2026-12-13 (Campaign 03 — ~41 commits / soft-mode gate + QueryCache + engine-batch)
 
 From bdfec5\: geo_compute partitions/cross-region/incremental; worker_registry;
