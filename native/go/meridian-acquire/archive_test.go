@@ -137,6 +137,44 @@ func TestHashFileTicket(t *testing.T) {
 	}
 }
 
+func TestVerifyBlobTicket(t *testing.T) {
+	root := t.TempDir()
+	payload := []byte("meridian-verify-blob-op")
+	src := filepath.Join(root, "src.bin")
+	if err := osWrite(src, payload); err != nil {
+		t.Fatal(err)
+	}
+	pub := publishLocalFile(Ticket{
+		TicketVersion: 1,
+		Op:            "publish",
+		DatasetID:     "t",
+		SourcePath:    src,
+		ArchiveRoot:   root,
+	})
+	if !pub.OK {
+		t.Fatalf("publish: %+v", pub)
+	}
+	ok := verifyBlobTicket(Ticket{
+		TicketVersion: 1,
+		Op:            "verify_blob",
+		ArchiveRoot:   root,
+		ExpectedSHA:   pub.SHA256,
+		DatasetID:     "t",
+	}, "test")
+	if !ok.OK || ok.SHA256 != pub.SHA256 {
+		t.Fatalf("verify: %+v", ok)
+	}
+	bad := verifyBlobTicket(Ticket{
+		TicketVersion: 1,
+		Op:            "verify_blob",
+		ArchiveRoot:   root,
+		ExpectedSHA:   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+	}, "test")
+	if bad.OK {
+		t.Fatal("expected missing/mismatch failure")
+	}
+}
+
 func osWrite(path string, data []byte) error {
 	return os.WriteFile(path, data, 0o644)
 }

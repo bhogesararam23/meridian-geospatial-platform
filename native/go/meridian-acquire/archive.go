@@ -18,7 +18,7 @@ import (
 )
 
 // AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
-const AcquireVersion = "0.1.3"
+const AcquireVersion = "0.1.4"
 
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
@@ -39,6 +39,9 @@ type Ticket struct {
 	// PartialPath, when set for HTTPS publish, resumes into that file via
 	// HTTP Range (bytes=N-). Empty means always download to a new temp file.
 	PartialPath string `json:"partial_path"`
+	// ExpectedSHA, when set for verify_blob, is the 64-char hex digest that
+	// must match both the blob path and the re-hashed file contents.
+	ExpectedSHA string `json:"expected_sha,omitempty"`
 }
 
 type Result struct {
@@ -141,6 +144,37 @@ func hashFileTicket(t Ticket, fetcher string) Result {
 	}
 }
 
+func verifyBlobTicket(t Ticket, fetcher string) Result {
+	if t.ArchiveRoot == "" {
+		return Result{OK: false, Error: "archive_root required for verify_blob"}
+	}
+	sha := strings.TrimSpace(strings.ToLower(t.ExpectedSHA))
+	if len(sha) != 64 {
+		return Result{OK: false, Error: "expected_sha must be 64 hex chars"}
+	}
+	for _, c := range sha {
+		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+			return Result{OK: false, Error: "expected_sha must be 64 hex chars"}
+		}
+	}
+	path := blobPath(t.ArchiveRoot, sha)
+	got, size, err := meridianhash.HexOfFile(path)
+	if err != nil {
+		return Result{OK: false, Error: err.Error(), Path: path}
+	}
+	if got != sha {
+		return Result{
+			OK: false, Error: "blob digest mismatch",
+			SHA256: got, SizeBytes: size, Path: path,
+			Fetcher: fetcher, DatasetID: t.DatasetID,
+		}
+	}
+	return Result{
+		OK: true, SHA256: got, SizeBytes: size, Path: path,
+		Fetcher: fetcher, DatasetID: t.DatasetID,
+	}
+}
+
 func publishLocalFile(t Ticket) Result {
 	fetcher := t.Fetcher
 	if fetcher == "" {
@@ -160,6 +194,8 @@ func publishLocalFile(t Ticket) Result {
 		return headURLTicket(t, fetcher)
 	case "hash_file":
 		return hashFileTicket(t, fetcher)
+	case "verify_blob":
+		return verifyBlobTicket(t, fetcher)
 	case "publish":
 		// fall through
 	default:
