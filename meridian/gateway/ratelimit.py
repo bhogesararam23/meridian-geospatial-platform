@@ -98,7 +98,11 @@ def check_and_increment(conn, key_id: str, family: str,
         used = _upsert_add(conn, key_id, family, ws, 1)
         if used <= limit_rpm:
             return True, used, 0
-        return False, used, _retry_after(now_ts, ws)
+        # Align with reserve>1: do not leave denied units in the shared
+        # counter (429 storms would otherwise inflate count far past the
+        # limit and diverge from reservation-mode refund semantics).
+        _refund(conn, key_id, family, ws, 1)
+        return False, used - 1, _retry_after(now_ts, ws)
 
     with _RESERVE_LOCK:
         local = _RESERVE.get(slot, 0)

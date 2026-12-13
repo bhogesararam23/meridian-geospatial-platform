@@ -1,0 +1,62 @@
+{
+  "workers": 8,
+  "per_worker": 200,
+  "limit": 200,
+  "reserve": 8,
+  "allowed": 200,
+  "denied": 1400,
+  "db_count": 200,
+  "wall_s": 9.2478,
+  "worker_results": [
+    {
+      "allowed": 200,
+      "denied": 0,
+      "elapsed_s": 0.13430569999763975,
+      "pid": 14836
+    },
+    {
+      "allowed": 0,
+      "denied": 200,
+      "elapsed_s": 0.8656432999996468,
+      "pid": 39836
+    },
+    {
+      "allowed": 0,
+      "denied": 200,
+      "elapsed_s": 1.4565113999997266,
+      "pid": 43640
+    },
+    {
+      "allowed": 0,
+      "denied": 200,
+      "elapsed_s": 3.819045800002641,
+      "pid": 41440
+    },
+    {
+      "allowed": 0,
+      "denied": 200,
+      "elapsed_s": 4.798504200000025,
+      "pid": 16656
+    },
+    {
+      "allowed": 0,
+      "denied": 200,
+      "elapsed_s": 5.495662599998468,
+      "pid": 1928
+    },
+    {
+      "allowed": 0,
+      "denied": 200,
+      "elapsed_s": 6.586555399997451,
+      "pid": 37904
+    },
+    {
+      "allowed": 0,
+      "denied": 200,
+      "elapsed_s": 7.932932000003348,
+      "pid": 7804
+    }
+  ],
+  "ok_strict": true,
+  "ok_band": true
+}

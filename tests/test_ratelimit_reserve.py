@@ -55,6 +55,21 @@ class RateLimitReserveTest(unittest.TestCase):
             self.assertEqual(used, i + 1)
         self.assertEqual(self._count(), 3)
 
+    def test_reserve1_denied_does_not_inflate_counter(self):
+        """Denied requests refund so db_count stays at the limit (vs
+        historical behaviour that left every 429 in the counter)."""
+        os.environ["MERIDIAN_RATELIMIT_RESERVE"] = "1"
+        for _ in range(5):
+            ratelimit.check_and_increment(self.conn, self.kid, "tiles", 3)
+        # Three allowed; further denials refunded
+        self.assertEqual(self._count(), 3)
+        ok, used, retry = ratelimit.check_and_increment(
+            self.conn, self.kid, "tiles", 3)
+        self.assertFalse(ok)
+        self.assertEqual(used, 3)
+        self.assertGreaterEqual(retry, 1)
+        self.assertEqual(self._count(), 3)
+
     def test_reserve_batches_writes(self):
         os.environ["MERIDIAN_RATELIMIT_RESERVE"] = "4"
         # First call claims 4; next 3 are local

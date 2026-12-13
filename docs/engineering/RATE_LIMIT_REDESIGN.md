@@ -20,8 +20,18 @@ to the limit (fail-closed bias).
 | --- | --- |
 | Single-process reserve=1 → 8 | ~324 → ~2896 rps (n=2000) |
 | 4 workers × 80, limit 100, reserve=8 | allowed==100, denied==220, db_count==100 |
+| 8 workers × 200, limit 200, reserve=8 | allowed==200, denied==1400, db_count==200 |
+| 8×200 reserve=1 (pre-refund-align) | allowed==200, db_count==1600 (denied inflated) |
 
 Sources: `benchmarks/results/ratelimit_reserve_*_2026-12-13.json`.
+
+## 2026-12-13 — Align reserve=1 deny refunds
+
+`reserve=1` previously left every denied upsert in `api_rate_counters`, so
+a 429 storm drove `db_count` to allowed+denied. `reserve>1` already
+refunded overclaim. Denied units are now refunded for `reserve=1` too:
+`db_count` stays at the limit after saturation. Write amplification on
+429 storms remains (upsert+refund); Redis is still deferred.
 
 ## Production recommendation (not yet defaulted)
 
