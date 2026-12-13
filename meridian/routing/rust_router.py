@@ -61,7 +61,18 @@ class MrgbinRouter:
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, bufsize=1)
         assert self._proc.stdout is not None
-        ready = json.loads(self._proc.stdout.readline())
+        try:
+            line = self._proc.stdout.readline()
+            if not line:
+                err = ""
+                if self._proc.stderr is not None:
+                    err = self._proc.stderr.read() or ""
+                self.close()
+                raise RuntimeError(f"server produced no ready line: {err[:500]}")
+            ready = json.loads(line)
+        except json.JSONDecodeError as e:
+            self.close()
+            raise RuntimeError(f"server ready JSON invalid: {e}") from e
         if not ready.get("ready"):
             self.close()
             raise RuntimeError(f"server not ready: {ready}")
