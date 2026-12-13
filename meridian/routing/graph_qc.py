@@ -347,9 +347,19 @@ def report_from_edges(edges: Sequence[Mapping], *,
         from .partition import partition_report
         part = partition_report(nodes, edges)
     soft = None
+    access = None
     if include_soft_mode:
         from .soft_mode_inventory import inventory_edge_fields
+        from .access_inventory import (
+            inventory_edge_access,
+            soft_mode_readiness,
+        )
         soft = inventory_edge_fields(edges)
+        access_inv = inventory_edge_access(edges)
+        access = {
+            **access_inv,
+            "readiness": soft_mode_readiness(access_inv),
+        }
     unc = None
     if include_uncertainty:
         from .uncertainty import summarize_uncertainty
@@ -371,6 +381,7 @@ def report_from_edges(edges: Sequence[Mapping], *,
         "turn_restrictions": t,
         "partition": part,
         "soft_mode": soft,
+        "access": access,
         "uncertainty": unc,
         "admission": {
             **admission,

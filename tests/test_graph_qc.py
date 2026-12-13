@@ -31,6 +31,8 @@ class GraphQcTest(unittest.TestCase):
         self.assertTrue(rep["structure"]["ok"])
         self.assertIsNone(rep["native"])
         self.assertEqual(rep["soft_mode"]["edge_count"], 10)
+        self.assertEqual(rep["access"]["edge_count"], 10)
+        self.assertFalse(rep["access"]["readiness"]["production_ready"])
         self.assertEqual(rep["uncertainty"]["edge_count"], 10)
         self.assertTrue(rep["admission"]["ok"])
         self.assertIn("preserve_unknown", {
