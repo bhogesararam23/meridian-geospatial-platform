@@ -98,6 +98,18 @@ def main() -> int:
         report["checks"].append({"normalize_lon": nl, "ok": nl_ok})
         if not nl_ok:
             report["ok"] = False
+        ov = json.loads(subprocess.check_output(
+            [str(geo), "overlaps-any"],
+            input=json.dumps({
+                "doc": [0.0, 0.0, 1.0, 1.0],
+                "boxes": [[1.0, 0.5, 2.0, 2.0], [3.0, 3.0, 4.0, 4.0]],
+            }),
+            text=True,
+        ))
+        ov_ok = ov.get("overlaps") is True
+        report["checks"].append({"overlaps_any": ov, "ok": ov_ok})
+        if not ov_ok:
+            report["ok"] = False
     else:
         report["checks"].append({"bin": "meridian-geo", "skipped": True})
 

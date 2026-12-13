@@ -20,6 +20,8 @@ on:
       - "tests/test_simplify_rdp_parity.py"
       - "tests/test_clip_polyline_parity.py"
       - "tests/test_filter_bbox_parity.py"
+      - "tests/test_filter_bbox_property.py"
+      - "tests/test_overlaps_any_parity.py"
       - "tests/test_geohash_parity.py"
       - "tests/test_geohash_roundtrip.py"
       - "tests/test_split_bbox_parity.py"
@@ -72,6 +74,8 @@ on:
       - "tests/test_simplify_rdp_parity.py"
       - "tests/test_clip_polyline_parity.py"
       - "tests/test_filter_bbox_parity.py"
+      - "tests/test_filter_bbox_property.py"
+      - "tests/test_overlaps_any_parity.py"
       - "tests/test_geohash_parity.py"
       - "tests/test_geohash_roundtrip.py"
       - "tests/test_split_bbox_parity.py"
@@ -143,6 +147,8 @@ jobs:
           tests.test_simplify_rdp_parity
           tests.test_clip_polyline_parity
           tests.test_filter_bbox_parity
+          tests.test_filter_bbox_property
+          tests.test_overlaps_any_parity
           tests.test_geohash_parity
           tests.test_geohash_roundtrip
           tests.test_split_bbox_parity
