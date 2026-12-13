@@ -8,7 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from meridian.search.bboxutil import overlaps_any, split_lonlat_bbox  # noqa: E402
+from meridian.search.bboxutil import (  # noqa: E402
+    overlaps_any, radius_bbox, split_lonlat_bbox,
+)
 
 
 class BboxUtilTest(unittest.TestCase):
@@ -33,6 +35,28 @@ class BboxUtilTest(unittest.TestCase):
         boxes = _bbox("170,-10,-170,10")
         self.assertEqual(len(boxes), 2)
         self.assertEqual(boxes[0][0], 170.0)
+
+    def test_radius_bbox_equator_one_km(self):
+        mnx, mny, mxx, mxy = radius_bbox(0.0, 0.0, 1000.0)
+        self.assertLess(mnx, 0.0)
+        self.assertGreater(mxx, 0.0)
+        self.assertLess(mny, 0.0)
+        self.assertGreater(mxy, 0.0)
+        # ~1 km ≈ 0.009° at equator
+        self.assertAlmostEqual(mxx, -mnx, places=6)
+        self.assertAlmostEqual(mxy, -mny, places=6)
+        self.assertGreater(mxx, 0.008)
+        self.assertLess(mxx, 0.010)
+
+    def test_radius_bbox_zero(self):
+        self.assertEqual(radius_bbox(-75.5, 39.7, 0.0),
+                         (-75.5, 39.7, -75.5, 39.7))
+
+    def test_radius_bbox_antimeridian(self):
+        mnx, mny, mxx, mxy = radius_bbox(179.9, 0.0, 50_000.0)
+        self.assertGreater(mnx, mxx)  # wrapping form
+        boxes = split_lonlat_bbox(mnx, mny, mxx, mxy)
+        self.assertEqual(len(boxes), 2)
 
 
 if __name__ == "__main__":
