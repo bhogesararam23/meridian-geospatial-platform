@@ -39,9 +39,11 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import (JSONResponse, Response,
                                StreamingResponse)
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ..db import connect
 from ..observability import incr, observe_timing, prometheus_text
@@ -155,6 +157,53 @@ def _err(status: int, code: str, message: str, request_id: str,
         "x-request-id": request_id}, content={
         "error": {"code": code, "message": message,
                   "request_id": request_id, **extra}})
+
+
+def _rid_from_request(request: Request) -> str:
+    rid = getattr(request.state, "rid", None)
+    if rid:
+        return rid
+    return _sanitize_request_id(request.headers.get("x-request-id"))
+
+
+def _code_for_status(status: int) -> str:
+    return {
+        400: "bad_request",
+        401: "unauthorized",
+        403: "forbidden",
+        404: "not_found",
+        409: "conflict",
+        413: "payload_too_large",
+        422: "validation_error",
+        429: "rate_limited",
+        502: "bad_gateway",
+        503: "upstream_unavailable",
+    }.get(status, "http_error")
+
+
+@app.exception_handler(HTTPException)
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    """Map FastAPI/Starlette HTTPException into the documented envelope (#9)."""
+    rid = _rid_from_request(request)
+    detail = exc.detail
+    if isinstance(detail, dict) and isinstance(detail.get("error"), dict):
+        err = detail["error"]
+        code = str(err.get("code") or _code_for_status(exc.status_code))
+        message = str(err.get("message") or "error")
+        return _err(exc.status_code, code, message, rid)
+    if isinstance(detail, str):
+        return _err(exc.status_code, _code_for_status(exc.status_code),
+                    detail, rid)
+    return _err(exc.status_code, _code_for_status(exc.status_code),
+                str(detail), rid)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request,
+                                       exc: RequestValidationError):
+    rid = _rid_from_request(request)
+    return _err(422, "validation_error", "request validation failed", rid)
 
 
 PROXY_FAMILIES = set(FAMILY_ROUTES)

@@ -151,8 +151,8 @@ mc.tilesets(); mc.raster_tilesets(); mc.datasets(); mc.styles()
 
 ```json
 {"error": {"code": "unauthorized|forbidden|rate_limited|not_found|
-                    upstream_unavailable|internal", "message": "...",
-           "request_id": "..."}}
+                    validation_error|upstream_unavailable|internal",
+           "message": "...", "request_id": "..."}}
 ```
 
 `x-request-id` is set on every response. A client-supplied
