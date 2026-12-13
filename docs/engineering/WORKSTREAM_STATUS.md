@@ -15,7 +15,11 @@
 | Coverage incremental | `append_points` + refresh opt-in stage; Rust aggregate/coarsen/tile-bounds research | `test_freshness_snapshots`; aggregate_cells bench |
 | Routing artifact | DE package + mrgbin CAS publish + undirected/SCC/degrees QC | `mrgbin_publish`; `graph_qc`; connectivity JSON |
 | Directionality | Model landed; TIGER all-unknown; HPMS schema audit (not admitted) | `hpms_schema.py`; orientation blocker |
+| Turn restriction QC | Structural vocabulary + edge/node ref checks | `turn_qc.py`; folded into `graph_qc` |
 | Archive GC | `gc_unreferenced` + protect-json + active-routing protect | `test_gc_protect`; `archive gc-protect-dump` |
+| Tile spool resume | Reopen existing spool dir after interrupt | `test_tile_spool_resume` |
+| Coverage intel | Layer summarize + Q&A + directionality gap | `coverage_intel.py` |
+| Ops probes | TLS/PITR refuse file-only completeness | `tls_deploy_probe.py`; `pitr_probe.py` |
 | CI isolation | PG port+password restore; Native deps; Registry scoped | Canonical green `a5731a0` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
 | Rust `meridian-geo` | Kernels + engine facade + SCC/degrees; **98+** lib tests | RDP retain Shapely; XYZ retain; research-only |

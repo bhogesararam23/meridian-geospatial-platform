@@ -4,10 +4,10 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (~45 commits since `ac03957`).
+**HEAD:** verify with `git rev-parse HEAD` (~49 commits since `ac03957`).
 
-**CI:** Native Go green on **0.1.13**. Canonical catching up through
-ops/catalogue commits — confirm on latest HEAD. Do not re-audit.
+**CI:** Canonical green through catalogue/TLS/PITR mid-campaign; Native Go
+green on **0.1.13**. Confirm latest HEAD. Do not re-audit.
 
 ## Do not repeat
 
@@ -31,26 +31,26 @@ ops/catalogue commits — confirm on latest HEAD. Do not re-audit.
 
 ## Recently verified (Campaign 02)
 
-- CI gate; directionality; GC protect; mrgbin CAS; engine facade uni/bi/ALT.
-- Go worker **0.1.13** metrics + idempotency_key.
-- Coverage intel; perf lab; renderer decode bench; COG scale/offset.
-- Artifact lifecycle + JSON catalogue + export `--catalogue`.
-- Honest TLS + PITR probes; reserve analytics; TileSpool resume.
-- Graph Python connectivity QC; edge-fraction status refresh.
+- CI gate restored; directionality; GC protect; mrgbin CAS; engine uni/bi/ALT.
+- Go worker **0.1.13** metrics + idempotency_key; **103** cargo lib tests.
+- Coverage intel Q&A; perf lab; renderer decode bench; COG scale/offset.
+- Artifact lifecycle + JSON catalogue; TLS/PITR honesty probes.
+- TileSpool resume; turn-restriction QC; reserve write-amplification analytics.
+- Graph Python connectivity + structure validation.
 
 ## Active next (15)
 
-1. Confirm Canonical/Native green on HEAD.
+1. Confirm Actions green on latest HEAD.
 2. Owner spool vs 1.3 serving rebuild (no activate).
-3. Reserve=8 scratch trial.
+3. Reserve=8 scratch trial on meridian_test.
 4. HPMS sample + orientation/LRS inventory (not admit).
 5. DE-scale ALT vs bi-Dijkstra expansion bench.
-6. Go rate tokens / durable leases across restarts.
-7. Actual PITR drill + TLS handshake evidence (probes ready).
+6. Go durable leases across restarts / per-source rate tokens.
+7. Actual PITR drill + TLS handshake evidence.
 8. Tile serving rebuild under 1.3 (safe env).
 9. Renderer GPU/draw profile beyond CPU decode.
 10. Edge-fraction A* + ALT bound parity.
-11. Optional CI job for cas_ops_smoke / tls_deploy_probe.
+11. Optional CI for cas_ops_smoke / probes.
 12. ADR-0017 owner review.
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
