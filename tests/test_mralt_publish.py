@@ -51,6 +51,23 @@ class MraltPublishTest(unittest.TestCase):
                 P.publish_file(p, graph_sha256="b" * 64,
                                store=LocalStore(Path(td) / "obj"))
 
+    def test_attach_to_generation_sql(self):
+        class FakeConn:
+            def __init__(self):
+                self.sql = None
+                self.params = None
+
+            def execute(self, sql, params=None):
+                self.sql = sql
+                self.params = params
+
+        conn = FakeConn()
+        rec = {"sha256": "c" * 64, "graph_sha256": "d" * 64, "format": "MRALT01"}
+        P.attach_to_generation(conn, "gen-1", rec)
+        self.assertIn("mralt", conn.params[0])
+        self.assertEqual(conn.params[1], "gen-1")
+
 
 if __name__ == "__main__":
     unittest.main()
+

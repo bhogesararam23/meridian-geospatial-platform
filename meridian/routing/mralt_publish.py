@@ -5,6 +5,7 @@ MRGBIN01. Callers must supply the linked graph digest.
 """
 from __future__ import annotations
 
+import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -58,6 +59,17 @@ def publish_file(path: str | os.PathLike, *,
     }
     if extra:
         record.update(extra)
+    return record
+
+
+def attach_to_generation(conn, generation_id: str, record: dict) -> dict:
+    """Merge ``stats.mralt`` locator for a routing generation."""
+    gid = str(generation_id)
+    conn.execute(
+        "UPDATE routing_graph_generations SET stats ="
+        " COALESCE(stats, '{}'::jsonb) || %s::jsonb"
+        " WHERE generation_id=%s",
+        (json.dumps({"mralt": record}), gid))
     return record
 
 
