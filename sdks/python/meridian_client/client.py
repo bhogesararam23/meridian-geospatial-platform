@@ -234,6 +234,26 @@ class MeridianClient:
         return qc if isinstance(qc, dict) else None
 
     @staticmethod
+    def map_match_summary(result: dict) -> dict | None:
+        """Compute map-match QC including edge-transition breaks when possible.
+
+        Prefers an embedded ``qc`` block; otherwise runs
+        ``meridian.routing.map_match_qc.summarize_map_match``.
+        """
+        if not isinstance(result, dict):
+            return None
+        embedded = MeridianClient.map_match_qc(result)
+        if embedded is not None and (
+                "edge_transition_break_count" in embedded
+                or "match_fraction" in embedded):
+            return embedded
+        try:
+            from meridian.routing.map_match_qc import summarize_map_match
+        except ImportError:
+            return embedded
+        return summarize_map_match(result)
+
+    @staticmethod
     def route_alternatives_summary(result: dict) -> dict | None:
         """Summarize penalty-method alternatives from a route response.
 

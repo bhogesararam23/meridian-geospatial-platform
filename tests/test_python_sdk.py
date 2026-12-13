@@ -378,6 +378,21 @@ class HealthAndQcHelpers(unittest.TestCase):
             1.0)
         self.assertIsNone(MeridianClient.map_match_qc({"matched": 2}))
 
+    def test_map_match_summary_computes_breaks(self):
+        s = MeridianClient.map_match_summary({
+            "matches": [
+                {"edge_id": 1, "from_node": 0, "to_node": 1, "distance_m": 1},
+                {"edge_id": 9, "from_node": 8, "to_node": 9, "distance_m": 1},
+            ],
+        })
+        self.assertIsNotNone(s)
+        self.assertEqual(s["edge_transition_break_count"], 1)
+        self.assertEqual(
+            MeridianClient.map_match_summary({
+                "qc": {"match_fraction": 1.0, "edge_transition_break_count": 0},
+            })["edge_transition_break_count"],
+            0)
+
     def test_route_alternatives_summary(self):
         s = MeridianClient.route_alternatives_summary({
             "best_cost": 100.0,

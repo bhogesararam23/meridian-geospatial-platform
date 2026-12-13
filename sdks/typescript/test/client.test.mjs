@@ -276,3 +276,20 @@ test("routeAlternativesSummary helper", () => {
   assert.equal(s?.diversity_score, 0.5);
   assert.equal(MeridianClient.routeAlternativesSummary({}), null);
 });
+
+test("mapMatchSummary counts transition breaks", () => {
+  const s = MeridianClient.mapMatchSummary({
+    matches: [
+      { edge_id: 1, from_node: 0, to_node: 1 },
+      { edge_id: 9, from_node: 8, to_node: 9 },
+    ],
+  });
+  assert.equal(s?.edge_transition_break_count, 1);
+  assert.equal(s?.matched_count, 2);
+  assert.equal(
+    MeridianClient.mapMatchSummary({
+      qc: { match_fraction: 1, edge_transition_break_count: 0 },
+    })?.edge_transition_break_count,
+    0,
+  );
+});

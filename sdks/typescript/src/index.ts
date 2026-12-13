@@ -487,6 +487,62 @@ export class MeridianClient {
   }
 
   /**
+   * Prefer embedded ``qc``; otherwise count edge-transition breaks from
+   * ``matches`` rows that carry from/to node ids (client-side only).
+   */
+  static mapMatchSummary(result: unknown): Record<string, unknown> | null {
+    if (!result || typeof result !== "object") return null;
+    const embedded = MeridianClient.mapMatchQc(result);
+    if (
+      embedded &&
+      ("edge_transition_break_count" in embedded ||
+        "match_fraction" in embedded)
+    ) {
+      return embedded;
+    }
+    const matches = (result as { matches?: unknown }).matches;
+    if (!Array.isArray(matches)) return embedded;
+    let matched = 0;
+    let breaks = 0;
+    let prevNodes: [unknown, unknown] | null = null;
+    for (const row of matches) {
+      if (!row || typeof row !== "object") {
+        prevNodes = null;
+        continue;
+      }
+      const edgeId = (row as { edge_id?: unknown }).edge_id;
+      if (edgeId == null) {
+        prevNodes = null;
+        continue;
+      }
+      matched += 1;
+      const a =
+        (row as { from_node?: unknown; u?: unknown }).from_node ??
+        (row as { u?: unknown }).u;
+      const b =
+        (row as { to_node?: unknown; v?: unknown }).to_node ??
+        (row as { v?: unknown }).v;
+      if (a == null || b == null) {
+        prevNodes = null;
+        continue;
+      }
+      if (prevNodes && a !== prevNodes[0] && a !== prevNodes[1]
+          && b !== prevNodes[0] && b !== prevNodes[1]) {
+        breaks += 1;
+      }
+      prevNodes = [a, b];
+    }
+    return {
+      point_count: matches.length,
+      matched_count: matched,
+      match_fraction: matches.length ? matched / matches.length : 0,
+      edge_transition_break_count: breaks,
+      note:
+        "Client-side summary — not GPS accuracy; prefer gateway qc when present",
+    };
+  }
+
+  /**
    * Lightweight alternatives diversity summary from a route response.
    * Mirrors Python ``MeridianClient.route_alternatives_summary`` (client-side
    * only — does not invent routes).
