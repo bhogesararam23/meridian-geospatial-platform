@@ -99,8 +99,8 @@ Stable interfaces preferred, in order:
 
 ## Near-term target milestones
 
-1. Delaware (and later) routing generations always publish `stats.package` with a store key — **in progress / first artifact published**.
-2. Routing service can optionally serve from package for read-heavy profiles with parity tests.
-3. Language strategy ADR after first Rust kernel benchmark beats Python baseline on a fixed fixture.
-4. Gateway rate-limit redesign with shared counter semantics preserved (ADR-0015 intent).
-5. COMPONENT_BOUNDARIES and DATA_AND_COMPUTE_FLOWS kept consistent with this target.
+1. Delaware routing generations publish `stats.package` store key — **landed** (DE artifact).
+2. Optional package serve path + optional Rust mrgbin search — **landed** (env flags; default Python/PostGIS).
+3. Language strategy remains PROPOSED; Rust/Go kernels have measured parity — ADR still optional.
+4. Gateway rate-limit reserve batches — **landed** (`MERIDIAN_RATELIMIT_RESERVE`, default 1).
+5. COMPONENT_BOUNDARIES / DATA_AND_COMPUTE_FLOWS kept consistent with CURRENT landings.
