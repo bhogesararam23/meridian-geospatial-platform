@@ -49,6 +49,10 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Archive CAS has | Python ArchiveStore.has | Go has_blob **0.1.9** | Existence without re-hash | test_archive_has_blob | **parity** (opt-in) | Python has | Missing ⇒ exists:false |
 | Archive purge_tmp | Python ArchiveStore.purge_tmp | Go purge_tmp **0.1.10** | Remove `.tmp-` leftovers only | test_archive_purge_tmp | **parity** (opt-in) | Python purge | dry_run supported |
 | Sphere vs ellipsoid distance | haversine R=6371e3 | Vincenty WGS84 (research) | Rel err ~0.1–0.4% regional; ~15 km TX | haversine_vs_vincenty JSON | **research** | keep haversine ranking | ADR-0017 option D deferred |
+| Final / initial bearing | Python routing._bearing | Rust + bboxutil | Arrival + initial GC bearings | test_final_bearing_parity | **research** | keep routing._bearing | densify/track helpers |
+| Geodesic midpoint | inline test helpers | Rust + bboxutil | Half-haversine midpoint | test_midpoint_parity | **parity** (CLI) | — | = interpolate @0.5 |
+| Polyline length (search R) | inline / network | Rust + bboxutil | Dual-R CLI; search helper | test_polyline_length_parity | **parity** (CLI) | keep network.path_length_m | ADR-0017 dual R |
+| Point AABB / radius filters | inline tests | Rust + bboxutil | Inclusive AABB + haversine radius | test_filter_*_parity | **research** | — | Prefilter helpers |
 
 ## Rejected / blocked
 

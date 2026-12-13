@@ -10,6 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from meridian.search.bboxutil import filter_points_in_aabb  # noqa: E402
+
 
 def _geo_bin() -> Path | None:
     for p in (
@@ -23,22 +25,23 @@ def _geo_bin() -> Path | None:
     return None
 
 
-def _py_filter(pts, minx, miny, maxx, maxy):
-    out = []
-    for i, (lon, lat) in enumerate(pts):
-        if minx <= lon <= maxx and miny <= lat <= maxy:
-            out.append(i)
-    return out
-
-
 class FilterBboxParityTest(unittest.TestCase):
+    def test_inclusive_edges_python(self):
+        pts = [[0.0, 0.0], [1.0, 0.5], [1.0001, 0.0], [-0.5, 0.5], [0.5, 0.5]]
+        self.assertEqual(
+            filter_points_in_aabb(pts, 0.0, 0.0, 1.0, 1.0), [0, 1, 4])
+
+    def test_rejects_wrapping(self):
+        with self.assertRaises(ValueError):
+            filter_points_in_aabb([[0.0, 0.0]], 170.0, -10.0, -170.0, 10.0)
+
     def test_inclusive_edges(self):
         bin_path = _geo_bin()
         if bin_path is None:
             self.skipTest("meridian-geo binary not built")
         pts = [[0.0, 0.0], [1.0, 0.5], [1.0001, 0.0], [-0.5, 0.5], [0.5, 0.5]]
         minx, miny, maxx, maxy = 0.0, 0.0, 1.0, 1.0
-        expect = _py_filter(pts, minx, miny, maxx, maxy)
+        expect = filter_points_in_aabb(pts, minx, miny, maxx, maxy)
         proc = subprocess.run(
             [str(bin_path), "filter-bbox",
              "--minx", str(minx), "--miny", str(miny),

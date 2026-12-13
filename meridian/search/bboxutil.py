@@ -126,6 +126,24 @@ def filter_points_in_radius(points: list, lon: float, lat: float,
     return out
 
 
+def filter_points_in_aabb(points: list, min_lon: float, min_lat: float,
+                          max_lon: float, max_lat: float) -> list[int]:
+    """Indices of points inside an inclusive lon/lat AABB.
+
+    Does not unwrap antimeridian wraps (``min_lon > max_lon``) — split
+    first with ``split_lonlat_bbox``. Parity with
+    ``meridian_geo::filter_points_in_aabb``.
+    """
+    if min_lon > max_lon:
+        raise ValueError("wrapping AABB not supported; split first")
+    out = []
+    for i, p in enumerate(points):
+        lon, lat = float(p[0]), float(p[1])
+        if min_lon <= lon <= max_lon and min_lat <= lat <= max_lat:
+            out.append(i)
+    return out
+
+
 _RHUMB_EPS = 1e-12
 
 
