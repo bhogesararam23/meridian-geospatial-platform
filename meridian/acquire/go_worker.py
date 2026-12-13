@@ -264,3 +264,37 @@ def file_url_to_path(url: str) -> str:
     if os.name == "nt" and path.startswith("/") and len(path) >= 3 and path[2] == ":":
         path = path[1:]
     return path
+
+
+def run_worker_batch(tickets: list[dict], *, concurrency: int = 4,
+                     timeout_s: float = 120.0) -> list[dict]:
+    """Run tickets through ``meridian-acquire worker`` (NDJSON; ≥ 0.1.11).
+
+    Returns result objects in completion order (not input order). Raises if
+    the binary is unset or the worker exits non-zero without results.
+    """
+    bin_path = acquire_bin()
+    if not bin_path:
+        raise RuntimeError("MERIDIAN_ACQUIRE_BIN not set or missing")
+    body = "".join(json.dumps(t, separators=(",", ":")) + "\n" for t in tickets)
+    body += "quit\n"
+    proc = subprocess.run(
+        [bin_path, "worker", "--concurrency", str(max(1, int(concurrency)))],
+        input=body.encode(),
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        timeout=timeout_s)
+    if not proc.stdout:
+        err = (proc.stderr or b"").decode("utf-8", "replace")[:500]
+        raise RuntimeError(err or f"go worker exited {proc.returncode} empty")
+    lines = [ln for ln in proc.stdout.decode("utf-8", "replace").splitlines()
+             if ln.strip()]
+    if not lines:
+        raise RuntimeError("go worker produced no lines")
+    ready = json.loads(lines[0])
+    if ready.get("mode") != "worker":
+        raise RuntimeError(f"unexpected worker banner: {ready}")
+    results = []
+    for ln in lines[1:]:
+        results.append(json.loads(ln))
+    return results
+
