@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `7a9db25` (~193 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `682acdd` (~197 commits since `ac03957`).
 
 **CI:** Native Go **0.1.18** **success**. Canonical **success** on `e04b01a`. Confirm latest HEAD Canonical. Do not re-audit.
 
@@ -36,14 +36,14 @@
 
 ## Recently verified (this segment)
 
-- MRALT autodiscover + DE ALT parity; soft-mode; Go **0.1.18** drain; NBR; toy CH.
-- Conflict severity; reserve purge + metrics; stream-verify; spatial subscriptions.
-- Offline nav readiness; graph_qc soft-mode/uncertainty; Python+TS SDK drain/QC helpers.
+- MRALT autodiscover + DE ALT parity; Go **0.1.18** drain; soft-mode; NBR; toy CH.
+- Conflict severity + hierarchy; reserve purge; stream-verify; spatial subscriptions.
+- Offline nav readiness; graph_qc soft-mode/uncertainty; Python+TS SDK helpers.
 - Canonical green on `e04b01a`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on latest HEAD (`7a9db25`+).
+1. Confirm Canonical green on latest HEAD (`682acdd`+).
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.

@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~197 commits / hierarchy match + SDK parity)
+
+Continued: hierarchical admin agreement; conflict bundle hierarchy fold;
+SDK drain/QC helpers; offline_nav; graph_qc soft-mode. Still blocked:
+spool activate, LICENSE, production flags, 1.3 rebuild (55432),
+PITR/TLS. Next: Canonical on latest; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~193 commits / SDKs + offline_nav + graph_qc)
 
 Continued: offline nav readiness; graph_qc soft-mode/uncertainty; Python
