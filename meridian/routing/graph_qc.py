@@ -118,14 +118,70 @@ def validate_edge_records(edges: Sequence[Mapping]) -> dict:
     }
 
 
+def connectivity_from_edges(edges: Sequence[Mapping]) -> dict:
+    """Undirected union-find connectivity over from/to node ids.
+
+    Edges missing endpoints are skipped (counted). Used when mrgbin/native
+    CLIs are unavailable. Does not interpret oneway.
+    """
+    parent: dict = {}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    skipped = 0
+    used = 0
+    for e in edges:
+        if not isinstance(e, Mapping):
+            skipped += 1
+            continue
+        a, b = e.get("from_node"), e.get("to_node")
+        if a is None or b is None:
+            skipped += 1
+            continue
+        for n in (a, b):
+            if n not in parent:
+                parent[n] = n
+        union(a, b)
+        used += 1
+    comps: dict = {}
+    for n in parent:
+        r = find(n)
+        comps[r] = comps.get(r, 0) + 1
+    sizes = sorted(comps.values(), reverse=True)
+    n_nodes = len(parent)
+    largest = sizes[0] if sizes else 0
+    return {
+        "ok": True,
+        "directed": False,
+        "nodes": n_nodes,
+        "edges_used": used,
+        "edges_skipped": skipped,
+        "components": len(sizes),
+        "largest_component_nodes": largest,
+        "largest_ppm": int(largest * 1_000_000 / n_nodes) if n_nodes else 0,
+        "isolates": sum(1 for s in sizes if s == 1),
+    }
+
+
 def report_from_edges(edges: Sequence[Mapping], *, source: str | None = None) -> dict:
     """Python-only QC from edge attribute maps."""
     d = summarize_edges(edges, source=source)
     v = validate_edge_records(edges)
+    c = connectivity_from_edges(edges)
     return {
         "ok": bool(v.get("ok")),
         "directionality": d,
         "structure": v,
+        "connectivity": c,
         "native": None,
     }
 

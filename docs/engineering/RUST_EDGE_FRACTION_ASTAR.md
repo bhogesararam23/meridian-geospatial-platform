@@ -1,28 +1,30 @@
-# Rust edge-fraction A* — design (PROPOSED)
+# Rust edge-fraction routing — status
 
-**Status:** PROPOSED. Not implemented.  
-**Parity target:** `meridian.routing.engine.RoutingGraph.route` on synthetic grid + DE package samples.
+**Status:** FIRST SLICE LANDED in `edge_route.rs` (distance + fastest +
+bearing-aware restrictions). Full A* with ALT bound still PROPOSED.
 
-## Problem
+**Parity target:** `meridian.routing.engine.RoutingGraph.route` on synthetic
+grid + DE package samples.
 
-Node Dijkstra in `meridian-geo` is insufficient for Meridian routing: endpoints snap mid-edge with a geodesic fraction along canonical geometry. Python A* seeds exit nodes with remaining cost and terminates into goal-edge fractions.
+## Landed
 
-## Approach
+1. Directed arc list from package edges (`oneway`, length_m, optional speed→cost).
+2. Start/goal as edge-fraction queries.
+3. Heap seeded from start-edge exits; goal test on goal-edge fractions.
+4. Same-edge shortcut; turn penalties; bearing `turn_kind` parity.
+5. Node Digraph helpers: uni Dijkstra, bidirectional Dijkstra, ALT research
+   (`alt.rs`, `engine::route_nodes_*`) — **not** yet wired into edge-fraction.
 
-1. Build directed arc list from package edges (`oneway`, length_m, optional speed→cost).
-2. Accept start/goal as `{edge_id, fraction, point}` matching Python.
-3. Seed heap with remaining cost to exit node(s) of the start edge.
-4. Goal test when expanding onto the goal edge with compatible direction/fraction.
-5. Same-edge shortcut when start and goal share an edge.
+## Still open
 
-## Acceptance
+- Replace/augment haversine heuristic with ALT lower bounds on edge-fraction.
+- DE-scale ALT preprocess wall time / RSS / expansion reduction evidence.
+- Alternatives / map-match / isochrone remain Python.
 
-- Synthetic grid: distance/cost within 1e-6 of Python for ≥20 OD pairs (node and mid-edge).
-- DE package: distance within 0.1% or 25 m of Python offline route for the six OD pairs in `route_parity_matrix_de_2026-12-13.json`.
-- Bench: in-process Rust faster than Python offline route on the same package (excluding load).
+## Acceptance (edge-fraction)
 
-## Non-goals (first slice)
+- Synthetic grid: distance/cost within 1e-6 of Python for ≥20 OD pairs.
+- DE package: distance within 0.1% or 25 m of Python offline for corridor ODs.
+- Bench: in-process Rust faster than Python offline (excluding load).
 
-- Turn restrictions.
-- Alternatives.
-- Map-match / isochrone.
+See also: `ALT_LANDMARKS.md`, `LANGUAGE_MIGRATION_LEDGER.md`.

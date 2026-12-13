@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.routing.graph_qc import (  # noqa: E402
-    report_from_edges, report_mrgbin, validate_edge_records,
+    connectivity_from_edges, report_from_edges, report_mrgbin,
+    validate_edge_records,
 )
 
 
@@ -26,6 +27,19 @@ class GraphQcTest(unittest.TestCase):
         self.assertTrue(rep["directionality"]["all_unknown"])
         self.assertTrue(rep["structure"]["ok"])
         self.assertIsNone(rep["native"])
+
+    def test_connectivity_two_components(self):
+        edges = [
+            {"from_node": 0, "to_node": 1, "oneway": "unknown",
+             "coords": [(0, 0), (1, 0)], "length_m": 1},
+            {"from_node": 2, "to_node": 3, "oneway": "unknown",
+             "coords": [(2, 0), (3, 0)], "length_m": 1},
+        ]
+        c = connectivity_from_edges(edges)
+        self.assertEqual(c["components"], 2)
+        self.assertEqual(c["nodes"], 4)
+        rep = report_from_edges(edges)
+        self.assertEqual(rep["connectivity"]["components"], 2)
 
     def test_validate_detects_short_geom_and_dup(self):
         edges = [
