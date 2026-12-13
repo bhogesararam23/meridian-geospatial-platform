@@ -149,3 +149,7 @@
 | Public API contracts | Stable /v1 inventory + smoke plan | `developer/api_contract.py` |
 | Map-match publish gate | Winner null without corpus+ADR | `routing/map_match_publish_gate.py` |
 | SDK rate-limit helpers | Py+TS; reserve default 1 | `meridian_client.rate_limit`; `rateLimit.ts` |
+| Lease expiry recovery | Requeue expired leases; no bus | `acquire/lease_recovery.py` |
+| Regional tile publication | CDN-immutable CAS plans; no activate | `tile/regional_publication.py` |
+| Client WASM eval | Gates retain WebGL2; no scaffold | `client/wasm_eval.py` |
+| Native parallel batch | Chunked engine ops; no SIMD/C++ | `native_parallel_plan.py` |

@@ -159,3 +159,27 @@ Entries are durable; chat is not. Do not invent measurements.
 - **Limitations:** No new DE-scale CH bench here.
 - **Follow-up:** Owner ADR only after measured speedup evidence.
 
+
+## 2026-12-13 — Lease recovery without a bus
+
+- **Hypothesis:** Explicit reclaim plans prevent silent stuck leases when
+  workers die mid-job.
+- **Experiment:** `acquire.lease_recovery` unit test with expired lease.
+- **Baseline:** job_protocol mark_leased + TTL fields.
+- **Result:** Expired leased/running ? requeue_pending; cancel_requested
+  separate; executed=False.
+- **Decision:** Land planner; no Kafka/NATS/gRPC.
+- **Limitations:** No live multi-worker crash drill in this segment.
+- **Follow-up:** Pair with worker_observability lease_expiry_count.
+
+## 2026-12-13 — WASM gates keep WebGL2
+
+- **Hypothesis:** Explicit speedup+jank+refs gates prevent fashion WASM
+  scaffolds.
+- **Experiment:** `client.wasm_eval` + platform_strategy fold.
+- **Baseline:** WebGL2 production path + decode benches.
+- **Result:** scaffold=false always; allowed only with evidence.
+- **Decision:** No WASM crate; retain WebGL2.
+- **Limitations:** No new decode_wasm bench run.
+- **Follow-up:** Only if Worker decode evidence shows deficit.
+

@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~184 commits continuum)
+
+HEAD `f5351ed`. Latest: lease recovery; verify_chain regional publication;
+WASM/platform fold; regional tile publication. Prior ~180 wave intact.
+Canonical green through backpressure×cancel / map-match / SDK rate-limit
+/ ~170 pin (newer SHAs confirming). Blocked: LICENSE, spool, 1.3, live
+PITR/TLS. Next: keep discovering; confirm Canonical on HEAD.
 ## 2026-12-13 (Campaign 03 — ~181 commits continuum)
 
 HEAD `72dc83b`. Wave: regional tile publication; WASM eval + platform fold;
