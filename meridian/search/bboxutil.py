@@ -106,3 +106,65 @@ def overlaps_any(doc_bbox: tuple, boxes: list[tuple]) -> bool:
         if mnx <= b[2] and mxx >= b[0] and mny <= b[3] and mxy >= b[1]:
             return True
     return False
+
+
+_RHUMB_EPS = 1e-12
+
+
+def rhumb_destination(lon: float, lat: float, bearing_deg: float,
+                      distance_m: float) -> tuple[float, float]:
+    """Loxodrome destination (parity with meridian_geo::rhumb_destination).
+
+    Research helper — not used by routing costs or search ranking.
+    """
+    if distance_m == 0:
+        return lon, lat
+    if distance_m < 0 or not math.isfinite(distance_m):
+        raise ValueError("distance_m must be finite >= 0")
+    delta = distance_m / _EARTH_RADIUS_M
+    theta = math.radians(bearing_deg)
+    phi1 = math.radians(lat)
+    phi2 = phi1 + delta * math.cos(theta)
+    half_pi = math.pi / 2.0
+    phi2 = max(-half_pi + _RHUMB_EPS, min(half_pi - _RHUMB_EPS, phi2))
+    d_psi = (math.log(math.tan(phi2 / 2.0 + math.pi / 4.0))
+             - math.log(math.tan(phi1 / 2.0 + math.pi / 4.0)))
+    q = ((phi2 - phi1) / d_psi) if abs(d_psi) > _RHUMB_EPS else math.cos(phi1)
+    d_lambda = delta * math.sin(theta) / q
+    lon2 = lon + math.degrees(d_lambda)
+    lon2 = ((lon2 + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+    return lon2, math.degrees(phi2)
+
+
+def rhumb_distance_m(lon_a: float, lat_a: float,
+                     lon_b: float, lat_b: float) -> float:
+    """Rhumb distance metres (parity with meridian_geo::rhumb_distance_m)."""
+    phi1 = math.radians(lat_a)
+    phi2 = math.radians(lat_b)
+    d_lambda = math.radians(lon_b - lon_a)
+    if d_lambda > math.pi:
+        d_lambda -= 2.0 * math.pi
+    elif d_lambda < -math.pi:
+        d_lambda += 2.0 * math.pi
+    d_phi = phi2 - phi1
+    d_psi = (math.log(math.tan(phi2 / 2.0 + math.pi / 4.0))
+             - math.log(math.tan(phi1 / 2.0 + math.pi / 4.0)))
+    q = (d_phi / d_psi) if abs(d_psi) > _RHUMB_EPS else math.cos(phi1)
+    delta = math.hypot(d_phi, q * d_lambda)
+    return delta * _EARTH_RADIUS_M
+
+
+def rhumb_bearing_deg(lon_a: float, lat_a: float,
+                      lon_b: float, lat_b: float) -> float:
+    """Initial rhumb bearing degrees 0..360."""
+    phi1 = math.radians(lat_a)
+    phi2 = math.radians(lat_b)
+    d_lambda = math.radians(lon_b - lon_a)
+    if d_lambda > math.pi:
+        d_lambda -= 2.0 * math.pi
+    elif d_lambda < -math.pi:
+        d_lambda += 2.0 * math.pi
+    d_psi = (math.log(math.tan(phi2 / 2.0 + math.pi / 4.0))
+             - math.log(math.tan(phi1 / 2.0 + math.pi / 4.0)))
+    theta = math.atan2(d_lambda, d_psi)
+    return (math.degrees(theta) + 360.0) % 360.0

@@ -41,6 +41,9 @@ fn main() -> ExitCode {
         Some("clip-polyline") => cmd_clip_polyline(args),
         Some("bearing") => cmd_bearing(args),
         Some("destination") => cmd_destination(args),
+        Some("rhumb-destination") => cmd_rhumb_destination(args),
+        Some("rhumb-bearing") => cmd_rhumb_bearing(args),
+        Some("rhumb-distance") => cmd_rhumb_distance(args),
         Some("midpoint") => cmd_midpoint(args),
         Some("radius-bbox") => cmd_radius_bbox(args),
         Some("polyline-length") => cmd_polyline_length(args),
@@ -565,6 +568,97 @@ fn cmd_destination(mut args: impl Iterator<Item = String>) -> ExitCode {
     };
     let [olon, olat] = destination_point(lon, lat, bearing, distance_m);
     println!("{}", serde_json::json!({"lon": olon, "lat": olat}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_rhumb_destination(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::rhumb_destination;
+
+    let mut lon = None;
+    let mut lat = None;
+    let mut bearing = None;
+    let mut distance_m = None;
+    let usage = "usage: rhumb-destination --lon F --lat F --bearing F --distance-m F";
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon", Some(v)) => lon = v.parse().ok(),
+            ("--lat", Some(v)) => lat = v.parse().ok(),
+            ("--bearing", Some(v)) => bearing = v.parse().ok(),
+            ("--distance-m", Some(v)) => distance_m = v.parse().ok(),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(lon), Some(lat), Some(bearing), Some(distance_m)) =
+        (lon, lat, bearing, distance_m)
+    else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    let [olon, olat] = rhumb_destination(lon, lat, bearing, distance_m);
+    println!("{}", serde_json::json!({"lon": olon, "lat": olat}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_rhumb_bearing(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::rhumb_bearing_deg;
+
+    let mut lon1 = None;
+    let mut lat1 = None;
+    let mut lon2 = None;
+    let mut lat2 = None;
+    let usage = "usage: rhumb-bearing --lon1 F --lat1 F --lon2 F --lat2 F";
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon1", Some(v)) => lon1 = v.parse().ok(),
+            ("--lat1", Some(v)) => lat1 = v.parse().ok(),
+            ("--lon2", Some(v)) => lon2 = v.parse().ok(),
+            ("--lat2", Some(v)) => lat2 = v.parse().ok(),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(lon1), Some(lat1), Some(lon2), Some(lat2)) = (lon1, lat1, lon2, lat2)
+    else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    let b = rhumb_bearing_deg(lon1, lat1, lon2, lat2);
+    println!("{}", serde_json::json!({"bearing_deg": b}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_rhumb_distance(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::rhumb_distance_m;
+
+    let mut lon1 = None;
+    let mut lat1 = None;
+    let mut lon2 = None;
+    let mut lat2 = None;
+    let usage = "usage: rhumb-distance --lon1 F --lat1 F --lon2 F --lat2 F";
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon1", Some(v)) => lon1 = v.parse().ok(),
+            ("--lat1", Some(v)) => lat1 = v.parse().ok(),
+            ("--lon2", Some(v)) => lon2 = v.parse().ok(),
+            ("--lat2", Some(v)) => lat2 = v.parse().ok(),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(lon1), Some(lat1), Some(lon2), Some(lat2)) = (lon1, lat1, lon2, lat2)
+    else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    let d = rhumb_distance_m(lon1, lat1, lon2, lat2);
+    println!("{}", serde_json::json!({"distance_m": d}));
     ExitCode::SUCCESS
 }
 
