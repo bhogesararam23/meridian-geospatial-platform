@@ -40,6 +40,12 @@ trial: `MERIDIAN_RATELIMIT_RESERVE=8` on multi-worker gateway with monitoring of
 `api_rate_counters` and 429 rates. Do not introduce Redis until reserve-batch
 headroom is insufficient.
 
+## Local reservation visibility (2026-12-13)
+
+`ratelimit.reservation_snapshot()` exposes process-local bucket sizes
+(`reserve_size`, `units_held`, per-slot remaining). Included under
+`usage_summary()["local_reservations"]` for ops trials; does not read Postgres.
+
 ## Options (history)
 
 | Option | Verdict |

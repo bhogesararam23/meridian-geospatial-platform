@@ -54,6 +54,27 @@ def clear_reservations() -> None:
         _RESERVE.clear()
 
 
+def reservation_snapshot() -> dict:
+    """Process-local reservation bucket sizes (ops / metrics).
+
+    Does not read Postgres. Keys are ``key_id|family|window_epoch``.
+    Empty when ``MERIDIAN_RATELIMIT_RESERVE`` is 1 or no claims have
+    been stashed in this worker.
+    """
+    with _RESERVE_LOCK:
+        buckets = {
+            f"{kid}|{fam}|{epoch}": rem
+            for (kid, fam, epoch), rem in _RESERVE.items()
+            if rem > 0
+        }
+    return {
+        "reserve_size": reserve_size(),
+        "bucket_count": len(buckets),
+        "units_held": sum(buckets.values()),
+        "buckets": buckets,
+    }
+
+
 def _window_start(now: float | None = None) -> datetime:
     ts = int(now if now is not None else time.time())
     ws = ts - (ts % WINDOW_SECONDS)
@@ -174,6 +195,7 @@ def usage_summary(conn, *, since_hours: int = 24,
         "by_key": [{"prefix": r[0], "requests": r[1],
                     "errors": r[2]} for r in keys],
         "rate_counter_rows_last_hour": rl,
+        "local_reservations": reservation_snapshot(),
         "retention": {
             "usage_events_days": USAGE_RETENTION_DAYS,
             "rate_counters_hours": COUNTER_RETENTION_HOURS,

@@ -1,5 +1,20 @@
 # Execution journal
 
+## 2026-12-13 (continuation — past ~280 → ~305)
+
+Resumed from ENGINEERING_STATE (skip re-audit). Landed:
+
+- CAS: `ArchiveStore.list_blobs` / `inventory` / `stat` + CLI; Go acquire
+  **0.1.7** `inventory_blobs` (+ list/stat/verify).
+- Rust: PIP boundary; webmerc aggregate/coarsen/tile-bounds; rhumb;
+  spherical area; densify; **80** cargo lib tests; CI parity extended.
+- Snap research: polar_75 Δ≈253 m — planar offline retained.
+- aggregate-cells bench: Python in-process beats Rust CLI spawn @50k —
+  retain SQL/`append_points`.
+
+Still blocked: spool activation, root LICENSE, production flags.
+Next: owner spool; reserve=8 trial; ops CAS; H3/PITR/TLS; ADR-0017 review.
+
 ## 2026-12-13 (continuation — past ~280 commits)
 
 Resumed from ENGINEERING_STATE (skip re-audit). Landed:
