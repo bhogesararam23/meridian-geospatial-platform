@@ -135,6 +135,45 @@ def advance_ready(status: dict, target: str) -> bool:
     return True
 
 
+def gc_protect_plan(
+        *,
+        package_sha256: str | None = None,
+        mrgbin_sha256: str | None = None,
+        overlay_sha256: str | None = None,
+        mralt_sha256: str | None = None,
+        catalogue_path: str | None = None,
+        retention_days: float | None = 30.0,
+) -> dict:
+    """Dry-run CAS retention plan protecting routing artifact digests.
+
+    Does not delete anything. Wraps ``archive.retention.plan_gc``.
+    """
+    from meridian.archive.retention import plan_gc
+
+    records = []
+    for sha, kind in (
+        (package_sha256, "mrgpkg"),
+        (mrgbin_sha256, "mrgbin"),
+        (overlay_sha256, "mrgovl"),
+        (mralt_sha256, "mralt"),
+    ):
+        if isinstance(sha, str) and len(sha) == 64:
+            records.append({"kind": kind, "sha256": sha})
+    plan = plan_gc(
+        retention_days=retention_days,
+        records=records or None,
+        catalogue_path=catalogue_path,
+        protect_active_routing=True,
+    )
+    plan["lifecycle"] = "gc_protect_before_retirement"
+    plan["note"] = (
+        (plan.get("note") or "")
+        + " Routing digests protected for mark-and-sweep; never delete "
+        "active generations or in-progress publishes."
+    )
+    return plan
+
+
 def run_hooks(hooks: dict[str, Callable[[], dict]], *, stop_on_fail: bool = True) -> dict:
     """Execute optional stage hooks in order; collect reports."""
     reports = {}

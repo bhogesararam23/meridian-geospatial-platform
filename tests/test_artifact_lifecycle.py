@@ -82,6 +82,14 @@ class ArtifactLifecycleTest(unittest.TestCase):
         self.assertFalse(s["wired_into_router"])
         self.assertIsNone(s["format_impact"])
 
+    def test_gc_protect_plan_dry_run(self):
+        sha = "a" * 64
+        plan = gc_protect_plan(mrgbin_sha256=sha, retention_days=1)
+        self.assertTrue(plan["dry_run"])
+        self.assertFalse(plan["execute_allowed"])
+        self.assertIn(sha, plan["protect"])
+        self.assertEqual(plan["lifecycle"], "gc_protect_before_retirement")
+
 
 if __name__ == "__main__":
     unittest.main()
