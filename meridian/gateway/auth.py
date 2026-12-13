@@ -103,7 +103,15 @@ def failed_auth_limit() -> int:
 
 
 def failed_auth_allow(ip: str) -> bool:
-    """True if this IP may still attempt verification this minute."""
+    """True if this IP may still attempt verification this minute.
+
+    Under pytest the counter is off unless a test sets
+    ``MERIDIAN_AUTH_FAIL_UNDER_TEST=1`` so the rest of the suite is
+    not poisoned by a shared TestClient peer address.
+    """
+    if os.environ.get("PYTEST_CURRENT_TEST") and os.environ.get(
+            "MERIDIAN_AUTH_FAIL_UNDER_TEST") != "1":
+        return True
     now = int(time.time())
     window = now - (now % 60)
     limit = failed_auth_limit()

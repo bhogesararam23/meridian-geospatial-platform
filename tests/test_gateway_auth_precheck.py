@@ -18,6 +18,7 @@ _ENV = {
     "MERIDIAN_ADMIN_TOKEN": "op-secret",
     "MERIDIAN_AUTH_FAIL_PER_IP_RPM": "3",
     "MERIDIAN_AUTH_NEG_TTL_S": "60",
+    "MERIDIAN_AUTH_FAIL_UNDER_TEST": "1",
 }
 
 _VALID = "mrk_d_" + ("A" * 40)

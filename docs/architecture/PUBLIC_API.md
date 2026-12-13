@@ -37,6 +37,8 @@ gateway returns **401 without opening a database connection**. Unknown
 hashes are negatively cached (`MERIDIAN_AUTH_NEG_TTL_S`, default 2s).
 Failed authentications are counted per client IP
 (`MERIDIAN_AUTH_FAIL_PER_IP_RPM`, default 60); excess returns **429**.
+(The pytest process disables this counter unless
+`MERIDIAN_AUTH_FAIL_UNDER_TEST=1`.)
 `X-Forwarded-For` is used only when `MERIDIAN_TRUST_PROXY=1`. nginx
 `limit_req` / `limit_conn` on `/v1/` is the first layer
 (`deploy/nginx.conf`).
