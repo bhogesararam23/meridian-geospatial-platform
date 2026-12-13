@@ -280,6 +280,24 @@ def _metric_family(path: str) -> str:
 
 
 @app.middleware("http")
+async def drain_gate(request: Request, call_next):
+    """Reject new work with 503 while the process is draining.
+
+    Health and metrics stay available for probes / operators.
+    """
+    from . import drain as gateway_drain
+    path = request.url.path
+    if gateway_drain.is_draining() and path not in ("/health", "/metrics"):
+        return JSONResponse(
+            status_code=503,
+            content={"error": {"code": "draining",
+                               "message": "gateway shutting down"}},
+            headers={"Retry-After": "5"},
+        )
+    return await call_next(request)
+
+
+@app.middleware("http")
 async def request_metrics(request: Request, call_next):
     """OUTERMOST middleware: counts every response (incl. 401/403/429 that
     access_control returns early) and times time-to-response-headers."""
