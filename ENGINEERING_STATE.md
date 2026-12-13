@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; ~167+ since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; ~171+ since `4bdfec5`).
 
 **CI:** Canonical **success** through distributed graph/acquire parallel extract/TD/offline maps/~114 journal; confirm latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
@@ -73,6 +73,8 @@
 - integrity_sample_plan never invents sample_ok or deletes leftovers.
 - query_cache_metrics never invents live A/B or changes TTL default 0.
 - SDK rate_limit helpers never raise MERIDIAN_RATELIMIT_RESERVE.
+- api_contract inventory never invents endpoints or hosted sandboxes.
+- vector_tile_jobs never activates tilesets; encode stays sequential.
 - map_match_publish_gate never production_wires; winner null without corpus.
 - worker_observability invents no scrape targets or message buses.
 - ch_publish_gate never sets production_wired or publishable.
@@ -88,7 +90,7 @@
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~153+; HEAD 36ca4c1): hierarchical XYZ / backpressure / cancel / autocomplete / native batch / multires; prior (~167+ commits from `4bdfec5`): locality/checkpoint/quotas/parallel-extract; search federation/cache/spatial-index/latency; tile verify/CDN/browser-decode/CAS keys; raster change/pyramid/reproject/distributed; client platform/offline packs; SDK api_version; ops DR/observability/failure drills; developer catalogue; routing CH/ALT/TD/traffic/offline gates; distributed graph; native ENGINE_SURFACE + SIMD/C++ gates; prior C03 stack.
+- Campaign 03 (~153+; HEAD 36ca4c1): hierarchical XYZ / backpressure / cancel / autocomplete / native batch / multires; prior (~171+ commits from `4bdfec5`): locality/checkpoint/quotas/parallel-extract; search federation/cache/spatial-index/latency; tile verify/CDN/browser-decode/CAS keys; raster change/pyramid/reproject/distributed; client platform/offline packs; SDK api_version; ops DR/observability/failure drills; developer catalogue; routing CH/ALT/TD/traffic/offline gates; distributed graph; native ENGINE_SURFACE + SIMD/C++ gates; prior C03 stack.
 - Canonical **success** through distributed graph + parallel extract + TD + offline maps + ~114 journal; Native Geo **success** on `8f7e577`.
 
 ## Active next (15)

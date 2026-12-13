@@ -145,3 +145,7 @@
 | QueryCache metrics | Hit-rate samples; TTL default 0 gate | `search/query_cache_metrics.py` |
 | CAS integrity sample | Bounded digests; sample_ok not invented | `archive/integrity_sample_plan.py` |
 | Vegetation catalogue | NDVI/EVI/NDWI inventory + gates | `raster/vegetation_catalogue.py` |
+| Distributed vector-tile jobs | Shard encode framing; sequential prod | `geo_compute/vector_tile_jobs.py` |
+| Public API contracts | Stable /v1 inventory + smoke plan | `developer/api_contract.py` |
+| Map-match publish gate | Winner null without corpus+ADR | `routing/map_match_publish_gate.py` |
+| SDK rate-limit helpers | Py+TS; reserve default 1 | `meridian_client.rate_limit`; `rateLimit.ts` |

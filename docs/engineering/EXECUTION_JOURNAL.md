@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~171 commits continuum)
+
+HEAD `a5f3be0`. Latest: distributed vector-tile job framing; public API
+contract inventory; backpressure×cancel integration + plan-hierarchy CLI;
+SDK rate-limit helpers. Canonical green through offline-multires /
+hierarchical pin / multires tiles. Blocked: LICENSE, spool, 1.3, live
+PITR/TLS.
 ## 2026-12-13 (Campaign 03 — ~167 commits continuum)
 
 HEAD `3143e74`. Recent: map-match publish gate; QueryCache metrics; CAS
