@@ -76,16 +76,34 @@ def readiness(bundle: Mapping) -> dict:
         )
         if not graph_qc.get("ok"):
             ready = False
+    package_structure = None
+    if bundle.get("verify_package_structure"):
+        pkg_path = bundle.get("mrgpkg")
+        path = None
+        if isinstance(pkg_path, (str, Path)) and Path(pkg_path).is_file():
+            path = Path(pkg_path)
+        elif isinstance(pkg_path, Mapping) and pkg_path.get("path"):
+            cand = Path(str(pkg_path["path"]))
+            if cand.is_file():
+                path = cand
+        if path is not None:
+            from .package import verify_structure
+            package_structure = verify_structure(str(path))
+            if not package_structure.get("ok"):
+                ready = False
     return {
         "ready": ready,
         "required_present": present,
         "missing_required": missing_required,
         "optional_present": optional,
         "graph_qc": graph_qc,
+        "package_structure": package_structure,
         "generation_id": bundle.get("generation_id"),
         "note": (
             "Research readiness only — does not ship an offline app or "
             "invent tiles/graphs. Prefer MRGBIN01 + verified mrgpkg. "
-            "Optional edges/node_records fold structural graph QC."
+            "Optional edges/node_records fold structural graph QC; "
+            "set verify_package_structure=True to fold "
+            "package.verify_structure on a file-path mrgpkg."
         ),
     }
