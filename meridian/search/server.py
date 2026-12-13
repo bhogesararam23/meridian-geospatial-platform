@@ -28,8 +28,9 @@ app = FastAPI(
                 "canonical releases.",
 )
 
-# CORS: configurable, NOT wildcard-by-default in shared deployments.
-# MERIDIAN_SEARCH_CORS_ORIGINS="*" or comma-separated origins.
+# CORS: internal search service defaults to "*" for local/dev (ADR-0014:
+# public CORS terminates at the gateway). Override for locked-down deploys:
+# MERIDIAN_SEARCH_CORS_ORIGINS=https://app.example.com
 _origins = os.environ.get("MERIDIAN_SEARCH_CORS_ORIGINS", "*")
 app.add_middleware(
     CORSMiddleware,
