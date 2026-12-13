@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `5fbeaef` — verify with `git rev-parse HEAD` (`71b6976` → **145** commits).
+**HEAD:** `358ff6f` — verify with `git rev-parse HEAD` (`71b6976` → **147** commits).
 
 ## Do not repeat
 
@@ -19,8 +19,8 @@
 ## Recently verified
 
 - Spool BUILD 1.3; restrictions sidecar; flip-y/ring-area CI; DE connectivity.
-- Go SSRF + AcquireVersion; road_class interning; native CLI smoke; MVT dual-run.
-- Research notes: H3/S2, C++ vs Rust, WASM prep, (pending) Tauri eval.
+- Go SSRF + AcquireVersion + health probe from Python; road_class interning.
+- Research: H3/S2, C++ vs Rust, WASM prep, Tauri eval (all PROPOSED).
 
 ## Active next (15)
 
@@ -33,7 +33,7 @@
 7. PITR / TLS drills.
 8. Second road source admission.
 9. LICENSE blocked.
-10. Desktop/Tauri proposed-only (see DESKTOP_TAURI_EVAL.md).
+10. Desktop/Tauri proposed-only.
 11. WASM geometry prep proposed-only.
 12. Coverage incremental update profile.
 13. After compaction: resume here — skip full re-audit.
