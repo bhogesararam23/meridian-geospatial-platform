@@ -1,0 +1,128 @@
+{
+  "note": "Inventory only. Meridian root software licence undecided.",
+  "count": 20,
+  "dependencies": [
+    {
+      "name": "serde_json",
+      "version": "1",
+      "ecosystem": "crates.io",
+      "manifest": "native\\rust\\meridian-geo\\Cargo.toml"
+    },
+    {
+      "name": "mvt",
+      "version": "0.10",
+      "ecosystem": "crates.io",
+      "manifest": "native\\rust\\meridian-geo\\Cargo.toml"
+    },
+    {
+      "name": "github.com/bhogesararam23/meridian-geospatial-platform/native/go/meridian-hash",
+      "version": "0.0.0",
+      "ecosystem": "go-local",
+      "manifest": "native\\go\\meridian-acquire\\go.mod"
+    },
+    {
+      "name": "jsonschema",
+      "version": "==4.23.0",
+      "ecosystem": "pypi",
+      "manifest": "requirements.txt"
+    },
+    {
+      "name": "psycopg",
+      "version": "[binary]==3.2.9",
+      "ecosystem": "pypi",
+      "manifest": "requirements.txt"
+    },
+    {
+      "name": "shapely",
+      "version": "==2.1.2",
+      "ecosystem": "pypi",
+      "manifest": "requirements.txt"
+    },
+    {
+      "name": "pyarrow",
+      "version": "==24.0.0      # GeoParquet adapter",
+      "ecosystem": "pypi",
+      "manifest": "requirements.txt"
+    },
+    {
+      "name": "pyshp",
+      "version": "==2.3.1         # Shapefile adapter",
+      "ecosystem": "pypi",
+      "manifest": "requirements.txt"
+    },
+    {
+      "name": "pyproj",
+      "version": "==3.8.0        # CRS transforms (Web Mercator, polar stereographic)",
+      "ecosystem": "pypi",
+      "manifest": "requirements.txt"
+    },
+    {
+      "name": "mapbox-vector-tile",
+      "version": "==2.2.0  # MVT encoding",
+      "ecosystem": "pypi",
+      "manifest": "requirements.txt"
+    },
+    {
+      "name": "pmtiles",
+      "version": "==3.8.1       # PMTiles archive read/write",
+      "ecosystem": "pypi",
+      "manifest": "requirements.txt"
+    },
+    {
+      "name": "fastapi",
+      "version": "==0.135.1     # tile server",
+      "ecosystem": "pypi",
+      "manifest": "requirements.txt"
+    },
+    {
+      "name": "uvicorn",
+      "version": "==0.43.0      # tile server ASGI",
+      "ecosystem": "pypi",
+      "manifest": "requirements.txt"
+    },
+    {
+      "name": "httpx",
+      "version": "==0.28.1        # TestClient / HTTP range tests",
+      "ecosystem": "pypi",
+      "manifest": "requirements.txt"
+    },
+    {
+      "name": "rasterio",
+      "version": "==1.5.2   # GDAL Python bindings incl. COG driver + /vsicurl",
+      "ecosystem": "pypi",
+      "manifest": "requirements-raster.txt"
+    },
+    {
+      "name": "pillow",
+      "version": "==12.0.0    # PNG/WebP tile encoding",
+      "ecosystem": "pypi",
+      "manifest": "requirements-raster.txt"
+    },
+    {
+      "name": "h3",
+      "version": "==4.2.1",
+      "ecosystem": "pypi",
+      "manifest": "requirements-bench.txt"
+    },
+    {
+      "name": "s2sphere",
+      "version": "==0.2.5",
+      "ecosystem": "pypi",
+      "manifest": "requirements-bench.txt"
+    },
+    {
+      "name": "earcut",
+      "version": "^3.0.1",
+      "ecosystem": "npm",
+      "section": "dependencies",
+      "manifest": "renderer\\package.json"
+    },
+    {
+      "name": "playwright",
+      "version": "1.63.0",
+      "ecosystem": "npm",
+      "section": "devDependencies",
+      "manifest": "renderer\\package.json"
+    }
+  ]
+}
