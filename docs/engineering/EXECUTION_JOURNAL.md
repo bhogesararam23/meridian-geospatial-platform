@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~160 commits continuum)
+
+HEAD `6bcb13e`. Wave after ~153: vegetation catalogue + distributed NDVI;
+verify_chain/offline multires; CH publish gate; worker observability;
+prior hierarchical/backpressure/cancel/autocomplete/native batch/multires.
+Canonical green through multimodal/DR-rollback/plan-shards. Blocked:
+LICENSE, spool, 1.3, live PITR/TLS.
 ## 2026-12-13 (Campaign 03 — ~153 commits continuum)
 
 HEAD `36ca4c1`. Post-140 wave: hierarchical XYZ index +
