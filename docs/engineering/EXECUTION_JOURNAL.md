@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **280 commits** since `4bdfec5`)
+
+HEAD `e246f7b`. **280-commit milestone.** Reproject GDAL-prefer
+benchmark; WebGPU eval; access completeness; connection pool drill;
+native graph QC; post-270 CDN/latency/locality wave. Canonical success
+majority post-230; confirm HEAD. Blocked: LICENSE, spool, 1.3, live
+PITR/TLS. Keep discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — **276 commits** since `4bdfec5`)
 
 HEAD `5009c70`. Continuum: native graph QC plans; connection pool drill;

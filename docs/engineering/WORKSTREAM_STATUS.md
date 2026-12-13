@@ -204,3 +204,13 @@
 | CAS tile verify | CAS puts + verify_chain; no activate | `tile/content_addressed_verify.py` |
 | Admin hierarchy eval | Fixture MRR; no membership invent | `search/admin_hierarchy_eval.py` |
 | Terrain mosaic plan | COG elevation + mosaic windows | `raster/terrain_mosaic_plan.py` |
+| TLS handshake drill | Evidence-gated; incomplete w/o file | `ops/tls_handshake_drill.py` |
+| PITR drill | Evidence-gated; pitr_claimed false | `ops/pitr_drill.py` |
+| Locality schedule | Region affinity → workers; no blob copy | `acquire/artifact_locality_schedule.py` |
+| CDN Range compose | Publication + Range verify; no activate | `tile/cdn_range_compose.py` |
+| Query latency compose | Latency + cache fold; TTL 0 | `search/query_latency_compose.py` |
+| Native graph QC plan | scc/degrees plans; no invent | `native_graph_qc_plan.py` |
+| Connection pool drill | Never enables PG budget | `ops/connection_pool_drill.py` |
+| Access completeness | Per-key coverage; unknown≠no | `routing/access_completeness.py` |
+| WebGPU eval | Retain WebGL2; no scaffold | `client/webgpu_eval.py` |
+| Reproject benchmark | Prefer GDAL; winner gated | `raster/reproject_benchmark_plan.py` |
