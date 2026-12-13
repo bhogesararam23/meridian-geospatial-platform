@@ -572,22 +572,8 @@ def cmd_coverage(args) -> int:
                 base_zoom=args.base_zoom)
         elif args.sub == "append-points":
             from pathlib import Path
-            pts = []
-            text = Path(args.points_file).read_text(encoding="utf-8")
-            for line in text.splitlines():
-                line = line.strip()
-                if not line or line.startswith("#"):
-                    continue
-                if line.startswith("{"):
-                    import json as _json
-                    o = _json.loads(line)
-                    pts.append((float(o["lon"]), float(o["lat"]),
-                                str(o.get("cc") or o.get("country_code")
-                                    or "")))
-                else:
-                    parts = [p.strip() for p in line.split(",")]
-                    pts.append((float(parts[0]), float(parts[1]),
-                                parts[2] if len(parts) > 2 else ""))
+            pts = coverage.parse_points_file(
+                Path(args.points_file).read_text(encoding="utf-8"))
             res = coverage.append_points(
                 conn, layer=args.layer, dataset_id=args.dataset_id,
                 snapshot_sha256=args.snapshot_sha256, points=pts,

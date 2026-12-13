@@ -120,6 +120,25 @@ def build_staged(conn, *, dataset_id: str, snapshot_sha256: str,
                                    "feature_classes": fc})
 
 
+def parse_points_file(text: str) -> list[tuple[float, float, str]]:
+    """Parse NDJSON ``{lon,lat,cc}`` or CSV ``lon,lat[,cc]`` lines."""
+    import json as _json
+    pts: list[tuple[float, float, str]] = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("{"):
+            o = _json.loads(line)
+            pts.append((float(o["lon"]), float(o["lat"]),
+                        str(o.get("cc") or o.get("country_code") or "")))
+        else:
+            parts = [p.strip() for p in line.split(",")]
+            pts.append((float(parts[0]), float(parts[1]),
+                        parts[2] if len(parts) > 2 else ""))
+    return pts
+
+
 def append_points(conn, *, layer: str, dataset_id: str, snapshot_sha256: str,
                   points: list[tuple[float, float, str]],
                   base_zoom: int = BASE_ZOOM) -> dict:
