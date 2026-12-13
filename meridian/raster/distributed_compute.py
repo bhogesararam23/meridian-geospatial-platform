@@ -6,12 +6,14 @@ global DEM need not fit in one process. Prefer GDAL for execution.
 from __future__ import annotations
 
 from .change_detect_plan import plan_change_detection
+from .ndvi_plan import build_ndvi_plan
 from .region_jobs import plan_region_raster_jobs
 from .reproject_plan import plan_reproject
 from .terrain_plan import build_terrain_plan
+from .vegetation_catalogue import inventory_vegetation_indices
 
 
-KNOWN = ("terrain", "change_detect", "reproject", "region_mosaic")
+KNOWN = ("terrain", "change_detect", "reproject", "region_mosaic", "ndvi")
 
 
 def plan_distributed_raster(
@@ -63,6 +65,22 @@ def plan_distributed_raster(
             max_windows=int(kwargs.get("max_windows") or 10_000),
             out_size=int(kwargs.get("out_size") or 64),
         )
+    elif k == "ndvi":
+        inner = build_ndvi_plan(
+            west, south, east, north,
+            red_band=int(kwargs.get("red_band") or 1),
+            nir_band=int(kwargs.get("nir_band") or 2),
+            tile_deg=float(kwargs.get("tile_deg") or 0.25),
+            max_windows=int(kwargs.get("max_windows") or 10_000),
+            out_size=int(kwargs.get("out_size") or 64),
+        )
+        inner = {
+            **inner,
+            "vegetation_catalogue": inventory_vegetation_indices(
+                include_research=False),
+            "calibration_invented": False,
+            "gdal_preferred": True,
+        }
     else:  # reproject
         inner = plan_reproject(
             asset_id=str(kwargs.get("asset_id") or ""),

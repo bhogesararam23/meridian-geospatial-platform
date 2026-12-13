@@ -29,6 +29,14 @@ class RasterDistributedComputeTest(unittest.TestCase):
             terrain_kind="slope",
         )
         self.assertTrue(terrain["ok"])
+        ndvi = plan_distributed_raster(
+            kind="ndvi",
+            west=8.0, south=48.0, east=8.5, north=48.5,
+            red_band=1, nir_band=2,
+        )
+        self.assertTrue(ndvi["ok"])
+        self.assertFalse(ndvi["inner"]["calibration_invented"])
+        self.assertTrue(ndvi["inner"]["gdal_preferred"])
 
 
 if __name__ == "__main__":
