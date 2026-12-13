@@ -51,3 +51,13 @@ Hypothesis → experiment → baseline → result → decision → limitations �
 - **Decision:** No production wire; no Kafka/NATS/gRPC.
 - **Limitations:** No new DE-scale timing measured in this wave (uses caller samples).
 - **Follow-up:** Feed real DE digraph timings into bakeoff when available.
+
+## 2026-12-13 — Multilingual eval + SDK smoke + CAS replication gate
+
+- **Hypothesis:** Fixture multilingual MRR and SDK smoke matrices can advance developer/search maturity without live A/B or sandboxes.
+- **Experiment:** `multilingual_eval`, `sdk_smoke_matrix`, `cas_replication_gate`, `deterministic_publish`, `failure_injection_drill`.
+- **Baseline:** relevance_eval + fixture_pack + replication_plan.
+- **Result:** Translations/results not invented; reserve unchanged; digests not invented; drill_complete false.
+- **Decision:** Keep fixture-only evals; no hosted sandbox; no blob copies.
+- **Limitations:** PG search load / live PITR still NOT RUN.
+- **Follow-up:** Wire SDK smoke into CI isolated job when stable.
