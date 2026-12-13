@@ -4,9 +4,9 @@
 
 **Branch:** `main`.
 
-**HEAD:** lands with this file’s commit; verify `git rev-parse HEAD` == `origin/main`.
+**HEAD:** `549121f30aa3f23c225d0b61bfba4b60c3ff1630` on `origin/main` when written. Prefer `git rev-parse HEAD`.
 
-**Working tree:** clean after that push.
+**Working tree:** clean unless a later note says otherwise.
 
 ## Do not repeat
 

@@ -120,11 +120,13 @@ def profiles():
 
 @app.get("/v1/routing/graphs/active")
 def graph_active():
+    from . import package, serve
     conn = connect()
     row = conn.execute(
         "SELECT generation_id, source_dataset_id, node_count,"
         " edge_count, minx, miny, maxx, maxy, licence_domains,"
-        " activated_at, stats->>'largest_component_pct' lcp"
+        " activated_at, stats->>'largest_component_pct' lcp,"
+        " stats->'package'->>'key' pkg_key"
         " FROM routing_graph_generations WHERE status='active'"
     ).fetchone()
     conn.close()
@@ -135,15 +137,23 @@ def graph_active():
             "bbox": {"minx": row[4], "miny": row[5],
                      "maxx": row[6], "maxy": row[7]},
             "licence_domains": row[8], "activated_at": str(row[9]),
-            "largest_component_pct": row[10]}
+            "largest_component_pct": row[10],
+            "package_key": row[11],
+            "serve_from_package_env": serve.from_package_enabled()}
 
 
 @app.post("/v1/routing/route")
 def route(req: RouteRequest):
     coords = [_check_coord(c) for c in req.coordinates]
-    return _out(_svc().route(coords, profile=req.profile,
-                             objective=req.objective,
-                             alternatives=req.alternatives))
+    from . import serve
+    conn = connect()
+    try:
+        return _out(serve.route(
+            conn, coords, profile=req.profile,
+            objective=req.objective,
+            alternatives=req.alternatives))
+    finally:
+        conn.close()
 
 
 @app.post("/v1/routing/matrix")
