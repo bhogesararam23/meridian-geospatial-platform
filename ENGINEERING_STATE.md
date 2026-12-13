@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `f26225e` — verify with `git rev-parse HEAD` (`71b6976` → **~312** commits this campaign).
+**HEAD:** `de6e208+` — verify with `git rev-parse HEAD` (`71b6976` → **~315** commits this campaign).
 
 ## Do not repeat
 
@@ -21,7 +21,7 @@
 - When recreating deploy tile, unset host `MERIDIAN_PG_DB`.
 - Terrain/resample/cross-track/PIP/grid-stats/aggregate-cells/rhumb/sphere-area/densify/tile-bounds/coords-aabb Rust research-only; COG/snap stay GDAL/planar.
 - Do not silently unify search R=6371000 vs routing R=6371008.8 (ADR-0017 **proposed**).
-- Do not replace offline planar snap with sphere XT based on mid-lat Δ alone (high-lat Δ≈99 m; polar75 Δ≈253 m).
+- Do not replace offline planar snap with sphere XT based on mid-lat Δ alone (high-lat Δ≈99 m; polar75 Δ≈253 m; polar_diag Δ≈916 m).
 - grid-stats CLI: encode missing samples as JSON `null` (not NaN tokens).
 - Coverage aggregate-cells: retain SQL/`append_points` (Python in-process beats Rust CLI spawn @50k).
 
@@ -50,3 +50,4 @@
 13. After compaction: resume here — skip full re-audit.
 14. Do not activate spool / add root LICENSE / flip production flags.
 15. Keep discovering (more kernels, infra, verification).
+
