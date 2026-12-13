@@ -76,4 +76,10 @@ staged source points OR active search documents
   → coverage.build_staged / build_search_layers (full snapshot)
   → optional coverage.append_points (delta upsert + coarser rebuild)
   → cell_grid / attribution queries → gateway /v1 coverage
+
+refresh_snapshot workflow (opt-in):
+  acquire → stage → reconcile → coverage
+  coverage no-ops unless input.update_coverage=true
+  features + no coverage_points → build_staged
+  features + coverage_points    → append_points (same snapshot must exist)
 ```

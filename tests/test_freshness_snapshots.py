@@ -205,7 +205,28 @@ class RefreshStagesTest(unittest.TestCase):
         eng = build_engine(self.conn)
         sub = eng.submit("refresh_snapshot", {"dataset_id": "geonames"},
                          idempotency_key="t-refresh-1")
-        self.assertEqual(sub["stages"], ["acquire", "stage", "reconcile"])
+        self.assertEqual(sub["stages"],
+                         ["acquire", "stage", "reconcile", "coverage"])
+
+    def test_coverage_skipped_without_flag(self):
+        from meridian.ingest import refresh
+        out = refresh.refresh_coverage(self._ctx(
+            {"reconcile": {"ok": True},
+             "stage": {"snapshot_sha256": self.sha}}))
+        self.assertTrue(out.get("skipped"))
+
+    def test_coverage_build_staged_when_flagged(self):
+        from meridian.ingest import refresh
+        with mock.patch("meridian.acquire.engine.load_card",
+                        return_value={"licence_domain": "open"}):
+            stage = refresh.refresh_stage(self._ctx(
+                {"acquire": {"snapshot_sha256": self.sha}}))
+        rec = refresh.refresh_reconcile(self._ctx({"stage": stage}))
+        cov = refresh.refresh_coverage(self._ctx(
+            {"stage": stage, "reconcile": rec}, update_coverage=True))
+        self.assertFalse(cov.get("skipped"))
+        self.assertEqual(cov.get("layer"), "staged")
+        self.assertGreaterEqual(cov.get("cells_at_base", 0), 1)
 
 
 if __name__ == "__main__":

@@ -75,10 +75,50 @@ def refresh_reconcile(ctx) -> dict:
     return rec
 
 
+def refresh_coverage(ctx) -> dict:
+    """Optional post-reconcile coverage index update (opt-in).
+
+    Full feature refreshes call ``coverage.build_staged`` for the new
+    snapshot. Delta upserts use ``append_points`` only when the caller
+    supplies ``coverage_points`` against an *existing* snapshot — never
+    invents coverage for a missing build row.
+    """
+    inp = ctx.input or {}
+    if not inp.get("update_coverage"):
+        return {"skipped": True, "reason": "update_coverage not set"}
+    rec = (ctx.prior_outputs or {}).get("reconcile") or {}
+    if not rec.get("ok"):
+        raise PermanentError("coverage stage requires successful reconcile")
+    kind = inp.get("kind")
+    if kind != "features":
+        return {"skipped": True, "reason": "coverage only for features kind"}
+    st = (ctx.prior_outputs or {}).get("stage") or {}
+    sha = st.get("snapshot_sha256") or rec.get("feature_snapshot")
+    if not sha:
+        raise PermanentError("coverage stage missing snapshot_sha256")
+    from .. import coverage
+    points = inp.get("coverage_points")
+    if points is not None:
+        # Explicit delta path (same snapshot must already have a build).
+        pts = [(float(p[0]), float(p[1]), str(p[2]) if len(p) > 2 else "")
+               for p in points]
+        return coverage.append_points(
+            ctx.conn, layer="staged", dataset_id=inp["dataset_id"],
+            snapshot_sha256=sha, points=pts,
+            base_zoom=int(inp.get("base_zoom", coverage.BASE_ZOOM)))
+    fc = inp.get("feature_classes")
+    return coverage.build_staged(
+        ctx.conn, dataset_id=inp["dataset_id"], snapshot_sha256=sha,
+        adapter=inp.get("adapter", "geonames"),
+        feature_classes=fc,
+        base_zoom=int(inp.get("base_zoom", coverage.BASE_ZOOM)))
+
+
 def refresh_pipelines() -> dict:
     from ..pipeline import stages as pst
     from ..workflow.engine import StageDef
     return {"refresh_snapshot": [
         StageDef("acquire", pst.acquire, max_attempts=3),
         StageDef("stage", refresh_stage, max_attempts=3),
-        StageDef("reconcile", refresh_reconcile, max_attempts=2)]}
+        StageDef("reconcile", refresh_reconcile, max_attempts=2),
+        StageDef("coverage", refresh_coverage, max_attempts=2)]}
