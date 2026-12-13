@@ -421,6 +421,39 @@ def cmd_acquire(args) -> int:
     return 0
 
 
+def cmd_route_verify(args) -> int:
+    """Routing differential verification plan / compose (no invented geometry)."""
+    from .routing import verification_suite as VS
+
+    def _load_rows(path: str | None):
+        if not path:
+            return None
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+        if isinstance(doc, dict) and "rows" in doc:
+            doc = doc["rows"]
+        if not isinstance(doc, list):
+            raise ValueError(f"{path} must be a JSON list or {{rows:[...]}}")
+        return doc
+
+    if args.sub == "plan":
+        print(json.dumps(VS.empty_plan(), indent=2, sort_keys=True))
+        return 0
+    if args.sub == "compose":
+        try:
+            rep = VS.compose(
+                turn_rows=_load_rows(args.turn_json),
+                oneway_rows=_load_rows(args.oneway_json),
+                disconnected_rows=_load_rows(args.disconnected_json),
+            )
+        except (OSError, ValueError, json.JSONDecodeError) as e:
+            print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+            return 2
+        print(json.dumps(rep, indent=2, sort_keys=True))
+        return 0 if rep.get("ok") else 1
+    print(json.dumps({"error": f"unknown sub {args.sub}"}))
+    return 2
+
+
 def cmd_admit(args) -> int:
     """Per-unit rights admission (M9-B)."""
     import urllib.parse
@@ -1515,6 +1548,25 @@ def main(argv=None) -> int:
     rs = rsub.add_parser("releases", help="all releases of a region")
     rs.add_argument("--region-id", required=True)
     rs.set_defaults(fn=cmd_region)
+
+    p = sub.add_parser(
+        "route-verify",
+        help="routing differential verification helpers (research)",
+    )
+    rvsub = p.add_subparsers(dest="sub", required=True)
+    rvp = rvsub.add_parser(
+        "plan",
+        help="list turn/oneway/disconnected differential suites (no routing)",
+    )
+    rvp.set_defaults(fn=cmd_route_verify)
+    rvc = rvsub.add_parser(
+        "compose",
+        help="compose JSON differential row batches into one report",
+    )
+    rvc.add_argument("--turn-json", default=None)
+    rvc.add_argument("--oneway-json", default=None)
+    rvc.add_argument("--disconnected-json", default=None)
+    rvc.set_defaults(fn=cmd_route_verify)
 
     args = ap.parse_args(argv)
     return args.fn(args)
