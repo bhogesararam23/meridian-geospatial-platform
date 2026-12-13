@@ -2,7 +2,7 @@
 
 **Purpose:** Name the processes and the data they are allowed to own.
 
-**Last verified:** 2026-12-13, code near `e2675af` (prefer `git rev-parse HEAD`).
+**Last verified:** 2026-12-13 (prefer `git rev-parse HEAD`; see `ENGINEERING_STATE.md`).
 
 **Related:** [DATA_MODEL.md](DATA_MODEL.md), [API.md](API.md), [ADR_AUDIT.md](ADR_AUDIT.md). Evolution (PROPOSED): [../architecture/LANGUAGE_STRATEGY.md](../architecture/LANGUAGE_STRATEGY.md), [../architecture/TARGET_ARCHITECTURE.md](../architecture/TARGET_ARCHITECTURE.md).
 
@@ -26,6 +26,7 @@ flowchart LR
 | Autonomous operations | `meridian/extract/`, `meridian/canonical/proposals.py`, `meridian/workflow/` | Adapters, proposals, durable stages | Silent merges, OSM mixed into another licence domain |
 | Geographic foundation | `db/migrations/0001_canonical_core.sql`, `meridian/canonical/` | Entities, assertions, geometry versions, observations, provenance | Raw archive bytes |
 | Engines | `meridian/search/`, `meridian/tile/`, `meridian/routing/`, `meridian/raster/` | Indexes, PMTiles, graph rows, raster products | Rewriting source snapshots |
+| Native compute (opt-in) | `native/rust/meridian-geo`, `native/go/meridian-acquire` | CLI / ticket workers for kernels and CAS publish | Policy, Postgres, production defaults |
 | Public products | `meridian/gateway/`, `renderer/` | HTTP `/v1`, API keys, the WebGL2 map | A second copy of canonical truth |
 
 ## Runtime processes
@@ -86,5 +87,5 @@ The gateway closes its authentication connection before the upstream call (`meri
 
 - ADR-0005 does not choose H3 or S2 for canonical storage. ADR-0016 applies only to tile-build reads.
 - ADR-0008: one release cannot mix the `osm` domain with another domain.
-- The renderer is TypeScript and WebGL2 (ADR-0011). There is no Rust crate in this repository.
+- The renderer is TypeScript and WebGL2 (ADR-0011). Opt-in native research crates exist under `native/rust/meridian-geo` and `native/go/` (production defaults remain Python; see `LANGUAGE_MIGRATION_LEDGER.md`).
 - Do not point the truncating test helper `tests/db_util.py` at the pilot database `meridian` on port 55432.
