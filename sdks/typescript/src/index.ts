@@ -737,4 +737,9 @@ export {
   parseServerVersions,
   SUPPORTED_MAJORS,
 } from "./apiVersion.js";
+export {
+  applyAuthHeaders,
+  authModeInventory,
+  bearerHeader,
+} from "./auth.js";
 

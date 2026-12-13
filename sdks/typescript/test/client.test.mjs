@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MeridianClient, MeridianError,
          MeridianTimeoutError,
-         acceptHeaders, negotiate } from "../dist/index.js";
+         acceptHeaders, negotiate,
+         applyAuthHeaders, authModeInventory, bearerHeader } from "../dist/index.js";
 
 const KEY = "mrk_d_testkey0123456789abcdef";
 
@@ -309,4 +310,13 @@ test("api version negotiate helpers", () => {
     capabilities: { api_versions: [2] },
   });
   assert.equal(bad.ok, false);
+});
+
+test("auth helpers do not invent credentials", () => {
+  assert.equal(bearerHeader("mrk_x").Authorization, "Bearer mrk_x");
+  const inv = authModeInventory();
+  assert.equal(inv.credentialsInvented, false);
+  const merged = applyAuthHeaders({ "X-Trace": "1" }, "abc");
+  assert.equal(merged.Authorization, "Bearer abc");
+  assert.equal(merged["X-Trace"], "1");
 });
