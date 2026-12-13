@@ -25,6 +25,9 @@ class RateLimitHeadersTest(unittest.TestCase):
         cls.gw = gw
         cls.client = TestClient(gw.app)
 
+    def setUp(self):
+        self.gw.POOL.drain_idle()
+
     def test_429_sets_retry_after_and_remaining_zero(self):
         key = {"key_id": "k", "prefix": "mrk_d_aaaaaa",
                "rate_limit_rpm": 600}
