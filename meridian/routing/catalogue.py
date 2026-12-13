@@ -245,3 +245,59 @@ def audit_catalogue(path: str | Path, *,
         "missing_blobs": missing,
         "note": "audit only — GC must use ArchiveStore.gc with protect set",
     }
+
+
+def verify_against_store(path: str | Path, store) -> dict:
+    """Cross-check catalogue digests against an ArchiveStore-like object.
+
+    ``store`` must expose ``has(sha256) -> bool``. Missing active blobs
+    are reported; retired missing blobs are listed separately. Never
+    deletes. Also audits linked ``graph_sha256`` / ``overlay_sha256`` /
+    ``partition_set_sha256`` fields when present.
+    """
+    base = audit_catalogue(path)
+    doc = load_catalogue(path)
+    missing_active = []
+    missing_retired = []
+    missing_links = []
+    checked = 0
+    for a in doc.get("artifacts") or []:
+        sha = a.get("sha256")
+        if not isinstance(sha, str) or len(sha) != 64:
+            continue
+        checked += 1
+        present = bool(store.has(sha))
+        if not present:
+            if a.get("retired"):
+                missing_retired.append(sha)
+            else:
+                missing_active.append(sha)
+        for link_key in (
+            "graph_sha256", "overlay_sha256", "partition_set_sha256",
+        ):
+            link = a.get(link_key) or (a.get("record") or {}).get(link_key)
+            if isinstance(link, str) and len(link) == 64:
+                checked += 1
+                if not store.has(link):
+                    missing_links.append({
+                        "artifact_sha256": sha,
+                        "link": link_key,
+                        "sha256": link.lower(),
+                    })
+    ok = (
+        base.get("ok")
+        and not missing_active
+        and not missing_links
+    )
+    return {
+        **base,
+        "ok": ok,
+        "checked": checked,
+        "missing_active_blobs": missing_active,
+        "missing_retired_blobs": missing_retired,
+        "missing_link_blobs": missing_links,
+        "note": (
+            "Store verification only — does not GC; protect active digests "
+            "before any ArchiveStore.gc_unreferenced execute."
+        ),
+    }

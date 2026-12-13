@@ -113,6 +113,29 @@ class RoutingCatalogueTest(unittest.TestCase):
             missing = C.audit_catalogue(path, known_shas=set())
             self.assertEqual(missing["missing_blobs"], [sha])
 
+    def test_verify_against_store(self):
+        class FakeStore:
+            def __init__(self, present):
+                self.present = {s.lower() for s in present}
+
+            def has(self, sha):
+                return sha.lower() in self.present
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "cat.json"
+            gsha = "1" * 64
+            asha = "2" * 64
+            C.register_mralt(
+                path, sha256=asha, graph_sha256=gsha, landmarks=2)
+            # Only sidecar present — graph link missing
+            rep = C.verify_against_store(path, FakeStore({asha}))
+            self.assertFalse(rep["ok"])
+            self.assertEqual(rep["missing_active_blobs"], [])
+            self.assertEqual(len(rep["missing_link_blobs"]), 1)
+            ok = C.verify_against_store(path, FakeStore({asha, gsha}))
+            self.assertTrue(ok["ok"])
+            self.assertEqual(ok["missing_link_blobs"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
