@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `d97b221` (~260 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `bed8785` (~261 commits since `ac03957`).
 
-**CI:** Canonical **success** on `e92c61a`…`020452d` (and earlier). Confirm `d97b221`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
+**CI:** Canonical **success** on `e92c61a`…`020452d` (and earlier). Confirm `bed8785`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
 
 ## Do not repeat
 
@@ -48,11 +48,12 @@
 - Coverage subscription-match + soft-mode rights in intel Q&A.
 - Tile-cache residency; raster `stats_plan`; map-match transition breaks + SDKs.
 - Gateway `summarize_trial` for reserve scratch evidence (default unchanged).
+- Time-dependent known feed formats + multimodal coupling guard.
 - Lab `ch_native_parity`; Canonical green through `020452d` / `a16da46`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `d97b221`+.
+1. Confirm Canonical green on `bed8785`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable (summarize_trial ready).
 4. ADR-0018 / ADR-0017 owner review.
