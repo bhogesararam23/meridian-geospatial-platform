@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `fd57700` — verify with `git rev-parse HEAD` (`71b6976` → **~276** commits).
+**HEAD:** `c8f0f21` — verify with `git rev-parse HEAD` (`71b6976` → **~280** commits).
 
 ## Do not repeat
 
@@ -27,15 +27,15 @@
 ## Recently verified (this continuation)
 
 - Rust sphere + PIP + grid-stats (65 cargo tests); Go acquire **0.1.6**.
-- Analytic radius_bbox in reverse-geocode; ADR-0017 proposed.
-- snap_planar_vs_sphere; CURRENT/TARGET docs reconciled for native crates.
+- Analytic radius_bbox; ADR-0017 proposed; snap planar vs sphere research.
+- `ArchiveStore.list_blobs` + Go parity.
 
 ## Active next (15)
 
 1. Owner decision: activate spool (decoded swap) vs rebuild active under 1.3.
 2. Browser smoke vs spool13 once a tileset is listed.
 3. Gateway reserve=8 ops trial (default stays 1).
-4. Ops: `head_url` + `partial_path` + verify/stat/list_blobs on large pulls.
+4. Ops: CAS verify/stat/list on large pulls.
 5. Optional H3 polyfill only after licence review.
 6. Native FFI only if profiled.
 7. PITR / TLS drills.
@@ -46,5 +46,4 @@
 12. WASM geometry prep proposed-only.
 13. After compaction: resume here — skip full re-audit.
 14. Do not activate spool / add root LICENSE / flip production flags.
-15. Keep discovering (CAS, high-lat snap product path, more infra).
-
+15. Keep discovering (CAS, high-lat snap, more infra).
