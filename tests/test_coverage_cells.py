@@ -146,6 +146,22 @@ class CoverageCellsTest(unittest.TestCase):
             " layer='staged' AND zoom=8").fetchone()[0]
         self.assertEqual(int(after), int(before) + 3)
 
+    def test_append_points_counts_out_of_range(self):
+        self._staged(feature_classes=["P"])
+        before = self.conn.execute(
+            "SELECT sum(feature_count) FROM coverage_cells WHERE"
+            " layer='staged' AND zoom=8").fetchone()[0]
+        delta = self.cov.append_points(
+            self.conn, layer="staged", dataset_id=DS,
+            snapshot_sha256=self.fsha,
+            points=[(8.54, 47.37, "CH"), (0.0, 86.0, "XX")])
+        self.assertEqual(delta["appended"], 1)
+        self.assertEqual(delta["out_of_range"], 1)
+        after = self.conn.execute(
+            "SELECT sum(feature_count) FROM coverage_cells WHERE"
+            " layer='staged' AND zoom=8").fetchone()[0]
+        self.assertEqual(int(after), int(before) + 1)
+
     def test_attribution_against_real_regional_generation(self):
         from meridian.canonical.service import CanonicalService
         from meridian.search.service import SearchService
