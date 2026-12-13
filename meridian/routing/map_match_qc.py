@@ -60,6 +60,50 @@ def gap_runs(result: Mapping[str, Any]) -> list[dict]:
     return runs
 
 
+def _edge_nodes(row: Mapping[str, Any]) -> tuple[Any, Any] | None:
+    a = row.get("from_node", row.get("u"))
+    b = row.get("to_node", row.get("v"))
+    if a is None or b is None:
+        return None
+    return a, b
+
+
+def edge_transition_breaks(result: Mapping[str, Any]) -> list[dict]:
+    """Consecutive matched edges that do not share an endpoint node.
+
+    Requires ``from_node``/``to_node`` (or ``u``/``v``) on match rows.
+    Skips pairs lacking node fields — does not invent topology.
+    """
+    rows = _matched_rows(result)
+    breaks: list[dict] = []
+    prev_idx = None
+    prev_nodes = None
+    for i, row in enumerate(rows):
+        if not row:
+            prev_idx = None
+            prev_nodes = None
+            continue
+        nodes = _edge_nodes(row)
+        if nodes is None:
+            prev_idx = None
+            prev_nodes = None
+            continue
+        if prev_nodes is not None and prev_idx is not None:
+            shared = set(prev_nodes) & set(nodes)
+            if not shared:
+                breaks.append({
+                    "from_index": prev_idx,
+                    "to_index": i,
+                    "from_edge_id": rows[prev_idx].get("edge_id"),
+                    "to_edge_id": row.get("edge_id"),
+                    "from_nodes": list(prev_nodes),
+                    "to_nodes": list(nodes),
+                })
+        prev_idx = i
+        prev_nodes = nodes
+    return breaks
+
+
 def summarize_map_match(result: Mapping[str, Any]) -> dict:
     """Aggregate QC metrics over a map_match response."""
     rows = _matched_rows(result)
@@ -67,6 +111,7 @@ def summarize_map_match(result: Mapping[str, Any]) -> dict:
     matched_n = sum(1 for r in rows if r)
     dists = snap_distances_m(result)
     gaps = gap_runs(result)
+    breaks = edge_transition_breaks(result)
     median = None
     p95 = None
     if dists:
@@ -91,6 +136,8 @@ def summarize_map_match(result: Mapping[str, Any]) -> dict:
         "gap_runs": gaps,
         "gap_run_count": len(gaps),
         "longest_gap": max((g["length"] for g in gaps), default=0),
+        "edge_transition_breaks": breaks,
+        "edge_transition_break_count": len(breaks),
         "note": (
             "Statistics describe the matcher output only — they are not "
             "GPS accuracy or ground-truth correctness"

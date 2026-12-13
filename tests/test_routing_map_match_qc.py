@@ -56,6 +56,21 @@ class MapMatchQcTest(unittest.TestCase):
         self.assertEqual(s["matched_count"], 2)
         self.assertEqual(s["longest_gap"], 1)
 
+    def test_edge_transition_breaks(self):
+        result = {
+            "matches": [
+                {"edge_id": 1, "from_node": 0, "to_node": 1, "distance_m": 1},
+                {"edge_id": 2, "from_node": 1, "to_node": 2, "distance_m": 1},
+                {"edge_id": 9, "from_node": 8, "to_node": 9, "distance_m": 1},
+            ],
+        }
+        breaks = qc.edge_transition_breaks(result)
+        self.assertEqual(len(breaks), 1)
+        self.assertEqual(breaks[0]["from_edge_id"], 2)
+        self.assertEqual(breaks[0]["to_edge_id"], 9)
+        s = qc.summarize_map_match(result)
+        self.assertEqual(s["edge_transition_break_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
