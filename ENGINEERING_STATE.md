@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** \main\ @ bb8837\ (~392 commits since \c03957\). Prefer \git rev-parse HEAD\.
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~392+ commits since `ac03957`).
 
-**CI:** Canonical **success** on soft_mode_gate fold / replication_verify; Native Geo **success** on `8f7e577`. Confirm Canonical on `b6a9251`/`c74a846`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** on soft_mode_gate fold / replication_verify; Native Geo **success** on `8f7e577`. Confirm Canonical on latest HEAD. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -56,16 +56,18 @@
 - SDK fixtures are offline evaluation documents — not live API results.
 - Speed profile inventory does not invent default km/h tables.
 - Client artifact_cache_plan does not fetch/delete artifacts or activate tilesets.
-- Deploy plan / quota plan are planning only — live evidence required for completion claims.
+- Deploy plan / quota plan / DR plan are planning only — live evidence required for completion claims.
+- Search index_incremental / query_plan do not write generations or invent region membership.
+- `ops_readiness` DR gate never sets `dr_complete`; require_disaster_recovery is opt-in.
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~54 commits from bdfec5\): global XYZ compute; distributed job protocol; native engine; search/QueryCache; tiles/raster/CAS; hierarchical routing; access/speed/soft_mode_gate; client cache; ops quotas/deploy/migration/storage/DR; SDKs.
+- Campaign 03 (~54+ commits from `4bdfec5`): global XYZ compute; distributed job protocol; native engine; search/QueryCache; tiles/raster/CAS; hierarchical routing; access/speed/soft_mode_gate; client cache; ops quotas/deploy/migration/storage/DR; SDKs; search incremental/query plan; DR evidence wire.
 - Canonical **success** on soft_mode_gate fold + replication_verify; Native Geo **success** on `8f7e577`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `c74a846`+.
+1. Confirm Canonical green on latest HEAD.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
