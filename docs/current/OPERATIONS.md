@@ -44,7 +44,7 @@ Result on 2026-12-13: `51246`.
 - A full `python -m unittest discover`.
 - PITR restore.
 - Activation of `rel-m5-pilot-01-spool-webmerc` or `rel-m5-pilot-01-spool13-webmerc`.
-- Deploy tile host port: `${MERIDIAN_TILE_PORT:-8787}` (see `docker-compose.deploy.yml`).
+- Deploy tile host port: loopback-only `127.0.0.1:${MERIDIAN_TILE_PORT:-8787}` (see `docker-compose.deploy.yml`). Do not publish tile on `0.0.0.0`.
 - A fresh Delaware route timing.
 
 ## Documentation check
