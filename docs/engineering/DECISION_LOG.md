@@ -102,9 +102,17 @@ Rust Douglas–Peucker (`simplify_rdp`) matched Shapely `out_len` but ran
 ## 2026-12-13 — Retain planar offline snap; sphere XT research-only
 
 `benchmarks/snap_planar_vs_sphere.py`: DE mid-lat Δ≈6 m; equator Δ≈1.3 m;
-high-lat (65°) Δ≈99 m. Offline package snap stays planar equirectangular
-(documented warning). Sphere `cross-track` / `closest_on_segment` remain
-research until a high-latitude product path needs them.
+high-lat (65°) Δ≈99 m; polar_75 Δ≈253 m; polar diagonal Δ≈916 m.
+Offline package snap stays planar equirectangular (documented warning).
+Sphere `cross-track` / `closest_on_segment` remain research until a
+high-latitude product path needs them — mid-lat Δ alone is not enough
+to justify a default switch.
+
+## 2026-12-13 — Rate-limit reservation visibility for ops trials
+
+`reservation_snapshot()` + Prometheus gauges on gateway `/metrics`
+(`meridian_ratelimit_{reserve_size,units_held,bucket_count}`) support
+`MERIDIAN_RATELIMIT_RESERVE=8` trials without Redis. Default remains 1.
 
 ## 2026-12-13 — Dual Earth radii (search vs routing) documented
 
