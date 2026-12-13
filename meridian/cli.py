@@ -139,6 +139,9 @@ def cmd_archive_gc(args) -> int:
     )
     rep["protect_count"] = len(protect)
     print(json.dumps(rep, indent=2, sort_keys=True))
+    if getattr(args, "text_report", False):
+        from .archive.gc_report import format_gc_report
+        print(format_gc_report(rep), end="")
     return 0 if rep.get("ok") else 1
 
 
@@ -911,6 +914,9 @@ def main(argv=None) -> int:
     pgc.add_argument(
         "--min-age-s", type=float, default=3600.0,
         help="grace period; skip blobs newer than this many seconds")
+    pgc.add_argument(
+        "--text-report", action="store_true",
+        help="also print a human-readable GC deletion/dry-run report")
     pgc.set_defaults(fn=cmd_archive_gc)
     pgd = asub.add_parser(
         "gc-protect-dump",
