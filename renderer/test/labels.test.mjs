@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { orderLabels, placeLabels, labelKey } from "../src/labels.js";
+import { orderLabels, placeLabels, labelKey, collisionReport } from "../src/labels.js";
 
 const measure = (text, size) => ({ w: text.length * size * 0.6, h: size });
 const cam = { center: [0.5, 0.5], zoom: 3, viewCssW: 800, viewCssH: 600 };
@@ -80,4 +80,14 @@ test("label cache keys cannot collide across different (text, size) pairs", () =
   assert.notEqual(labelKey("X", 11, "c", "h", 1), labelKey("X1", 1, "c", "h", 1));
   assert.notEqual(labelKey("a", 1, "1c", "h", 0), labelKey("a1", 1, "c", "h", 0));
   assert.equal(labelKey("Zürich", 12, "c", "h", 2), labelKey("Zürich", 12, "c", "h", 2));
+});
+
+test("collisionReport counts suppressed candidates", () => {
+  const village = at(0, 0, { text: "Hamlet", priority: 100 });
+  const city = at(5, 0, { text: "Metropolis", priority: 2_000_000 });
+  const rep = collisionReport([village, city], measure, cam);
+  assert.equal(rep.input_count, 2);
+  assert.equal(rep.placed_count, 1);
+  assert.equal(rep.suppressed_count, 1);
+  assert.deepEqual(rep.suppressed_texts, ["Hamlet"]);
 });

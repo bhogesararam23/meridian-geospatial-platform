@@ -60,3 +60,33 @@ export function placeLabels(labels, measure, cam) {
 export function labelKey(text, fpx, fg, hg, hw) {
   return [text, fpx, fg, hg, hw].join("\u0000");
 }
+
+/**
+ * CPU collision report for a placeLabels run (no canvas/GPU).
+ * Counts placed vs suppressed candidates for regression benches.
+ */
+export function collisionReport(labels, measure, cam) {
+  const input = Array.isArray(labels) ? labels : [];
+  const placed = placeLabels(input, measure, cam);
+  const placedRefs = new Set(placed.map((p) => p.label));
+  let suppressed = 0;
+  const suppressed_texts = [];
+  for (const lb of input) {
+    if (placedRefs.has(lb)) continue;
+    if (lb.allowOverlap) continue;
+    suppressed += 1;
+    if (suppressed_texts.length < 8) {
+      suppressed_texts.push(lb.text ?? "");
+    }
+  }
+  return {
+    input_count: input.length,
+    placed_count: placed.length,
+    suppressed_count: suppressed,
+    placed_fraction: input.length ? placed.length / input.length : null,
+    suppressed_texts,
+    note:
+      "CPU greedy collision report — not browser layout, GPU, or "
+      + "accessibility audit.",
+  };
+}
