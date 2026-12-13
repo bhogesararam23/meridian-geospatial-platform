@@ -29,12 +29,23 @@ def plan_distributed_schedule(
     capabilities; otherwise round-robin over healthy workers. Never
     executes work and never opens a message bus.
     """
-    # 1) Idempotency filter
+    # 1) Idempotency filter — then rehydrate full ticket fields for quota
     filt = plan_idempotency_filter(
         tickets,
         completed_keys or [],
     )
-    accept = list(filt.get("accept") or [])
+    accept_keys = {
+        str(row.get("idempotency_key") or row.get("job_id") or "")
+        for row in (filt.get("accept") or [])
+        if isinstance(row, Mapping)
+    }
+    accept = []
+    for raw in tickets:
+        if not isinstance(raw, Mapping):
+            continue
+        key = str(raw.get("idempotency_key") or raw.get("job_id") or "")
+        if key in accept_keys:
+            accept.append(dict(raw))
 
     # 2) Optional per-source quota
     quota_report = None
@@ -44,7 +55,16 @@ def plan_distributed_schedule(
             sources,
             global_inflight=global_inflight,
         )
-        accept = list(quota_report.get("accepted") or [])
+        filtered = quota_report.get("filter") or {}
+        accepted_ids = {
+            str(r.get("job_id") or "")
+            for r in (filtered.get("accepted") or [])
+            if isinstance(r, Mapping)
+        }
+        accept = [
+            t for t in accept
+            if str(t.get("job_id") or "") in accepted_ids
+        ]
 
     # 3) Backpressure on remaining queue length
     pending = len(accept)
