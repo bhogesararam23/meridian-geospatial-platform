@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13 (Campaign 03; ~343+ since ac03957). Prefer `git rev-parse HEAD`.
+**Updated:** 2026-12-13 (Campaign 03; ~400+ since ac03957). Prefer `git rev-parse HEAD`.
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
@@ -100,3 +100,14 @@
 | Search QueryCache | Opt-in TTL for autocomplete + /v1/search | `MERIDIAN_SEARCH_QUERY_CACHE_TTL` |
 | CAS replication verify | Local presence check (no remote copy) | `replication_verify.py` |
 | Client offline cache | Byte-budget residency plan | `client/artifact_cache_plan.py` |
+| Geo compute locality | Worker home affinity + registry bind | `geo_compute/locality.py`; `acquire/locality_bind.py` |
+| Search incremental / query plan | Upsert batches + regional federation select | `search/index_incremental.py`; `query_plan.py` |
+| Search entity / admin / multilingual | Offline resolve + hierarchy + lang merge | `entity_resolution.py`; `admin_hierarchy.py`; `multilingual_plan.py` |
+| Tile incremental / CDN invalidate | Dirty-region rebuild + purge key plans | `tile/incremental_rebuild.py`; `cdn_invalidate_plan.py` |
+| Raster change / pyramid | Temporal window jobs + overview ladders | `raster/change_detect_plan.py`; `pyramid_plan.py` |
+| Client platform / decode offload | Adoption gates; Worker decode planner | `client/platform_strategy.py`; `decode_offload_plan.py` |
+| Ops DR readiness | Nested DR score in `ops_readiness` | `disaster_recovery.py`; `recovery_evidence.py` |
+| Acquire checkpoint | Idempotency resume/skip/DLQ plan | `acquire/checkpoint.py` |
+| SDK API version | Python + TypeScript negotiate helpers | `meridian_client.api_version`; `apiVersion.ts` |
+| Map-match bakeoff | Algo QC compare; winner null | `routing/map_match_algo_plan.py` |
+| C03 discovery log | Hypothesis/experiment/decision ledger | `docs/engineering/research/C03_DISCOVERY_LOG.md` |
