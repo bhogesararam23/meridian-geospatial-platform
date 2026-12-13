@@ -108,6 +108,7 @@
 - content_addressed_verify never activates tilesets or invents digests.
 - admin_hierarchy_eval never invents membership/translations.
 - terrain_mosaic_plan never invents DEM values.
+- tls_handshake_drill / pitr_drill never claim complete from config alone.
 
 ## Recently verified (this segment)
 
