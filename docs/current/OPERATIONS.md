@@ -43,7 +43,8 @@ Result on 2026-12-13: `51246`.
 - Any test module that imports `truncate_canonical`, including `tests/test_coverage_cells.py` and `tests/test_release_db.py`.
 - A full `python -m unittest discover`.
 - PITR restore.
-- Activation of `rel-m5-pilot-01-spool-webmerc`.
+- Activation of `rel-m5-pilot-01-spool-webmerc` or `rel-m5-pilot-01-spool13-webmerc`.
+- Deploy tile host port: `${MERIDIAN_TILE_PORT:-8787}` (see `docker-compose.deploy.yml`).
 - A fresh Delaware route timing.
 
 ## Documentation check

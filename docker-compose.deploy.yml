@@ -72,6 +72,9 @@ services:
       migrate:
         condition: service_completed_successfully
     networks: [meridian]
+    ports:
+      # Host publish for Range/browser smoke against candidate tilesets.
+      - "${MERIDIAN_TILE_PORT:-8787}:8787"
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8787/health',timeout=3).status==200 else 1)\""]

@@ -15,8 +15,9 @@
 ### Wave 0 — Catalogue and artifacts (LANDED / ongoing)
 
 - Publish routing generations as store objects (`stats.package` key) — **landed**.
-- Spool tileset inactive; BUILD **1.3** fixes spool↔direct MVT byte identity —
-  rebuild+compare still required before any activation.
+- Spool tileset inactive; BUILD **1.3** candidate `spool13`/`spool13r` built
+  (identical sha); vs active still decoded-only match — **owner decision**
+  before activation (`SPOOL_BYTE_IDENTITY.md`).
 - Document CURRENT vs TARGET explicitly — ongoing.
 
 ### Wave 1 — Evidence lab (IN PROGRESS)
