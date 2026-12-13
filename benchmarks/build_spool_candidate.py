@@ -83,8 +83,12 @@ def _free_gb(path: str) -> float:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--tileset-base", default=TILESET_BASE)
     ap.add_argument("--idempotency-key",
                     default="tile-spool13-candidate-m5-z0-7-bv1.3")
+    ap.add_argument("--report", type=Path,
+                    default=ROOT / "benchmarks" / "results"
+                    / "tile_spool_candidate.json")
     args = ap.parse_args()
     _ensure_pilot_db()
     os.environ.setdefault(
@@ -101,6 +105,7 @@ def main() -> int:
               f"!= {REQUIRED_BUILD_VERSION!r}", flush=True)
         return 2
 
+    tileset_base = args.tileset_base
     conn = connect()
     before = conn.execute(
         "SELECT tileset_key, status, tile_count, pmtiles_sha256"
@@ -115,7 +120,7 @@ def main() -> int:
         "release_key": RELEASE_KEY,
         "matrix_ids": ["webmerc"],
         "zooms": ZOOMS,
-        "tileset_key": TILESET_BASE,
+        "tileset_key": tileset_base,
         "skip_activate": True,
         "store_spec": os.environ["MERIDIAN_STORE"],
         "build_meta": {"tile_build_version": BUILD_VERSION,
@@ -190,7 +195,7 @@ def main() -> int:
     for th in threads:
         th.join(timeout=5)
 
-    candidate_key = f"{TILESET_BASE}-webmerc"
+    candidate_key = f"{tileset_base}-webmerc"
     cand = conn.execute(
         "SELECT status, tile_count, min_zoom, max_zoom, pmtiles_sha256,"
         " pmtiles_locator FROM tile_tilesets WHERE tileset_key=%s",
@@ -216,6 +221,7 @@ def main() -> int:
         "temp_free_gb_start": round(temp0, 2),
         "temp_free_gb_min": round(temp_min["gb"], 2),
         "candidate_key": candidate_key,
+        "tile_build_version": BUILD_VERSION,
         "candidate": None if not cand else {
             "status": cand[0], "tile_count": cand[1],
             "min_zoom": cand[2], "max_zoom": cand[3],
@@ -226,7 +232,7 @@ def main() -> int:
             and active[1] == before[3]),
         "active_sha256": active[1] if active else None,
     }
-    out = ROOT / "benchmarks" / "results" / "tile_spool_candidate.json"
+    out = Path(args.report)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps({k: report[k] for k in (
