@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `8c1abef` (~136 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `d0bca8d` (~138 commits since `ac03957`).
 
 **CI:** Native Go **0.1.17** success. Native Geo success on MRALT01.
 Confirm latest HEAD. Do not re-audit.
@@ -38,6 +38,7 @@ Confirm latest HEAD. Do not re-audit.
 - Catalogue retire/pin/audit/`mralt`; coverage conflict+freshness Q&A.
 - Renderer TileCache + geometryFingerprint; synthetic COG geo window tests.
 - verify_native_cli smokes write-alt-mrgbin.
+- Tile spool `recovery_report` + deterministic `shard_plan` (research).
 
 ## Active next (15)
 
@@ -51,8 +52,8 @@ Confirm latest HEAD. Do not re-audit.
 8. Cross-host acquire leases / distributed rate counters.
 9. Visual regression harness on real MVT tiles.
 10. Attach mralt locator into generation stats when DE ALT published.
-11. Time-dependent / transit research only with admitted feeds.
-12. Parallel tile generation / interrupted tile-build recovery.
+11. Opt-in multi-process encode bench vs sequential (scratch only).
+12. Time-dependent / transit research only with admitted feeds.
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
 15. Keep discovering integrated subsystems.
