@@ -57,3 +57,7 @@
 | 2026-12-13 | `MERIDIAN_PG_DB=meridian_test` RefreshStagesTest | 6 OK | coverage stage opt-in |
 | 2026-12-13 | `scripts/verify_native_cli.py` | ok (+tile-xy +simplify-rdp) | release binary |
 | 2026-12-13 | simplify RDP 50k×20 tol=0.5 | Shapely 2.19M pps; Rust 1.63M pps; out_len 5356 both; **0.74×** | `simplify_rdp_py_vs_rust_2026-12-13.json` |
+| 2026-12-13 | `cargo test --lib clip::` + `test_clip_polyline_parity` | 4 + 1 OK | AABB Liang–Barsky |
+| 2026-12-13 | `go test` meridian-acquire + version | OK; **0.1.2** | Range resume `partial_path` |
+| 2026-12-13 | `scripts/smoke_tile_host_port.py` | health ok; tilesets=0 on deploy DB | host :8787 mapped |
+| 2026-12-13 | `test_publish_https_forwards_partial_path` | OK | Python bridge |

@@ -82,8 +82,13 @@ def publish_local_file(*, dataset_id: str, source_path: str,
 def publish_https(*, dataset_id: str, url: str, archive_root: str,
                   max_bytes: int = 0, timeout_s: float = 120.0,
                   fetcher: str = "meridian/acquire/go_worker",
+                  partial_path: str | None = None,
                   ) -> dict:
-    """Run an HTTPS ticket through the Go worker. Policy must already pass."""
+    """Run an HTTPS ticket through the Go worker. Policy must already pass.
+
+    ``partial_path`` (optional) resumes via HTTP Range into that file
+    (meridian-acquire ≥ 0.1.2).
+    """
     if not url.startswith("https://"):
         raise ValueError("go worker HTTPS path requires https:// URL")
     ticket = {
@@ -96,6 +101,8 @@ def publish_https(*, dataset_id: str, url: str, archive_root: str,
     }
     if max_bytes > 0:
         ticket["max_bytes"] = int(max_bytes)
+    if partial_path:
+        ticket["partial_path"] = str(partial_path)
     return _run_ticket(ticket)
 
 

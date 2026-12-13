@@ -90,6 +90,24 @@ class GoWorkerBridgeTest(unittest.TestCase):
             self.assertTrue(got.is_file())
             self.assertEqual(got.read_bytes(), b"x")
 
+    def test_publish_https_forwards_partial_path(self):
+        os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
+        captured = {}
+
+        def _capture(ticket):
+            captured["ticket"] = ticket
+            return {"ok": True, "sha256": "a" * 64, "size_bytes": 1,
+                    "path": "/tmp/x"}
+
+        from unittest import mock
+        with mock.patch.object(go_worker, "_run_ticket", side_effect=_capture):
+            go_worker.publish_https(
+                dataset_id="t", url="https://example.invalid/x.bin",
+                archive_root="/tmp/arch", partial_path="/tmp/part.bin",
+                max_bytes=10)
+        self.assertEqual(captured["ticket"]["partial_path"], "/tmp/part.bin")
+        self.assertEqual(captured["ticket"]["max_bytes"], 10)
+
 
 if __name__ == "__main__":
     unittest.main()
