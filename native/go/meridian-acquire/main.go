@@ -16,7 +16,7 @@ func main() {
 			_ = enc.Encode(map[string]any{
 				"ok":      true,
 				"service": "meridian-acquire",
-				"version": "0.1.0",
+				"version": AcquireVersion,
 				"status":  "ready",
 			})
 			return

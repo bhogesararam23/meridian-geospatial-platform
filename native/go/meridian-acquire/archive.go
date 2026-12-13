@@ -17,6 +17,9 @@ import (
 	meridianhash "github.com/bhogesararam23/meridian-geospatial-platform/native/go/meridian-hash"
 )
 
+// AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
+const AcquireVersion = "0.1.0"
+
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
 type Ticket struct {
@@ -230,7 +233,7 @@ func downloadHTTPS(t Ticket) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "meridian-acquire-go/0.1")
+	req.Header.Set("User-Agent", "meridian-acquire/"+AcquireVersion)
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", err
