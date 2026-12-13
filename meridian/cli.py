@@ -521,6 +521,10 @@ def cmd_geo_compute(args) -> int:
         plan_spatial_shards,
         summarize_shard_balance,
     )
+    from .geo_compute.hierarchical_index import (
+        dirty_ancestors,
+        plan_hierarchy,
+    )
 
     if args.sub == "plan-regions":
         try:
@@ -549,6 +553,34 @@ def cmd_geo_compute(args) -> int:
             )
             rep = {**rep, "balance": summarize_shard_balance(rep)}
         except (ValueError, TypeError) as e:
+            print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+            return 2
+        print(json.dumps(rep, indent=2, sort_keys=True))
+        return 0 if rep.get("ok") else 1
+    if args.sub == "plan-hierarchy":
+        try:
+            raw = json.loads(Path(args.regions_json).read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                ids = raw.get("region_ids") or raw.get("regions") or []
+            else:
+                ids = raw
+            if not isinstance(ids, list):
+                raise ValueError("regions JSON must be a list or {region_ids:[...]}")
+            # Allow list of strings or objects with region_id
+            region_ids = []
+            for item in ids:
+                if isinstance(item, str):
+                    region_ids.append(item)
+                elif isinstance(item, dict) and item.get("region_id"):
+                    region_ids.append(str(item["region_id"]))
+            rep = plan_hierarchy(
+                region_ids,
+                include_children=bool(args.include_children),
+                max_nodes=args.max_nodes,
+            )
+            if args.dirty_ancestors:
+                rep = {**rep, "dirty_ancestors": dirty_ancestors(region_ids)}
+        except (OSError, ValueError, json.JSONDecodeError, TypeError) as e:
             print(json.dumps({"ok": False, "error": str(e)}, indent=2))
             return 2
         print(json.dumps(rep, indent=2, sort_keys=True))
@@ -1945,6 +1977,17 @@ def main(argv=None) -> int:
     gcs.add_argument("--max-regions", type=int, default=4_096)
     gcs.add_argument("--max-shards", type=int, default=1_024)
     gcs.set_defaults(fn=cmd_geo_compute)
+    gch = gcsub.add_parser(
+        "plan-hierarchy",
+        help="parent/child XYZ hierarchy links (no H3/S2)",
+    )
+    gch.add_argument(
+        "--regions-json", required=True,
+        help="JSON list of region ids or {region_ids:[...]}")
+    gch.add_argument("--include-children", action="store_true")
+    gch.add_argument("--dirty-ancestors", action="store_true")
+    gch.add_argument("--max-nodes", type=int, default=65_536)
+    gch.set_defaults(fn=cmd_geo_compute)
     gca = gcsub.add_parser(
         "assign-points",
         help="assign lon/lat points to XYZ regions + balance summary",
