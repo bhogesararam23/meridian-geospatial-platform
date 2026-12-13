@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; ~110+ since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; ~120+ since `4bdfec5`).
 
-**CI:** Canonical **success** through `935600f` CAS/landmark/spatial-index/failure-drill/~100 pin; confirm latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** through distributed graph/acquire parallel extract/TD/offline maps/~114 journal; confirm latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -61,13 +61,15 @@
 - `ops_readiness` DR gate never sets `dr_complete`; require_disaster_recovery is opt-in.
 - Developer public_catalogue never invents licence/admission; evaluation_only never product_publishable.
 - time_dependent_plan never invents GTFS; production_enabled stays false.
+- traffic_boundary refuses OSM/evaluation_only and invents no speeds.
 - Map-match algo bakeoff winner stays null without regional evidence.
-- native_surface inventory does not invoke meridian-geo or claim SIMD/C++.
+- native_surface / native_simd_eval never adopt SIMD/C++ without measured refs.
+- search.latency_eval does not invent live A/B timings.
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~110+ commits from `4bdfec5`): locality/checkpoint/quotas; search federation/cache/spatial-index; tile verify/CDN/browser-decode/CAS keys; raster change/pyramid/reproject; client platform/offline packs; SDK api_version; ops DR/observability/failure drills; developer catalogue; routing CH/ALT/TD/offline gates; native ENGINE_SURFACE; prior C03 stack.
-- Canonical **success** through `935600f` CAS tile keys + landmark + spatial index + failure drill + ~100 pin; Native Geo **success** on `8f7e577`.
+- Campaign 03 (~120+ commits from `4bdfec5`): locality/checkpoint/quotas/parallel-extract; search federation/cache/spatial-index/latency; tile verify/CDN/browser-decode/CAS keys; raster change/pyramid/reproject/distributed; client platform/offline packs; SDK api_version; ops DR/observability/failure drills; developer catalogue; routing CH/ALT/TD/traffic/offline gates; distributed graph; native ENGINE_SURFACE + SIMD/C++ gates; prior C03 stack.
+- Canonical **success** through distributed graph + parallel extract + TD + offline maps + ~114 journal; Native Geo **success** on `8f7e577`.
 
 ## Active next (15)
 
