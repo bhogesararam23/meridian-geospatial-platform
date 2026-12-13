@@ -1,14 +1,20 @@
 # Execution journal
 
-## 2026-12-13 (architecture evolution / routing package)
+## 2026-12-13 (architecture evolution / multi-language)
 
-Verified HEAD at session start against `origin/main` (`71b6976…` family). Implemented content-addressed routing package publish: `ObjectStore.get_key`, `meridian.routing.package.publish` / `load_from_store` / `load_generation`, `OfflineRoutingService.from_generation`. Durable locator is `stats.package.key` (`routing/graph/<sha256>.mrgpkg.json.gz`), not a developer absolute path and not graph JSONB.
+Started from verified `71b6976` on `origin/main`. Landed through `542ee81` (see `git log`).
 
-Published active Delaware generation `8bfb4d19-fbca-460b-a47a-78735c7d1109` into `data/artifacts` (local store). Package 15,495,435 bytes; publish ~29.9 s; offline load ~11.5 s; offline Wilmington→Dover route distance_m≈84551 in ~3.6 s.
+**Routing artifacts:** `ObjectStore.get_key`, `package.publish` / `load_from_store` / `from_generation`; Delaware active generation published (`routing/graph/93074ba3…`, 15.5 MiB). Opt-in workflow stage `routing_package`. Online vs offline Wilmington→Dover: Δ 13.6 m; online warm 3.55 s; offline warm 2.17 s.
 
-Wrote PROPOSED architecture docs: `LANGUAGE_STRATEGY`, `TARGET_ARCHITECTURE`, `COMPONENT_BOUNDARIES`, `DATA_AND_COMPUTE_FLOWS`, `TECHNOLOGY_EVOLUTION`, `LANGUAGE_MIGRATION_LEDGER`. Host has no `rustc`/`cargo`/`go`.
+**Architecture docs (PROPOSED):** `LANGUAGE_STRATEGY`, `TARGET_ARCHITECTURE`, `COMPONENT_BOUNDARIES`, `DATA_AND_COMPUTE_FLOWS`, `TECHNOLOGY_EVOLUTION`, `LANGUAGE_MIGRATION_LEDGER`, `RATE_LIMIT_REDESIGN`.
 
-`MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_routing_package.PackageExportDbTest.test_publish_records_content_addressed_key tests.test_storage.LocalStoreTest.test_get_key_roundtrip` — OK.
+**Rust:** installed rustup; `native/rust/meridian-geo` haversine + Dijkstra; parity tests + `native-geo-quality` CI.
+
+**Go:** installed Go 1.27.4; `native/go/meridian-hash` streaming SHA-256; parity + `native-go-quality` CI (sources briefly gitignored by mistake — fixed in `542ee81`).
+
+**Gateway:** optional `MERIDIAN_RATELIMIT_RESERVE` (default 1). Single-process bench: reserve=1 324 rps → reserve=8 2896 rps (n=2000).
+
+Not done: multi-worker RL load test, edge-fraction A*, spool activation, root LICENSE.
 
 ## 2026-12-13
 
