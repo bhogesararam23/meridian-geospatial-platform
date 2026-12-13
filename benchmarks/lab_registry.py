@@ -193,6 +193,17 @@ ENTRIES = [
         "results_glob": "parallel_encode_makespan_*.json",
         "note": "Analytical shard makespan; production encode stays sequential",
     },
+    {
+        "id": "sparse_offline_routes",
+        "subsystem": "routing",
+        "script": "tests/test_sparse_offline_routes.py",
+        "metrics": ["ok"],
+        "results_glob": "sparse_offline_routes_*.json",
+        "note": (
+            "unittest harness — disconnected/oneway/turn/polar sparse "
+            "fixtures; not a timed bench"
+        ),
+    },
 ]
 
 
