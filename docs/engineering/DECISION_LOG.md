@@ -105,6 +105,7 @@ Rust Douglas–Peucker (`simplify_rdp`) matched Shapely `out_len` but ran
 uses R=6_371_008.8 m. Difference ≈0.15 m on a 1° equator arc. Rust
 `polyline-length` defaults to search R; `--routing` selects network R.
 Unifying radii requires an ADR — do not silently change either constant.
+Draft: `decisions/adr/ADR-0017-earth-radius-constants.md` (**proposed**).
 
 ## 2026-12-13 — Thin sphere kernels over geographiclib for buffers
 
