@@ -63,11 +63,14 @@ def main() -> int:
             out = subprocess.check_output(
                 [str(acquire), "version"], text=True, stderr=subprocess.PIPE)
             data = json.loads(out)
+            ops = data.get("ops") or []
+            ops_ok = all(op in ops for op in ("publish", "check_url", "hash_file"))
             report["checks"].append({
                 "bin": str(acquire.relative_to(ROOT)),
-                "ok": data.get("ok") is True,
+                "ok": data.get("ok") is True and ops_ok,
+                "ops": ops,
             })
-            if not data.get("ok"):
+            if not data.get("ok") or not ops_ok:
                 report["ok"] = False
         except (subprocess.CalledProcessError, json.JSONDecodeError) as e:
             report["ok"] = False
