@@ -7,7 +7,7 @@ pub const NODATA: f32 = -9999.0;
 
 fn horn_grads(
     elev: &[f64],
-    h: usize,
+    _h: usize,
     w: usize,
     r: usize,
     c: usize,
