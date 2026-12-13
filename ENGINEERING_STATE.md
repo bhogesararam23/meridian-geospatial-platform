@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `2a3f3a8` (~103 commits since `ac03957`) — verify with
+**HEAD:** `f4bc1ca` (~105 commits since `ac03957`) — verify with
 `git rev-parse HEAD`.
 
 **CI:** Native Go **success** on **0.1.15** (`4a84417`). Canonical
@@ -49,7 +49,7 @@ re-audit.
 1. Confirm Actions green on `2a3f3a8`+.
 2. Owner spool vs 1.3 serving rebuild (no activate).
 3. Reserve=8 scratch when meridian_test is reachable.
-4. Edge-fraction ALT settled-count instrumentation.
+4. ~~Edge-fraction ALT settled counts~~ done (`alt_settled_sum` ≈36k / 8).
 5. ADR-0018 owner acceptance.
 6. Actual PITR drill + TLS handshake evidence.
 7. Tile serving rebuild under 1.3 (safe env).
