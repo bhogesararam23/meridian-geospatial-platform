@@ -1,3 +1,4 @@
+from .api_version import accept_headers, negotiate, parse_server_versions
 from .client import MeridianClient
 from .errors import MeridianChecksumError, MeridianError, MeridianTimeoutError
 from .fixtures import (
@@ -16,5 +17,8 @@ __all__ = [
     "autocomplete_case",
     "reverse_case",
     "suite_document",
+    "accept_headers",
+    "negotiate",
+    "parse_server_versions",
 ]
 __version__ = "0.1.0"
