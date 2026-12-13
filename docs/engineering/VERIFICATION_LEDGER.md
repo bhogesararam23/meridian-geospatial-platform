@@ -104,3 +104,8 @@
 | 2026-12-13 | Canonical CI `90397ea` / `7173da9` / `0b124f9` | **success** | Campaign 02 continuation |
 | 2026-12-13 | `cargo test route_nodes_uni_bi_alt` | OK | engine facade |
 | 2026-12-13 | `python benchmarks/alt_vs_dijkstra_grid.py` | side=80 cost 158 in 0.006 s | results JSON |
+| 2026-12-13 | Canonical CI catalogue/TLS/PITR SHAs | **success** | Campaign 02 |
+| 2026-12-13 | Native Go CI `6c63bca` (0.1.13) | **success** | idempotency |
+| 2026-12-13 | `cargo test --lib` meridian-geo | **103** passed | bi-Dijkstra + ALT + engine |
+| 2026-12-13 | `node renderer/bench/decode_bench.mjs` | mvt mean ~0.073 ms | renderer_decode_bench JSON |
+| 2026-12-13 | `python -m unittest tests.test_tile_spool_resume` | OK | interrupt resume |

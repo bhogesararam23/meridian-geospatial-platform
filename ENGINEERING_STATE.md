@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (~40 commits since `ac03957`).
+**HEAD:** verify with `git rev-parse HEAD` (~45 commits since `ac03957`).
 
 **CI:** Native Go green on **0.1.13**. Canonical catching up through
 ops/catalogue commits — confirm on latest HEAD. Do not re-audit.
@@ -35,7 +35,8 @@ ops/catalogue commits — confirm on latest HEAD. Do not re-audit.
 - Go worker **0.1.13** metrics + idempotency_key.
 - Coverage intel; perf lab; renderer decode bench; COG scale/offset.
 - Artifact lifecycle + JSON catalogue + export `--catalogue`.
-- Honest TLS + PITR probes.
+- Honest TLS + PITR probes; reserve analytics; TileSpool resume.
+- Graph Python connectivity QC; edge-fraction status refresh.
 
 ## Active next (15)
 
