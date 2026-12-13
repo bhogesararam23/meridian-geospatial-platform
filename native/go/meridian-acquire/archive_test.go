@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -45,6 +46,31 @@ func TestResolvePublicIPLiteral(t *testing.T) {
 func TestDefaultHTTPSMaxBytes(t *testing.T) {
 	if defaultHTTPSMaxBytes != 512*1024*1024 {
 		t.Fatalf("unexpected default %d", defaultHTTPSMaxBytes)
+	}
+}
+
+func TestPartialResumeOffset(t *testing.T) {
+	off, err := partialResumeOffset("")
+	if err != nil || off != 0 {
+		t.Fatalf("empty path: off=%d err=%v", off, err)
+	}
+	dir := t.TempDir()
+	missing := filepath.Join(dir, "nope.bin")
+	off, err = partialResumeOffset(missing)
+	if err != nil || off != 0 {
+		t.Fatalf("missing: off=%d err=%v", off, err)
+	}
+	partial := filepath.Join(dir, "part.bin")
+	if err := os.WriteFile(partial, []byte("hello"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	off, err = partialResumeOffset(partial)
+	if err != nil || off != 5 {
+		t.Fatalf("partial: off=%d err=%v", off, err)
+	}
+	_, err = partialResumeOffset(dir)
+	if err == nil {
+		t.Fatal("expected directory error")
 	}
 }
 

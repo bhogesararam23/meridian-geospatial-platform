@@ -18,7 +18,7 @@ import (
 )
 
 // AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
-const AcquireVersion = "0.1.1"
+const AcquireVersion = "0.1.2"
 
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
@@ -36,6 +36,9 @@ type Ticket struct {
 	Fetcher     string `json:"fetcher"`
 	MaxBytes    int64  `json:"max_bytes"`
 	TimeoutS    float64 `json:"timeout_s"`
+	// PartialPath, when set for HTTPS publish, resumes into that file via
+	// HTTP Range (bytes=N-). Empty means always download to a new temp file.
+	PartialPath string `json:"partial_path"`
 }
 
 type Result struct {
@@ -266,6 +269,26 @@ func pinnedHTTPSClient(timeout time.Duration) *http.Client {
 // Python policy should still set an explicit budget; this is defense-in-depth.
 const defaultHTTPSMaxBytes int64 = 512 * 1024 * 1024
 
+func partialResumeOffset(path string) (int64, error) {
+	if path == "" {
+		return 0, nil
+	}
+	st, err := os.Stat(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return 0, nil
+		}
+		return 0, err
+	}
+	if st.IsDir() {
+		return 0, fmt.Errorf("partial_path is a directory")
+	}
+	if st.Size() < 0 {
+		return 0, fmt.Errorf("negative partial size")
+	}
+	return st.Size(), nil
+}
+
 func downloadHTTPS(t Ticket) (string, error) {
 	timeout := 120 * time.Second
 	if t.TimeoutS > 0 {
@@ -278,45 +301,81 @@ func downloadHTTPS(t Ticket) (string, error) {
 	if maxBytes <= 0 {
 		maxBytes = defaultHTTPSMaxBytes
 	}
+	start, err := partialResumeOffset(t.PartialPath)
+	if err != nil {
+		return "", err
+	}
+	if start > maxBytes {
+		return "", fmt.Errorf("partial_path size exceeds max_bytes")
+	}
 	client := pinnedHTTPSClient(timeout)
 	req, err := http.NewRequest(http.MethodGet, t.URL, nil)
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("User-Agent", "meridian-acquire/"+AcquireVersion)
+	if start > 0 {
+		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", start))
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("http status %d", resp.StatusCode)
-	}
 	// Soft content-type check: allow empty/octet-stream/geo+json/zip; warn via error
 	// only on clearly interactive HTML (common SSRF/open-redirect footgun).
 	ct := strings.ToLower(resp.Header.Get("Content-Type"))
 	if strings.Contains(ct, "text/html") {
 		return "", fmt.Errorf("refusing text/html content-type")
 	}
-	if resp.ContentLength > 0 && resp.ContentLength > maxBytes {
-		return "", fmt.Errorf("content-length %d exceeds max_bytes", resp.ContentLength)
+	var outPath string
+	var f *os.File
+	switch {
+	case t.PartialPath != "":
+		outPath = t.PartialPath
+		if resp.StatusCode == http.StatusPartialContent && start > 0 {
+			f, err = os.OpenFile(outPath, os.O_WRONLY|os.O_APPEND, 0o644)
+		} else if resp.StatusCode == http.StatusOK {
+			// Server ignored Range or first fetch — rewrite from scratch.
+			f, err = os.OpenFile(outPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+			start = 0
+		} else {
+			return "", fmt.Errorf("http status %d", resp.StatusCode)
+		}
+	default:
+		if resp.StatusCode != http.StatusOK {
+			return "", fmt.Errorf("http status %d", resp.StatusCode)
+		}
+		f, err = os.CreateTemp("", "meridian-acquire-*")
+		if err == nil {
+			outPath = f.Name()
+		}
 	}
-	tmp, err := os.CreateTemp("", "meridian-acquire-*")
 	if err != nil {
 		return "", err
 	}
-	defer tmp.Close()
-	reader := io.LimitReader(resp.Body, maxBytes+1)
-	n, err := io.Copy(tmp, reader)
+	defer f.Close()
+
+	remain := maxBytes - start
+	if resp.ContentLength > 0 && resp.ContentLength > remain {
+		_ = os.Remove(outPath)
+		return "", fmt.Errorf("content-length %d exceeds remaining max_bytes", resp.ContentLength)
+	}
+	reader := io.LimitReader(resp.Body, remain+1)
+	n, err := io.Copy(f, reader)
 	if err != nil {
-		_ = os.Remove(tmp.Name())
+		if t.PartialPath == "" {
+			_ = os.Remove(outPath)
+		}
 		return "", err
 	}
-	if n > maxBytes {
-		_ = os.Remove(tmp.Name())
+	if n > remain {
+		if t.PartialPath == "" {
+			_ = os.Remove(outPath)
+		}
 		return "", fmt.Errorf("response exceeds max_bytes")
 	}
-	return tmp.Name(), nil
+	return outPath, nil
 }
 
 func copyFile(src, dst string) error {

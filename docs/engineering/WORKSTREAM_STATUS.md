@@ -14,8 +14,8 @@
 | Coverage incremental | `append_points` + refresh opt-in stage | `test_freshness_snapshots` / `test_coverage_cells` |
 | Routing artifact | DE package + mrgbin + connectivity QC | `de_graph_connectivity_*.json` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
-| Rust `meridian-geo` | +tile-xy +RDP (retain Shapely) +bearing | RDP 0.74× GEOS; webmerc parity |
-| Go acquire / hash | Opt-in + `check_url`/`hash_file` v0.1.1 | `native-go-quality` |
+| Rust `meridian-geo` | +tile-xy +RDP +AABB clip +bearing | RDP 0.74× GEOS; clip Shapely parity |
+| Go acquire / hash | Opt-in + Range resume v0.1.2 | `native-go-quality` |
 | Rate-limit reserve | Implemented; deny refunds aligned | Multi-worker allowed==limit |
 | MVT research | Dual-run partition harness green | `MVT_DETERMINISTIC_PARITY.md` |
 | Rust offline router wire | PROPOSED; bridge exists | `RUST_OFFLINE_ROUTER_WIRE.md` |
