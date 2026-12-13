@@ -39,6 +39,30 @@ class TimeDependentTest(unittest.TestCase):
         self.assertTrue(r["ready"])
         TD.refuse_without_feed(feed)
 
+    def test_refuses_unknown_feed_format(self):
+        feed = {
+            "dataset_id": "agency-x",
+            "licence_domain": "open",
+            "admission_status": "admitted",
+            "feed_format": "invented-csv",
+        }
+        r = TD.time_dependent_ready(feed)
+        self.assertFalse(r["ready"])
+        self.assertIn("feed_format", r["error"])
+
+    def test_multimodal_coupling_guard(self):
+        feed = {
+            "dataset_id": "agency-gtfs",
+            "licence_domain": "open",
+            "admission_status": "admitted",
+            "feed_format": "gtfs",
+        }
+        bad = TD.multimodal_coupling_guard(None, feed)
+        self.assertFalse(bad["ok"])
+        ok = TD.multimodal_coupling_guard("us-census-tiger", feed)
+        self.assertTrue(ok["ok"])
+        self.assertIsNone(ok["transfers"])
+
 
 if __name__ == "__main__":
     unittest.main()

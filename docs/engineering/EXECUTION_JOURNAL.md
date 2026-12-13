@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~260 commits / rights + reserve summarize)
+
+Soft-mode rights checklist + NTD; coverage intel rights fold; gateway
+`summarize_trial`; prior acquire/CAS/graph/raster/SDK units. Canonical
+green through `020452d`/`a16da46`. Still blocked: spool activate, LICENSE,
+1.3 rebuild (55432), live PITR/TLS/pip-audit. Next: CI on HEAD; keep
+integrating.
+
 ## 2026-12-13 (Campaign 02 — ~252 commits / stats_plan + map-match SDK)
 
 Raster multi-band stats_plan; map-match edge-transition breaks + SDK

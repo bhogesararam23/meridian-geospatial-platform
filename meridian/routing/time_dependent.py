@@ -19,6 +19,14 @@ REQUIRED_FEED_FIELDS = (
     "feed_format",
 )
 
+# Formats Meridian may eventually expand — still require admission_status.
+KNOWN_FEED_FORMATS = frozenset({
+    "gtfs",
+    "gtfs-realtime",
+    "netex",
+    "transxchange",
+})
+
 
 def validate_feed_descriptor(feed: Mapping | None) -> dict:
     """Validate a caller-supplied feed descriptor without loading data."""
@@ -37,12 +45,42 @@ def validate_feed_descriptor(feed: Mapping | None) -> dict:
         raise FeedNotAdmitted(
             f"licence_domain={domain!r} is not product-admissible"
         )
+    fmt = str(feed.get("feed_format") or "").strip().lower()
+    if fmt not in KNOWN_FEED_FORMATS:
+        raise FeedNotAdmitted(
+            f"feed_format={fmt!r} not in known set {sorted(KNOWN_FEED_FORMATS)}"
+        )
     return {
         "ok": True,
         "dataset_id": feed["dataset_id"],
         "licence_domain": domain,
-        "feed_format": feed["feed_format"],
+        "feed_format": fmt,
+        "known_formats": sorted(KNOWN_FEED_FORMATS),
         "note": "Descriptor valid — schedule graph not built here",
+    }
+
+
+def multimodal_coupling_guard(
+        road_source: str | None,
+        feed: Mapping | None,
+) -> dict:
+    """Refuse silent road+transit fusion without admitted feed + road source.
+
+    Does not invent transfer edges or walking connectors.
+    """
+    road = str(road_source or "").strip()
+    feed_rep = time_dependent_ready(feed)
+    return {
+        "ok": bool(road) and bool(feed_rep.get("ready")),
+        "road_source": road or None,
+        "feed_ready": bool(feed_rep.get("ready")),
+        "feed": feed_rep,
+        "transfers": None,
+        "note": (
+            "No transfer graph is synthesized here — admit both a road "
+            "graph generation and a lawful transit feed before multimodal "
+            "coupling research."
+        ),
     }
 
 
