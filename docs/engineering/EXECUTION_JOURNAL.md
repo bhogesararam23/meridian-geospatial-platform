@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~167 commits continuum)
+
+HEAD `3143e74`. Recent: map-match publish gate; QueryCache metrics; CAS
+integrity sample; CH/worker obs; vegetation/NDVI; SDK rate-limit helpers
+(Py+TS); spatial shards/DLQ/auth/rollback/hierarchical. Canonical green
+through multires + checkpoint×DLQ. Blocked: LICENSE, spool, 1.3, live
+PITR/TLS.
 ## 2026-12-13 (Campaign 03 — ~160 commits continuum)
 
 HEAD `6bcb13e`. Wave after ~153: vegetation catalogue + distributed NDVI;
