@@ -75,6 +75,8 @@ def plan_checkpoint_recovery(
             if isinstance(t, Mapping) and str(t.get("status") or "") == "dead_letter"
         ]
         dlq = plan_dlq_actions(dead_tickets, allow_replay=False)
+    from .lease_recovery import plan_lease_recovery
+    leases = plan_lease_recovery(tickets)
     return {
         "ok": True,
         "resume": resume,
@@ -84,6 +86,7 @@ def plan_checkpoint_recovery(
         "dead_letter": dead,
         "dead_letter_count": len(dead),
         "dlq_plan": dlq,
+        "lease_recovery": leases,
         "cancel": cancel,
         "cancel_count": len(cancel),
         "invalid_count": len(invalid),
@@ -91,7 +94,8 @@ def plan_checkpoint_recovery(
         "note": (
             "Checkpoint recovery plan only — does not mutate tickets or "
             "start workers; honour idempotency_keys from caller snapshot; "
-            "DLQ replay stays opt-in via acquire.dlq_plan."
+            "DLQ replay stays opt-in via acquire.dlq_plan; lease reclaim "
+            "stays opt-in via acquire.lease_recovery."
         ),
     }
 

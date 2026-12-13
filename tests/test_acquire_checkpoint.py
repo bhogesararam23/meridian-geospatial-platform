@@ -34,6 +34,8 @@ class AcquireCheckpointTest(unittest.TestCase):
         self.assertEqual(plan["dead_letter_count"], 1)
         self.assertIsNotNone(plan["dlq_plan"])
         self.assertEqual(plan["dlq_plan"]["quarantine_count"], 1)
+        self.assertIsNotNone(plan["lease_recovery"])
+        self.assertFalse(plan["lease_recovery"]["executed"])
         self.assertEqual(plan["resume_count"], 0)
 
     def test_dir_loader(self):
