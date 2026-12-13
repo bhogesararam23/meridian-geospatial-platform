@@ -31,6 +31,20 @@ def _py_same_edge(length, f0, f1):
     return length * abs(f1 - f0)
 
 
+class CarSpeedParityTest(unittest.TestCase):
+    def test_car_speeds_match_python_costing(self):
+        """Documented table parity — no binary required."""
+        from meridian.routing.costing import CAR_SPEEDS, CAR_DEFAULT_SPEED, edge_speed_kmh
+        rust_table = {
+            "S1100": 105.0, "S1200": 90.0, "S1400": 55.0, "S1500": 45.0,
+            "S1630": 60.0, "S1640": 40.0, "S1710": 30.0,
+        }
+        self.assertEqual(rust_table, CAR_SPEEDS)
+        self.assertEqual(40.0, CAR_DEFAULT_SPEED)
+        self.assertEqual(edge_speed_kmh("car", "S1400", None), 55.0)
+        self.assertEqual(edge_speed_kmh("car", "S1400", 30.0), 30.0)
+
+
 @unittest.skipUnless(_binary() is not None, "meridian-geo binary not built")
 class EdgeRouteParityTest(unittest.TestCase):
     def test_same_edge_and_two_edge(self):
