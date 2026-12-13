@@ -36,6 +36,7 @@ fn main() -> ExitCode {
         Some("flip-y") => cmd_flip_y(args),
         Some("tile-xy") => cmd_tile_xy(args),
         Some("simplify-rdp") => cmd_simplify_rdp(args),
+        Some("clip-polyline") => cmd_clip_polyline(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -61,11 +62,82 @@ fn main() -> ExitCode {
                  flip-y --extent N < [[x,y],...]\n\
                  tile-xy --lon F --lat F --zoom N\n\
                  simplify-rdp --tol F < [[x,y],...]\n\
-                 bench-simplify-rdp --points N --iters N --tol F"
+                 bench-simplify-rdp --points N --iters N --tol F\n\
+                 clip-polyline --minx F --miny F --maxx F --maxy F < [[x,y],...]"
             );
             ExitCode::from(2)
         }
     }
+}
+
+fn cmd_clip_polyline(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::{clip_polyline, Aabb};
+
+    let mut minx = None;
+    let mut miny = None;
+    let mut maxx = None;
+    let mut maxy = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--minx", Some(v)) => minx = v.parse().ok(),
+            ("--miny", Some(v)) => miny = v.parse().ok(),
+            ("--maxx", Some(v)) => maxx = v.parse().ok(),
+            ("--maxy", Some(v)) => maxy = v.parse().ok(),
+            _ => {
+                eprintln!(
+                    "usage: clip-polyline --minx F --miny F --maxx F --maxy F < [[x,y],...]"
+                );
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(minx), Some(miny), Some(maxx), Some(maxy)) = (minx, miny, maxx, maxy) else {
+        eprintln!("usage: clip-polyline --minx F --miny F --maxx F --maxy F < [[x,y],...]");
+        return ExitCode::from(2);
+    };
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let arr = match v.as_array() {
+        Some(a) => a,
+        None => {
+            eprintln!("expected [[x,y],...]");
+            return ExitCode::from(2);
+        }
+    };
+    let mut pts = Vec::with_capacity(arr.len());
+    for pt in arr {
+        let p = match pt.as_array() {
+            Some(a) if a.len() >= 2 => a,
+            _ => {
+                eprintln!("bad point");
+                return ExitCode::from(2);
+            }
+        };
+        pts.push((p[0].as_f64().unwrap_or(f64::NAN), p[1].as_f64().unwrap_or(f64::NAN)));
+    }
+    let parts = clip_polyline(&pts, Aabb::new(minx, miny, maxx, maxy));
+    let json: Vec<serde_json::Value> = parts
+        .into_iter()
+        .map(|poly| {
+            serde_json::Value::Array(
+                poly.into_iter()
+                    .map(|(x, y)| serde_json::json!([x, y]))
+                    .collect(),
+            )
+        })
+        .collect();
+    println!("{}", serde_json::Value::Array(json));
+    ExitCode::SUCCESS
 }
 
 fn cmd_tile_xy(mut args: impl Iterator<Item = String>) -> ExitCode {
