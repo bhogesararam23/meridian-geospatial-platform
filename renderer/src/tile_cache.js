@@ -154,6 +154,38 @@ export function tileKeyInWindow(window, key) {
 }
 
 /**
+ * Diff a prefetch plan's keys against a TileCache / Map of resident keys.
+ * Returns misses that would need loading — CPU planning only.
+ */
+export function prefetchMisses(plan, cacheOrMap) {
+  const keys = plan && Array.isArray(plan.keys) ? plan.keys
+    : plan && Array.isArray(plan.tiles)
+      ? plan.tiles.map(([z, x, y]) => `${z}/${x}/${y}`)
+      : [];
+  const has = (k) => {
+    if (!cacheOrMap) return false;
+    if (typeof cacheOrMap.get === "function") return cacheOrMap.get(k) != null;
+    if (cacheOrMap instanceof Map) return cacheOrMap.has(k);
+    if (typeof cacheOrMap.has === "function") return cacheOrMap.has(k);
+    return false;
+  };
+  const misses = [];
+  const hits = [];
+  for (const k of keys) {
+    if (has(k)) hits.push(k);
+    else misses.push(k);
+  }
+  return {
+    planned: keys.length,
+    hit_count: hits.length,
+    miss_count: misses.length,
+    misses,
+    hits,
+    note: "Prefetch miss list only — does not start fetches",
+  };
+}
+
+/**
  * Evict oldest entries until ``map.size <= max``.
  * ``map`` values must expose ``lastUsed`` (number).
  * Returns keys that were dropped (oldest first).

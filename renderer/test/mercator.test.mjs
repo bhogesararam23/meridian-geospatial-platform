@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lonLatToUnit, unitToLonLat, coveringTiles,
+import { lonLatToUnit, unitToLonLat, coveringTiles, prefetchCoveringTiles,
          tileUnitBounds, tileLonLatBounds, lonToWorldX, latToWorldY,
          fitZoomForUnitRect } from "../src/mercator.js";
 
@@ -34,6 +34,16 @@ test("covering tiles clamp to grid", () => {
   const t = coveringTiles(1, -0.1, -0.1, 1.1, 1.1);
   assert.equal(t.length, 4);
   assert.deepEqual(t[0], [1, 0, 0]);
+});
+
+test("prefetchCoveringTiles expands by margin", () => {
+  const core = coveringTiles(2, 0.4, 0.4, 0.6, 0.6);
+  const plan = prefetchCoveringTiles(2, 0.4, 0.4, 0.6, 0.6, 1);
+  assert.ok(plan.tiles.length >= core.length);
+  assert.equal(plan.margin_tiles, 1);
+  assert.equal(plan.keys.length, plan.tiles.length);
+  const zero = prefetchCoveringTiles(2, 0.4, 0.4, 0.6, 0.6, 0);
+  assert.equal(zero.tiles.length, core.length);
 });
 
 test("world pixel math: lon -180 -> 0, 180 -> 256*2^z", () => {

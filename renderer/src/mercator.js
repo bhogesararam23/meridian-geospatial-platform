@@ -58,6 +58,49 @@ export function coveringTiles(z, left, top, right, bottom) {
   return out;
 }
 
+/**
+ * Covering tiles expanded by ``marginTiles`` (integer) on each side.
+ * Pure CPU prefetch planner — does not fetch or touch WebGL.
+ */
+export function prefetchCoveringTiles(
+  z, left, top, right, bottom, marginTiles = 1,
+) {
+  const n = 2 ** z;
+  const m = Math.max(0, Math.floor(Number(marginTiles) || 0));
+  const core = coveringTiles(z, left, top, right, bottom);
+  if (m === 0 || core.length === 0) {
+    return {
+      z: z | 0,
+      margin_tiles: m,
+      tiles: core,
+      keys: core.map(([zz, x, y]) => `${zz}/${x}/${y}`),
+      note: "Prefetch plan only — no network or GPU work",
+    };
+  }
+  let x0 = n, x1 = -1, y0 = n, y1 = -1;
+  for (const [, x, y] of core) {
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  x0 = Math.max(0, x0 - m);
+  x1 = Math.min(n - 1, x1 + m);
+  y0 = Math.max(0, y0 - m);
+  y1 = Math.min(n - 1, y1 + m);
+  const tiles = [];
+  for (let x = x0; x <= x1; x++)
+    for (let y = y0; y <= y1; y++) tiles.push([z | 0, x, y]);
+  return {
+    z: z | 0,
+    margin_tiles: m,
+    tiles,
+    keys: tiles.map(([zz, x, y]) => `${zz}/${x}/${y}`),
+    core_count: core.length,
+    note: "Prefetch plan only — no network or GPU work",
+  };
+}
+
 // unit-rect of tile (z,x,y)
 export function tileUnitBounds(z, x, y) {
   const n = 2 ** z;

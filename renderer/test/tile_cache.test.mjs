@@ -10,6 +10,7 @@ import {
   fingerprintDecodedTile,
   geometryFingerprint,
   parseTileKey,
+  prefetchMisses,
   residencyReport,
   tileKeyInWindow,
 } from "../src/tile_cache.js";
@@ -35,6 +36,16 @@ test("estimateDrawBudget scales with tiles and layers", () => {
   assert.equal(b.text_draw_calls, 3);
   assert.equal(b.tile_uploads_pressure, 16);
   assert.equal(b.estimated_feature_passes, 16 * 4);
+});
+
+test("prefetchMisses diffs plan against cache", () => {
+  const c = new TileCache(10, () => 1);
+  c.touch("2/1/1", { bytes: 1 });
+  const plan = { keys: ["2/1/1", "2/1/2", "2/2/1"] };
+  const m = prefetchMisses(plan, c);
+  assert.equal(m.hit_count, 1);
+  assert.equal(m.miss_count, 2);
+  assert.deepEqual(m.misses.sort(), ["2/1/2", "2/2/1"]);
 });
 
 test("TileCache tracks hits misses and evicts", () => {
