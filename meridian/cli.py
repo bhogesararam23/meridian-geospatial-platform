@@ -223,8 +223,22 @@ def cmd_archive_verify_blobs(args) -> int:
 def cmd_archive_catalogue_verify(args) -> int:
     """Verify routing artefact catalogue digests against the CAS store."""
     from .archive.store import ArchiveStore
-    from .routing.catalogue import verify_against_store
+    from .routing.catalogue import (
+        store_orphans_vs_catalogue,
+        verify_against_store,
+    )
     store = ArchiveStore(args.root)
+    if getattr(args, "orphans", False):
+        blobs = store.list_blobs()
+        shas = [
+            e["sha256"]
+            for e in (blobs.get("listing") or [])
+            if isinstance(e, dict) and isinstance(e.get("sha256"), str)
+        ]
+        print(json.dumps(
+            store_orphans_vs_catalogue(args.catalogue, shas),
+            indent=2, sort_keys=True))
+        return 0
     rep = verify_against_store(args.catalogue, store)
     print(json.dumps(rep, indent=2, sort_keys=True, default=str))
     return 0 if rep.get("ok") else 1
@@ -1098,6 +1112,9 @@ def main(argv=None) -> int:
         help="verify routing artefact catalogue digests against CAS store")
     pcv.add_argument("catalogue", help="path to catalogue JSON")
     pcv.add_argument("--root", default=str(DEFAULT_ROOT))
+    pcv.add_argument(
+        "--orphans", action="store_true",
+        help="list store digests not referenced by the catalogue (no delete)")
     pcv.set_defaults(fn=cmd_archive_catalogue_verify)
     psv = asub.add_parser(
         "stream-verify",

@@ -47,6 +47,24 @@ class CliCatalogueVerifyTest(unittest.TestCase):
             rep = json.loads(good.stdout)
             self.assertTrue(rep["ok"])
 
+    def test_cli_catalogue_orphans(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "store"
+            cat = Path(td) / "cat.json"
+            store = ArchiveStore(root)
+            kept = store.put_stream(__import__("io").BytesIO(b"kept"))
+            orphan = store.put_stream(__import__("io").BytesIO(b"orphan"))
+            C.register(cat, {"sha256": kept["sha256"], "key": "k"})
+            out = subprocess.check_output(
+                [sys.executable, "-m", "meridian", "archive",
+                 "catalogue-verify", str(cat), "--root", str(root),
+                 "--orphans"],
+                cwd=str(ROOT), text=True,
+            )
+            doc = json.loads(out)
+            self.assertEqual(doc["orphan_count"], 1)
+            self.assertEqual(doc["orphans"], [orphan["sha256"]])
+
 
 if __name__ == "__main__":
     unittest.main()
