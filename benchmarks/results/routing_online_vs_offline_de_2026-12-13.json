@@ -1,0 +1,29 @@
+{
+  "generation_id": "8bfb4d19-fbca-460b-a47a-78735c7d1109",
+  "coords": [
+    [
+      -75.55,
+      39.75
+    ],
+    [
+      -75.52,
+      39.16
+    ]
+  ],
+  "online": {
+    "error": null,
+    "distance_m": 84564.6,
+    "duration_s": 5918.5,
+    "cold_s": 26.608,
+    "warm_s": 3.552
+  },
+  "offline": {
+    "error": null,
+    "distance_m": 84551.0,
+    "duration_s": 5917.6,
+    "load_s": 25.788,
+    "cold_route_s": 10.715,
+    "warm_route_s": 2.169
+  },
+  "distance_delta_m": 13.6
+}

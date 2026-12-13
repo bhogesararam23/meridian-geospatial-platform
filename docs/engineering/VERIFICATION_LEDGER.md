@@ -12,3 +12,5 @@
 | 2026-12-13 | `cargo test --manifest-path native/rust/meridian-geo/Cargo.toml` | 3 tests OK | rustc 1.100.1 |
 | 2026-12-13 | `python -m unittest tests.test_meridian_geo_parity` | 2 tests OK (δ≤1e-6) | release `meridian-geo` binary |
 | 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_ratelimit_reserve tests.test_gateway.RateLimitTests` | 6 tests OK | reserve default remains 1 |
+| 2026-12-13 | Online vs offline DE route (Wilmington→Dover coords) | online warm 3.55 s / 84564.6 m; offline warm 2.17 s / 84551.0 m; Δ 13.6 m; load 25.8 s | `benchmarks/results/routing_online_vs_offline_de_2026-12-13.json` |
+| 2026-12-13 | `python -m unittest tests.test_routing_package_stage` | 2 tests OK | opt-in package stage |

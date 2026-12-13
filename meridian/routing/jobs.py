@@ -355,6 +355,29 @@ def routing_activate(ctx) -> dict:
     return {"generation_id": gid, "status": "active"}
 
 
+def routing_package(ctx) -> dict:
+    """Publish a content-addressed offline package for the generation.
+
+    Optional stage (enabled when input.publish_package is true). Writes
+    ``stats.package.key`` via ``meridian.routing.package.publish`` — never
+    embeds the graph in JSONB.
+    """
+    inp = ctx.input or {}
+    if not inp.get("publish_package"):
+        return {"skipped": True, "reason": "publish_package not set"}
+    from . import package as pkg
+    gid = (ctx.prior_outputs.get("routing_activate")
+           or ctx.prior_outputs.get("routing_plan") or {}).get("generation_id")
+    if not gid:
+        raise PermanentError("routing_package needs a generation_id")
+    record = pkg.publish(
+        ctx.conn, gid, actor=f"pipeline/{ctx.workflow_id}")
+    return {"generation_id": gid, "package": {
+        "key": record["key"], "sha256": record["sha256"],
+        "size_bytes": record["size_bytes"], "counts": record["counts"],
+    }}
+
+
 def routing_pipelines() -> dict:
     from ..workflow.engine import StageDef
     return {"routing_graph": [
@@ -364,4 +387,5 @@ def routing_pipelines() -> dict:
         StageDef("routing_topology", routing_topology, max_attempts=2),
         StageDef("routing_validate", routing_validate, max_attempts=2),
         StageDef("routing_activate", routing_activate),
+        StageDef("routing_package", routing_package, max_attempts=2),
     ]}
