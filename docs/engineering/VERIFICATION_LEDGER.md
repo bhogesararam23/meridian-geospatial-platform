@@ -33,4 +33,9 @@
 | 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_routing_serve_path` | 2 OK | after keep-alive close |
 | 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_coverage_cells tests.test_coverage_attribution` | 9 OK | SQL coverage retain |
 | 2026-12-13 | Warm mrgbin N=30 | 15.8 rps, mean 0.063 s | mrgbin_server_bench_n30 |
-| 2026-12-13 | `python -m unittest tests.test_offline_rust_optin` | 2 OK | OfflineRoutingService rust wire
+| 2026-12-13 | `python -m unittest tests.test_offline_rust_optin` | 2 OK | OfflineRoutingService rust wire |
+| 2026-12-13 | MVT partition dual-run (roads/places/water) | structural_parity true (flip + y_coord_down); bytes ≠ | `mvt_partition_dual_run_2026-12-13.json` |
+| 2026-12-13 | `MERIDIAN_PG_DB=meridian_test` ratelimit 8×200 r8 / r1-refund | allowed=200 db_count=200 both | `ratelimit_reserve_workers_8x200_*` |
+| 2026-12-13 | `meridian-geo graph-connectivity` DE mrgbin | 36 components; largest_ppm 999272; 0 isolates | `de_graph_connectivity_2026-12-13.json` |
+| 2026-12-13 | NDVI numpy vs Rust 1e6×20 | ~48.1 vs ~302.5 Mpix/s | `ndvi_py_vs_rust_2026-12-13.json` |
+| 2026-12-13 | `go test` meridian-acquire (CGNAT + SSRF) | OK | 100.64/10 denied |

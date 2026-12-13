@@ -8,6 +8,20 @@ import (
 )
 
 func main() {
+	if len(os.Args) >= 2 {
+		switch os.Args[1] {
+		case "version", "health":
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			_ = enc.Encode(map[string]any{
+				"ok":      true,
+				"service": "meridian-acquire",
+				"version": "0.1.0",
+				"status":  "ready",
+			})
+			return
+		}
+	}
 	var data []byte
 	var err error
 	if len(os.Args) >= 2 && os.Args[1] != "-" {
