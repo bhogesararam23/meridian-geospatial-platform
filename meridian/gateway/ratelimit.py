@@ -119,6 +119,25 @@ def _drop_stale_reservations(current_epoch: int) -> int:
         return len(dead)
 
 
+def purge_stale_reservations(now: float | None = None) -> dict:
+    """Ops helper: drop all process-local buckets not in the current window.
+
+    Safe to call from metrics/admin paths. Does not touch Postgres.
+    """
+    ws = _window_start(now)
+    epoch = int(ws.timestamp())
+    removed = _drop_stale_reservations(epoch)
+    snap = reservation_snapshot()
+    return {
+        "ok": True,
+        "current_window_epoch": epoch,
+        "removed": removed,
+        "units_held": snap["units_held"],
+        "bucket_count": snap["bucket_count"],
+        "note": "Process-local only — shared Postgres counters unchanged",
+    }
+
+
 def check_and_increment(conn, key_id: str, family: str,
                         limit_rpm: int) -> tuple[bool, int, int]:
     """Atomically count this request. Returns (allowed, used, retry_after).
@@ -127,9 +146,8 @@ def check_and_increment(conn, key_id: str, family: str,
     now_ts = time.time()
     k = reserve_size()
     slot = (key_id, family, int(ws.timestamp()))
-    # Cheap hygiene: drop leftover buckets from prior windows.
-    if k > 1:
-        _drop_stale_reservations(slot[2])
+    # Cheap hygiene: drop leftover buckets from prior windows (any reserve).
+    _drop_stale_reservations(slot[2])
 
     if k == 1:
         used = _upsert_add(conn, key_id, family, ws, 1)
