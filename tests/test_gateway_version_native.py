@@ -50,7 +50,8 @@ class GatewayVersionNativeTest(unittest.TestCase):
                                    return_value={"ok": True}):
                 resp = server.metrics(req)
         self.assertEqual(resp.status_code, 200)
-        self.assertIn("meridian_native_acquire_up 1", resp.body.decode())
+        body = resp.body.decode()
+        self.assertRegex(body, r'meridian_native_acquire_up\{worker="\d+"\} 1')
 
 
 if __name__ == "__main__":
