@@ -825,6 +825,16 @@ def cmd_usage(args) -> int:
         trial = json.loads(Path(args.trial_json).read_text(encoding="utf-8"))
         print(json.dumps(summarize_trial(trial), indent=2, sort_keys=True))
         return 0
+    if args.sub == "reserve-abuse-model":
+        from .gateway.reserve_analysis import abuse_burst_model
+        print(json.dumps(abuse_burst_model(
+            limit=int(args.limit),
+            reserve=int(args.reserve),
+            attacker_workers=int(args.attacker_workers),
+            honest_workers=int(args.honest_workers),
+            requests_per_worker=int(args.requests_per_worker),
+        ), indent=2, sort_keys=True))
+        return 0
     if args.sub == "fairness":
         if getattr(args, "summary_json", None):
             doc = json.loads(Path(args.summary_json).read_text(encoding="utf-8"))
@@ -1380,6 +1390,15 @@ def main(argv=None) -> int:
     prt.add_argument("--trial-json", required=True,
                      help="JSON from ratelimit_reserve_workers / similar")
     prt.set_defaults(fn=cmd_usage)
+    pra = usub.add_parser(
+        "reserve-abuse-model",
+        help="analytical attacker burst under reserve>1 (no DB; default stays 1)")
+    pra.add_argument("--limit", type=int, default=100)
+    pra.add_argument("--reserve", type=int, default=8)
+    pra.add_argument("--attacker-workers", type=int, default=4)
+    pra.add_argument("--honest-workers", type=int, default=4)
+    pra.add_argument("--requests-per-worker", type=int, default=100)
+    pra.set_defaults(fn=cmd_usage)
 
     p = sub.add_parser("freshness",
                        help="source freshness checks (GEO-0011 M9)")

@@ -87,6 +87,22 @@ class ReserveAnalysisTest(unittest.TestCase):
         self.assertEqual(burst["residual_for_honest"], 68)
         self.assertTrue(burst["production_default_unchanged"])
 
+    def test_cli_reserve_abuse_model(self):
+        import json
+        import subprocess
+        out = subprocess.check_output(
+            [
+                sys.executable, "-m", "meridian", "usage", "reserve-abuse-model",
+                "--limit", "100", "--reserve", "8",
+                "--attacker-workers", "4", "--honest-workers", "4",
+            ],
+            cwd=str(ROOT),
+            text=True,
+        )
+        doc = json.loads(out)
+        self.assertEqual(doc["attacker_burst_capacity"], 32)
+        self.assertTrue(doc["production_default_unchanged"])
+
     def test_cli_reserve_trial_summarize(self):
         import json
         import subprocess
