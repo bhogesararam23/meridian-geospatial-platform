@@ -2,6 +2,9 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Canonical CI `5ad932c` / `539d169` / query_cache / http_range / reverse_eval | **success** | Campaign 03 wave |
+| 2026-12-13 | Canonical CI `d401012` failure_inject | **success** | job retry/DLQ harness |
+| 2026-12-13 | `tests.test_acquire_multi_worker_integration` | 1 OK | registry+bridge+scheduler |
 | 2026-12-13 | Canonical CI `007ed9f` | **success** | Campaign 03 job protocol / engine pin |
 | 2026-12-13 | Native Go / Native Geo CI `007ed9f` | **success** | 0.1.22 + engine facade |
 | 2026-12-13 | `tests.test_tile_metadata_validate` + autocomplete + replication + raster region_jobs + job_bridge | OK | Campaign 03 wave 4 |
