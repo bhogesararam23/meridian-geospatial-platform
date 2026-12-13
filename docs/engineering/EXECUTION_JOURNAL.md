@@ -1,5 +1,14 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~111 commits / accessibility / 1.3 checklist)
+
+Continued: edge ALT settled instrumentation; BUILD 1.3 serving rebuild
+dry checklist; accessibility cost multipliers (no invented ADA data);
+verify_native_cli edge-ALT smoke. Canonical green on `8188f88`. Go
+**0.1.15** green. Still blocked: spool activate, LICENSE, production
+flags. Next: owner 1.3 serving rebuild; reserve scratch; PITR/TLS;
+GPU timing; offline ALT wire.
+
 ## 2026-12-13 (Campaign 02 — Go 0.1.15 / lab CI fix / ~99 commits)
 
 Canonical green after marking native ALT lab entries optional. Go worker
