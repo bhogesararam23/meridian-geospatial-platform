@@ -76,3 +76,27 @@ Entries are durable; chat is not. Do not invent measurements.
 - **Decision:** Keep gate; require separate ADR for any router wire.
 - **Limitations:** No DE-scale CH speedup measured here.
 - **Follow-up:** Owner DE-scale bench before ADR.
+
+## 2026-12-13 — Distributed graph + raster without planet RAM
+
+- **Hypothesis:** XYZ-partitioned job plans keep peak memory to one region.
+- **Experiment:** `geo_compute.distributed_graph` +
+  `raster.distributed_compute` unit tests.
+- **Baseline:** Single-process DE package / COG window plans.
+- **Result:** Jobs fan out by region/kind; CH/ALT flagged non-production;
+  GDAL preferred for raster execution.
+- **Decision:** Land framing; no Kafka; no planet-in-RAM path.
+- **Limitations:** No multi-worker wall-clock measured.
+- **Follow-up:** Pair with locality + CAS placement under DE AOI.
+
+## 2026-12-13 — User-facing search latency vs kernel benches
+
+- **Hypothesis:** Relevance/kernel microbenches alone do not represent UX
+  latency; need caller-supplied request samples.
+- **Experiment:** `search.latency_eval.summarize_latencies` unit test.
+- **Baseline:** Fixture MRR/hit@k evals + QueryCache micro path.
+- **Result:** p50/p95/budget overruns by kind from caller samples.
+- **Decision:** Land evaluator; do not invent live A/B.
+- **Limitations:** No DE gateway sample capture in this segment.
+- **Follow-up:** Capture samples when PG/gateway up; pair with QueryCache
+  hit-rate measurement.
