@@ -38,6 +38,7 @@ fn main() -> ExitCode {
         Some("spherical-ring-area") => cmd_spherical_ring_area(),
         Some("densify-geodesic") => cmd_densify_geodesic(args),
         Some("densify-rhumb") => cmd_densify_rhumb(args),
+        Some("corridor-aabb") => cmd_corridor_aabb(args),
         Some("flip-y") => cmd_flip_y(args),
         Some("tile-xy") => cmd_tile_xy(args),
         Some("tile-bounds") => cmd_tile_bounds(args),
@@ -1899,6 +1900,54 @@ fn cmd_densify_geodesic(mut args: impl Iterator<Item = String>) -> ExitCode {
         "max_step_m": max_step_m,
     }));
     ExitCode::SUCCESS
+}
+
+fn cmd_corridor_aabb(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::corridor_aabb_geodesic;
+
+    let mut max_step_m = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--max-step-m", Some(v)) => max_step_m = v.parse().ok(),
+            _ => {
+                eprintln!("usage: corridor-aabb --max-step-m F < [[lon,lat],...]");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(max_step_m) = max_step_m else {
+        eprintln!("usage: corridor-aabb --max-step-m F < [[lon,lat],...]");
+        return ExitCode::from(2);
+    };
+    let mut buf = String::new();
+    if io::stdin().read_to_string(&mut buf).is_err() {
+        eprintln!("failed to read stdin");
+        return ExitCode::from(2);
+    }
+    let raw: Vec<[f64; 2]> = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("invalid JSON: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    match corridor_aabb_geodesic(&raw, max_step_m) {
+        Some(bb) => {
+            println!("{}", serde_json::json!({
+                "min_lon": bb.min_x, "min_lat": bb.min_y,
+                "max_lon": bb.max_x, "max_lat": bb.max_y,
+                "max_step_m": max_step_m,
+                "input_count": raw.len(),
+            }));
+            ExitCode::SUCCESS
+        }
+        None => {
+            println!("{}", serde_json::json!({
+                "empty": true, "max_step_m": max_step_m, "input_count": 0,
+            }));
+            ExitCode::SUCCESS
+        }
+    }
 }
 
 fn cmd_densify_rhumb(mut args: impl Iterator<Item = String>) -> ExitCode {

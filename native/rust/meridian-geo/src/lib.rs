@@ -47,7 +47,7 @@ pub use track::{
 pub use rhumb::{
     interpolate_rhumb, rhumb_bearing_deg, rhumb_destination, rhumb_distance_m,
 };
-pub use densify::{densify_geodesic, densify_rhumb};
+pub use densify::{corridor_aabb_geodesic, densify_geodesic, densify_rhumb};
 pub use sphere_area::spherical_ring_area_m2;
 pub use stats::finite_minmax_mean;
 pub use geohash::{decode as geohash_decode, encode as geohash_encode};

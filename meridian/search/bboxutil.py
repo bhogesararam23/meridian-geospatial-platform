@@ -346,6 +346,16 @@ def densify_geodesic(coords: list, max_step_m: float) -> list[tuple[float, float
     return out
 
 
+def corridor_aabb_geodesic(coords: list, max_step_m: float
+                           ) -> tuple[float, float, float, float] | None:
+    """AABB of a geodesic-densified polyline (captures GC latitude bulge).
+
+    Parity with ``meridian_geo::corridor_aabb_geodesic``. Empty → ``None``.
+    """
+    dense = densify_geodesic(coords, max_step_m)
+    return coords_aabb(dense)
+
+
 def densify_rhumb(coords: list, max_step_m: float) -> list[tuple[float, float]]:
     """Insert rhumb points so consecutive vertices are ≤ ``max_step_m``.
 

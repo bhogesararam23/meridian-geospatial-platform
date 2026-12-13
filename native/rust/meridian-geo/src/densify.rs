@@ -4,8 +4,9 @@
 //! `max_step_m` apart. Research helper for map-match QC / high-lat snap
 //! experiments — production geometry stays PostGIS/Shapely.
 
+use crate::clip::Aabb;
 use crate::{
-    bearing_deg, destination_point, haversine_m, rhumb_bearing_deg,
+    bearing_deg, coords_aabb, destination_point, haversine_m, rhumb_bearing_deg,
     rhumb_destination, rhumb_distance_m,
 };
 
@@ -65,6 +66,16 @@ pub fn densify_rhumb(coords: &[[f64; 2]], max_step_m: f64) -> Vec<[f64; 2]> {
     out
 }
 
+/// Axis-aligned bbox of a geodesic-densified polyline.
+///
+/// Endpoint-only AABBs can miss great-circle arcs that bulge in latitude.
+/// Densify first (≤ `max_step_m`), then take `coords_aabb`. Returns `None`
+/// for empty input.
+pub fn corridor_aabb_geodesic(coords: &[[f64; 2]], max_step_m: f64) -> Option<Aabb> {
+    let dense = densify_geodesic(coords, max_step_m);
+    coords_aabb(&dense)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,5 +112,21 @@ mod tests {
             let d = rhumb_distance_m(w[0][0], w[0][1], w[1][0], w[1][1]);
             assert!(d <= 30_000.0 + 1.0, "d={d}");
         }
+    }
+
+    #[test]
+    fn corridor_aabb_covers_mid_arc() {
+        // Constant-latitude E–W chord: GC bulges poleward (north of 60°N).
+        let c = [[-10.0, 60.0], [10.0, 60.0]];
+        let endpoints = coords_aabb(&c).unwrap();
+        let corridor = corridor_aabb_geodesic(&c, 5_000.0).unwrap();
+        assert!(corridor.min_y <= endpoints.min_y + 1e-9);
+        assert!(corridor.max_y >= endpoints.max_y - 1e-9);
+        assert!(
+            corridor.max_y > endpoints.max_y + 1e-4,
+            "expected GC poleward bulge: corridor.max_y={} endpoints.max_y={}",
+            corridor.max_y,
+            endpoints.max_y
+        );
     }
 }
