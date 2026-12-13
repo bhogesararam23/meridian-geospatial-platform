@@ -47,6 +47,8 @@ def compose(
 
 def empty_plan() -> dict:
     """Describe available differential suites for ops/docs."""
+    from .sparse_fixtures import catalogue as sparse_catalogue
+
     return {
         "suites": [
             {
@@ -65,8 +67,9 @@ def empty_plan() -> dict:
                 "purpose": "expected unreachability on sparse components",
             },
         ],
+        "sparse_fixtures": sparse_catalogue(),
         "note": (
-            "Plan only — run offline/online engines to produce row batches, "
-            "then compose()."
+            "Plan only — run offline/online engines on sparse_fixtures "
+            "or real packages to produce row batches, then compose()."
         ),
     }
