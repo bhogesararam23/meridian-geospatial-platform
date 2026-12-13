@@ -118,6 +118,103 @@ def validate_edge_records(edges: Sequence[Mapping]) -> dict:
     }
 
 
+def dangling_endpoint_report(
+        edges: Sequence[Mapping],
+        nodes: Sequence[Mapping] | None = None,
+) -> dict:
+    """Detect edges whose endpoints are missing from the node set.
+
+    When ``nodes`` is omitted, only self-loops and missing endpoint fields
+    are reported (no invented node inventory). Does not invent geometry.
+    """
+    node_ids: set | None = None
+    if nodes is not None:
+        node_ids = set()
+        for n in nodes:
+            if not isinstance(n, Mapping):
+                continue
+            nid = n.get("node_id", n.get("id"))
+            if nid is not None:
+                node_ids.add(nid)
+
+    missing_endpoint = 0
+    self_loops = 0
+    dangling_from = 0
+    dangling_to = 0
+    samples: dict[str, list] = {
+        "missing_endpoint": [],
+        "self_loop": [],
+        "dangling_from": [],
+        "dangling_to": [],
+    }
+
+    def _sample(kind: str, eid) -> None:
+        if len(samples[kind]) < 5:
+            samples[kind].append(eid)
+
+    for i, e in enumerate(edges):
+        if not isinstance(e, Mapping):
+            missing_endpoint += 1
+            _sample("missing_endpoint", i)
+            continue
+        eid = e.get("edge_id", e.get("id", i))
+        a, b = e.get("from_node"), e.get("to_node")
+        if a is None or b is None:
+            missing_endpoint += 1
+            _sample("missing_endpoint", eid)
+            continue
+        if a == b:
+            self_loops += 1
+            _sample("self_loop", eid)
+        if node_ids is not None:
+            if a not in node_ids:
+                dangling_from += 1
+                _sample("dangling_from", eid)
+            if b not in node_ids:
+                dangling_to += 1
+                _sample("dangling_to", eid)
+
+    orphan_nodes = 0
+    if node_ids is not None:
+        referenced: set = set()
+        for e in edges:
+            if not isinstance(e, Mapping):
+                continue
+            a, b = e.get("from_node"), e.get("to_node")
+            if a is not None:
+                referenced.add(a)
+            if b is not None:
+                referenced.add(b)
+        orphan_nodes = len(node_ids - referenced)
+
+    # Without a node inventory, missing endpoints are informational only —
+    # attribute-only packages (TIGER oneway summaries) omit from/to.
+    if node_ids is None:
+        issues = self_loops
+    else:
+        issues = (
+            missing_endpoint + self_loops + dangling_from + dangling_to
+            + orphan_nodes
+        )
+    return {
+        "ok": issues == 0,
+        "edge_count": len(edges),
+        "node_count": len(node_ids) if node_ids is not None else None,
+        "missing_endpoint": missing_endpoint,
+        "self_loops": self_loops,
+        "dangling_from": dangling_from,
+        "dangling_to": dangling_to,
+        "orphan_nodes": orphan_nodes,
+        "issue_count": issues,
+        "samples": samples,
+        "note": (
+            "Structural dangling/orphan check — does not invent nodes or "
+            "reinterpret oneway. Missing endpoints affect ok only when a "
+            "node list is supplied."
+        ),
+    }
+
+
 def connectivity_from_edges(edges: Sequence[Mapping]) -> dict:
     """Undirected union-find connectivity over from/to node ids.
 
@@ -182,6 +279,7 @@ def report_from_edges(edges: Sequence[Mapping], *,
     d = summarize_edges(edges, source=source)
     v = validate_edge_records(edges)
     c = connectivity_from_edges(edges)
+    dang = dangling_endpoint_report(edges, nodes)
     t = None
     if restrictions is not None:
         from .turn_qc import validate_restrictions
@@ -214,6 +312,7 @@ def report_from_edges(edges: Sequence[Mapping], *,
     admission = assert_admission_safe(edges, source=source)
     ok = (
         bool(v.get("ok"))
+        and bool(dang.get("ok"))
         and (t is None or bool(t.get("ok")))
         and bool(admission.get("ok"))
     )
@@ -222,6 +321,7 @@ def report_from_edges(edges: Sequence[Mapping], *,
         "directionality": d,
         "structure": v,
         "connectivity": c,
+        "dangling": dang,
         "turn_restrictions": t,
         "partition": part,
         "soft_mode": soft,

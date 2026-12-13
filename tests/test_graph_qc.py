@@ -11,7 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.routing.graph_qc import (  # noqa: E402
-    connectivity_from_edges, report_from_edges, report_mrgbin,
+    connectivity_from_edges,
+    dangling_endpoint_report,
+    report_from_edges,
+    report_mrgbin,
     validate_edge_records,
 )
 
@@ -108,6 +111,29 @@ class GraphQcTest(unittest.TestCase):
             self.assertTrue(rep["directionality"]["all_unknown"])
             # Native may be skipped if binary missing — still ok.
             self.assertIn("native", rep)
+
+    def test_dangling_endpoints_and_orphan_nodes(self):
+        nodes = [
+            {"node_id": 0},
+            {"node_id": 1},
+            {"node_id": 99},  # orphan
+        ]
+        edges = [
+            {"edge_id": 1, "from_node": 0, "to_node": 1, "oneway": "no",
+             "coords": [(0, 0), (1, 0)], "length_m": 1},
+            {"edge_id": 2, "from_node": 1, "to_node": 7, "oneway": "no",
+             "coords": [(1, 0), (2, 0)], "length_m": 1},
+            {"edge_id": 3, "from_node": 0, "to_node": 0, "oneway": "no",
+             "coords": [(0, 0), (0, 0)], "length_m": 0},
+        ]
+        dang = dangling_endpoint_report(edges, nodes)
+        self.assertFalse(dang["ok"])
+        self.assertEqual(dang["dangling_to"], 1)
+        self.assertEqual(dang["self_loops"], 1)
+        self.assertEqual(dang["orphan_nodes"], 1)
+        rep = report_from_edges(edges, nodes=nodes)
+        self.assertFalse(rep["ok"])
+        self.assertEqual(rep["dangling"]["orphan_nodes"], 1)
 
 
 if __name__ == "__main__":
