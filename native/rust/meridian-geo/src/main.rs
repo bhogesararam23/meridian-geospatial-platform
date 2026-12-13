@@ -24,6 +24,7 @@ fn main() -> ExitCode {
         Some("bench-haversine") => cmd_bench_haversine(args),
         Some("bench-dijkstra") => cmd_bench_dijkstra(args),
         Some("bench-alt-mrgbin") => cmd_bench_alt_mrgbin(args),
+        Some("bench-edge-alt-mrgbin") => cmd_bench_edge_alt_mrgbin(args),
         Some("bench-mvt") => cmd_bench_mvt(args),
         Some("edge-route") => cmd_edge_route(),
         Some("edge-route-bin") => cmd_edge_route_bin(args),
@@ -91,6 +92,7 @@ fn main() -> ExitCode {
                  bench-haversine --n N\n\
                  bench-dijkstra --side N\n\
                  bench-alt-mrgbin --graph g.mrgbin [--landmarks N] [--pairs N]\n\
+                 bench-edge-alt-mrgbin --graph g.mrgbin [--landmarks N] [--pairs N]\n\
                  bench-mvt --features N --encodes N\n\
                  edge-route < graph.json\n\
                  edge-route-bin --graph g.mrgbin --query q.json\n\
@@ -2990,6 +2992,138 @@ fn cmd_bench_mvt(mut args: impl Iterator<Item = String>) -> ExitCode {
     println!(
         "{{\"features_per_tile\":{features},\"encodes\":{encodes},\"elapsed_s\":{elapsed:.4},\"encodes_per_s\":{eps:.1},\"mean_bytes\":{mean:.1}}}"
     );
+    ExitCode::SUCCESS
+}
+
+fn cmd_bench_edge_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode {
+    let mut graph: Option<PathBuf> = None;
+    let mut landmarks: usize = 8;
+    let mut pairs: usize = 8;
+    let mut seed: usize = 0;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--graph", Some(v)) => graph = Some(PathBuf::from(v)),
+            ("--landmarks", Some(v)) => {
+                landmarks = match v.parse() {
+                    Ok(v) if v >= 1 => v,
+                    _ => {
+                        eprintln!("bad --landmarks");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
+            ("--pairs", Some(v)) => {
+                pairs = match v.parse() {
+                    Ok(v) if v >= 1 => v,
+                    _ => {
+                        eprintln!("bad --pairs");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
+            ("--seed", Some(v)) => {
+                seed = match v.parse() {
+                    Ok(v) => v,
+                    _ => {
+                        eprintln!("bad --seed");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
+            _ => {
+                eprintln!(
+                    "usage: bench-edge-alt-mrgbin --graph g.mrgbin [--landmarks N] [--pairs N] [--seed N]"
+                );
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(path) = graph else {
+        eprintln!("usage: bench-edge-alt-mrgbin --graph g.mrgbin [--landmarks N] [--pairs N]");
+        return ExitCode::from(2);
+    };
+    let eg = match mrgbin::load_graph(&path) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("load: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    let n_edges = eg.edges.len();
+    if n_edges < 2 {
+        eprintln!("need at least 2 edges");
+        return ExitCode::from(1);
+    }
+    let dig = Digraph::from_edge_graph(&eg);
+    let t_pre = std::time::Instant::now();
+    let alt = meridian_geo::AltTable::build(&dig, landmarks, seed.min(dig.adj.len().saturating_sub(1)));
+    let preprocess_s = t_pre.elapsed().as_secs_f64();
+    let stride = (n_edges / (pairs + 1)).max(1);
+    let mut rows = Vec::new();
+    let mut equal = 0u64;
+    let mut dijk_s_sum = 0.0;
+    let mut alt_s_sum = 0.0;
+    for i in 0..pairs {
+        let se = (seed + i * stride) % n_edges;
+        let ge = (seed + (i + 1) * stride) % n_edges;
+        if se == ge {
+            continue;
+        }
+        let sf = 0.25;
+        let gf = 0.75;
+        let t0 = std::time::Instant::now();
+        let dijk = eg.route_objective_detailed(se, sf, ge, gf, Objective::Shortest);
+        let dijk_s = t0.elapsed().as_secs_f64();
+        let t1 = std::time::Instant::now();
+        let altr = eg.route_objective_alt(se, sf, ge, gf, &alt);
+        let alt_s = t1.elapsed().as_secs_f64();
+        let (status, dc, ac) = match (&dijk, &altr) {
+            (Some(d), Some(a)) => {
+                dijk_s_sum += dijk_s;
+                alt_s_sum += alt_s;
+                if (d.cost - a.cost).abs() <= 1e-6 * d.cost.max(1.0) && d.path == a.path {
+                    equal += 1;
+                    ("equal", Some(d.cost), Some(a.cost))
+                } else if (d.cost - a.cost).abs() <= 1e-6 * d.cost.max(1.0) {
+                    equal += 1;
+                    ("equal_cost_path_diff", Some(d.cost), Some(a.cost))
+                } else {
+                    ("cost_mismatch", Some(d.cost), Some(a.cost))
+                }
+            }
+            (None, None) => ("both_unreachable", None, None),
+            _ => ("reachability_mismatch", None, None),
+        };
+        rows.push(serde_json::json!({
+            "start_edge": se,
+            "goal_edge": ge,
+            "status": status,
+            "dijk_cost": dc,
+            "alt_cost": ac,
+            "dijk_s": dijk_s,
+            "alt_s": alt_s,
+        }));
+    }
+    let compared = rows
+        .iter()
+        .filter(|r| r.get("dijk_cost").and_then(|x| x.as_f64()).is_some())
+        .count();
+    let out = serde_json::json!({
+        "ok": true,
+        "graph": path.display().to_string(),
+        "edges": n_edges,
+        "nodes": eg.adj.len(),
+        "landmarks": alt.landmarks.len(),
+        "preprocess_s": preprocess_s,
+        "pairs_requested": pairs,
+        "pairs_compared": compared,
+        "cost_equal": equal,
+        "dijk_query_s_sum": dijk_s_sum,
+        "alt_query_s_sum": alt_s_sum,
+        "rows": rows,
+        "note": "Edge-fraction Shortest: Dijkstra vs route_objective_alt. Research only.",
+    });
+    println!("{out}");
     ExitCode::SUCCESS
 }
 
