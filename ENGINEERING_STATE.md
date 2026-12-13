@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~392+ commits since `ac03957`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~400+ commits since `ac03957`; ~68 since `4bdfec5`).
 
-**CI:** Canonical **success** on soft_mode_gate fold / replication_verify; Native Geo **success** on `8f7e577`. Confirm Canonical on latest HEAD. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** on client platform_strategy / search admin hierarchy; confirm on latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -57,13 +57,18 @@
 - Speed profile inventory does not invent default km/h tables.
 - Client artifact_cache_plan does not fetch/delete artifacts or activate tilesets.
 - Deploy plan / quota plan / DR plan are planning only — live evidence required for completion claims.
-- Search index_incremental / query_plan do not write generations or invent region membership.
+- Search index_incremental / query_plan / entity_resolution / admin_hierarchy do not write generations or invent membership.
 - `ops_readiness` DR gate never sets `dr_complete`; require_disaster_recovery is opt-in.
+- Tile incremental_rebuild / raster change_detect / pyramid plans do not encode or invent pixels.
+- Client platform_strategy never rewrites WebGL2 without measured evidence.
+- Map-match algo bakeoff winner stays null without regional evidence.
+- geo_compute locality does not move artifacts or start workers.
+- SDK api_version negotiate does not invent server endpoints.
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~54+ commits from `4bdfec5`): global XYZ compute; distributed job protocol; native engine; search/QueryCache; tiles/raster/CAS; hierarchical routing; access/speed/soft_mode_gate; client cache; ops quotas/deploy/migration/storage/DR; SDKs; search incremental/query plan; DR evidence wire.
-- Canonical **success** on soft_mode_gate fold + replication_verify; Native Geo **success** on `8f7e577`.
+- Campaign 03 (~68 commits from `4bdfec5`): geo_compute locality; search incremental/query/entity/admin; tile incremental rebuild; raster change/pyramid; client platform gates; SDK api_version; map-match bakeoff; ops DR wire; prior C03 stack (job_protocol 0.1.22, engine-batch, QueryCache, CAS, hierarchical routing, soft_mode_gate).
+- Canonical **success** on client platform_strategy + search admin hierarchy; Native Geo **success** on `8f7e577`.
 
 ## Active next (15)
 
