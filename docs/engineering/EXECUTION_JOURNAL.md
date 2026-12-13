@@ -1,5 +1,14 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — digraph modes / partition / catalogue GC)
+
+~58 commits since recovery. Landed: digraph CLI uni/bi/alt + native smoke;
+ALT grid CLI evidence (spawn-dominated); catalogue→GC protect; geographic
+quadrant partition research helper; coverage intel answers in CLI.
+Canonical green on `eb5730c` digraph smoke. Still blocked: spool, LICENSE,
+production flags. Next: DE ALT in-process; DE quadrant on real package;
+reserve=8; 1.3 tile rebuild.
+
 ## 2026-12-13 (Campaign 02 — ops probes / catalogue / QC / reserve analytics)
 
 Canonical green through catalogue + TLS/PITR probes. Landed:
