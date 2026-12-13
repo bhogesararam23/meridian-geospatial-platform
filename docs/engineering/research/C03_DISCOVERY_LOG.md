@@ -52,3 +52,27 @@ Entries are durable; chat is not. Do not invent measurements.
   review before router switch.
 - **Limitations:** No DE GPS trace corpus in-repo.
 - **Follow-up:** Owner-supplied traces under evaluation_only rights.
+
+## 2026-12-13 — Tile release→browser verify chain
+
+- **Hypothesis:** An ordered checklist from release pin through CAS,
+  Range, cache, and decode fingerprint prevents claiming browser-ready
+  tiles without evidence.
+- **Experiment:** `tile.verify_chain` unit tests; `activatable` always false.
+- **Baseline:** Ad-hoc spool serving checklists.
+- **Result:** Required steps gate `complete`; activation stays owner-only.
+- **Decision:** Land planner; do not auto-activate.
+- **Limitations:** No live browser smoke executed in this segment.
+- **Follow-up:** Pair with decode_bench + optional browser_smoke evidence.
+
+## 2026-12-13 — CH readiness never production-wired
+
+- **Hypothesis:** Explicit readiness gates prevent accidental toy-CH
+  enablement in HTTP routers.
+- **Experiment:** `routing.ch_readiness` with synthetic full evidence.
+- **Baseline:** Toy CH research kernels + engine-batch.
+- **Result:** `research_complete` can be true while `production_wired`
+  stays false.
+- **Decision:** Keep gate; require separate ADR for any router wire.
+- **Limitations:** No DE-scale CH speedup measured here.
+- **Follow-up:** Owner DE-scale bench before ADR.
