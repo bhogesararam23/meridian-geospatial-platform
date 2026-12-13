@@ -6,6 +6,7 @@ Usage:
     python -m meridian archive list [--root DIR]
     python -m meridian archive inventory [--root DIR]
     python -m meridian archive stat <sha256> [--root DIR]
+    python -m meridian archive has <sha256> [--root DIR]
     python -m meridian archive verify-blobs <sha256>... [--root DIR]
     python -m meridian archive put <file> [--root DIR]
     python -m meridian acquire <dataset-id> [--root DIR] [--allow-http]
@@ -79,6 +80,16 @@ def cmd_archive_stat(args) -> int:
         print(json.dumps({"ok": False, "error": str(e)}, indent=2))
         return 1
     print(json.dumps(rep, indent=2, sort_keys=True))
+    return 0
+
+
+def cmd_archive_has(args) -> int:
+    """Existence check for a CAS blob (no re-hash). Always exit 0 on success."""
+    store = _store(args.root)
+    exists = store.has(args.sha256)
+    print(json.dumps({
+        "ok": True, "sha256": args.sha256, "exists": exists,
+    }, indent=2, sort_keys=True))
     return 0
 
 
@@ -731,6 +742,10 @@ def main(argv=None) -> int:
     ps.add_argument("sha256")
     ps.add_argument("--root", default=str(DEFAULT_ROOT))
     ps.set_defaults(fn=cmd_archive_stat)
+    ph = asub.add_parser("has", help="existence check for one CAS blob")
+    ph.add_argument("sha256")
+    ph.add_argument("--root", default=str(DEFAULT_ROOT))
+    ph.set_defaults(fn=cmd_archive_has)
     pvb = asub.add_parser(
         "verify-blobs", help="batch re-hash CAS blobs (max 256)")
     pvb.add_argument("sha256", nargs="+")
