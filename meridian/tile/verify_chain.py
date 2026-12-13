@@ -13,6 +13,7 @@ CHAIN_STEPS = (
     "release_manifest_pinned",
     "regional_encode_plan",
     "multires_pyramid_plan",
+    "regional_publication_plan",
     "cas_digests_present",
     "metadata_validate",
     "http_range_plan",
@@ -43,7 +44,11 @@ def plan_verify_chain(
     for name in CHAIN_STEPS:
         if name == "multires_pyramid_plan" and not include_multires:
             continue
-        required = name not in ("browser_smoke_optional", "multires_pyramid_plan")
+        required = name not in (
+            "browser_smoke_optional",
+            "multires_pyramid_plan",
+            "regional_publication_plan",
+        )
         steps.append({
             "id": name,
             "status": "pending",
