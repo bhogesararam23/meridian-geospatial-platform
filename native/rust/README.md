@@ -12,7 +12,8 @@ Notable commands (release binary):
 - `encode-mvt-layers` / `graph-connectivity` / `bench-*`
 - `normalize-name` / `ring-area` / `flip-y`
 - `tile-xy` / `simplify-rdp` / `clip-polyline` / `filter-bbox` / `bearing`
-- `destination` / `midpoint` / `point-in-ring` (sphere + planar PIP)
+- `destination` / `midpoint` / `radius-bbox` / `polyline-length` / `cross-track`
+- `point-in-ring` (planar even-odd PIP)
 - `geohash-encode` / `geohash-decode` / `split-bbox` (research; XYZ coverage retained)
 - `terrain-slope` / `terrain-aspect` / `terrain-hillshade` / `resample-bilinear` (research; COG stays GDAL/numpy)
 

@@ -42,6 +42,7 @@ fn main() -> ExitCode {
         Some("midpoint") => cmd_midpoint(args),
         Some("radius-bbox") => cmd_radius_bbox(args),
         Some("polyline-length") => cmd_polyline_length(args),
+        Some("cross-track") => cmd_cross_track(args),
         Some("point-in-ring") => cmd_point_in_ring(args),
         Some("filter-bbox") => cmd_filter_bbox(args),
         Some("geohash-encode") => cmd_geohash_encode(args),
@@ -83,6 +84,7 @@ fn main() -> ExitCode {
                  midpoint --lon1 F --lat1 F --lon2 F --lat2 F\n\
                  radius-bbox --lon F --lat F --radius-m F\n\
                  polyline-length [--routing] < [[lon,lat],...]\n\
+                 cross-track --lon-a F --lat-a F --lon-b F --lat-b F --lon-p F --lat-p F\n\
                  point-in-ring --x F --y F < [[x,y],...]\n\
                  filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]\n\
                  geohash-encode --lon F --lat F --precision N\n\
@@ -566,6 +568,50 @@ fn cmd_radius_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
         serde_json::json!({
             "min_lon": mnx, "min_lat": mny,
             "max_lon": mxx, "max_lat": mxy
+        })
+    );
+    ExitCode::SUCCESS
+}
+
+fn cmd_cross_track(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::{along_track_m, closest_on_segment, cross_track_m};
+
+    let mut lon_a = None;
+    let mut lat_a = None;
+    let mut lon_b = None;
+    let mut lat_b = None;
+    let mut lon_p = None;
+    let mut lat_p = None;
+    let usage = "usage: cross-track --lon-a F --lat-a F --lon-b F --lat-b F --lon-p F --lat-p F";
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon-a", Some(v)) => lon_a = v.parse().ok(),
+            ("--lat-a", Some(v)) => lat_a = v.parse().ok(),
+            ("--lon-b", Some(v)) => lon_b = v.parse().ok(),
+            ("--lat-b", Some(v)) => lat_b = v.parse().ok(),
+            ("--lon-p", Some(v)) => lon_p = v.parse().ok(),
+            ("--lat-p", Some(v)) => lat_p = v.parse().ok(),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(lon_a), Some(lat_a), Some(lon_b), Some(lat_b), Some(lon_p), Some(lat_p)) =
+        (lon_a, lat_a, lon_b, lat_b, lon_p, lat_p)
+    else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    let xt = cross_track_m(lon_a, lat_a, lon_b, lat_b, lon_p, lat_p);
+    let at = along_track_m(lon_a, lat_a, lon_b, lat_b, lon_p, lat_p);
+    let [clon, clat] = closest_on_segment(lon_a, lat_a, lon_b, lat_b, lon_p, lat_p);
+    println!(
+        "{}",
+        serde_json::json!({
+            "cross_track_m": xt,
+            "along_track_m": at,
+            "closest": {"lon": clon, "lat": clat}
         })
     );
     ExitCode::SUCCESS

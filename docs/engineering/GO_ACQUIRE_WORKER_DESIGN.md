@@ -56,6 +56,9 @@ Either `source_path` or `url` (https only).
    `MERIDIAN_ACQUIRE_PARTIAL_DIR` → `{dir}/{dataset_id}.partial` for HTTPS Range.
 6. `head_url` (acquire ≥0.1.3): SSRF-pinned HTTPS HEAD for Content-Length /
    Accept-Ranges before committing to a Range resume.
+7. `verify_blob` (acquire ≥0.1.4): re-hash `blobs/sha256/<hh>/<rest>` and
+   confirm the digest matches the path-derived SHA (worker integrity without
+   a full ledger walk).
 
 ## HTTPS safety (2026-12-13)
 

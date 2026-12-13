@@ -34,6 +34,9 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Even-odd point-in-ring | — | Rust `point_in_ring` | Half-open vertex rule; planar coords | test_point_in_ring_parity | **research** | — | Holes/Boundary explicit result deferred |
 | Archive CAS verify | Python ArchiveStore.verify | Go `verify_blob` | Path+digest re-hash (acquire 0.1.4) | test_acquire_go_worker | **parity** (opt-in) | Python verify | Worker integrity without full ledger walk |
 | Raster bilinear resample | GDAL/rasterio | Rust `resample_bilinear` | Sample-centre bilinear; NaN poison | test_resample_bilinear_parity | **research** | keep GDAL COG | No FFI into `cog.window_for_bounds` yet |
+| Polyline geodesic length | Python `network.path_length_m` | Rust `polyline_length_*` | Dual Earth R; `--routing` flag | test_polyline_length_parity | **parity** (CLI) | keep Python | Search R vs routing R documented; unify needs ADR |
+| Proximity AABB | Python planar 111km | Python+Rust analytic `radius_bbox` | Polar/high-lat containment fixed | NearbyBoxesTest + parity | **done** (search) + **parity** (CLI) | old planar helper removed | Wired into `_nearby_boxes` |
+| Cross/along-track | planar offline snap | Rust `cross_track_m` | Sphere XT/AT + segment closest | test_cross_track_parity | **research** | keep planar offline snap | Map-match QC; no wire into OfflineRoutingService yet |
 
 ## Rejected / blocked
 
