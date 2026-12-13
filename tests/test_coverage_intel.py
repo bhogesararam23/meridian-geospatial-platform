@@ -64,7 +64,9 @@ class CoverageIntelTest(unittest.TestCase):
             freshness={"stale": [{"key": "places:de"}],
                        "fresh": [], "unknown_age": []},
             soft_mode={"missing_fields": ["sidewalk", "cycleway"],
-                       "evaluation_only_blocked": ["osm-highways"]})
+                       "evaluation_only_blocked": ["osm-highways"]},
+            spatial_subscriptions={"subscription_count": 2,
+                                   "overlap_count": 1})
         self.assertIn("roads:de", q["regions_with_usable_data"])
         self.assertTrue(q["questions"]["poor_directional_routing"])
         self.assertEqual(q["sources"], ["tiger"])
@@ -78,6 +80,8 @@ class CoverageIntelTest(unittest.TestCase):
             ["sidewalk", "cycleway"])
         self.assertIn("osm-highways",
                       q["soft_mode_gaps"]["evaluation_only_blocked"])
+        self.assertTrue(q["questions"]["has_overlapping_subscriptions"])
+        self.assertEqual(q["spatial_subscriptions"]["overlap_count"], 1)
 
     def test_uncertainty_summary_shape(self):
         from meridian.routing.uncertainty import summarize_uncertainty

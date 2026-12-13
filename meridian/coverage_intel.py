@@ -96,14 +96,16 @@ def answer_coverage_questions(
         attribute_conflicts: Mapping[str, Any] | None = None,
         freshness: Mapping[str, Any] | None = None,
         soft_mode: Mapping[str, Any] | None = None,
+        spatial_subscriptions: Mapping[str, Any] | None = None,
 ) -> dict:
     """High-level Q&A over coverage + directionality summaries.
 
     Does not invent geographic completeness beyond provided rows.
     Optional ``attribute_conflicts`` from ``match.conflicts``,
-    ``freshness`` from ``freshness_report``, and ``soft_mode`` from
-    ``routing.soft_mode_sources.soft_mode_coverage_gaps`` are folded
-    when provided.
+    ``freshness`` from ``freshness_report``, ``soft_mode`` from
+    ``routing.soft_mode_sources.soft_mode_coverage_gaps``, and
+    ``spatial_subscriptions`` from ``spatial_subscriptions.overlap_report``
+    are folded when provided.
     """
     layers = (layer_summary or {}).get("layers") or []
     usable = [x for x in layers if x.get("usable")]
@@ -113,6 +115,7 @@ def answer_coverage_questions(
     fresh = freshness if isinstance(freshness, Mapping) else {}
     soft = soft_mode if isinstance(soft_mode, Mapping) else {}
     missing_soft = list(soft.get("missing_fields") or [])
+    subs = spatial_subscriptions if isinstance(spatial_subscriptions, Mapping) else {}
     return {
         "regions_with_usable_data": [
             f"{x.get('layer')}:{x.get('scope')}" for x in usable
@@ -139,6 +142,10 @@ def answer_coverage_questions(
             "evaluation_only_blocked": list(
                 soft.get("evaluation_only_blocked") or []),
         } if soft else None,
+        "spatial_subscriptions": {
+            "subscription_count": int(subs.get("subscription_count") or 0),
+            "overlap_count": int(subs.get("overlap_count") or 0),
+        } if subs else None,
         "questions": {
             "which_regions_usable": [f"{x.get('layer')}:{x.get('scope')}"
                                      for x in usable],
@@ -152,6 +159,8 @@ def answer_coverage_questions(
             ),
             "has_stale_layers": bool(fresh.get("stale")),
             "missing_soft_mode_fields": missing_soft,
+            "has_overlapping_subscriptions": bool(
+                int(subs.get("overlap_count") or 0) > 0),
         },
     }
 
