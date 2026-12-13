@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `3452823` (~330 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `3655ed8` (~335 commits since `ac03957`).
 
-**CI:** Canonical **success** on `d25c29f`+; Native Geo **success** on `d25c29f`; Renderer **success** on `e418732`; Native Go in progress on `561c21d` (**0.1.21**). Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
+**CI:** Canonical **success** on `d25c29f`+; Native Geo **success** on `d25c29f` / release Dijkstra bi+alt smoke OK; Renderer **success** on `e418732`; Native Go **success** on `561c21d` (**0.1.21**). Do not re-audit. PG 5432/55432 connect probes hang (~40s) then abort — reserve/1.3/PITR **NOT RUN**; do not block on `meridian.db.connect`.
 
 ## Do not repeat
 
