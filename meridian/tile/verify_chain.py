@@ -12,6 +12,7 @@ from typing import Mapping, Sequence
 CHAIN_STEPS = (
     "release_manifest_pinned",
     "regional_encode_plan",
+    "multires_pyramid_plan",
     "cas_digests_present",
     "metadata_validate",
     "http_range_plan",
@@ -28,6 +29,7 @@ def plan_verify_chain(
         tileset_id: str,
         sample_digests: Sequence[str] | None = None,
         sample_xyz: Sequence[str] | None = None,
+        include_multires: bool = True,
 ) -> dict:
     """Emit an ordered verification chain for a tileset publication."""
     if not str(release_id).strip():
@@ -39,7 +41,9 @@ def plan_verify_chain(
     xyz = [str(p).strip().lstrip("/") for p in (sample_xyz or []) if str(p).strip()]
     steps = []
     for name in CHAIN_STEPS:
-        required = name != "browser_smoke_optional"
+        if name == "multires_pyramid_plan" and not include_multires:
+            continue
+        required = name not in ("browser_smoke_optional", "multires_pyramid_plan")
         steps.append({
             "id": name,
             "status": "pending",
@@ -51,12 +55,14 @@ def plan_verify_chain(
         "tileset_id": str(tileset_id),
         "sample_digests": digests,
         "sample_xyz": xyz,
+        "include_multires": bool(include_multires),
         "steps": steps,
         "activatable": False,
         "complete": False,
         "note": (
             "Verification chain plan only — execute each step with live "
-            "evidence; never activates tilesets; browser_smoke is optional."
+            "evidence; never activates tilesets; browser_smoke and multires "
+            "pyramid steps are optional."
         ),
     }
 
