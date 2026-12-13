@@ -29,8 +29,26 @@ graphs will not. Partitioning must preserve:
 - Cross-partition routing needs a measured border-node protocol — not
   designed here.
 
+## DE evidence (2026-12-13)
+
+Local `de_active.mrgbin` + `.nodes.json` via
+`benchmarks/de_quadrant_partition.py`:
+
+| Metric | Value |
+| --- | --- |
+| Nodes | 167,746 |
+| Edges | 334,879 |
+| Mid lon/lat | −75.419 / 39.145 |
+| Quadrant node counts | 56578, 52362, 58730, **76** (NE) |
+| Border edges | 262 |
+| Border fraction | **0.00078** |
+
+NE is tiny because Delaware’s bbox midpoint sits east of most land.
+Border cut is extremely sparse — geographic midlines are promising for
+DE-scale experiments. Cross-cut route detours still unmeasured.
+
 ## Next measured steps
 
-1. Partition DE into 4 geographic quadrants; measure border node count.
+1. ~~Partition DE into 4 geographic quadrants; measure border edges.~~ done.
 2. Route OD pairs that cross the cut; quantify detour vs full graph.
 3. Only then propose an ADR for partition artefact layout.

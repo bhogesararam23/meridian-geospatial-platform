@@ -1,0 +1,17 @@
+{
+  "border_fraction": 0.0007823721403850346,
+  "edges_border": 262,
+  "edges_internal": 334617,
+  "edges_skipped": 0,
+  "mid_lat": 39.145326,
+  "mid_lon": -75.41936899999999,
+  "node_count": 167746,
+  "note": "research helper; no package write; no invented directionality",
+  "ok": true,
+  "quadrant_node_counts": [
+    56578,
+    52362,
+    58730,
+    76
+  ]
+}
