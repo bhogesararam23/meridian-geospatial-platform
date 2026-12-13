@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `aaa2245` (~286 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `e97eacf`+ (~292 commits since `ac03957`; prefer `git rev-parse HEAD`).
 
-**CI:** Canonical **success** through `56fa8b7` / `1c8bce2` / `cc62697` / `a26d7d5` (confirm `aaa2245`+). Native Go prior **success** on `e92c61a` / `a16da46`; confirm **0.1.20** on HEAD. Do not re-audit. PG 55432/5432 unreachable locally this segment — reserve/1.3/PITR NOT RUN.
+**CI:** Native Go **success** on `aaa2245` (**0.1.20**). Canonical **success** through `5d0aa41` / `fed2c3d` / earlier `56fa8b7`; confirm newer HEADs when runs finish. Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
 
 ## Do not repeat
 
@@ -31,35 +31,36 @@
 - Tile parallel shards are research-only — production encode stays sequential.
 - `MERIDIAN_PG_BUDGET` default off — do not enable in production without review.
 - Drain middleware: `/health` and `/metrics` exempt from 503.
-- Toy CH is research-only — engine `ch_research` / CLI `ch-parity` exist; not wired into router.
+- Toy CH is research-only — not wired into router.
 - Spatial subscriptions are interest records only — no Kafka/NATS/gRPC.
-- Full `tests.test_python_sdk` can hang on PG — use isolated smoke (`test_sdk_map_match_summary`) or CI.
-- HPMS / USGS NTD / BTS NTAD / second-source eval is **not_admitted**; USGS NTD has HERE lineage quarantine.
+- Full `tests.test_python_sdk` can hang on PG — use isolated smoke or CI.
+- HPMS / USGS NTD / BTS NTAD / second-source eval is **not_admitted**; USGS NTD HERE lineage quarantine.
 - Never map `unknown` → asserted `no` (see `directionality.admission_rules`).
 - Acquire scheduler/worker-loop/scheduled_go never bypasses Python dataset authorization.
 - Renderer residencyReport / tile window invalidate are CPU hints — not RSS/GPU.
 - Soft-mode rights_review_checklist never auto-admits.
 - Production `MERIDIAN_RATELIMIT_RESERVE` default stays **1**.
-- Go drain (0.1.20+) rejects new tickets with `cancelled` until quit; does not authorize datasets.
+- Go drain (0.1.20+) rejects new tickets with `cancelled` until quit.
+- offline-nav `verify_package_structure` is **opt-in** (presence-only paths stay light).
 
 ## Recently verified (this segment)
 
-- Raster `metadata_qc` + COG inspect/validate fold; stats_plan QC gate.
-- Catalogue `verify_catalogue_content` / `--rehash`; lifecycle content_rehash gate.
-- Graph: WGS84 coord QC; `package.verify_structure`; oneway differential helpers.
-- Acquire: `summarize_run_metrics` + worker-echo metrics; Go **0.1.20** drain reject.
-- Renderer: `invalidateOutsideTileWindow` / `parseTileKey`.
-- Canonical green through `56fa8b7` chain.
+- Raster metadata_qc→COG/stats; catalogue `--rehash`; lifecycle content_rehash.
+- Graph coord QC; `package.verify_structure`; offline-nav opt-in fold.
+- Oneway + disconnected differentials; `route-verify` CLI; verification_suite compose.
+- Acquire summarize_run_metrics; Go **0.1.20** CI green `aaa2245`.
+- Renderer `invalidateOutsideTileWindow`; coverage package_structure_gap.
+- Canonical green through `5d0aa41` / `fed2c3d` / `56fa8b7`.
 
 ## Active next (15)
 
-1. Confirm Canonical + Native Go green on `aaa2245`+ (0.1.20).
+1. Confirm Canonical green on `e97eacf`+ / HEAD.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
-3. Reserve=8 scratch when meridian_test reachable (`usage reserve-trial-summarize` ready).
+3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
 5. Actual PITR drill + TLS handshake + pip-audit evidence files.
 6. GPU timing / real MVT fingerprint fixtures.
-7. Soft-mode municipal ADA GIS rights review (per jurisdiction) — checklist ready.
+7. Soft-mode municipal ADA GIS rights review (per jurisdiction).
 8. Cross-host acquire leases / distributed rate counters (measure first).
 9. Opt-in multi-process encode vs sequential (scratch only).
 10. DE ALT attach to generation when PG up.
