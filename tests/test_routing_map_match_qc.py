@@ -41,6 +41,21 @@ class MapMatchQcTest(unittest.TestCase):
         c = qc.compare_methods(g, h)
         self.assertEqual(c["matched_delta"], 1)
 
+    def test_prefers_matches_list_when_matched_is_count(self):
+        result = {
+            "matched": 2,
+            "matches": [
+                {"edge_id": 1, "distance_m": 3.0},
+                None,
+                {"edge_id": 2, "distance_m": 9.0},
+            ],
+            "quality": "degraded",
+        }
+        s = qc.summarize_map_match(result)
+        self.assertEqual(s["point_count"], 3)
+        self.assertEqual(s["matched_count"], 2)
+        self.assertEqual(s["longest_gap"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

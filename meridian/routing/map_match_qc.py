@@ -10,7 +10,13 @@ from typing import Any, Mapping, Sequence
 
 
 def _matched_rows(result: Mapping[str, Any]) -> list[dict]:
-    rows = result.get("matched") or result.get("matches") or []
+    # Prefer ``matches`` (list). ``matched`` may be a count (API) or a list
+    # (older research fixtures) — never iterate an integer count.
+    rows = result.get("matches")
+    if not isinstance(rows, list):
+        rows = result.get("matched")
+    if not isinstance(rows, list):
+        rows = []
     out = []
     for r in rows:
         if isinstance(r, Mapping) and r.get("edge_id") is not None:
