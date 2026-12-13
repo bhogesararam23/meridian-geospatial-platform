@@ -25,6 +25,32 @@ def dsn_from_env() -> str:
 def connect(dsn: str | None = None):
     import psycopg
 
+    use_budget = os.environ.get("MERIDIAN_PG_BUDGET", "").strip().lower() in (
+        "1", "true", "yes", "on",
+    )
+    if use_budget:
+        from . import db_budget
+        if not db_budget.DEFAULT_BUDGET.try_acquire():
+            raise RuntimeError(
+                "MERIDIAN_PG_BUDGET exhausted "
+                f"({db_budget.DEFAULT_BUDGET.limit}); refusing connect"
+            )
+        try:
+            conn = psycopg.connect(dsn or dsn_from_env(), autocommit=False)
+        except BaseException:
+            db_budget.DEFAULT_BUDGET.release()
+            raise
+        # Release budget when the connection is closed.
+        _orig_close = conn.close
+
+        def _close_and_release():
+            try:
+                _orig_close()
+            finally:
+                db_budget.DEFAULT_BUDGET.release()
+
+        conn.close = _close_and_release  # type: ignore[method-assign]
+        return conn
     return psycopg.connect(dsn or dsn_from_env(), autocommit=False)
 
 
