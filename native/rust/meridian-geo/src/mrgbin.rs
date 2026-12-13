@@ -91,6 +91,9 @@ pub fn parse_graph(buf: &[u8]) -> Result<EdgeGraph, MrgbinError> {
         return Err(MrgbinError::Format("truncated edge table"));
     }
     let mut edges = Vec::with_capacity(edge_count);
+    // Intern road_class strings — DE graphs reuse a handful of codes.
+    let mut class_intern: std::collections::HashMap<[u8; 8], String> =
+        std::collections::HashMap::new();
     for _ in 0..edge_count {
         let id = read_u64(buf, &mut off)?;
         let from = read_u32(buf, &mut off)? as usize;
@@ -99,10 +102,21 @@ pub fn parse_graph(buf: &[u8]) -> Result<EdgeGraph, MrgbinError> {
         let ow = buf[off];
         off += 1;
         off += 3; // pad
-        let rc_bytes = &buf[off..off + 8];
+        let mut rc_key = [0u8; 8];
+        rc_key.copy_from_slice(&buf[off..off + 8]);
         off += 8;
-        let end = rc_bytes.iter().position(|&b| b == 0).unwrap_or(8);
-        let road_class = String::from_utf8_lossy(&rc_bytes[..end]).into_owned();
+        let road_class = class_intern
+            .entry(rc_key)
+            .or_insert_with(|| {
+                let end = rc_key.iter().position(|&b| b == 0).unwrap_or(8);
+                let s = String::from_utf8_lossy(&rc_key[..end]).into_owned();
+                if s.is_empty() {
+                    "S1400".into()
+                } else {
+                    s
+                }
+            })
+            .clone();
         let maxspeed = read_f64(buf, &mut off)?;
         let oneway = match ow {
             1 => Oneway::Forward,
@@ -115,11 +129,7 @@ pub fn parse_graph(buf: &[u8]) -> Result<EdgeGraph, MrgbinError> {
             to,
             length_m,
             oneway,
-            road_class: if road_class.is_empty() {
-                "S1400".into()
-            } else {
-                road_class
-            },
+            road_class,
             maxspeed_kmh: if maxspeed.is_nan() {
                 None
             } else {
