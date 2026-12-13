@@ -1,0 +1,15 @@
+{
+  "mrgbin_bytes": 14734692,
+  "queries": 3,
+  "cold_per_query_s": [
+    0.189,
+    0.1629,
+    0.172
+  ],
+  "cold_total_s": 0.5239,
+  "cold_mean_s": 0.1746,
+  "warm_server_wall_s": 0.2813,
+  "warm_server_mean_s": 0.0938,
+  "speedup_total": 1.86,
+  "note": "Warm wall includes one graph load + N routes; cold is N full process+load+route cycles."
+}
