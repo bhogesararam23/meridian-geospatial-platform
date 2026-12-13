@@ -24,6 +24,7 @@ are Postgres-backed and shared across workers.
 """
 from __future__ import annotations
 
+import logging
 import os
 import secrets
 import time
@@ -56,8 +57,40 @@ def _cors_origins() -> list[str]:
             "http://localhost:8090", "http://127.0.0.1:8090"]
 
 
+log = logging.getLogger("meridian.gateway")
+
+_LOOPBACK_BINDS = frozenset({"127.0.0.1", "::1", "localhost"})
+
+
+def _auth_disabled() -> bool:
+    """Runtime read so tests can toggle MERIDIAN_GATEWAY_AUTH without reload."""
+    return os.environ.get("MERIDIAN_GATEWAY_AUTH", "on") == "off"
+
+
+def insecure_auth_bind_warning(bind: str | None = None) -> str | None:
+    """Loud warning text when auth is off and the process is not loopback-bound.
+
+    Bind comes from ``MERIDIAN_GATEWAY_BIND`` (default ``0.0.0.0``), matching
+    how operators typically start uvicorn. Returning None means no warning.
+    """
+    if not _auth_disabled():
+        return None
+    host = (bind if bind is not None else os.environ.get(
+        "MERIDIAN_GATEWAY_BIND", "0.0.0.0")).strip() or "0.0.0.0"
+    if host in _LOOPBACK_BINDS:
+        return None
+    return (
+        "MERIDIAN_GATEWAY_AUTH=off and bind "
+        f"{host!r} is not loopback — data APIs are unauthenticated; "
+        "admin/usage/raster-cache still require X-Admin-Token"
+    )
+
+
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
+    warn = insecure_auth_bind_warning()
+    if warn:
+        log.warning(warn)
     yield
     from . import drain as gateway_drain
     gateway_drain.begin_drain()
@@ -71,7 +104,8 @@ app = FastAPI(title="Meridian API", version=GATEWAY_VERSION,
                           "vector tiles, search, geocoding, routing "
                           "and raster services.",
               lifespan=_lifespan)
-AUTH_DISABLED = os.environ.get("MERIDIAN_GATEWAY_AUTH", "on") == "off"
+# Back-compat alias; prefer _auth_disabled() so env changes are visible.
+AUTH_DISABLED = _auth_disabled()
 
 
 def _err(status: int, code: str, message: str, request_id: str,
@@ -148,7 +182,17 @@ async def access_control(request: Request, call_next):
     needs_admin = family in ("admin", "usage") \
         or path in ADMIN_PATHS
 
-    if not AUTH_DISABLED:
+    # Admin surface is independent of MERIDIAN_GATEWAY_AUTH: turning API-key
+    # auth off for local data-plane testing must not expose key issuance,
+    # usage, or raster cache internals (#5).
+    if needs_admin:
+        token = os.environ.get("MERIDIAN_ADMIN_TOKEN") or ""
+        if not token or not _admin_ok(request):
+            return _err(403, "forbidden",
+                        "admin endpoints require X-Admin-Token",
+                        rid)
+
+    if not _auth_disabled():
         raw = auth.extract_key(request.headers)
         try:
             conn = connect()
@@ -158,13 +202,7 @@ async def access_control(request: Request, call_next):
                 conn.close()
             return _err(exc.status, "unauthorized", str(exc), rid)
         scope = required_scope(family)
-        if needs_admin:
-            if not _admin_ok(request):
-                conn.close()
-                return _err(403, "forbidden",
-                            f"{family} endpoints require X-Admin-Token",
-                            rid)
-        elif scope:
+        if (not needs_admin) and scope:
             try:
                 auth.check_scope(key, family)
             except auth.AuthError as exc:
