@@ -21,7 +21,7 @@ Owned by the gateway process:
 | GET | `/v1/data/regions`, `/v1/data/regions/{region_id}`, `/v1/data/regions/{region_id}/package` |
 | GET | `/v1/styles`, `/v1/styles/{name}` |
 | POST | `/v1/admin/keys`, `/v1/admin/keys/{key_id}/revoke` |
-| GET | `/v1/admin/keys`, `/v1/usage` |
+| GET | `/v1/admin/keys`, `/v1/admin/native`, `/v1/usage` |
 
 Proxied (the gateway does not implement the body):
 

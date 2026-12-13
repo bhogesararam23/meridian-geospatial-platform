@@ -1,32 +1,56 @@
-"""Gateway /v1/system/version optional native acquire probe."""
+"""Public /v1/system/version must not fork the Go worker (#67)."""
 from __future__ import annotations
 
+import os
 import unittest
 from unittest import mock
 
 
 class GatewayVersionNativeTest(unittest.TestCase):
-    def test_native_acquire_when_probe_ok(self):
+    def test_public_version_has_no_native_and_no_subprocess(self):
         from meridian.gateway import server
 
-        fake = {"ok": True, "version": "0.1.10",
-                "ops": ["publish", "check_url", "hash_file", "head_url",
-                        "verify_blob", "verify_blobs", "stat_blob", "has_blob",
-                        "purge_tmp", "list_blobs", "inventory_blobs"]}
-        with mock.patch("meridian.acquire.go_worker.probe_health",
-                        return_value=fake):
+        with mock.patch("subprocess.check_output") as p_sub:
             out = server.version()
+        p_sub.assert_not_called()
         self.assertEqual(out["api"], "v1")
-        self.assertEqual(out["native"]["acquire"]["version"], "0.1.10")
-        self.assertIn("purge_tmp", out["native"]["acquire"]["ops"])
+        self.assertEqual(out["version"], server.GATEWAY_VERSION)
+        self.assertNotIn("native", out)
 
-    def test_native_empty_when_probe_none(self):
+    def test_http_version_does_not_spawn(self):
+        from fastapi.testclient import TestClient
         from meridian.gateway import server
 
-        with mock.patch("meridian.acquire.go_worker.probe_health",
-                        return_value=None):
-            out = server.version()
-        self.assertEqual(out["native"], {})
+        with mock.patch.dict(os.environ, {"MERIDIAN_GATEWAY_AUTH": "off"}):
+            with mock.patch("subprocess.check_output") as p_sub:
+                r = TestClient(server.app).get("/v1/system/version")
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn("native", r.json())
+        p_sub.assert_not_called()
+
+    def test_admin_native_reads_cache_only(self):
+        from meridian.gateway import server
+
+        fake = {"ok": True, "version": "0.1.10", "ops": ["publish"]}
+        with mock.patch.object(server, "native_probe_snapshot",
+                               return_value=fake):
+            with mock.patch("subprocess.check_output") as p_sub:
+                out = server.admin_native()
+        p_sub.assert_not_called()
+        self.assertEqual(out["acquire"]["version"], "0.1.10")
+
+    def test_metrics_include_cached_gauge(self):
+        from unittest.mock import MagicMock
+        from meridian.gateway import server
+
+        req = MagicMock()
+        req.headers.get.return_value = "secret-admin"
+        with mock.patch.dict(os.environ, {"MERIDIAN_ADMIN_TOKEN": "secret-admin"}):
+            with mock.patch.object(server, "native_probe_snapshot",
+                                   return_value={"ok": True}):
+                resp = server.metrics(req)
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("meridian_native_acquire_up 1", resp.body.decode())
 
 
 if __name__ == "__main__":

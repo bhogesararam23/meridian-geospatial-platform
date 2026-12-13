@@ -18,6 +18,7 @@ Public surface (all under /v1 unless noted):
   POST /v1/admin/keys                       issue API key
   POST /v1/admin/keys/{id}/revoke
   GET  /v1/admin/keys
+  GET  /v1/admin/native                   cached Go worker probe (#67)
 
 Auth: Bearer mrk_... API key (ADR-0015) on data-plane /v1 routes.
 Admin/usage/raster-cache authenticate with X-Admin-Token alone
@@ -31,6 +32,7 @@ import logging
 import os
 import re
 import secrets
+import threading
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -62,6 +64,36 @@ def _cors_origins() -> list[str]:
 
 
 log = logging.getLogger("meridian.gateway")
+
+# Native acquire probe is off the public request path (#67): a daemon
+# thread refreshes at least every 30s; /metrics and /v1/admin/native
+# only read the snapshot.
+_NATIVE_TTL_S = 30.0
+_native_lock = threading.Lock()
+_native_stop = threading.Event()
+_native_cache: dict = {"at": 0.0, "value": None}
+
+
+def _refresh_native_probe() -> None:
+    try:
+        from meridian.acquire import go_worker
+        value = go_worker.probe_health()
+    except Exception:
+        value = None
+    with _native_lock:
+        _native_cache["at"] = time.monotonic()
+        _native_cache["value"] = value
+
+
+def native_probe_snapshot() -> dict | None:
+    with _native_lock:
+        return _native_cache["value"]
+
+
+def _native_refresher() -> None:
+    while not _native_stop.is_set():
+        _refresh_native_probe()
+        _native_stop.wait(_NATIVE_TTL_S)
 
 _LOOPBACK_BINDS = frozenset({"127.0.0.1", "::1", "localhost"})
 
@@ -95,7 +127,12 @@ async def _lifespan(_app: FastAPI):
     warn = insecure_auth_bind_warning()
     if warn:
         log.warning(warn)
+    _native_stop.clear()
+    threading.Thread(
+        target=_native_refresher, name="native-probe", daemon=True,
+    ).start()
     yield
+    _native_stop.set()
     from . import drain as gateway_drain
     gateway_drain.begin_drain()
     await aclose_client()
@@ -436,6 +473,14 @@ def metrics(request: Request):
         "# TYPE meridian_pg_budget_rejected counter\n"
         f"meridian_pg_budget_rejected {bud['rejected']}\n"
     )
+    snap_n = native_probe_snapshot()
+    native_up = 1 if snap_n and snap_n.get("ok") else 0
+    body += (
+        "# HELP meridian_native_acquire_up Cached Go acquire worker probe "
+        "(1=ok). Refreshed off the request path every 30s.\n"
+        "# TYPE meridian_native_acquire_up gauge\n"
+        f"meridian_native_acquire_up {native_up}\n"
+    )
     return Response(content=body,
                     media_type="text/plain; version=0.0.4; charset=utf-8")
 
@@ -509,19 +554,8 @@ def capabilities():
 
 @app.get("/v1/system/version")
 def version():
-    """Gateway version plus optional native worker probes (best-effort)."""
-    out = {"version": GATEWAY_VERSION, "api": "v1", "native": {}}
-    try:
-        from meridian.acquire import go_worker
-        h = go_worker.probe_health()
-        if h and h.get("ok"):
-            out["native"]["acquire"] = {
-                "version": h.get("version"),
-                "ops": h.get("ops") or [],
-            }
-    except Exception:
-        pass
-    return out
+    """Public version: gateway + API only. Native probes are admin-gated."""
+    return {"version": GATEWAY_VERSION, "api": "v1"}
 
 
 # ---------------- data catalogue ----------------
@@ -811,6 +845,21 @@ def admin_list_keys():
         return {"keys": auth.list_keys(conn)}
     finally:
         conn.close()
+
+
+@app.get("/v1/admin/native")
+def admin_native():
+    """Cached Go acquire worker probe. Never execs on this request."""
+    h = native_probe_snapshot()
+    if h and h.get("ok"):
+        return {
+            "acquire": {
+                "ok": True,
+                "version": h.get("version"),
+                "ops": h.get("ops") or [],
+            }
+        }
+    return {"acquire": None}
 
 
 @app.get("/v1/usage")
