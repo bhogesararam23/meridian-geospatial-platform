@@ -15,6 +15,7 @@ EXAMPLES = (
         "runtime": "node",
         "requires": ("MERIDIAN_API_KEY", "gateway"),
         "offline_fixture": False,
+        "contracts": ("gateway_v1_search", "gateway_v1_route"),
     },
     {
         "id": "python_sdk_fixtures",
@@ -22,6 +23,7 @@ EXAMPLES = (
         "runtime": "python",
         "requires": (),
         "offline_fixture": True,
+        "contracts": (),
     },
     {
         "id": "ts_sdk_fixtures",
@@ -29,6 +31,7 @@ EXAMPLES = (
         "runtime": "typescript",
         "requires": (),
         "offline_fixture": True,
+        "contracts": (),
     },
     {
         "id": "getting_started",
@@ -36,6 +39,15 @@ EXAMPLES = (
         "runtime": "docs",
         "requires": (),
         "offline_fixture": True,
+        "contracts": (),
+    },
+    {
+        "id": "api_contract_inventory",
+        "path": "meridian/developer/api_contract.py",
+        "runtime": "python",
+        "requires": (),
+        "offline_fixture": True,
+        "contracts": ("gateway_health",),
     },
 )
 
