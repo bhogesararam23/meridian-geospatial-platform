@@ -34,15 +34,30 @@ def rust_router_enabled() -> bool:
 class MrgbinRouter:
     """Keep-alive client for ``edge-route-bin-server``."""
 
-    def __init__(self, graph_path: str | os.PathLike, *, bin_path: str | None = None):
+    def __init__(self, graph_path: str | os.PathLike, *, bin_path: str | None = None,
+                 restrictions_path: str | os.PathLike | None = None):
         self.graph_path = str(graph_path)
         self.bin_path = bin_path or geo_bin()
         if not self.bin_path:
             raise RuntimeError("MERIDIAN_GEO_BIN / meridian-geo missing")
         if not Path(self.graph_path).is_file():
             raise FileNotFoundError(self.graph_path)
+        # Auto-discover export_mrgbin sidecar: graph.mrgbin.restrictions.json
+        side = restrictions_path
+        if side is None:
+            cand = Path(self.graph_path).with_suffix(
+                Path(self.graph_path).suffix + ".restrictions.json")
+            if cand.is_file():
+                side = cand
+        cmd = [self.bin_path, "edge-route-bin-server", "--graph", self.graph_path]
+        if side is not None:
+            side = str(side)
+            if not Path(side).is_file():
+                raise FileNotFoundError(side)
+            cmd.extend(["--restrictions", side])
+        self.restrictions_path = side
         self._proc = subprocess.Popen(
-            [self.bin_path, "edge-route-bin-server", "--graph", self.graph_path],
+            cmd,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, bufsize=1)
         assert self._proc.stdout is not None
@@ -51,6 +66,7 @@ class MrgbinRouter:
             self.close()
             raise RuntimeError(f"server not ready: {ready}")
         self.edge_count = int(ready.get("edges") or 0)
+        self.restriction_count = int(ready.get("restrictions") or 0)
 
     def route(self, *, start_edge: int, start_frac: float,
               goal_edge: int, goal_frac: float,

@@ -2,6 +2,7 @@
 """Python keep-alive bridge to edge-route-bin-server."""
 from __future__ import annotations
 
+import json
 import math
 import os
 import struct
@@ -49,6 +50,20 @@ class RustRouterBridgeTest(unittest.TestCase):
             self.assertTrue(math.isclose(a["cost"], 100.0, abs_tol=1e-6))
             self.assertTrue(b["ok"])
             self.assertTrue(math.isclose(b["cost"], 50.0, abs_tol=1e-6))
+
+    def test_restrictions_sidecar_blocks_transition(self):
+        with tempfile.TemporaryDirectory() as td:
+            gpath = Path(td) / "g.mrgbin"
+            _write_tiny(gpath)
+            side = Path(str(gpath) + ".restrictions.json")
+            side.write_text(
+                json.dumps({"restrictions": [[1, 10, 11, "no_straight_on"]]}),
+                encoding="utf-8")
+            with rust_router.MrgbinRouter(gpath) as r:
+                self.assertEqual(r.restriction_count, 1)
+                out = r.route(start_edge=0, start_frac=0.5,
+                              goal_edge=1, goal_frac=0.5)
+            self.assertFalse(out.get("ok"))
 
     def test_flag_defaults_off(self):
         os.environ.pop("MERIDIAN_RUST_ROUTER", None)
