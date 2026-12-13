@@ -295,7 +295,7 @@ class TilePropertyTests(unittest.TestCase):
         for raw, want in ((8000000, 8000000), ("8000000", 8000000), (1200.0, 1200), (0, 0), (" 42 ", 42)):
             f["properties"]["attr:population"] = raw
             self.assertEqual(_tile_properties(f, "city")["population"], want, raw)
-        self.assertEqual(BUILD_VERSION, "1.2",
+        self.assertEqual(BUILD_VERSION, "1.3",
                          "changing tile geometry or properties must bump the build version (partition idempotency)")
 
     def test_malformed_population_is_dropped_not_trusted(self):
