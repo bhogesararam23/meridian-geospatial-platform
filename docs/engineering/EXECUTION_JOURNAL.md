@@ -1,5 +1,15 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — search/tile/raster/client/locality continuum)
+
+Landed: search index_incremental + query_plan + entity_resolution +
+admin_hierarchy; tile incremental_rebuild; raster change_detect +
+pyramid_plan; client platform_strategy; geo_compute locality; SDK
+api_version; map_match_algo_plan; ops DR→ops_readiness. HEAD prefer
+\git rev-parse\. Canonical green through search admin hierarchy.
+Blocked unchanged: LICENSE, spool activate, 1.3 live, PITR/TLS drills.
+Next: confirm Canonical on HEAD; keep discovering.
+
 ## 2026-12-13 (Campaign 03 — ~54 commits / ops DR + client cache + soft-mode)
 
 Campaign 03 continuum: geo_compute; job_protocol Go 0.1.22; engine-batch;
