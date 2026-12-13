@@ -53,11 +53,14 @@ Spatial units (`meridian/tile/spatial.py`): zooms below the index zoom (3) are o
 | Key | Status | Tiles | Bytes | SHA-256 |
 | --- | --- | --- | --- | --- |
 | `rel-m5-pilot-01-adr0016-webmerc` | active | 459, zooms 0–7 | 18,172,567 | `370230ba02d8013b1c094d9b652d0f1ed5915cce7cc8b4340804fc583d0527d9` |
-| `rel-m5-pilot-01-spool-webmerc` | built, not activated | 459, same zoom counts | 18,080,848 | `30c1c5cca9c2a589f60e086c3eda713b000dada845e902066d7a1f88fc1f003f` |
+| `rel-m5-pilot-01-spool-webmerc` | built, not activated (BUILD 1.2) | 459 | 18,080,848 | `30c1c5cca9c2a589f60e086c3eda713b000dada845e902066d7a1f88fc1f003f` |
+| `rel-m5-pilot-01-spool13-webmerc` | built, not activated (BUILD 1.3) | 459 | 18,080,848 | `b33c8ed02a2275ed028fbe84ba12bd8ce84622d259d737dc6fed9d03f123432c` |
+| `rel-m5-pilot-01-spool13r-webmerc` | built twin (same artifact) | 459 | 18,080,848 | `b33c8ed02a2275ed028fbe84ba12bd8ce84622d259d737dc6fed9d03f123432c` |
 
-Decoded MVT matched on all 459 tiles. Compressed protobuf bytes matched on none. The candidate was left `built`. HTTP range against the tile server returned `206` with `bytes 0-15/18080848`. The renderer at zoom 4 decoded 12 tiles from the candidate archive (`benchmarks/results/tile_spool_candidate.json`).
-
-The build used 4 workers, 256 seconds, and a peak process RSS of 967 MB. Feature reads summed to 102,492 because each of the 51,246 entities is read in the coarse unit and again in its cell.
+Decoded MVT matches the active archive on all 459 tiles; compressed
+payloads do not (property key order). spool12↔spool13 tile payloads are
+byte-identical. Candidates remain `built`. Details:
+`docs/engineering/SPOOL_BYTE_IDENTITY.md`.
 
 ## Raster
 

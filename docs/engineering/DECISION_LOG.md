@@ -22,6 +22,14 @@ spool encodes byte-identical on fixtures. **Do not activate** the old
 `rel-m5-pilot-01-spool-webmerc` candidate — rebuild under 1.3 and
 compare archives before any activation decision.
 
+## 2026-12-13 — spool13 built; twin confirms content stability; still not activated
+
+`rel-m5-pilot-01-spool13-webmerc` (BUILD 1.3) and twin `spool13r` share
+sha `b33c8ed0…`. Tile payloads match the 1.2 spool candidate; archive
+container hashes differ. Vs active ADR-0016: 459 compressed mismatches,
+0 decode mismatches. Activation still requires owner approval (decoded
+swap) or a fresh 1.3 rebuild of the serving archive for byte identity.
+
 ## 2026-12-13 — Routing package locator is a store key
 
 `routing_graph_generations.stats.package` records content-addressed `key` + digests + counts. It must not embed the graph payload or treat a developer absolute path as the contract. Resolution uses `ObjectStore.get_key`.
