@@ -1,5 +1,28 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — recovery + CI + systems)
+
+Interrupted-session recovery: local == origin at `ac03957`; no lost work.
+
+CI gate:
+- Native Geo: install `requirements.txt` (psycopg + MVT) — green.
+- Registry: BUILD_VERSION assert → 1.3; scoped suite — green.
+- Canonical: env isolation — spool pin restored port; dsn test restored
+  password (`a5731a0` Canonical **success**). Confirmed not by changing
+  CI PostGIS port.
+
+Systems landed:
+- Directionality completeness model + package meta + graph_qc.
+- ROAD_SOURCE_DIRECTIONALITY (HPMS/NTAD candidate unevaluated).
+- CAS `gc_unreferenced` + `archive gc` CLI.
+- Content-addressed `mrgbin_publish` + export `--publish`.
+- Rust `meridian_geo::engine` facade.
+- Go acquire **0.1.11** persistent `worker` (bounded concurrency).
+
+Still blocked: spool activation, LICENSE, production flags.
+Next: confirm CI on HEAD; HPMS schema audit; protect-set wiring for GC;
+reserve=8 scratch trial; PITR/TLS; renderer profile.
+
 ## 2026-12-13 (continuation — overlaps / SCC / degrees / corridor)
 
 Resumed from ENGINEERING_STATE (skip re-audit). Landed this segment:

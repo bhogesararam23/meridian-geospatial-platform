@@ -90,3 +90,8 @@
 | 2026-12-13 | Go acquire has_blob + purge_tmp | OK; **0.1.10** | CAS ops |
 | 2026-12-13 | `scripts/verify_native_cli.py` | ok (+interpolate +filter-radius +has/purge) | release binaries |
 | 2026-12-13 | filter_radius prefilter @50k pts | exact 0.0525 s; prefilter 0.0032 s; **16.27×**; results equal | filter_radius_prefilter JSON |
+| 2026-12-13 | Canonical CI after PG env isolation (5731a0) | **success** | port+password restore |
+| 2026-12-13 | Native Geo / Registry CI (d32b398) | **success** | requirements.txt; BUILD 1.3; scoped registry |
+| 2026-12-13 | python -m unittest tests.test_directionality tests.test_archive_gc tests.test_mrgbin_publish tests.test_graph_qc tests.test_pg_env_isolation | OK | Campaign 02 |
+| 2026-12-13 | go test ./... meridian-acquire 0.1.11 + worker | OK | TestWorkerHasBlobConcurrent |
+| 2026-12-13 | cargo test engine meridian-geo | 2 OK | engine facade |
