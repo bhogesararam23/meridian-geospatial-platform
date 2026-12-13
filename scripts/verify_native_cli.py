@@ -179,6 +179,21 @@ def main() -> int:
         })
         if not srv_ok:
             report["ok"] = False
+        walt = subprocess.run(
+            [str(geo), "write-alt-mrgbin"],
+            capture_output=True, text=True,
+        )
+        walt_ok = (
+            walt.returncode == 2
+            and "write-alt-mrgbin" in (walt.stderr + walt.stdout)
+        )
+        report["checks"].append({
+            "write_alt_mrgbin_usage": {"returncode": walt.returncode},
+            "ok": walt_ok,
+        })
+        if not walt_ok:
+            report["ok"] = False
+
     else:
         report["checks"].append({"bin": "meridian-geo", "skipped": True})
 
