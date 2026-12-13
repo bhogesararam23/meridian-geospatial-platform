@@ -2,6 +2,9 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | `cargo test --lib engine::` | 8 OK | engine ring/PIP/tile/graph facade |
+| 2026-12-13 | `go test ./...` meridian-acquire **0.1.22** | OK | job_protocol ParseJobTicket |
+| 2026-12-13 | `tests.test_geo_compute_incremental` + cross_region + job_protocol + region_encode_plan | OK | Campaign 03 wave 2–3 |
 | 2026-12-13 | `tests.test_geo_compute_region_plan` + CLI plan-regions | 4 OK + CLI ok | Campaign 03 XYZ partitions |
 | 2026-12-13 | `tests.test_acquire_worker_registry` + CLI | 2 OK + CLI ok | Campaign 03 worker registry |
 | 2026-12-13 | `tests.test_search_relevance_eval` + CLI | 2 OK + CLI ok | Campaign 03 relevance fixtures |

@@ -80,6 +80,9 @@
 | CAS retention | Dry-run protect-set / grace plan CLI | `archive/retention.py` |
 | Spatial subscriptions | Overlap + change-diff interest match (no bus) | `match_change_diff` |
 | Perf lab | CH native parity registered | `ch_native_parity.py` |
-| Geo compute partitions | XYZ region plan + point assign + balance (capped) | `geo_compute.region_plan`; CLI `geo-compute` |
+| Geo compute partitions | XYZ plan/assign/cross-region/incremental (capped) | `geo_compute.*`; CLI `geo-compute` |
 | Acquire worker registry | File heartbeats + TTL purge (no message bus) | `worker_registry.py`; CLI `worker-registry` |
+| Acquire job protocol | `meridian-job-v1` retry/DLQ/cancel; Go 0.1.22 parse | `job_protocol.py`; `job_protocol.go` |
 | Search relevance eval | Fixture hit@k / MRR (not live A/B) | `relevance_eval.py`; CLI `search-relevance` |
+| Tile regional encode | Research shard plan + analytical makespan | `region_encode_plan.py` |
+| Rust engine facade | Ring/PIP/tile/graph/terrain over existing kernels | `engine.rs` |

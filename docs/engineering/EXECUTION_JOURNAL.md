@@ -1,5 +1,15 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — partitions + job protocol + engine facade)
+
+From `4bdfec5` (~343): XYZ `geo_compute` (plan/assign/cross-region/incremental),
+`worker_registry`, `job_protocol` + Go **0.1.22** ParseJobTicket, fixture
+`relevance_eval`, tile `region_encode_plan` (research), Rust engine facade
+(ring/PIP/tile/graph/terrain). CLI: geo-compute, worker-registry,
+search-relevance, job-protocol. Local tests green. Still blocked: spool
+activate, LICENSE, 1.3 rebuild, live PITR/TLS. Next: wire job_protocol into
+scheduler; confirm Canonical/Native Go CI; keep discovering.
+
 ## 2026-12-13 (Campaign 03 — geo partition + worker registry + relevance eval)
 
 Started Campaign 03 from HEAD `4bdfec5` (~343). Landed XYZ
