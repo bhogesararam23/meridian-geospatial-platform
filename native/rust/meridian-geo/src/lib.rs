@@ -173,6 +173,151 @@ impl Digraph {
         path.reverse();
         Some((dist[target], path))
     }
+
+    /// Reverse adjacency: `(from_node, weight)` for each inbound arc.
+    pub fn reverse_adj(&self) -> Vec<Vec<(usize, f64)>> {
+        let n = self.adj.len();
+        let mut rev = vec![Vec::new(); n];
+        for (u, outs) in self.adj.iter().enumerate() {
+            for &(v, w) in outs {
+                rev[v].push((u, w));
+            }
+        }
+        rev
+    }
+
+    /// Bidirectional Dijkstra. Same cost as [`Self::shortest_path`]; often
+    /// expands fewer nodes on long undirected-like corridors. Path is
+    /// reconstructed through the meeting node.
+    ///
+    /// Meeting criterion: expand the side with the smaller frontier min;
+    /// stop when the best meeting cost cannot improve (classic µ prune).
+    pub fn shortest_path_bidirectional(
+        &self,
+        source: usize,
+        target: usize,
+    ) -> Option<(f64, Vec<usize>)> {
+        let n = self.adj.len();
+        assert!(source < n && target < n);
+        if source == target {
+            return Some((0.0, vec![source]));
+        }
+        let rev = self.reverse_adj();
+
+        let mut dist_f = vec![f64::INFINITY; n];
+        let mut dist_b = vec![f64::INFINITY; n];
+        let mut prev_f = vec![None; n];
+        let mut prev_b = vec![None; n];
+        dist_f[source] = 0.0;
+        dist_b[target] = 0.0;
+
+        let mut heap_f = BinaryHeap::new();
+        let mut heap_b = BinaryHeap::new();
+        heap_f.push(State {
+            cost: 0.0,
+            node: source,
+        });
+        heap_b.push(State {
+            cost: 0.0,
+            node: target,
+        });
+
+        let mut best = f64::INFINITY;
+        let mut meet: Option<usize> = None;
+
+        while !heap_f.is_empty() || !heap_b.is_empty() {
+            let expand_fwd = match (heap_f.peek(), heap_b.peek()) {
+                (Some(a), Some(b)) => a.cost <= b.cost,
+                (Some(_), None) => true,
+                (None, Some(_)) => false,
+                (None, None) => break,
+            };
+
+            if expand_fwd {
+                let Some(State { cost, node }) = heap_f.pop() else {
+                    break;
+                };
+                if cost > dist_f[node] {
+                    continue;
+                }
+                if dist_b[node].is_finite() {
+                    let cand = cost + dist_b[node];
+                    if cand < best {
+                        best = cand;
+                        meet = Some(node);
+                    }
+                }
+                // Prune: cannot beat best if remaining forward frontier mins
+                // already exceed best when combined with settled reverse.
+                if cost + heap_b.peek().map(|s| s.cost).unwrap_or(0.0) >= best {
+                    // still expand siblings; only stop when both fronts prune
+                }
+                for &(nxt, w) in &self.adj[node] {
+                    let nd = cost + w;
+                    if nd < dist_f[nxt] {
+                        dist_f[nxt] = nd;
+                        prev_f[nxt] = Some(node);
+                        heap_f.push(State {
+                            cost: nd,
+                            node: nxt,
+                        });
+                    }
+                }
+            } else {
+                let Some(State { cost, node }) = heap_b.pop() else {
+                    break;
+                };
+                if cost > dist_b[node] {
+                    continue;
+                }
+                if dist_f[node].is_finite() {
+                    let cand = cost + dist_f[node];
+                    if cand < best {
+                        best = cand;
+                        meet = Some(node);
+                    }
+                }
+                for &(prv, w) in &rev[node] {
+                    let nd = cost + w;
+                    if nd < dist_b[prv] {
+                        dist_b[prv] = nd;
+                        prev_b[prv] = Some(node);
+                        heap_b.push(State {
+                            cost: nd,
+                            node: prv,
+                        });
+                    }
+                }
+            }
+
+            let front_f = heap_f.peek().map(|s| s.cost).unwrap_or(f64::INFINITY);
+            let front_b = heap_b.peek().map(|s| s.cost).unwrap_or(f64::INFINITY);
+            if front_f + front_b >= best && meet.is_some() {
+                break;
+            }
+        }
+
+        let meet = meet?;
+        if !best.is_finite() {
+            return None;
+        }
+        // Reconstruct: source → meet via prev_f, meet → target via prev_b
+        let mut left = vec![meet];
+        let mut cur = meet;
+        while cur != source {
+            cur = prev_f[cur]?;
+            left.push(cur);
+        }
+        left.reverse();
+        let mut right = Vec::new();
+        cur = meet;
+        while cur != target {
+            cur = prev_b[cur]?;
+            right.push(cur);
+        }
+        left.extend(right);
+        Some((best, left))
+    }
 }
 
 #[derive(Copy, Clone)]
@@ -244,5 +389,57 @@ mod tests {
         let (cost, path) = g.shortest_path(0, 2).unwrap();
         assert!((cost - 50.0).abs() < 1e-9);
         assert_eq!(path, vec![0, 2]);
+    }
+
+    #[test]
+    fn bidirectional_matches_unidirectional() {
+        let g = Digraph::from_edges(
+            5,
+            &[
+                (0, 1, 10.0),
+                (1, 2, 10.0),
+                (2, 3, 10.0),
+                (3, 4, 10.0),
+                (0, 4, 100.0),
+                (1, 3, 50.0),
+            ],
+        );
+        for s in 0..5 {
+            for t in 0..5 {
+                let a = g.shortest_path(s, t);
+                let b = g.shortest_path_bidirectional(s, t);
+                match (a, b) {
+                    (None, None) => {}
+                    (Some((ca, _)), Some((cb, pb))) => {
+                        assert!(
+                            (ca - cb).abs() < 1e-9,
+                            "cost mismatch {s}->{t}: uni={ca} bi={cb}"
+                        );
+                        // Path cost must reconstruct
+                        let mut walk = 0.0;
+                        for w in pb.windows(2) {
+                            let edge = g.adj[w[0]]
+                                .iter()
+                                .find(|(v, _)| *v == w[1])
+                                .map(|(_, wt)| *wt)
+                                .expect("edge");
+                            walk += edge;
+                        }
+                        assert!((walk - cb).abs() < 1e-9);
+                    }
+                    (x, y) => panic!("reachability mismatch {s}->{t}: {x:?} vs {y:?}"),
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn bidirectional_directed_oneway() {
+        // 0→1→2 only; reverse unreachable
+        let g = Digraph::from_edges(3, &[(0, 1, 5.0), (1, 2, 7.0)]);
+        let (c, p) = g.shortest_path_bidirectional(0, 2).unwrap();
+        assert!((c - 12.0).abs() < 1e-9);
+        assert_eq!(p, vec![0, 1, 2]);
+        assert!(g.shortest_path_bidirectional(2, 0).is_none());
     }
 }
