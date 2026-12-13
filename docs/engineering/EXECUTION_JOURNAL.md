@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — Go 0.1.15 / lab CI fix / ~99 commits)
+
+Canonical green after marking native ALT lab entries optional. Go worker
+**0.1.15** per-dataset `--rate-per-sec` token bucket (co-located). Lab
+registry 19 entries. Still blocked: spool activate, LICENSE, production
+flags. Next: 1.3 tile rebuild; reserve scratch; PITR/TLS; GPU timing;
+edge ALT settled counts.
+
 ## 2026-12-13 (Campaign 02 — edge ALT win / MRGOVL01 / coverage)
 
 ~90 commits since recovery. Landed: edge-fraction `route_objective_alt`
