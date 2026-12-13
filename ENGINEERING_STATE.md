@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; ~171+ since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; ~176+ since `4bdfec5`).
 
-**CI:** Canonical **success** through distributed graph/acquire parallel extract/TD/offline maps/~114 journal; confirm latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** through backpressure×cancel / map-match gate / integrity sample / SDK rate-limit / ~170 pin; confirm latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -78,6 +78,10 @@
 - map_match_publish_gate never production_wires; winner null without corpus.
 - worker_observability invents no scrape targets or message buses.
 - ch_publish_gate never sets production_wired or publishable.
+- native_parallel_plan never adopts SIMD/C++ or invents speedups.
+- entity_federation never invents membership or merges.
+- spatial_shard / hierarchical_index never replace XYZ with H3/S2.
+- dlq/backpressure/cancel plans never bypass authorization or auto-replay.
 - native_batch_plan never adopts SIMD/C++ or invents op results.
 - autocomplete_plan does not invent translations or completions.
 - backpressure/cancel plans do not drop tickets or bypass authorization.
@@ -90,8 +94,8 @@
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~153+; HEAD 36ca4c1): hierarchical XYZ / backpressure / cancel / autocomplete / native batch / multires; prior (~171+ commits from `4bdfec5`): locality/checkpoint/quotas/parallel-extract; search federation/cache/spatial-index/latency; tile verify/CDN/browser-decode/CAS keys; raster change/pyramid/reproject/distributed; client platform/offline packs; SDK api_version; ops DR/observability/failure drills; developer catalogue; routing CH/ALT/TD/traffic/offline gates; distributed graph; native ENGINE_SURFACE + SIMD/C++ gates; prior C03 stack.
-- Canonical **success** through distributed graph + parallel extract + TD + offline maps + ~114 journal; Native Geo **success** on `8f7e577`.
+- Campaign 03 (~176+ from `4bdfec5`): spatial shards/hierarchy/vector-tile jobs; DLQ/backpressure/cancel; developer auth/rate-limit/API contracts; SDK auth+rate-limit (Py+TS); graph_qc mode/multimodal; reverse/autocomplete/entity federation; QueryCache metrics; CH/map-match publish gates; rollback+DR; vegetation/NDVI; native batch/parallel; integrity samples; tile multires+verify_chain; worker observability.
+- Canonical **success** through backpressure×cancel (`6841b3c`), map-match gate, integrity sample, SDK rate-limit, ~170 pin; Native Geo **success** on `8f7e577`.
 
 ## Active next (15)
 
