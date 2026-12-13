@@ -15,10 +15,17 @@ Unknown oneway stays exploratory — never mapped to asserted `no`.
 
 ## 2026-12-13 — Rate-limit reserve production default remains 1
 
-`summarize_trial` / `usage reserve-trial-summarize` compare scratch
-trials to analytical models. Multi-worker imbalance is expected under
-reserve>1. Do not change `MERIDIAN_RATELIMIT_RESERVE` without scratch-DB
-evidence and owner approval.
+`summarize_trial` / `fairness_score` / `abuse_burst_model` compare
+scratch trials to analytical models. Multi-worker imbalance and
+attacker burst amplification are expected under reserve>1. Do not
+change `MERIDIAN_RATELIMIT_RESERVE` without scratch-DB evidence and
+owner approval.
+
+## 2026-12-13 — CAS integrity evidence requires executed digest sample
+
+`evaluate_artifact_integrity_evidence` refuses inventory/config-only
+completeness. `sample_ok=true` and `outcome=passed` from
+integrity-audit / catalogue rehash are required.
 
 ## 2026-12-13 — USGS NTD quarantined (HERE lineage); NTAD not admitted
 
