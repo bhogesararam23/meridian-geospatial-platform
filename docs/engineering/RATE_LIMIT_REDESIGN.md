@@ -1,42 +1,41 @@
 # Gateway rate-limit redesign notes
 
-**Status:** PROPOSED design research. Not implemented.  
-**Constraint:** ADR-0015 — workers must share one counter. In-process caches that under-count are rejected (`DECISION_LOG.md`).
+**Status:** Option B landed behind `MERIDIAN_RATELIMIT_RESERVE` (default **1** =
+legacy per-request upsert). Production default remains conservative.
+
+**Constraint:** ADR-0015 — workers must share one counter. In-process caches that
+under-count are rejected (`DECISION_LOG.md`).
 
 ## CURRENT behaviour
 
-`meridian.gateway.ratelimit.check_and_increment` performs one
-`INSERT … ON CONFLICT DO UPDATE … RETURNING count` per authenticated
-request against `api_rate_counters`. Correct under concurrency; write-heavy.
+`meridian.gateway.ratelimit.check_and_increment` upserts against
+`api_rate_counters`. With `MERIDIAN_RATELIMIT_RESERVE=K` (K>1), each upsert
+claims up to K units and the worker consumes a local allowance before the next
+claim. Shared correctness preserved; crash may “lose” up to K−1 reserved units
+to the limit (fail-closed bias).
 
-## Goals
+## Evidence (2026-12-13)
 
-1. Preserve global shared count across gateway workers.
-2. Reduce per-request Postgres write amplification under tile traffic.
-3. Keep failure mode fail-closed (unavailable limiter → deny or degrade explicitly).
-4. Remain runnable locally without Redis/NATS required.
+| Setup | Result |
+| --- | --- |
+| Single-process reserve=1 → 8 | ~324 → ~2896 rps (n=2000) |
+| 4 workers × 80, limit 100, reserve=8 | allowed==100, denied==220, db_count==100 |
 
-## Options
+Sources: `benchmarks/results/ratelimit_reserve_*_2026-12-13.json`.
 
-| Option | Shared? | Write load | Complexity | Verdict |
-| --- | --- | --- | --- | --- |
-| A. Keep Postgres upsert | Yes | 1 write/req | Low | CURRENT baseline |
-| B. Postgres upsert + reserved batches (claim N, consume locally) | Yes if claim atomic | 1 write / N req | Medium | Promising; must not exceed limit by >N-1 |
-| C. Redis INCR + TTL window | Yes (Redis) | Redis only | Medium | Good at scale; needs local fallback story |
-| D. Go sidecar token bucket synced to Postgres | Yes if sync correct | Low to PG | High | Deferred until Go workers exist |
-| E. In-process cache of count | **No** | Low | Low | **Rejected** |
+## Production recommendation (not yet defaulted)
 
-## Recommended next experiment
+Keep default `reserve=1` until an ops review sets K for tile traffic. Suggested
+trial: `MERIDIAN_RATELIMIT_RESERVE=8` on multi-worker gateway with monitoring of
+`api_rate_counters` and 429 rates. Do not introduce Redis until reserve-batch
+headroom is insufficient.
 
-Implement **Option B** behind a flag `MERIDIAN_RATELIMIT_RESERVE=1` (default off):
+## Options (history)
 
-1. `UPDATE … SET count = count + K WHERE count + K <= limit RETURNING …` or insert claim row.
-2. Worker holds local remaining allowance for that window.
-3. On worker crash, at most K-1 unused reserved requests are “lost” to the limit (conservative), never an under-count that allows overload beyond `limit + K`.
-
-Acceptance: multi-process load test shows no process exceeds `limit_rpm + K` aggregate, and p99 gateway latency drops vs baseline A on identical hardware.
-
-## Non-goals
-
-- Changing API key auth caching (already separate, TTL-based).
-- Dropping usage event inserts without a separate metering design.
+| Option | Verdict |
+| --- | --- |
+| A. Postgres upsert / req | Baseline (reserve=1) |
+| B. Reserve batches | **Implemented**, flag default 1 |
+| C. Redis INCR | Deferred |
+| D. Go sidecar | Deferred |
+| E. In-process cache | **Rejected** |
