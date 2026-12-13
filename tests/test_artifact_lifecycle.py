@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.routing.artifact_lifecycle import (  # noqa: E402
-    STAGES, advance_ready, checklist, run_hooks, stage_index,
+    STAGES, advance_ready, checklist, ch_research_status, run_hooks,
+    stage_index,
 )
 
 
@@ -73,6 +74,13 @@ class ArtifactLifecycleTest(unittest.TestCase):
         })
         self.assertFalse(rep["ok"])
         self.assertEqual(calls, ["a", "b"])
+
+    def test_ch_research_status_not_wired(self):
+        s = ch_research_status(
+            python_parity_ok=True, native_parity_ok=True)
+        self.assertTrue(s["research_only"])
+        self.assertFalse(s["wired_into_router"])
+        self.assertIsNone(s["format_impact"])
 
 
 if __name__ == "__main__":

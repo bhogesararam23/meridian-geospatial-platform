@@ -27,6 +27,28 @@ STAGES = (
 )
 
 
+def ch_research_status(*,
+                       python_parity_ok: bool | None = None,
+                       native_parity_ok: bool | None = None,
+                       wired_into_router: bool = False) -> dict:
+    """Status for toy CH research — never claims production readiness.
+
+    ``wired_into_router`` must stay False until an accepted ADR and DE
+    evidence justify opt-in production use.
+    """
+    return {
+        "research_only": True,
+        "python_parity_ok": python_parity_ok,
+        "native_parity_ok": native_parity_ok,
+        "wired_into_router": bool(wired_into_router),
+        "format_impact": None,
+        "note": (
+            "Toy undirected CH with witness search — not CH/CRP production "
+            "and not an MRGBIN02 proposal."
+        ),
+    }
+
+
 def stage_index(name: str) -> int:
     try:
         return STAGES.index(name)
