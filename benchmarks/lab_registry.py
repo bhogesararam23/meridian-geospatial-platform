@@ -108,6 +108,13 @@ ENTRIES = [
         "metrics": ["mean_ms", "features"],
         "results_glob": "renderer_decode_bench_*.json",
     },
+    {
+        "id": "de_quadrant_partition",
+        "subsystem": "graph",
+        "script": "benchmarks/de_quadrant_partition.py",
+        "metrics": ["border_fraction", "edges_border", "quadrant_node_counts"],
+        "results_glob": "de_quadrant_partition_*.json",
+    },
 ]
 
 
