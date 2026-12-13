@@ -98,6 +98,17 @@ class ErrorsAndRetries(unittest.TestCase):
         e = cm.exception
         self.assertEqual((e.status, e.code, e.message, e.request_id), (403, "forbidden", "scope", "r1"))
 
+    def test_catalogue_404_envelope(self):
+        f = Fake((404, {}, {"error": {
+            "code": "not_found", "message": "release not found",
+            "request_id": "rid-9"}}))
+        with self.assertRaises(MeridianError) as cm:
+            client(f).release("nope")
+        e = cm.exception
+        self.assertEqual(
+            (e.status, e.code, e.message, e.request_id),
+            (404, "not_found", "release not found", "rid-9"))
+
     def test_non_json_error_and_header_request_id(self):
         f = Fake((502, {"X-Request-Id": "hdr"}, b"<html>bad gateway</html>"))
         with self.assertRaises(MeridianError) as cm:

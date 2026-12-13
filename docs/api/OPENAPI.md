@@ -32,3 +32,5 @@ same change as any route modification.
   they do **not** require an API key. Data endpoints require
   `data:read` (see `/v1/system/capabilities` for the live scope
   matrix).
+- Errors (including FastAPI 404/422) use
+  `{"error":{"code","message","request_id"}}`, not `{detail:...}`.

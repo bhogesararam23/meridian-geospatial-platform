@@ -49,6 +49,19 @@ test("search sends auth header and query params", async () => {
   assert.equal(init.headers.Authorization, `Bearer ${KEY}`);
 });
 
+test("catalogue 404 envelope maps to MeridianError", async () => {
+  const f = makeFetch(() => jsonResponse(404, {
+    error: { code: "not_found", message: "release not found", request_id: "rid-9" },
+  }));
+  await assert.rejects(client(f).release("nope"), (e) => {
+    assert.ok(e instanceof MeridianError);
+    assert.equal(e.status, 404);
+    assert.equal(e.code, "not_found");
+    assert.equal(e.requestId, "rid-9");
+    return true;
+  });
+});
+
 test("error responses map to MeridianError with code+requestId", async () => {
   const f = makeFetch(() => jsonResponse(403, {
     error: { code: "forbidden", message: "nope", request_id: "r1" },
