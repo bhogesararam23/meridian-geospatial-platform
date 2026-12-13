@@ -54,6 +54,13 @@ docker compose -f docker-compose.deploy.yml --env-file .env.deploy up -d --build
    `--scopes map:read search:read geocode:read routing:read` and a
    generous `--rate-limit-rpm` (interactive maps issue hundreds of tile
    requests per minute; 300 rpm is too low — use ≥6000 for dev).
+   Pass `--allowed-origins https://your.public.host` (and
+   `POST /v1/admin/keys` `allowed_origins`) so the key in `config.js`
+   is rejected from other browser Origins. A leaked publishable key
+   can still be used by a non-browser client that spoofs `Origin`;
+   it cannot mint admin keys, write canonical data, or skip rate
+   limits. Do not put an operator key (empty `allowed_origins`) in
+   `MERIDIAN_BROWSER_API_KEY`.
 4. **Set `MERIDIAN_BROWSER_API_KEY`** in `.env.deploy`, then
    `docker compose -f docker-compose.deploy.yml up -d webdist web` to
    re-render `config.js`.

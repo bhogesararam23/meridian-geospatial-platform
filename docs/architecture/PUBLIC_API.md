@@ -27,6 +27,11 @@ Authorization: Bearer mrk_d_<secret>
 X-Api-Key: mrk_d_<secret>
 ```
 
+Publishable (browser) keys set `allowed_origins` to the map's
+origin(s). Requests must send a matching `Origin` or `Referer`.
+Operator keys leave `allowed_origins` empty (no binding). Optional
+`daily_quota` counts `api_usage_events` for the UTC day.
+
 Keys are issued by operators only — `meridian apikey create|list|revoke`
 or `POST /v1/admin/keys` with `X-Admin-Token` (`MERIDIAN_ADMIN_TOKEN`)
 **alone** (no API key). Missing `X-Admin-Token` → `401`; wrong or
