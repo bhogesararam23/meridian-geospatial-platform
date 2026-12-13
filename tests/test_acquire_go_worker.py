@@ -44,6 +44,14 @@ class GoWorkerBridgeTest(unittest.TestCase):
             store = ArchiveStore(archive)
             self.assertEqual(store.blob_path(expect).read_bytes(), payload)
 
+    def test_probe_health(self):
+        os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
+        h = go_worker.probe_health()
+        self.assertIsNotNone(h)
+        self.assertTrue(h.get("ok"))
+        self.assertEqual(h.get("service"), "meridian-acquire")
+        self.assertIn("version", h)
+
     def test_use_go_requires_explicit_flag(self):
         os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
         os.environ.pop("MERIDIAN_ACQUIRE_USE_GO", None)

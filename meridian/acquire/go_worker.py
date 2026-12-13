@@ -29,6 +29,22 @@ def use_go_acquire() -> bool:
     return acquire_bin() is not None
 
 
+def probe_health() -> dict | None:
+    """Call ``meridian-acquire version`` when the binary is configured.
+
+    Returns parsed JSON or None if the binary is unset/unusable.
+    """
+    bin_path = acquire_bin()
+    if not bin_path:
+        return None
+    try:
+        out = subprocess.check_output(
+            [bin_path, "version"], stderr=subprocess.PIPE, text=True, timeout=5)
+        return json.loads(out)
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        return None
+
+
 def _run_ticket(ticket: dict) -> dict:
     bin_path = acquire_bin()
     if not bin_path:
