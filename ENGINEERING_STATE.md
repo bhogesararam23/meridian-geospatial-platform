@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; ~120+ since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; ~130+ since `4bdfec5`).
 
 **CI:** Canonical **success** through distributed graph/acquire parallel extract/TD/offline maps/~114 journal; confirm latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
@@ -65,10 +65,12 @@
 - Map-match algo bakeoff winner stays null without regional evidence.
 - native_surface / native_simd_eval never adopt SIMD/C++ without measured refs.
 - search.latency_eval does not invent live A/B timings.
+- mode_profile_inventory never sets soft_mode production_ready.
+- connection_pool_plan never enables MERIDIAN_PG_BUDGET.
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~120+ commits from `4bdfec5`): locality/checkpoint/quotas/parallel-extract; search federation/cache/spatial-index/latency; tile verify/CDN/browser-decode/CAS keys; raster change/pyramid/reproject/distributed; client platform/offline packs; SDK api_version; ops DR/observability/failure drills; developer catalogue; routing CH/ALT/TD/traffic/offline gates; distributed graph; native ENGINE_SURFACE + SIMD/C++ gates; prior C03 stack.
+- Campaign 03 (~130+ commits from `4bdfec5`): locality/checkpoint/quotas/parallel-extract; search federation/cache/spatial-index/latency; tile verify/CDN/browser-decode/CAS keys; raster change/pyramid/reproject/distributed; client platform/offline packs; SDK api_version; ops DR/observability/failure drills; developer catalogue; routing CH/ALT/TD/traffic/offline gates; distributed graph; native ENGINE_SURFACE + SIMD/C++ gates; prior C03 stack.
 - Canonical **success** through distributed graph + parallel extract + TD + offline maps + ~114 journal; Native Geo **success** on `8f7e577`.
 
 ## Active next (15)
