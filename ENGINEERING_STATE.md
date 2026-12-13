@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `2ee59d6` (~236 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `a16da46` (~243 commits since `ac03957`).
 
-**CI:** Native Geo **success** (CH). Native Go **0.1.19** **success**. Canonical **success** on `c0e1abf` / `752b0e7` (~223 pin); later HEADs often queued — confirm before claiming. Do not re-audit.
+**CI:** Canonical **success** on `d5cea67` / `2ee59d6` / `2637f63`. Later HEADs (`e92c61a`+) often still queued/in_progress — confirm before claiming. Native Go **success** on `e92c61a`. Do not re-audit.
 
 ## Do not repeat
 
@@ -33,32 +33,33 @@
 - Toy CH is research-only — engine `ch_research` / CLI `ch-parity` exist; not wired into router.
 - Spatial subscriptions are interest records only — no Kafka/NATS/gRPC.
 - Full `tests.test_python_sdk` can hang on PG — use isolated smoke or CI.
-- HPMS / second-source eval is **not_admitted**; orientation still unknown.
+- HPMS / USGS NTD / BTS NTAD / second-source eval is **not_admitted**; USGS NTD has HERE lineage quarantine.
 - Never map `unknown` → asserted `no` (see `directionality.admission_rules`).
+- Acquire scheduler/worker-loop never bypasses Python dataset authorization.
 
 ## Recently verified (this segment)
 
-- Rust CH + engine facade; coverage overlap/gaps/change; second-source eval.
-- COG plan_windows + mosaic_plan; renderer zoom invalidate.
-- Ops evidence (PITR/TLS/supply-chain); lease heartbeat; Go **0.1.19** zip list.
-- Catalogue↔CAS verify + stitch_readiness; alternatives QC + Python/TS SDKs.
-- Directionality admission in graph QC; turn-restriction differentials.
-- Canonical green on `752b0e7` / `c0e1abf`; Native Go green on `3e22a69`.
+- Lab `ch_native_parity` Python↔Rust bench + registry entry.
+- Bounded acquire scheduler + ticket-file worker loop (plan/echo/idempo/drain).
+- USGS NTD + BTS NTAD second-source quarantine inventory.
+- CAS retention-plan (protect-sets + grace; no delete).
+- Coverage subscription-match against change-diff (no bus).
+- Canonical green on `d5cea67`; Native Go green on `e92c61a`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `2ee59d6`+.
+1. Confirm Canonical green on `a16da46`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
 5. Actual PITR drill + TLS handshake + pip-audit evidence files.
 6. GPU timing / real MVT fingerprint fixtures.
 7. Soft-mode municipal ADA GIS rights review (per jurisdiction).
-8. Cross-host acquire leases / distributed rate counters.
+8. Cross-host acquire leases / distributed rate counters (measure first).
 9. Opt-in multi-process encode vs sequential (scratch only).
 10. DE ALT attach to generation when PG up.
 11. Time-dependent only with admitted GTFS/open feed.
 12. LICENSE blocked.
 13. Do not activate spool / LICENSE / production flags.
 14. Expand CH toward DE-scale only with measured evidence first.
-15. Keep discovering integrated native/CAS/ops/raster units.
+15. Keep discovering integrated native/CAS/ops/raster/renderer units.

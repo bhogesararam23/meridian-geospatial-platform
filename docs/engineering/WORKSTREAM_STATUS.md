@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13 (~234 commits since ac03957). Prefer `git rev-parse HEAD`.
+**Updated:** 2026-12-13 (~243 commits since ac03957). Prefer `git rev-parse HEAD`.
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
@@ -64,5 +64,9 @@
 | Renderer tile cache | TileCache LRU + geometryFingerprint | `tile_cache.js` |
 | Point-in-radius prefilter | Research; ~16× @50k vs exact | `filter_radius_prefilter_*.json` |
 | PITR, TLS | Evidence gates ready; live drills not run | `ops.recovery_evidence` |
-| Second road source | Eval gate (TIGER/HPMS/OSM); HPMS not admitted | `second_source_eval.py` |
+| Second road source | Eval gate (TIGER/HPMS/OSM/USGS NTD/BTS NTAD); only TIGER admitted_pilot | `second_source_eval.py` |
 | Renderer tile cache | LRU + zoom-band invalidate + fingerprint | `invalidateOutsideZoom` |
+| Acquire scheduler | Bounded inflight + leases + idempo + drain + ticket-file loop | `scheduler.py`; `worker_loop.py` |
+| CAS retention | Dry-run protect-set / grace plan CLI | `archive/retention.py` |
+| Spatial subscriptions | Overlap + change-diff interest match (no bus) | `match_change_diff` |
+| Perf lab | CH native parity registered | `ch_native_parity.py` |

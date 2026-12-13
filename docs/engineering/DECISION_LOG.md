@@ -1,5 +1,18 @@
 # Decision log
 
+## 2026-12-13 — USGS NTD quarantined (HERE lineage); NTAD not admitted
+
+USGS NTD catalog text states TIGER/Line base supplemented with HERE for
+tile-cache base maps. Free download ≠ redistribution clearance. BTS NTAD
+layers remain `not_admitted` pending per-layer rights + directionality
+schema audit. OSM stays evaluation_only. Only TIGER is `admitted_pilot`.
+
+## 2026-12-13 — Acquire scheduler is file-lease bounded, not a bus
+
+`AcquireScheduler` / `worker_loop` coordinate co-located workers with
+leases, idempo, rate spacing, and drain. They never authorize datasets.
+No Kafka/NATS/gRPC until measured need.
+
 ## 2026-12-13 — Toy CH has Rust↔Python parity; still not router-wired
 
 Witness CH lives in `meridian.routing.ch_research` and Rust `ch` /

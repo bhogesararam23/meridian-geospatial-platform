@@ -2,6 +2,12 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | `tests.test_acquire_scheduler` + `test_acquire_worker_loop` | 8 OK | bounded scheduler + ticket loop |
+| 2026-12-13 | `tests.test_archive_retention` + `test_second_source_eval` | 10 OK | retention + NTD/NTAD quarantine |
+| 2026-12-13 | `tests.test_spatial_subscriptions` | 3 OK | change-diff interest match |
+| 2026-12-13 | `benchmarks/ch_native_parity.py` | ok cross_lang_equal | lab registry entry |
+| 2026-12-13 | Canonical CI `d5cea67` | **success** | post-~236 pin |
+| 2026-12-13 | Native Go CI `e92c61a` | **success** | scheduler path triggers |
 | 2026-12-13 | `cargo test --lib ch::` + `tests.test_ch_native_parity` | 2+4 OK | Rust CH research parity |
 | 2026-12-13 | Native Go CI `3e22a69` (0.1.19) | **success** | `list_zip_members` |
 | 2026-12-13 | Canonical CI `c0e1abf` / `349da4e` | **success** | alternatives QC / coverage change |
