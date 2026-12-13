@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **227+** since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **230+** since `4bdfec5`).
 
-**CI:** Canonical **success** through desktop adoption / native geom+coord / search index / `89707a7` and earlier usage/cross-region continuum; confirm latest HEAD (`4e7344a`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** through HTTP Range verify (`acc6ca6`) and earlier desktop/native/search continuum (`89707a7`+); confirm latest HEAD (`17e6ad3`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -115,8 +115,8 @@
 
 ## Recently verified (this segment)
 
-- Campaign 03 **227+ commits** from `4bdfec5`: post-200 wave through distributed schedule (+integration), worker recovery, soft-mode/turn-restriction/graph-partition/landmark route gates, artifact replication, admin+geographic query federation, index generation, federated QueryCache keys, native geom validate + coord transform, desktop adoption, HTTP Range verify, ops release rehearsal + storage recovery drill, developer fixture packs, raster windowed pipeline, incremental locality, C03 discovery log; prior 200-stack intact.
-- Canonical **success** through `89707a7` (and earlier `f34f337` usage gate / lease/WASM/offline continuum); confirm HEAD `4e7344a`+.
+- Campaign 03 **230+ commits** from `4bdfec5`: post-200 wave through distributed/parallel schedule, worker recovery, soft-mode/turn-restriction/graph-partition/landmark/hierarchical-bakeoff gates, artifact replication, admin+geographic+QueryCache federation, index generation, native geom validate + coord transform, desktop adoption + offline cache compose, HTTP Range verify, ops release rehearsal + storage recovery drill, developer fixture packs, raster windowed pipeline, incremental locality, C03 discovery log; prior 200-stack intact.
+- Canonical **success** through `acc6ca6` / `89707a7` continuum; confirm HEAD `17e6ad3`+.
 
 ## Active next (15)
 

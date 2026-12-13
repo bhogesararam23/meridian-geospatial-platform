@@ -2,6 +2,8 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Campaign 03 **230-commit** milestone; hierarchical_bakeoff / parallel_schedule / offline_cache_compose | OK | `17e6ad3` / `4bdfec5..HEAD` |
+| 2026-12-13 | Canonical CI HTTP Range verify continuum | **success** | `acc6ca6`+ (confirm HEAD) |
 | 2026-12-13 | Unit: worker_recovery / landmark_route / geographic_query / query_cache_federation / windowed_pipeline / fixture_pack / storage_recovery_drill / incremental_locality | OK | Campaign 03 ~227 `4e7344a` |
 | 2026-12-13 | Canonical CI desktop adoption / native geom+coord / search index continuum | **success** | `89707a7`+ (confirm HEAD) |
 | 2026-12-13 | Unit: distributed_schedule (+integration) / soft_mode_publish / turn_restriction / graph_partition / geom_validate / coord_transform / index_generation / desktop_adoption / http_range_verify / admin_federation / artifact_replication | OK | Campaign 03 ~217 `440d0f2` |

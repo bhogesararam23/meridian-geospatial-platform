@@ -182,3 +182,6 @@
 | Storage recovery drill | Score evidence; drill_complete false | `ops/storage_recovery_drill.py` |
 | Incremental locality | Dirty+placement; no blob copy | `geo_compute/incremental_locality.py` |
 | C03 discovery log | Hypothesis/experiment/decision record | `docs/engineering/C03_DISCOVERY_LOG.md` |
+| Hierarchical bakeoff | CH/ALT timing score; winner gated | `routing/hierarchical_bakeoff.py` |
+| Parallel extract schedule | Extract slots → distributed workers | `acquire/parallel_schedule.py` |
+| Offline cache compose | Offline pack + residency; no WebGL2 rewrite | `client/offline_cache_compose.py` |
