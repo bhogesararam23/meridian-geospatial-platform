@@ -1,0 +1,8 @@
+{
+  "note": "DE graph has 0 turn restrictions; loading .nodes.json must not change costs",
+  "graph": "data/artifacts/routing/graph/de_active.mrgbin",
+  "query": {"start_edge": 100, "start_frac": 0.2, "goal_edge": 5000, "goal_frac": 0.8},
+  "with_nodes": {"ok": true, "cost": 25873.837022208016},
+  "without_nodes": {"ok": true, "cost": 25873.837022208016},
+  "delta": 0.0
+}
