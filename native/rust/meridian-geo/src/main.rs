@@ -41,6 +41,7 @@ fn main() -> ExitCode {
         Some("filter-bbox") => cmd_filter_bbox(args),
         Some("geohash-encode") => cmd_geohash_encode(args),
         Some("geohash-decode") => cmd_geohash_decode(args),
+        Some("split-bbox") => cmd_split_bbox(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -71,11 +72,49 @@ fn main() -> ExitCode {
                  bearing --lon1 F --lat1 F --lon2 F --lat2 F\n\
                  filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]\n\
                  geohash-encode --lon F --lat F --precision N\n\
-                 geohash-decode --hash STR"
+                 geohash-decode --hash STR\n\
+                 split-bbox --minx F --miny F --maxx F --maxy F"
             );
             ExitCode::from(2)
         }
     }
+}
+
+fn cmd_split_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::split_antimeridian_bbox;
+
+    let mut minx = None;
+    let mut miny = None;
+    let mut maxx = None;
+    let mut maxy = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--minx", Some(v)) => minx = v.parse().ok(),
+            ("--miny", Some(v)) => miny = v.parse().ok(),
+            ("--maxx", Some(v)) => maxx = v.parse().ok(),
+            ("--maxy", Some(v)) => maxy = v.parse().ok(),
+            _ => {
+                eprintln!("usage: split-bbox --minx F --miny F --maxx F --maxy F");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(minx), Some(miny), Some(maxx), Some(maxy)) = (minx, miny, maxx, maxy) else {
+        eprintln!("usage: split-bbox --minx F --miny F --maxx F --maxy F");
+        return ExitCode::from(2);
+    };
+    let parts = split_antimeridian_bbox(minx, miny, maxx, maxy);
+    let json: Vec<_> = parts
+        .into_iter()
+        .map(|b| {
+            serde_json::json!({
+                "min_lon": b.min_x, "min_lat": b.min_y,
+                "max_lon": b.max_x, "max_lat": b.max_y,
+            })
+        })
+        .collect();
+    println!("{}", serde_json::json!({"boxes": json, "count": json.len()}));
+    ExitCode::SUCCESS
 }
 
 fn cmd_geohash_encode(mut args: impl Iterator<Item = String>) -> ExitCode {

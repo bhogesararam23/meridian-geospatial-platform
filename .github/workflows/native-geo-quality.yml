@@ -21,6 +21,7 @@ on:
       - "tests/test_clip_polyline_parity.py"
       - "tests/test_filter_bbox_parity.py"
       - "tests/test_geohash_parity.py"
+      - "tests/test_split_bbox_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -46,6 +47,7 @@ on:
       - "tests/test_clip_polyline_parity.py"
       - "tests/test_filter_bbox_parity.py"
       - "tests/test_geohash_parity.py"
+      - "tests/test_split_bbox_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -90,4 +92,5 @@ jobs:
           tests.test_clip_polyline_parity
           tests.test_filter_bbox_parity
           tests.test_geohash_parity
+          tests.test_split_bbox_parity
           -v
