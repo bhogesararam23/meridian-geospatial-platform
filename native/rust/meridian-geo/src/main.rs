@@ -260,7 +260,16 @@ fn cmd_grid_stats() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let vals: Vec<f64> = arr.iter().map(|x| x.as_f64().unwrap_or(f64::NAN)).collect();
+    let vals: Vec<f64> = arr
+        .iter()
+        .map(|x| {
+            if x.is_null() {
+                f64::NAN
+            } else {
+                x.as_f64().unwrap_or(f64::NAN)
+            }
+        })
+        .collect();
     match finite_minmax_mean(&vals) {
         Some((mn, mx, mean, n)) => {
             println!(

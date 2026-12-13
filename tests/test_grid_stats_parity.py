@@ -35,11 +35,12 @@ def _geo_bin() -> Path | None:
     return None
 
 
+# JSON null stands in for NaN (strict JSON; serde rejects bare NaN tokens).
 CASES = [
-    [1.0, float("nan"), 3.0, 5.0],
-    [],
-    [float("nan")],
-    [-2.0, -1.0, 0.0, 1.0, 2.0],
+    ([1.0, None, 3.0, 5.0], [1.0, float("nan"), 3.0, 5.0]),
+    ([], []),
+    ([None], [float("nan")]),
+    ([-2.0, -1.0, 0.0, 1.0, 2.0], [-2.0, -1.0, 0.0, 1.0, 2.0]),
 ]
 
 
@@ -48,12 +49,12 @@ class GridStatsParityTest(unittest.TestCase):
         bin_path = _geo_bin()
         if bin_path is None:
             self.skipTest("meridian-geo binary not built")
-        for vals in CASES:
-            with self.subTest(n=len(vals)):
-                py = _stats_py(vals)
+        for payload, py_vals in CASES:
+            with self.subTest(n=len(payload)):
+                py = _stats_py(py_vals)
                 proc = subprocess.run(
                     [str(bin_path), "grid-stats"],
-                    input=json.dumps(vals),
+                    input=json.dumps(payload),
                     check=True, capture_output=True, text=True)
                 rust = json.loads(proc.stdout)
                 self.assertEqual(py["count"], rust["count"])
