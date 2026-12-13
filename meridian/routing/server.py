@@ -139,11 +139,31 @@ def graph_active():
             "licence_domains": row[8], "activated_at": str(row[9]),
             "largest_component_pct": row[10],
             "package_key": row[11],
-            "serve_from_package_env": serve.from_package_enabled()}
+            "serve_from_package_env": serve.from_package_enabled(),
+            "rust_router_env": _rust_router_env()}
+
+
+def _rust_router_env() -> dict:
+    """Disclose opt-in Rust mrgbin search flags (never enables them)."""
+    import os
+    from . import rust_router
+    mrg = os.environ.get("MERIDIAN_MRGBIN", "").strip()
+    return {
+        "MERIDIAN_RUST_ROUTER": rust_router.rust_router_enabled(),
+        "MERIDIAN_MRGBIN_set": bool(mrg),
+        "meridian_geo_bin_found": rust_router.geo_bin() is not None,
+        "note": (
+            "When package serve + rust flags are set, route responses may "
+            "include router=rust_mrgbin; default remains python/postgis."
+        ),
+    }
 
 
 @app.post("/v1/routing/route")
 def route(req: RouteRequest):
+    """Point-to-point route. Optional fields in the JSON body response:
+    ``serve_path`` (postgis|package) and ``router`` (python|rust_mrgbin)
+    when those opt-in paths are enabled via environment flags."""
     coords = [_check_coord(c) for c in req.coordinates]
     from . import serve
     conn = connect()
