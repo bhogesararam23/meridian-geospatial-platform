@@ -153,3 +153,52 @@ def match_change_diff(
             "spatial event bus and not geometry change detection."
         ),
     }
+
+
+def match_structure_gap(
+        subs: Sequence[Mapping],
+        structure_gap: Mapping | None,
+        *,
+        event_bbox: Sequence[float] | None = None,
+        layer: str = "roads",
+) -> dict:
+    """Notify interested subscriptions when package structure QC fails.
+
+    Uses ``coverage_intel.package_structure_gap``-shaped reports. Does not
+    invent geometry repairs or introduce a message bus.
+    """
+    if not isinstance(structure_gap, Mapping) or not structure_gap.get("known"):
+        return {
+            "ok": True,
+            "hit_count": 0,
+            "hits": [],
+            "structure_issues": False,
+            "note": "No known structure gap — nothing to match",
+        }
+    issues = bool(structure_gap.get("known") and not structure_gap.get("structure_ok"))
+    if not issues:
+        return {
+            "ok": True,
+            "hit_count": 0,
+            "hits": [],
+            "structure_issues": False,
+            "note": "Structure QC ok — no subscription hits",
+        }
+    # Reuse change-diff matcher with a synthetic roads-layer key.
+    synthetic = {
+        "added": [],
+        "removed": [],
+        "changed": [{"key": f"{layer}:structure_qc"}],
+    }
+    rep = match_change_diff(subs, synthetic, event_bbox=event_bbox)
+    return {
+        **rep,
+        "structure_issues": True,
+        "edge_issue_count": structure_gap.get("edge_issue_count"),
+        "turn_issue_count": structure_gap.get("turn_issue_count"),
+        "generation_id": structure_gap.get("generation_id"),
+        "note": (
+            "Structure-gap interest match only — not a live push bus; "
+            "does not invent geometry repairs."
+        ),
+    }

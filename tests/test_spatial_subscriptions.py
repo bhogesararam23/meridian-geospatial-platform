@@ -54,6 +54,29 @@ class SpatialSubscriptionsTest(unittest.TestCase):
         self.assertEqual(ids, {"de-roads", "de-places"})
         self.assertEqual(geo["skipped_non_overlapping_bbox"], 1)
 
+    def test_match_structure_gap(self):
+        subs = [
+            {"id": "de-roads", "bbox": [-75.8, 38.4, -75.0, 39.9],
+             "layers": ["roads"]},
+            {"id": "far", "bbox": [-120.0, 30.0, -119.0, 31.0],
+             "layers": ["roads"]},
+        ]
+        gap = {
+            "known": True,
+            "structure_ok": False,
+            "edge_issue_count": 2,
+            "turn_issue_count": 0,
+            "generation_id": "g1",
+        }
+        hit = S.match_structure_gap(
+            subs, gap, event_bbox=[-75.7, 38.5, -75.1, 39.5])
+        self.assertTrue(hit["structure_issues"])
+        self.assertEqual(hit["hit_count"], 1)
+        self.assertEqual(hit["hits"][0]["subscription_id"], "de-roads")
+        ok = S.match_structure_gap(subs, {"known": True, "structure_ok": True})
+        self.assertFalse(ok["structure_issues"])
+        self.assertEqual(ok["hit_count"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

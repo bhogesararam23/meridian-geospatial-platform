@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `b81e48f` (~316 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `463c533` (~319 commits since `ac03957`).
 
-**CI:** Canonical **success** on `03f1f99`+ chain; confirm `b81e48f`+. Native Go **success** on `aaa2245` (**0.1.20**). Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
+**CI:** Canonical **success** on `3671fc3`+ earlier; confirm `463c533`+. Native Go **success** on `aaa2245` (**0.1.20**). Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
 
 ## Do not repeat
 
@@ -47,16 +47,16 @@
 
 ## Recently verified (this segment)
 
-- Raster metadata_qc + stats_plan + **terrain_plan** (hillshade/slope/aspect windows).
+- Raster metadata_qc + stats_plan + terrain_plan + **ndvi_plan**.
 - Catalogue `--rehash`; lifecycle content_rehash; CAS prefix verify; integrity evidence gate.
 - Graph/package structure QC; routing verification + sparse offline differentials.
 - Acquire metrics + extract resume/batch; Go **0.1.20** CI green.
-- Renderer fingerprintDecodedTile; gateway fairness_score + abuse_burst_model CLI.
-- Canonical green on `03f1f99`+.
+- Renderer fingerprintDecodedTile; gateway fairness_score + abuse_burst CLI.
+- Canonical green on `3671fc3`+.
 
 ## Active next (15)
 
-1. Confirm Canonical on `b81e48f`+.
+1. Confirm Canonical on `463c533`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
