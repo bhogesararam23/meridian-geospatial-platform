@@ -78,13 +78,16 @@ def export(pkg_path: Path, out_path: Path) -> dict:
     import json as _json
     node_coords = []
     for n in topo["nodes"]:
-        # package nodes: (node_id, lon, lat) or dict
-        if isinstance(n, (list, tuple)) and len(n) >= 3:
+        # package.load topo nodes: (node_id, (lon, lat))
+        if (isinstance(n, (list, tuple)) and len(n) == 2
+                and isinstance(n[1], (list, tuple)) and len(n[1]) >= 2):
+            node_coords.append([float(n[1][0]), float(n[1][1])])
+        elif isinstance(n, (list, tuple)) and len(n) >= 3:
             node_coords.append([float(n[1]), float(n[2])])
         elif isinstance(n, dict):
             node_coords.append([float(n["lon"]), float(n["lat"])])
         else:
-            raise ValueError(f"unexpected node record: {type(n)!r}")
+            raise ValueError(f"unexpected node record: {type(n)!r} {n!r}")
     nodes_side = out_path.with_suffix(out_path.suffix + ".nodes.json")
     nodes_side.write_text(
         _json.dumps({"nodes": node_coords}, separators=(",", ":")) + "\n",
