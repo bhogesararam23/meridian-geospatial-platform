@@ -326,3 +326,53 @@ func TestWorkerRateTableBanner(t *testing.T) {
 		t.Fatalf("rate_datasets=%v", ready["rate_datasets"])
 	}
 }
+
+func TestWorkerRateLimitedMetric(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "archive")
+	_ = os.MkdirAll(filepath.Join(root, "blobs"), 0o755)
+	tablePath := filepath.Join(dir, "rates.json")
+	// Extremely low rate so a burst of tickets trips the limiter.
+	_ = os.WriteFile(tablePath, []byte(`{"default":0.0001,"datasets":{}}`), 0o644)
+
+	line, _ := json.Marshal(map[string]any{
+		"ticket_version": 1,
+		"op":             "has_blob",
+		"archive_root":   root,
+		"expected_sha":   strings.Repeat("e", 64),
+		"dataset_id":     "burst",
+	})
+	var in bytes.Buffer
+	for i := 0; i < 8; i++ {
+		in.Write(line)
+		in.WriteByte('\n')
+	}
+	in.WriteString("metrics\n")
+	in.WriteString("quit\n")
+	var out bytes.Buffer
+	if runWorker(4, &in, &out, "", 0, tablePath) != 0 {
+		t.Fatalf("worker: %s", out.String())
+	}
+	var rateLimited float64
+	sawRL := false
+	for _, line := range strings.Split(strings.TrimSpace(out.String()), "\n") {
+		var raw map[string]any
+		if err := json.Unmarshal([]byte(line), &raw); err != nil {
+			continue
+		}
+		if raw["error"] == "rate_limited" {
+			sawRL = true
+		}
+		if raw["mode"] == "metrics" {
+			if v, ok := raw["rate_limited"].(float64); ok {
+				rateLimited = v
+			}
+		}
+	}
+	if !sawRL {
+		t.Fatalf("expected rate_limited results: %s", out.String())
+	}
+	if rateLimited < 1 {
+		t.Fatalf("rate_limited metric=%v out=%s", rateLimited, out.String())
+	}
+}

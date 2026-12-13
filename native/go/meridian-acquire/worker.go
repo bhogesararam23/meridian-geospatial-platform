@@ -18,6 +18,7 @@ type workerMetrics struct {
 	completedOK   atomic.Uint64
 	completedErr  atomic.Uint64
 	rejectedDrain atomic.Uint64
+	rateLimited   atomic.Uint64
 	inFlight      atomic.Int64
 }
 
@@ -31,6 +32,7 @@ func (m *workerMetrics) snapshot(concurrency int) map[string]any {
 		"completed_ok":           m.completedOK.Load(),
 		"completed_err":          m.completedErr.Load(),
 		"rejected_while_draining": m.rejectedDrain.Load(),
+		"rate_limited":           m.rateLimited.Load(),
 		"in_flight":              m.inFlight.Load(),
 	}
 }
@@ -170,6 +172,7 @@ func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string, rat
 				}
 				if !limiter.allow(key) {
 					metrics.completedErr.Add(1)
+					metrics.rateLimited.Add(1)
 					mu.Lock()
 					_ = enc.Encode(Result{
 						OK:        false,
