@@ -668,6 +668,20 @@ def cmd_apikey(args) -> int:
 
 def cmd_usage(args) -> int:
     from .gateway import ratelimit
+    if args.sub == "fairness":
+        if getattr(args, "summary_json", None):
+            doc = json.loads(Path(args.summary_json).read_text(encoding="utf-8"))
+        else:
+            conn = _pg()
+            try:
+                doc = ratelimit.usage_summary(conn, since_hours=args.hours)
+            finally:
+                conn.close()
+        print(json.dumps(
+            ratelimit.fairness_from_usage(
+                doc, dominant_share=args.dominant_share),
+            indent=2, sort_keys=True))
+        return 0
     conn = _pg()
     try:
         if args.sub == "summary":
@@ -781,6 +795,16 @@ def cmd_coverage(args) -> int:
             out["directionality_gap"] = routing_directionality_gap(ddoc)
         out["answers"] = answer_coverage_questions(out, directionality=ddoc)
         print(json.dumps(out, indent=2, sort_keys=True, default=str))
+        return 0
+    if args.sub == "change-diff":
+        from .coverage_change import diff_layer_snapshots
+        before = json.loads(Path(args.before_json).read_text(encoding="utf-8"))
+        after = json.loads(Path(args.after_json).read_text(encoding="utf-8"))
+        brows = before if isinstance(before, list) else before.get("rows") or []
+        arows = after if isinstance(after, list) else after.get("rows") or []
+        print(json.dumps(
+            diff_layer_snapshots(brows, arows),
+            indent=2, sort_keys=True, default=str))
         return 0
     conn = _pg()
     try:
@@ -1109,6 +1133,14 @@ def main(argv=None) -> int:
     pp2.add_argument("--batch", type=int, default=5000)
     pp2.add_argument("--dry-run", action="store_true")
     pp2.set_defaults(fn=cmd_usage)
+    pf = usub.add_parser(
+        "fairness",
+        help="fairness/abuse heuristics over usage summary (offline JSON ok)")
+    pf.add_argument("--hours", type=int, default=24)
+    pf.add_argument("--summary-json", default=None,
+                    help="optional usage_summary JSON (skips DB)")
+    pf.add_argument("--dominant-share", type=float, default=0.8)
+    pf.set_defaults(fn=cmd_usage)
 
     p = sub.add_parser("freshness",
                        help="source freshness checks (GEO-0011 M9)")
@@ -1195,6 +1227,12 @@ def main(argv=None) -> int:
     ci.add_argument("--directionality-json", default=None,
                     help="optional directionality completeness summary")
     ci.set_defaults(fn=cmd_coverage)
+    ccd = csub.add_parser(
+        "change-diff",
+        help="diff two coverage inventory JSON snapshots (no DB)")
+    ccd.add_argument("--before-json", required=True)
+    ccd.add_argument("--after-json", required=True)
+    ccd.set_defaults(fn=cmd_coverage)
 
     p = sub.add_parser("search", help="search index operations")
     ssub = p.add_subparsers(dest="sub", required=True)
