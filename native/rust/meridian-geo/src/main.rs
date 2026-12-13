@@ -26,6 +26,7 @@ fn main() -> ExitCode {
         Some("edge-route-bin") => cmd_edge_route_bin(args),
         Some("edge-route-bin-server") => cmd_edge_route_bin_server(args),
         Some("encode-mvt-demo") => cmd_encode_mvt_demo(args),
+        Some("encode-mvt-layers") => cmd_encode_mvt_layers(),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -42,7 +43,8 @@ fn main() -> ExitCode {
                  edge-route < graph.json\n\
                  edge-route-bin --graph g.mrgbin --query q.json\n\
                  edge-route-bin-server --graph g.mrgbin  # JSON queries on stdin\n\
-                 encode-mvt-demo --features N > tile.mvt"
+                 encode-mvt-demo --features N > tile.mvt\n\
+                 encode-mvt-layers < layers.json > tile.mvt"
             );
             ExitCode::from(2)
         }
@@ -220,6 +222,187 @@ fn cmd_encode_mvt_demo(mut args: impl Iterator<Item = String>) -> ExitCode {
     if let Err(e) = tile.add_layer(layer) {
         eprintln!("layer: {e}");
         return ExitCode::from(1);
+    }
+    match tile.to_bytes() {
+        Ok(b) => {
+            let _ = std::io::stdout().write_all(&b);
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("encode: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// Multi-layer MVT encode from JSON stdin (dual-run partition harness).
+///
+/// ```json
+/// {"extent":4096,"layers":[{"name":"roads","features":[
+///   {"id":1,"geometry":{"type":"LineString","coordinates":[[0,0],[10,20]]},
+///    "properties":{"name":"r1"}}]}]}
+/// ```
+/// Coordinates are tile-space; Rust `mvt` encodes y-down (MVT native).
+fn cmd_encode_mvt_layers() -> ExitCode {
+    use mvt::{GeomEncoder, GeomType, Tile};
+    use std::io::Write;
+
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let extent = v["extent"].as_u64().unwrap_or(4096) as u32;
+    let layers = match v["layers"].as_array() {
+        Some(a) if !a.is_empty() => a,
+        _ => {
+            eprintln!("missing layers");
+            return ExitCode::from(2);
+        }
+    };
+    let mut tile = Tile::new(extent);
+    for layer_v in layers {
+        let name = layer_v["name"].as_str().unwrap_or("layer");
+        let mut layer = tile.create_layer(name);
+        let feats = match layer_v["features"].as_array() {
+            Some(a) => a,
+            None => continue,
+        };
+        for f in feats {
+            let g = &f["geometry"];
+            let gtype = g["type"].as_str().unwrap_or("");
+            let geom = match gtype {
+                "Point" => {
+                    let c = match g["coordinates"].as_array() {
+                        Some(a) if a.len() >= 2 => a,
+                        _ => {
+                            eprintln!("bad Point");
+                            return ExitCode::from(2);
+                        }
+                    };
+                    let x = c[0].as_f64().unwrap_or(0.0);
+                    let y = c[1].as_f64().unwrap_or(0.0);
+                    match GeomEncoder::new(GeomType::Point).point(x, y).and_then(|e| e.encode()) {
+                        Ok(g) => g,
+                        Err(e) => {
+                            eprintln!("geom: {e}");
+                            return ExitCode::from(1);
+                        }
+                    }
+                }
+                "LineString" => {
+                    let coords = match g["coordinates"].as_array() {
+                        Some(a) => a,
+                        None => {
+                            eprintln!("bad LineString");
+                            return ExitCode::from(2);
+                        }
+                    };
+                    let mut enc = GeomEncoder::new(GeomType::Linestring);
+                    for pt in coords {
+                        let arr = match pt.as_array() {
+                            Some(a) if a.len() >= 2 => a,
+                            _ => {
+                                eprintln!("bad line point");
+                                return ExitCode::from(2);
+                            }
+                        };
+                        let x = arr[0].as_f64().unwrap_or(0.0);
+                        let y = arr[1].as_f64().unwrap_or(0.0);
+                        enc = match enc.point(x, y) {
+                            Ok(e) => e,
+                            Err(e) => {
+                                eprintln!("geom: {e}");
+                                return ExitCode::from(1);
+                            }
+                        };
+                    }
+                    match enc.encode() {
+                        Ok(g) => g,
+                        Err(e) => {
+                            eprintln!("geom: {e}");
+                            return ExitCode::from(1);
+                        }
+                    }
+                }
+                "Polygon" => {
+                    let rings = match g["coordinates"].as_array() {
+                        Some(a) if !a.is_empty() => a,
+                        _ => {
+                            eprintln!("bad Polygon");
+                            return ExitCode::from(2);
+                        }
+                    };
+                    // Exterior only for dual-run fixture simplicity.
+                    let ring = match rings[0].as_array() {
+                        Some(a) => a,
+                        None => {
+                            eprintln!("bad ring");
+                            return ExitCode::from(2);
+                        }
+                    };
+                    let mut enc = GeomEncoder::new(GeomType::Polygon);
+                    for pt in ring {
+                        let arr = match pt.as_array() {
+                            Some(a) if a.len() >= 2 => a,
+                            _ => {
+                                eprintln!("bad poly point");
+                                return ExitCode::from(2);
+                            }
+                        };
+                        let x = arr[0].as_f64().unwrap_or(0.0);
+                        let y = arr[1].as_f64().unwrap_or(0.0);
+                        enc = match enc.point(x, y) {
+                            Ok(e) => e,
+                            Err(e) => {
+                                eprintln!("geom: {e}");
+                                return ExitCode::from(1);
+                            }
+                        };
+                    }
+                    match enc.encode() {
+                        Ok(g) => g,
+                        Err(e) => {
+                            eprintln!("geom: {e}");
+                            return ExitCode::from(1);
+                        }
+                    }
+                }
+                other => {
+                    eprintln!("unsupported geometry type: {other}");
+                    return ExitCode::from(2);
+                }
+            };
+            let mut feature = layer.into_feature(geom);
+            if let Some(id) = f["id"].as_u64() {
+                feature.set_id(id);
+            }
+            if let Some(props) = f["properties"].as_object() {
+                for (k, val) in props {
+                    if let Some(s) = val.as_str() {
+                        feature.add_tag_string(k, s);
+                    } else if let Some(n) = val.as_i64() {
+                        feature.add_tag_int(k, n);
+                    } else if let Some(n) = val.as_f64() {
+                        feature.add_tag_double(k, n);
+                    } else if let Some(b) = val.as_bool() {
+                        feature.add_tag_bool(k, b);
+                    }
+                }
+            }
+            layer = feature.into_layer();
+        }
+        if let Err(e) = tile.add_layer(layer) {
+            eprintln!("layer: {e}");
+            return ExitCode::from(1);
+        }
     }
     match tile.to_bytes() {
         Ok(b) => {
