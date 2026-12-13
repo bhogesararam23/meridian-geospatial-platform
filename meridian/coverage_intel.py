@@ -97,15 +97,18 @@ def answer_coverage_questions(
         freshness: Mapping[str, Any] | None = None,
         soft_mode: Mapping[str, Any] | None = None,
         spatial_subscriptions: Mapping[str, Any] | None = None,
+        source_overlaps: Mapping[str, Any] | None = None,
+        feature_gaps: Mapping[str, Any] | None = None,
 ) -> dict:
     """High-level Q&A over coverage + directionality summaries.
 
     Does not invent geographic completeness beyond provided rows.
     Optional ``attribute_conflicts`` from ``match.conflicts``,
     ``freshness`` from ``freshness_report``, ``soft_mode`` from
-    ``routing.soft_mode_sources.soft_mode_coverage_gaps``, and
-    ``spatial_subscriptions`` from ``spatial_subscriptions.overlap_report``
-    are folded when provided.
+    ``routing.soft_mode_sources.soft_mode_coverage_gaps``,
+    ``spatial_subscriptions`` from ``spatial_subscriptions.overlap_report``,
+    ``source_overlaps`` from ``source_overlap_report``, and
+    ``feature_gaps`` from ``expected_feature_gaps`` are folded when provided.
     """
     layers = (layer_summary or {}).get("layers") or []
     usable = [x for x in layers if x.get("usable")]
@@ -116,6 +119,8 @@ def answer_coverage_questions(
     soft = soft_mode if isinstance(soft_mode, Mapping) else {}
     missing_soft = list(soft.get("missing_fields") or [])
     subs = spatial_subscriptions if isinstance(spatial_subscriptions, Mapping) else {}
+    overlaps = source_overlaps if isinstance(source_overlaps, Mapping) else {}
+    gaps = feature_gaps if isinstance(feature_gaps, Mapping) else {}
     return {
         "regions_with_usable_data": [
             f"{x.get('layer')}:{x.get('scope')}" for x in usable
@@ -146,6 +151,15 @@ def answer_coverage_questions(
             "subscription_count": int(subs.get("subscription_count") or 0),
             "overlap_count": int(subs.get("overlap_count") or 0),
         } if subs else None,
+        "source_overlaps": {
+            "overlap_count": int(overlaps.get("overlap_count") or 0),
+            "cross_licence_overlap_count": int(
+                overlaps.get("cross_licence_overlap_count") or 0),
+        } if overlaps else None,
+        "feature_gaps": {
+            "missing_features": list(gaps.get("missing_features") or []),
+            "complete": gaps.get("complete"),
+        } if gaps else None,
         "questions": {
             "which_regions_usable": [f"{x.get('layer')}:{x.get('scope')}"
                                      for x in usable],
@@ -161,6 +175,12 @@ def answer_coverage_questions(
             "missing_soft_mode_fields": missing_soft,
             "has_overlapping_subscriptions": bool(
                 int(subs.get("overlap_count") or 0) > 0),
+            "has_multi_source_overlaps": bool(
+                int(overlaps.get("overlap_count") or 0) > 0),
+            "has_cross_licence_overlaps": bool(
+                int(overlaps.get("cross_licence_overlap_count") or 0) > 0),
+            "missing_expected_features": list(
+                gaps.get("missing_features") or []),
         },
     }
 
@@ -216,6 +236,88 @@ def freshness_report(
         "unknown_age": sorted(set(unknown)),
         "note": (
             "Missing updated_at is unknown_age — not treated as fresh or stale"
+        ),
+    }
+
+
+def source_overlap_report(rows: list[Mapping[str, Any]]) -> dict:
+    """List layer:scope keys supplied by more than one source dataset.
+
+    Does not invent multi-source joins — only reports when inventory rows
+    already name distinct ``source_dataset_id`` values for the same key.
+    Cross-licence overlaps are flagged when ``licence_domain`` differs.
+    """
+    by_key: dict[str, dict] = {}
+    for r in rows:
+        if not isinstance(r, Mapping):
+            continue
+        layer = str(r.get("layer") or r.get("layer_id") or "unknown")
+        scope = str(r.get("scope") or "default")
+        key = f"{layer}:{scope}"
+        slot = by_key.setdefault(key, {
+            "sources": set(), "licences": set(),
+        })
+        src = r.get("source_dataset_id")
+        if isinstance(src, str) and src:
+            slot["sources"].add(src)
+        lic = r.get("licence_domain")
+        if isinstance(lic, str) and lic:
+            slot["licences"].add(lic)
+    overlaps = []
+    cross_licence = []
+    for key, slot in sorted(by_key.items()):
+        sources = sorted(slot["sources"])
+        licences = sorted(slot["licences"])
+        if len(sources) > 1:
+            entry = {
+                "key": key,
+                "sources": sources,
+                "licences": licences,
+            }
+            overlaps.append(entry)
+            if len(licences) > 1:
+                cross_licence.append(entry)
+    return {
+        "overlap_count": len(overlaps),
+        "cross_licence_overlap_count": len(cross_licence),
+        "overlaps": overlaps,
+        "cross_licence_overlaps": cross_licence,
+        "note": (
+            "Overlap means multiple named sources for one layer:scope; "
+            "does not merge attributes across licence domains."
+        ),
+    }
+
+
+def expected_feature_gaps(
+        layer_summary: Mapping[str, Any] | None,
+        expected_features: list[str] | tuple[str, ...] | None,
+) -> dict:
+    """Compare expected feature/layer names against usable inventory.
+
+    ``expected_features`` are bare layer names (e.g. ``roads``, ``places``).
+    A feature is present if any usable ``layer:scope`` row matches the name.
+    Missing expected features are reported — never fabricated as present.
+    """
+    expected = [str(x) for x in (expected_features or []) if str(x)]
+    layers = (layer_summary or {}).get("layers") or []
+    present = sorted({
+        str(x.get("layer"))
+        for x in layers
+        if isinstance(x, Mapping) and x.get("usable") and x.get("layer")
+    })
+    present_set = set(present)
+    missing = [f for f in expected if f not in present_set]
+    unexpected = sorted(present_set - set(expected)) if expected else []
+    return {
+        "expected": list(expected),
+        "present_layers": present,
+        "missing_features": missing,
+        "unexpected_present": unexpected,
+        "complete": len(missing) == 0 if expected else None,
+        "note": (
+            "Completeness is relative to the caller-supplied expected list; "
+            "does not invent global geographic coverage."
         ),
     }
 

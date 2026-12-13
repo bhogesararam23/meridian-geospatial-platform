@@ -10,8 +10,10 @@ sys.path.insert(0, str(ROOT))
 
 from meridian.coverage_intel import (  # noqa: E402
     answer_coverage_questions,
+    expected_feature_gaps,
     freshness_report,
     routing_directionality_gap,
+    source_overlap_report,
     summarize_layer_rows,
 )
 
@@ -107,6 +109,34 @@ class CoverageIntelTest(unittest.TestCase):
         self.assertEqual(f["fresh"][0]["key"], "roads:de")
         self.assertEqual(f["stale"][0]["key"], "places:de")
         self.assertIn("elev:de", f["unknown_age"])
+
+    def test_source_overlap_and_feature_gaps(self):
+        rows = [
+            {"layer": "roads", "scope": "de", "cell_count": 1,
+             "entity_count": 1, "source_dataset_id": "tiger_de",
+             "licence_domain": "us_gov"},
+            {"layer": "roads", "scope": "de", "cell_count": 1,
+             "entity_count": 1, "source_dataset_id": "hpms_sample",
+             "licence_domain": "us_gov"},
+            {"layer": "roads", "scope": "de", "cell_count": 1,
+             "entity_count": 1, "source_dataset_id": "eval_osm",
+             "licence_domain": "odbl_eval"},
+        ]
+        ov = source_overlap_report(rows)
+        self.assertEqual(ov["overlap_count"], 1)
+        self.assertEqual(ov["cross_licence_overlap_count"], 1)
+        s = summarize_layer_rows(rows)
+        gaps = expected_feature_gaps(
+            s, ["roads", "places", "elevation"])
+        self.assertEqual(gaps["missing_features"], ["places", "elevation"])
+        self.assertFalse(gaps["complete"])
+        q = answer_coverage_questions(
+            s, source_overlaps=ov, feature_gaps=gaps)
+        self.assertTrue(q["questions"]["has_multi_source_overlaps"])
+        self.assertTrue(q["questions"]["has_cross_licence_overlaps"])
+        self.assertEqual(
+            q["questions"]["missing_expected_features"],
+            ["places", "elevation"])
 
 
 if __name__ == "__main__":
