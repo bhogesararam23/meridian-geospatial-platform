@@ -34,6 +34,7 @@ fn main() -> ExitCode {
         Some("normalize-name") => cmd_normalize_name(args),
         Some("ring-area") => cmd_ring_area(),
         Some("spherical-ring-area") => cmd_spherical_ring_area(),
+        Some("densify-geodesic") => cmd_densify_geodesic(args),
         Some("flip-y") => cmd_flip_y(args),
         Some("tile-xy") => cmd_tile_xy(args),
         Some("aggregate-cells") => cmd_aggregate_cells(args),
@@ -1435,6 +1436,44 @@ fn cmd_spherical_ring_area() -> ExitCode {
     }
     let a = spherical_ring_area_m2(&ring);
     println!("{}", serde_json::json!({"area_m2": a}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_densify_geodesic(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::densify_geodesic;
+
+    let mut max_step_m = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--max-step-m", Some(v)) => max_step_m = v.parse().ok(),
+            _ => {
+                eprintln!("usage: densify-geodesic --max-step-m F < [[lon,lat],...]");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(max_step_m) = max_step_m else {
+        eprintln!("usage: densify-geodesic --max-step-m F < [[lon,lat],...]");
+        return ExitCode::from(2);
+    };
+    let mut buf = String::new();
+    if io::stdin().read_to_string(&mut buf).is_err() {
+        eprintln!("failed to read stdin");
+        return ExitCode::from(2);
+    }
+    let raw: Vec<[f64; 2]> = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("invalid JSON: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let out = densify_geodesic(&raw, max_step_m);
+    println!("{}", serde_json::json!({
+        "coords": out,
+        "count": out.len(),
+        "max_step_m": max_step_m,
+    }));
     ExitCode::SUCCESS
 }
 
