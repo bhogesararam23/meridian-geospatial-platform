@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~95 commits checkpoint)
+
+HEAD `d71ffd3`+ continuum: developer catalogue/local_env/usage; tile
+verify_chain; ops observability; CH readiness; raster reproject; acquire
+quota_enforce; search cache_keys federation; Canonical green on developer
++ verify_chain + CH readiness + language ledger. Blocked unchanged.
+Next: confirm Canonical on HEAD; keep discovering.
 ## 2026-12-13 (Campaign 03 — ~85 commits / developer+verify+observability)
 
 Landed tile verify_chain, ops observability_plan, developer
