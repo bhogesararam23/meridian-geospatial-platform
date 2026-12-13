@@ -8,5 +8,7 @@
   "isolated_nodes": 0,
   "top_sizes": [167624, 14, 11, 10, 6, 5, 4, 4, 4, 4, 4, 4, 4, 4, 2, 2],
   "wall_s": 0.205,
-  "note": "Undirected union-find (oneway ignored). Command: meridian-geo graph-connectivity"
+  "load_s": 0.071,
+  "analyze_s": 0.005,
+  "note": "Undirected union-find (oneway ignored). Command: meridian-geo graph-connectivity; analyze ≪ load for DE."
 }
