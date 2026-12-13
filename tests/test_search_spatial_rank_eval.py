@@ -25,11 +25,18 @@ class SpatialRankEvalTest(unittest.TestCase):
         self.assertFalse(case["hit_at_1"])
         self.assertTrue(case["hit_at_5"])
         self.assertAlmostEqual(case["mrr"], 0.5)
-        suite = evaluate_spatial_rank_suite([case, {
-            "case_id": "c2",
-            "expected_ids": ["z"],
-            "observed_ids": ["z"],
-        }])
+        suite = evaluate_spatial_rank_suite([
+            {
+                "case_id": "c1",
+                "expected_ids": ["a", "b"],
+                "observed_ids": ["x", "a", "b"],
+            },
+            {
+                "case_id": "c2",
+                "expected_ids": ["z"],
+                "observed_ids": ["z"],
+            },
+        ])
         self.assertEqual(suite["case_count"], 2)
         self.assertAlmostEqual(suite["mean_mrr"], 0.75)
 
