@@ -80,6 +80,7 @@ fn main() -> ExitCode {
         Some("resample-bilinear") => cmd_resample_bilinear(args),
         Some("grid-stats") => cmd_grid_stats(),
         Some("engine-batch") => cmd_engine_batch(),
+        Some("ch-parity") => cmd_ch_parity(),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -736,6 +737,99 @@ fn cmd_overlaps_any() -> ExitCode {
     let hit = overlaps_any(doc, &boxes);
     println!("{}", serde_json::json!({"overlaps": hit}));
     ExitCode::SUCCESS
+}
+
+fn cmd_ch_parity() -> ExitCode {
+    // stdin: {"adj":[[[v,w],...],...], "pairs":[[s,t],...], "order":[...]?}
+    let mut buf = String::new();
+    if io::stdin().read_to_string(&mut buf).is_err() {
+        eprintln!("failed to read stdin");
+        return ExitCode::from(2);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(x) => x,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let adj_v = match v.get("adj").and_then(|x| x.as_array()) {
+        Some(a) => a,
+        None => {
+            eprintln!("usage: ch-parity < {{\"adj\":[...],\"pairs\":[[s,t],...],\"order\":[...]?}}");
+            return ExitCode::from(2);
+        }
+    };
+    let mut adj: Vec<Vec<(usize, f64)>> = Vec::with_capacity(adj_v.len());
+    for row in adj_v {
+        let Some(arr) = row.as_array() else {
+            eprintln!("adj row must be array");
+            return ExitCode::from(2);
+        };
+        let mut out = Vec::new();
+        for e in arr {
+            let Some(pair) = e.as_array() else {
+                eprintln!("edge must be [v,w]");
+                return ExitCode::from(2);
+            };
+            if pair.len() < 2 {
+                eprintln!("edge must be [v,w]");
+                return ExitCode::from(2);
+            }
+            let v_node = pair[0].as_u64().unwrap_or(u64::MAX) as usize;
+            let w = pair[1].as_f64().unwrap_or(f64::NAN);
+            if !w.is_finite() {
+                eprintln!("weight must be finite");
+                return ExitCode::from(2);
+            }
+            out.push((v_node, w));
+        }
+        adj.push(out);
+    }
+    let pairs_v = match v.get("pairs").and_then(|x| x.as_array()) {
+        Some(a) => a,
+        None => {
+            eprintln!("pairs required");
+            return ExitCode::from(2);
+        }
+    };
+    let mut pairs = Vec::new();
+    for p in pairs_v {
+        let Some(arr) = p.as_array() else {
+            eprintln!("pair must be [s,t]");
+            return ExitCode::from(2);
+        };
+        if arr.len() < 2 {
+            eprintln!("pair must be [s,t]");
+            return ExitCode::from(2);
+        }
+        pairs.push((
+            arr[0].as_u64().unwrap_or(u64::MAX) as usize,
+            arr[1].as_u64().unwrap_or(u64::MAX) as usize,
+        ));
+    }
+    let order_owned: Option<Vec<usize>> = v.get("order").and_then(|o| {
+        o.as_array().map(|arr| {
+            arr.iter()
+                .filter_map(|x| x.as_u64().map(|n| n as usize))
+                .collect()
+        })
+    });
+    let report = meridian_geo::ch_parity_report(
+        &adj,
+        &pairs,
+        order_owned.as_deref(),
+    );
+    match serde_json::to_string(&report) {
+        Ok(s) => {
+            println!("{s}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("encode: {e}");
+            ExitCode::from(2)
+        }
+    }
 }
 
 fn cmd_engine_batch() -> ExitCode {

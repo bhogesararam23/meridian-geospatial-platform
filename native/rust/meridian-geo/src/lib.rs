@@ -10,6 +10,7 @@
 mod alt;
 mod antimeridian;
 mod bbox;
+mod ch;
 mod clip;
 pub mod engine;
 mod connectivity;
@@ -58,6 +59,10 @@ pub use terrain::{
     slope_deg as terrain_slope_deg, NODATA as TERRAIN_NODATA,
 };
 pub use alt::{shortest_path_alt, shortest_path_alt_stats, AltTable};
+pub use ch::{
+    contract_order_by_edge_difference, contract_with_witnesses, dijkstra as ch_dijkstra,
+    edge_difference, parity_report as ch_parity_report, query_up_down,
+};
 pub use connectivity::{
     degree_stats, strongly_connected_components, undirected_components, ComponentStats,
     DegreeStats,

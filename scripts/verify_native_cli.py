@@ -193,6 +193,27 @@ def main() -> int:
         })
         if not walt_ok:
             report["ok"] = False
+        chp = json.loads(subprocess.check_output(
+            [str(geo), "ch-parity"],
+            input=json.dumps({
+                "adj": [
+                    [[1, 1.0]],
+                    [[0, 1.0], [2, 1.0]],
+                    [[1, 1.0], [3, 1.0]],
+                    [[2, 1.0]],
+                ],
+                "pairs": [[0, 3], [3, 0]],
+                "order": [1, 2, 0, 3],
+            }),
+            text=True,
+        ))
+        ch_ok = (
+            chp.get("equal") == 2
+            and chp.get("incomplete_ch") == 0
+        )
+        report["checks"].append({"ch_parity": chp, "ok": ch_ok})
+        if not ch_ok:
+            report["ok"] = False
 
     else:
         report["checks"].append({"bin": "meridian-geo", "skipped": True})
