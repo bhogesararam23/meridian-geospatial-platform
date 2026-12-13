@@ -19,6 +19,7 @@ mod edge_route;
 pub mod mrgbin;
 mod ndvi;
 mod normalize;
+mod resample;
 mod ring;
 mod simplify;
 mod webmerc;
@@ -41,6 +42,7 @@ pub use edge_route::{
 };
 pub use ndvi::{normalised_difference as ndvi_normalised_difference, NODATA as NDVI_NODATA};
 pub use normalize::normalize_name;
+pub use resample::bilinear as resample_bilinear;
 pub use ring::{flip_y, point_in_ring, signed_area};
 pub use simplify::simplify_rdp;
 pub use webmerc::{tile_xy as webmerc_tile_xy, MAX_LAT as WEBMERC_MAX_LAT};

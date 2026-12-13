@@ -48,6 +48,7 @@ fn main() -> ExitCode {
         Some("terrain-slope") => cmd_terrain_slope(args),
         Some("terrain-aspect") => cmd_terrain_aspect(args),
         Some("terrain-hillshade") => cmd_terrain_hillshade(args),
+        Some("resample-bilinear") => cmd_resample_bilinear(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -85,7 +86,8 @@ fn main() -> ExitCode {
                  split-bbox --minx F --miny F --maxx F --maxy F\n\
                  terrain-slope --h N --w N --csx F --csy F < [e00,e01,...]\n\
                  terrain-aspect --h N --w N --csx F --csy F < [e00,e01,...]\n\
-                 terrain-hillshade --h N --w N --csx F --csy F [--azimuth F --altitude F] < [..]"
+                 terrain-hillshade --h N --w N --csx F --csy F [--azimuth F --altitude F] < [..]\n\
+                 resample-bilinear --h N --w N --out-h N --out-w N < [e00,...]"
             );
             ExitCode::from(2)
         }
@@ -222,6 +224,58 @@ fn cmd_terrain_hillshade(mut args: impl Iterator<Item = String>) -> ExitCode {
             "hillshade": out, "h": h, "w": w,
             "azimuth": azimuth, "altitude": altitude
         })
+    );
+    ExitCode::SUCCESS
+}
+
+fn cmd_resample_bilinear(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::resample_bilinear;
+
+    let mut h = None;
+    let mut w = None;
+    let mut out_h = None;
+    let mut out_w = None;
+    let usage = "usage: resample-bilinear --h N --w N --out-h N --out-w N < [..]";
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--h", Some(v)) => h = v.parse().ok(),
+            ("--w", Some(v)) => w = v.parse().ok(),
+            ("--out-h", Some(v)) => out_h = v.parse().ok(),
+            ("--out-w", Some(v)) => out_w = v.parse().ok(),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(h), Some(w), Some(out_h), Some(out_w)) = (h, w, out_h, out_w) else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let arr = match v.as_array() {
+        Some(a) if a.len() == h * w => a,
+        _ => {
+            eprintln!("expected flat array of length {}", h * w);
+            return ExitCode::from(2);
+        }
+    };
+    let elev: Vec<f64> = arr.iter().map(|x| x.as_f64().unwrap_or(f64::NAN)).collect();
+    let out = resample_bilinear(&elev, h, w, out_h, out_w);
+    println!(
+        "{}",
+        serde_json::json!({"values": out, "h": out_h, "w": out_w})
     );
     ExitCode::SUCCESS
 }
