@@ -1001,6 +1001,38 @@ fn cmd_engine_batch() -> ExitCode {
                     "research_only": true,
                 }));
             }
+            "validate_ring" => {
+                let mut ring = Vec::new();
+                if let Some(arr) = opv.get("ring").and_then(|x| x.as_array()) {
+                    for p in arr {
+                        if let Some(a) = p.as_array() {
+                            if a.len() >= 2 {
+                                ring.push([
+                                    a[0].as_f64().unwrap_or(f64::NAN),
+                                    a[1].as_f64().unwrap_or(f64::NAN),
+                                ]);
+                            }
+                        }
+                    }
+                }
+                let (ok, codes) = engine::validate_ring(&ring);
+                results.push(serde_json::json!({
+                    "op": "validate_ring",
+                    "ok": ok,
+                    "codes": codes,
+                    "vertex_count": ring.len(),
+                }));
+            }
+            "tile_xy" => {
+                let lon = opv.get("lon").and_then(|x| x.as_f64()).unwrap_or(0.0);
+                let lat = opv.get("lat").and_then(|x| x.as_f64()).unwrap_or(0.0);
+                let z = opv.get("z").and_then(|x| x.as_u64()).unwrap_or(0) as u32;
+                let (x, y) = engine::tile_xy(lon, lat, z);
+                results.push(serde_json::json!({
+                    "op": "tile_xy",
+                    "z": z, "x": x, "y": y,
+                }));
+            }
             other => {
                 results.push(serde_json::json!({
                     "op": other, "error": "unsupported op",
