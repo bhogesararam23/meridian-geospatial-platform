@@ -6,12 +6,14 @@ on:
       - "native/rust/meridian-geo/**"
       - "tests/test_meridian_geo_parity.py"
       - "tests/test_edge_route_parity.py"
+      - "tests/test_mrgbin_roundtrip.py"
       - ".github/workflows/native-geo-quality.yml"
   pull_request:
     paths:
       - "native/rust/meridian-geo/**"
       - "tests/test_meridian_geo_parity.py"
       - "tests/test_edge_route_parity.py"
+      - "tests/test_mrgbin_roundtrip.py"
       - ".github/workflows/native-geo-quality.yml"
 
 jobs:
@@ -31,4 +33,9 @@ jobs:
         env:
           MERIDIAN_GEO_BIN: native/rust/meridian-geo/target/release/meridian-geo
           PYTHONPATH: .
-        run: python -m unittest tests.test_meridian_geo_parity tests.test_edge_route_parity -v
+        run: >
+          python -m unittest
+          tests.test_meridian_geo_parity
+          tests.test_edge_route_parity
+          tests.test_mrgbin_roundtrip
+          -v

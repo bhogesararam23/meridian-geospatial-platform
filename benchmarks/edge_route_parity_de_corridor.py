@@ -44,7 +44,6 @@ def _binary() -> Path | None:
 
 
 def main() -> int:
-    from meridian.routing import costing
     from meridian.routing.offline import OfflineRoutingService
     from benchmarks.export_mrgbin import export
 
@@ -64,58 +63,50 @@ def main() -> int:
     load_s = time.perf_counter() - t0
     g = svc._graph("car", "shortest")
 
-    # Python mixes turn_penalty_s into shortest (metres + seconds). Zero it
-    # for distance parity against Rust shortest (restrictions still apply).
-    orig_pen = costing.turn_penalty_s
-    costing.turn_penalty_s = lambda _profile: 0.0
-
     rows = []
-    try:
-        with tempfile.TemporaryDirectory() as td:
-            td = Path(td)
-            for lon1, lat1, lon2, lat2 in PAIRS:
-                s = svc._snap_one(lon1, lat1)
-                t = svc._snap_one(lon2, lat2)
-                if s is None or t is None:
-                    rows.append({"error": "snap_failed", "from": [lon1, lat1],
-                                 "to": [lon2, lat2]})
-                    continue
-                start = {"edge_index": s["pkg_index"], "fraction": s["fraction"],
-                         "point": s["point"]}
-                goal = {"edge_index": t["pkg_index"], "fraction": t["fraction"],
-                        "point": t["point"]}
-                t_py = time.perf_counter()
-                py = g.route(start, goal)
-                py_s = time.perf_counter() - t_py
-                py_cost = None if py is None else py.get("cost")
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        for lon1, lat1, lon2, lat2 in PAIRS:
+            s = svc._snap_one(lon1, lat1)
+            t = svc._snap_one(lon2, lat2)
+            if s is None or t is None:
+                rows.append({"error": "snap_failed", "from": [lon1, lat1],
+                             "to": [lon2, lat2]})
+                continue
+            start = {"edge_index": s["pkg_index"], "fraction": s["fraction"],
+                     "point": s["point"]}
+            goal = {"edge_index": t["pkg_index"], "fraction": t["fraction"],
+                    "point": t["point"]}
+            t_py = time.perf_counter()
+            py = g.route(start, goal)
+            py_s = time.perf_counter() - t_py
+            py_cost = None if py is None else py.get("cost")
 
-                qpath = td / "q.json"
-                qpath.write_text(json.dumps({
-                    "start_edge": s["pkg_index"],
-                    "start_frac": s["fraction"],
-                    "goal_edge": t["pkg_index"],
-                    "goal_frac": t["fraction"],
-                    "objective": "shortest",
-                }), encoding="utf-8")
-                t_ru = time.perf_counter()
-                out = subprocess.check_output(
-                    [str(bin_path), "edge-route-bin",
-                     "--graph", str(BIN_GRAPH), "--query", str(qpath)],
-                    stderr=subprocess.PIPE)
-                ru_s = time.perf_counter() - t_ru
-                ru = json.loads(out)
-                ru_cost = ru.get("cost") if ru.get("ok") else None
-                delta = None if py_cost is None or ru_cost is None else abs(
-                    py_cost - ru_cost)
-                rows.append({
-                    "from": [lon1, lat1], "to": [lon2, lat2],
-                    "snap_edges": [s["pkg_index"], t["pkg_index"]],
-                    "py_m": py_cost, "rust_m": ru_cost, "delta_m": delta,
-                    "py_s": round(py_s, 4), "rust_s": round(ru_s, 4),
-                    "ok": delta is not None and delta <= 25.0,
-                })
-    finally:
-        costing.turn_penalty_s = orig_pen
+            qpath = td / "q.json"
+            qpath.write_text(json.dumps({
+                "start_edge": s["pkg_index"],
+                "start_frac": s["fraction"],
+                "goal_edge": t["pkg_index"],
+                "goal_frac": t["fraction"],
+                "objective": "shortest",
+            }), encoding="utf-8")
+            t_ru = time.perf_counter()
+            out = subprocess.check_output(
+                [str(bin_path), "edge-route-bin",
+                 "--graph", str(BIN_GRAPH), "--query", str(qpath)],
+                stderr=subprocess.PIPE)
+            ru_s = time.perf_counter() - t_ru
+            ru = json.loads(out)
+            ru_cost = ru.get("cost") if ru.get("ok") else None
+            delta = None if py_cost is None or ru_cost is None else abs(
+                py_cost - ru_cost)
+            rows.append({
+                "from": [lon1, lat1], "to": [lon2, lat2],
+                "snap_edges": [s["pkg_index"], t["pkg_index"]],
+                "py_m": py_cost, "rust_m": ru_cost, "delta_m": delta,
+                "py_s": round(py_s, 4), "rust_s": round(ru_s, 4),
+                "ok": delta is not None and delta <= 25.0,
+            })
 
     ok_rows = [r for r in rows if r.get("ok")]
     out = {
@@ -128,8 +119,8 @@ def main() -> int:
         "pass": len(ok_rows) == len(PAIRS),
         "rows": rows,
         "note": (
-            "Shortest with Python turn_penalty_s patched to 0 for metre parity. "
-            "Threshold 25 m. Rust still lacks turn-restriction encoding."
+            "Shortest after Python _turn_penalty fix. Threshold 25 m. "
+            "Rust still lacks turn-restriction encoding."
         ),
     }
     path = ROOT / "benchmarks/results/edge_route_parity_de_corridor_2026-12-13.json"

@@ -1,6 +1,6 @@
 {
   "generation_id": "8bfb4d19-fbca-460b-a47a-78735c7d1109",
-  "load_s": 20.197,
+  "load_s": 10.373,
   "mrgbin_bytes": 14734692,
   "pairs": 6,
   "n_ok": 6,
@@ -23,8 +23,8 @@
       "py_m": 73359.64729268337,
       "rust_m": 73359.64729268337,
       "delta_m": 0.0,
-      "py_s": 0.4589,
-      "rust_s": 0.1773,
+      "py_s": 0.2702,
+      "rust_s": 0.2266,
       "ok": true
     },
     {
@@ -43,8 +43,8 @@
       "py_m": 40226.46179098591,
       "rust_m": 40226.46179098591,
       "delta_m": 0.0,
-      "py_s": 0.4269,
-      "rust_s": 0.1429,
+      "py_s": 0.2777,
+      "rust_s": 0.2664,
       "ok": true
     },
     {
@@ -63,8 +63,8 @@
       "py_m": 7754.5771997708725,
       "rust_m": 7754.5771997708725,
       "delta_m": 0.0,
-      "py_s": 0.0426,
-      "rust_s": 0.1525,
+      "py_s": 0.0244,
+      "rust_s": 0.1564,
       "ok": true
     },
     {
@@ -83,8 +83,8 @@
       "py_m": 43350.29229197777,
       "rust_m": 43350.29229197777,
       "delta_m": 0.0,
-      "py_s": 0.3542,
-      "rust_s": 0.1698,
+      "py_s": 0.1972,
+      "rust_s": 0.1626,
       "ok": true
     },
     {
@@ -103,8 +103,8 @@
       "py_m": 66839.15044602273,
       "rust_m": 66839.15044602273,
       "delta_m": 0.0,
-      "py_s": 0.3171,
-      "rust_s": 0.198,
+      "py_s": 0.1748,
+      "rust_s": 0.1596,
       "ok": true
     },
     {
@@ -123,10 +123,10 @@
       "py_m": 33705.96494432538,
       "rust_m": 33705.96494432538,
       "delta_m": 0.0,
-      "py_s": 0.0703,
-      "rust_s": 0.2811,
+      "py_s": 0.0354,
+      "rust_s": 0.1599,
       "ok": true
     }
   ],
-  "note": "Shortest with Python turn_penalty_s patched to 0 for metre parity. Threshold 25 m. Rust still lacks turn-restriction encoding."
+  "note": "Shortest after Python _turn_penalty fix. Threshold 25 m. Rust still lacks turn-restriction encoding."
 }
