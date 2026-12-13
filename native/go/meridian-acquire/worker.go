@@ -14,22 +14,24 @@ import (
 
 // workerMetrics is a lock-free counter snapshot for the acquire worker.
 type workerMetrics struct {
-	accepted     atomic.Uint64
-	completedOK  atomic.Uint64
-	completedErr atomic.Uint64
-	inFlight     atomic.Int64
+	accepted      atomic.Uint64
+	completedOK   atomic.Uint64
+	completedErr  atomic.Uint64
+	rejectedDrain atomic.Uint64
+	inFlight      atomic.Int64
 }
 
 func (m *workerMetrics) snapshot(concurrency int) map[string]any {
 	return map[string]any{
-		"ok":            true,
-		"mode":          "metrics",
-		"version":       AcquireVersion,
-		"concurrency":   concurrency,
-		"accepted":      m.accepted.Load(),
-		"completed_ok":  m.completedOK.Load(),
-		"completed_err": m.completedErr.Load(),
-		"in_flight":     m.inFlight.Load(),
+		"ok":                     true,
+		"mode":                   "metrics",
+		"version":                AcquireVersion,
+		"concurrency":            concurrency,
+		"accepted":               m.accepted.Load(),
+		"completed_ok":           m.completedOK.Load(),
+		"completed_err":          m.completedErr.Load(),
+		"rejected_while_draining": m.rejectedDrain.Load(),
+		"in_flight":              m.inFlight.Load(),
 	}
 }
 
@@ -107,26 +109,43 @@ func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string, rat
 			continue
 		}
 		low := strings.ToLower(line)
-		if low == "quit" || low == "exit" || low == "drain" {
+		if low == "quit" || low == "exit" {
 			stopping.Store(true)
-			if low == "drain" {
-				// Observable drain: emit metrics then stop accepting tickets.
-				mu.Lock()
-				snap := metrics.snapshot(concurrency)
-				snap["draining"] = true
-				_ = enc.Encode(snap)
-				mu.Unlock()
-			}
 			break
+		}
+		if low == "drain" {
+			// Observable drain: stop accepting new tickets; reject with
+			// cancelled until quit/exit. In-flight work still finishes.
+			stopping.Store(true)
+			mu.Lock()
+			snap := metrics.snapshot(concurrency)
+			snap["draining"] = true
+			_ = enc.Encode(snap)
+			mu.Unlock()
+			continue
 		}
 		if low == "metrics" || low == "stats" {
 			mu.Lock()
-			_ = enc.Encode(metrics.snapshot(concurrency))
+			snap := metrics.snapshot(concurrency)
+			if stopping.Load() {
+				snap["draining"] = true
+			}
+			_ = enc.Encode(snap)
 			mu.Unlock()
 			continue
 		}
 		if stopping.Load() {
-			break
+			metrics.rejectedDrain.Add(1)
+			var t Ticket
+			_ = json.Unmarshal([]byte(line), &t)
+			mu.Lock()
+			_ = enc.Encode(Result{
+				OK:        false,
+				Error:     "cancelled",
+				DatasetID: t.DatasetID,
+			})
+			mu.Unlock()
+			continue
 		}
 		data := []byte(line)
 		metrics.accepted.Add(1)

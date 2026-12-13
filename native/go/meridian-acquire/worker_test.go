@@ -183,6 +183,17 @@ func TestWorkerMetricsControl(t *testing.T) {
 func TestWorkerDrainEmitsDrainingMetrics(t *testing.T) {
 	var in bytes.Buffer
 	in.WriteString("drain\n")
+	ticket, _ := json.Marshal(map[string]any{
+		"ticket_version": 1,
+		"op":             "has_blob",
+		"archive_root":   t.TempDir(),
+		"expected_sha":   strings.Repeat("d", 64),
+		"dataset_id":     "after-drain",
+	})
+	in.Write(ticket)
+	in.WriteByte('\n')
+	in.WriteString("metrics\n")
+	in.WriteString("quit\n")
 	var out bytes.Buffer
 	code := runWorker(1, &in, &out, "", 0, "")
 	if code != 0 {
@@ -190,6 +201,8 @@ func TestWorkerDrainEmitsDrainingMetrics(t *testing.T) {
 	}
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
 	var sawDrain bool
+	var sawCancelled bool
+	var rejected float64
 	for _, line := range lines {
 		var raw map[string]any
 		if err := json.Unmarshal([]byte(line), &raw); err != nil {
@@ -199,6 +212,14 @@ func TestWorkerDrainEmitsDrainingMetrics(t *testing.T) {
 			sawDrain = true
 			if raw["mode"] != "metrics" {
 				t.Fatalf("drain line mode=%v", raw["mode"])
+			}
+		}
+		if raw["error"] == "cancelled" {
+			sawCancelled = true
+		}
+		if raw["mode"] == "metrics" {
+			if v, ok := raw["rejected_while_draining"].(float64); ok {
+				rejected = v
 			}
 		}
 		if raw["ready"] == true {
@@ -211,6 +232,12 @@ func TestWorkerDrainEmitsDrainingMetrics(t *testing.T) {
 	}
 	if !sawDrain {
 		t.Fatalf("no draining metrics: %s", out.String())
+	}
+	if !sawCancelled {
+		t.Fatalf("expected cancelled ticket after drain: %s", out.String())
+	}
+	if rejected < 1 {
+		t.Fatalf("rejected_while_draining=%v out=%s", rejected, out.String())
 	}
 }
 
