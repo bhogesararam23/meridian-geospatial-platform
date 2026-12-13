@@ -57,6 +57,7 @@ class GoWorkerBridgeTest(unittest.TestCase):
         self.assertIn("head_url", h.get("ops") or [])
         self.assertIn("verify_blob", h.get("ops") or [])
         self.assertIn("list_blobs", h.get("ops") or [])
+        self.assertIn("stat_blob", h.get("ops") or [])
 
     def test_verify_blob_after_publish(self):
         os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
@@ -94,6 +95,23 @@ class GoWorkerBridgeTest(unittest.TestCase):
             self.assertEqual(listing.get("blob_count"), 1)
             self.assertEqual(listing.get("size_bytes"), len(payload))
             self.assertEqual(listing["listing"][0]["sha256"], pub["sha256"])
+
+    def test_stat_blob_after_publish(self):
+        os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
+        payload = b"go-worker-stat-blob"
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            src = td / "a.bin"
+            src.write_bytes(payload)
+            archive = td / "archive"
+            pub = go_worker.publish_local_file(
+                dataset_id="t", source_path=str(src),
+                archive_root=str(archive))
+            st = go_worker.stat_blob(
+                archive_root=str(archive), expected_sha=pub["sha256"])
+            self.assertTrue(st.get("ok"))
+            self.assertEqual(st.get("size_bytes"), len(payload))
+            self.assertEqual(st.get("sha256"), pub["sha256"])
 
     def test_check_url_refuses_loopback(self):
         os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())

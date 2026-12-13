@@ -18,7 +18,7 @@ import (
 )
 
 // AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
-const AcquireVersion = "0.1.5"
+const AcquireVersion = "0.1.6"
 
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
@@ -204,18 +204,26 @@ func listBlobsTicket(t Ticket, fetcher string) Result {
 	}
 }
 
+func parseExpectedSHA(raw string) (string, error) {
+	sha := strings.TrimSpace(strings.ToLower(raw))
+	if len(sha) != 64 {
+		return "", fmt.Errorf("expected_sha must be 64 hex chars")
+	}
+	for _, c := range sha {
+		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+			return "", fmt.Errorf("expected_sha must be 64 hex chars")
+		}
+	}
+	return sha, nil
+}
+
 func verifyBlobTicket(t Ticket, fetcher string) Result {
 	if t.ArchiveRoot == "" {
 		return Result{OK: false, Error: "archive_root required for verify_blob"}
 	}
-	sha := strings.TrimSpace(strings.ToLower(t.ExpectedSHA))
-	if len(sha) != 64 {
-		return Result{OK: false, Error: "expected_sha must be 64 hex chars"}
-	}
-	for _, c := range sha {
-		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
-			return Result{OK: false, Error: "expected_sha must be 64 hex chars"}
-		}
+	sha, err := parseExpectedSHA(t.ExpectedSHA)
+	if err != nil {
+		return Result{OK: false, Error: err.Error()}
 	}
 	path := blobPath(t.ArchiveRoot, sha)
 	got, size, err := meridianhash.HexOfFile(path)
@@ -231,6 +239,28 @@ func verifyBlobTicket(t Ticket, fetcher string) Result {
 	}
 	return Result{
 		OK: true, SHA256: got, SizeBytes: size, Path: path,
+		Fetcher: fetcher, DatasetID: t.DatasetID,
+	}
+}
+
+func statBlobTicket(t Ticket, fetcher string) Result {
+	if t.ArchiveRoot == "" {
+		return Result{OK: false, Error: "archive_root required for stat_blob"}
+	}
+	sha, err := parseExpectedSHA(t.ExpectedSHA)
+	if err != nil {
+		return Result{OK: false, Error: err.Error()}
+	}
+	path := blobPath(t.ArchiveRoot, sha)
+	info, err := os.Stat(path)
+	if err != nil {
+		return Result{OK: false, Error: err.Error(), Path: path}
+	}
+	if info.IsDir() {
+		return Result{OK: false, Error: "blob path is a directory", Path: path}
+	}
+	return Result{
+		OK: true, SHA256: sha, SizeBytes: info.Size(), Path: path,
 		Fetcher: fetcher, DatasetID: t.DatasetID,
 	}
 }
@@ -256,6 +286,8 @@ func publishLocalFile(t Ticket) Result {
 		return hashFileTicket(t, fetcher)
 	case "verify_blob":
 		return verifyBlobTicket(t, fetcher)
+	case "stat_blob":
+		return statBlobTicket(t, fetcher)
 	case "list_blobs":
 		return listBlobsTicket(t, fetcher)
 	case "publish":

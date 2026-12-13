@@ -137,6 +137,36 @@ func TestHashFileTicket(t *testing.T) {
 	}
 }
 
+func TestStatBlobTicket(t *testing.T) {
+	root := t.TempDir()
+	src := filepath.Join(root, "src.bin")
+	payload := []byte("meridian-stat-blob")
+	if err := osWrite(src, payload); err != nil {
+		t.Fatal(err)
+	}
+	pub := publishLocalFile(Ticket{
+		TicketVersion: 1, Op: "publish", DatasetID: "t",
+		SourcePath: src, ArchiveRoot: root,
+	})
+	if !pub.OK {
+		t.Fatalf("publish: %+v", pub)
+	}
+	st := statBlobTicket(Ticket{
+		TicketVersion: 1, Op: "stat_blob", ArchiveRoot: root,
+		ExpectedSHA: pub.SHA256,
+	}, "test")
+	if !st.OK || st.SizeBytes != int64(len(payload)) || st.SHA256 != pub.SHA256 {
+		t.Fatalf("stat: %+v", st)
+	}
+	missing := statBlobTicket(Ticket{
+		TicketVersion: 1, Op: "stat_blob", ArchiveRoot: root,
+		ExpectedSHA: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+	}, "test")
+	if missing.OK {
+		t.Fatal("expected missing blob failure")
+	}
+}
+
 func TestListBlobsTicket(t *testing.T) {
 	root := t.TempDir()
 	src := filepath.Join(root, "src.bin")

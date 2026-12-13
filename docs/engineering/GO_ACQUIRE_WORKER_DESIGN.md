@@ -61,6 +61,8 @@ Either `source_path` or `url` (https only).
    a full ledger walk).
 8. `list_blobs` (acquire ≥0.1.5): walk `blobs/sha256/` and return sha/size/path
    listing (inventory without ledger parse).
+9. `stat_blob` (acquire ≥0.1.6): `os.Stat` a path-derived blob without re-hash
+   (fast size check; use `verify_blob` for integrity).
 
 ## HTTPS safety (2026-12-13)
 
