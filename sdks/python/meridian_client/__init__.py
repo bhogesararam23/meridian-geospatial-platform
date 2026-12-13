@@ -1,6 +1,20 @@
 from .client import MeridianClient
 from .errors import MeridianChecksumError, MeridianError, MeridianTimeoutError
+from .fixtures import (
+    autocomplete_case,
+    reverse_case,
+    search_relevance_case,
+    suite_document,
+)
 
-__all__ = ["MeridianClient", "MeridianError", "MeridianTimeoutError",
-           "MeridianChecksumError"]
+__all__ = [
+    "MeridianClient",
+    "MeridianError",
+    "MeridianTimeoutError",
+    "MeridianChecksumError",
+    "search_relevance_case",
+    "autocomplete_case",
+    "reverse_case",
+    "suite_document",
+]
 __version__ = "0.1.0"
