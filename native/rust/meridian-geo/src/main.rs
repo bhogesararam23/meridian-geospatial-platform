@@ -37,6 +37,7 @@ fn main() -> ExitCode {
         Some("densify-geodesic") => cmd_densify_geodesic(args),
         Some("flip-y") => cmd_flip_y(args),
         Some("tile-xy") => cmd_tile_xy(args),
+        Some("tile-bounds") => cmd_tile_bounds(args),
         Some("aggregate-cells") => cmd_aggregate_cells(args),
         Some("coarsen-cells") => cmd_coarsen_cells(),
         Some("simplify-rdp") => cmd_simplify_rdp(args),
@@ -1145,6 +1146,43 @@ fn cmd_tile_xy(mut args: impl Iterator<Item = String>) -> ExitCode {
     let (x, y) = webmerc_tile_xy(lon, lat, zoom);
     println!("{}", serde_json::json!({"x": x, "y": y, "z": zoom}));
     ExitCode::SUCCESS
+}
+
+fn cmd_tile_bounds(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::webmerc_tile_bounds_deg;
+
+    let mut zoom = None;
+    let mut x = None;
+    let mut y = None;
+    let usage = "usage: tile-bounds --zoom N --x N --y N";
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--zoom", Some(v)) => zoom = v.parse().ok(),
+            ("--x", Some(v)) => x = v.parse().ok(),
+            ("--y", Some(v)) => y = v.parse().ok(),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(zoom), Some(x), Some(y)) = (zoom, x, y) else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    match webmerc_tile_bounds_deg(zoom, x, y) {
+        Some([west, south, east, north]) => {
+            println!("{}", serde_json::json!({
+                "west": west, "south": south, "east": east, "north": north,
+                "z": zoom, "x": x, "y": y,
+            }));
+            ExitCode::SUCCESS
+        }
+        None => {
+            eprintln!("tile out of range for zoom");
+            ExitCode::from(2)
+        }
+    }
 }
 
 fn cmd_aggregate_cells(mut args: impl Iterator<Item = String>) -> ExitCode {

@@ -64,7 +64,8 @@ pub use ring::{
 pub use simplify::simplify_rdp;
 pub use webmerc::{
     aggregate_cells as webmerc_aggregate_cells, coarsen_cells as webmerc_coarsen_cells,
-    tile_xy as webmerc_tile_xy, MAX_LAT as WEBMERC_MAX_LAT,
+    tile_bounds_deg as webmerc_tile_bounds_deg, tile_xy as webmerc_tile_xy,
+    MAX_LAT as WEBMERC_MAX_LAT,
 };
 
 use std::cmp::Ordering;

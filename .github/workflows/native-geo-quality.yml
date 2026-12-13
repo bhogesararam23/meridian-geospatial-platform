@@ -39,6 +39,7 @@ on:
       - "tests/test_rhumb_parity.py"
       - "tests/test_spherical_area_parity.py"
       - "tests/test_densify_geodesic_parity.py"
+      - "tests/test_tile_bounds_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -82,6 +83,7 @@ on:
       - "tests/test_rhumb_parity.py"
       - "tests/test_spherical_area_parity.py"
       - "tests/test_densify_geodesic_parity.py"
+      - "tests/test_tile_bounds_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -144,4 +146,5 @@ jobs:
           tests.test_rhumb_parity
           tests.test_spherical_area_parity
           tests.test_densify_geodesic_parity
+          tests.test_tile_bounds_parity
           -v

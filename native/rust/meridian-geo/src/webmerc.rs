@@ -24,6 +24,29 @@ pub fn tile_xy(lon: f64, lat: f64, zoom: u32) -> (u32, u32) {
     )
 }
 
+/// Lon/lat AABB `(west, south, east, north)` for XYZ tile `(zoom, x, y)`.
+///
+/// Parity with `meridian.region.subset.tile_bounds_deg` / tile jobs helper.
+/// Latitudes are clamped to [`MAX_LAT`].
+pub fn tile_bounds_deg(zoom: u32, x: u32, y: u32) -> Option<[f64; 4]> {
+    let n = 2u32.pow(zoom);
+    if x >= n || y >= n {
+        return None;
+    }
+    let nf = f64::from(n);
+    let west = f64::from(x) / nf * 360.0 - 180.0;
+    let east = f64::from(x + 1) / nf * 360.0 - 180.0;
+    let lat = |ty: f64| {
+        (std::f64::consts::PI * (1.0 - 2.0 * ty / nf))
+            .sinh()
+            .atan()
+            .to_degrees()
+    };
+    let south = lat(f64::from(y + 1)).max(-MAX_LAT);
+    let north = lat(f64::from(y)).min(MAX_LAT);
+    Some([west, south, east, north])
+}
+
 /// Aggregate lon/lat points into Web Mercator cell counts at `zoom`.
 ///
 /// Points with `|lat| > MAX_LAT` are counted in `out_of_range` and are not
@@ -94,6 +117,20 @@ mod tests {
         assert_eq!(oor, 1);
         assert_eq!(cells.values().sum::<u64>(), 2);
         assert_eq!(cells.len(), 1);
+    }
+
+    #[test]
+    fn tile_bounds_z0_world() {
+        let b = tile_bounds_deg(0, 0, 0).unwrap();
+        assert!((b[0] + 180.0).abs() < 1e-9);
+        assert!((b[2] - 180.0).abs() < 1e-9);
+        assert!(b[1] <= -MAX_LAT + 1e-6);
+        assert!(b[3] >= MAX_LAT - 1e-6);
+    }
+
+    #[test]
+    fn tile_bounds_rejects_oob() {
+        assert!(tile_bounds_deg(1, 2, 0).is_none());
     }
 
     #[test]
