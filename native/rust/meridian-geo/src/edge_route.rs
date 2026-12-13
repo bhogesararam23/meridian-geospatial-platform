@@ -6,12 +6,33 @@
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
+/// Oneway: `No` both ways, `Forward` from→to only, `Reverse` to→from only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Oneway {
+    No,
+    Forward,
+    Reverse,
+}
+
 #[derive(Clone, Debug)]
 pub struct Edge {
     pub id: u64,
     pub from: usize,
     pub to: usize,
     pub length_m: f64,
+    pub oneway: Oneway,
+}
+
+impl Edge {
+    pub fn bidirectional(id: u64, from: usize, to: usize, length_m: f64) -> Self {
+        Self {
+            id,
+            from,
+            to,
+            length_m,
+            oneway: Oneway::No,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -27,8 +48,14 @@ impl EdgeGraph {
         for (i, e) in edges.iter().enumerate() {
             assert!(e.from < node_count && e.to < node_count);
             assert!(e.length_m.is_finite() && e.length_m >= 0.0);
-            adj[e.from].push((i, e.to, true));
-            adj[e.to].push((i, e.from, false));
+            match e.oneway {
+                Oneway::No => {
+                    adj[e.from].push((i, e.to, true));
+                    adj[e.to].push((i, e.from, false));
+                }
+                Oneway::Forward => adj[e.from].push((i, e.to, true)),
+                Oneway::Reverse => adj[e.to].push((i, e.from, false)),
+            }
         }
         Self { edges, adj }
     }
@@ -59,24 +86,28 @@ impl EdgeGraph {
 
         let se = &self.edges[start_edge];
         // forward exit (to): remaining (1-sf)
-        let c_f = se.length_m * (1.0 - sf);
-        if c_f >= 0.0 {
-            dist[se.to] = c_f;
-            prev_edge[se.to] = Some(start_edge);
-            heap.push(State {
-                cost: c_f,
-                node: se.to,
-            });
+        if matches!(se.oneway, Oneway::No | Oneway::Forward) {
+            let c_f = se.length_m * (1.0 - sf);
+            if c_f >= 0.0 {
+                dist[se.to] = c_f;
+                prev_edge[se.to] = Some(start_edge);
+                heap.push(State {
+                    cost: c_f,
+                    node: se.to,
+                });
+            }
         }
         // reverse exit (from): remaining sf
-        let c_b = se.length_m * sf;
-        if c_b >= 0.0 && c_b < dist[se.from] {
-            dist[se.from] = c_b;
-            prev_edge[se.from] = Some(start_edge);
-            heap.push(State {
-                cost: c_b,
-                node: se.from,
-            });
+        if matches!(se.oneway, Oneway::No | Oneway::Reverse) {
+            let c_b = se.length_m * sf;
+            if c_b >= 0.0 && c_b < dist[se.from] {
+                dist[se.from] = c_b;
+                prev_edge[se.from] = Some(start_edge);
+                heap.push(State {
+                    cost: c_b,
+                    node: se.from,
+                });
+            }
         }
 
         let ge = &self.edges[goal_edge];
@@ -87,13 +118,13 @@ impl EdgeGraph {
                 continue;
             }
             // Can we finish onto the goal edge from this node?
-            if node == ge.from {
+            if node == ge.from && matches!(ge.oneway, Oneway::No | Oneway::Forward) {
                 let finish = cost + ge.length_m * gf;
                 if best.map(|b| finish < b.0).unwrap_or(true) {
                     best = Some((finish, node, true));
                 }
             }
-            if node == ge.to {
+            if node == ge.to && matches!(ge.oneway, Oneway::No | Oneway::Reverse) {
                 let finish = cost + ge.length_m * (1.0 - gf);
                 if best.map(|b| finish < b.0).unwrap_or(true) {
                     best = Some((finish, node, false));
@@ -171,20 +202,30 @@ mod tests {
         EdgeGraph::from_edges(
             3,
             vec![
+                Edge::bidirectional(10, 0, 1, 100.0),
+                Edge::bidirectional(11, 1, 2, 100.0),
+            ],
+        )
+    }
+
+    #[test]
+    fn oneway_blocks_reverse_seed() {
+        let g = EdgeGraph::from_edges(
+            3,
+            vec![
                 Edge {
                     id: 10,
                     from: 0,
                     to: 1,
                     length_m: 100.0,
+                    oneway: Oneway::Forward,
                 },
-                Edge {
-                    id: 11,
-                    from: 1,
-                    to: 2,
-                    length_m: 100.0,
-                },
+                Edge::bidirectional(11, 1, 2, 100.0),
             ],
-        )
+        );
+        // start near from-node on forward-only edge: must go forward
+        let (c, _) = g.route(0, 0.1, 1, 0.5).unwrap();
+        assert!((c - (90.0 + 50.0)).abs() < 1e-6, "cost={c}");
     }
 
     #[test]
