@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MeridianClient, MeridianError,
-         MeridianTimeoutError } from "../dist/index.js";
+         MeridianTimeoutError,
+         acceptHeaders, negotiate } from "../dist/index.js";
 
 const KEY = "mrk_d_testkey0123456789abcdef";
 
@@ -292,4 +293,20 @@ test("mapMatchSummary counts transition breaks", () => {
     })?.edge_transition_break_count,
     0,
   );
+});
+
+test("api version negotiate helpers", () => {
+  const h = acceptHeaders(1);
+  assert.equal(h["Accept-Version"], "1");
+  const ok = negotiate({
+    clientMajor: 1,
+    capabilities: { api_versions: [1], version: "1.0.0" },
+  });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.agreedMajor, 1);
+  const bad = negotiate({
+    clientMajor: 1,
+    capabilities: { api_versions: [2] },
+  });
+  assert.equal(bad.ok, false);
 });
