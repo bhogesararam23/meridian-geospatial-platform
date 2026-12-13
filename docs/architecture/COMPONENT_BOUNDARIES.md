@@ -20,16 +20,20 @@
 | Gateway | Auth, rate limits, proxy | Engine internals | `/v1/*` |
 | Renderer | Presentation | Geographic truth | TileJSON + style |
 
-## Cross-language boundary (TARGET)
+## Cross-language boundary (CURRENT opt-in + TARGET)
 
-When a Rust or Go worker is introduced, it must not import Python modules. Allowed couplings:
+Native workers must not import Python modules. Allowed couplings:
 
-- Read content-addressed objects by key.
+- Read content-addressed objects by key / local derived artifacts (e.g. `MRGBIN01`).
 - Read/write catalogue rows through documented SQL or an internal API.
-- Speak HTTP/gRPC with schema-versioned messages.
+- Speak stdin/stdout JSON, HTTP, or gRPC with schema-versioned messages.
+- Python retains policy (licence, URL safety decision) and orchestration.
+
+Landed opt-in examples: `meridian-acquire` (Go), `meridian-geo` / `MrgbinRouter` (Rust).
 
 ## Routing package boundary (CURRENT after publish support)
 
 - Postgres holds graph rows and `routing_graph_generations.stats.package` **locator metadata only**.
 - Package bytes live in the object store under `routing/graph/<sha256>.mrgpkg.json.gz`.
 - Loaders resolve by **key**, never by a developer absolute path recorded as the contract.
+- Optional derived `MRGBIN01` under `data/artifacts/` (gitignored) for Rust search; not the archival contract.
