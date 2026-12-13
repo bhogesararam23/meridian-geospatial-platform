@@ -10,7 +10,7 @@ import os
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -36,16 +36,21 @@ class AdminAuthOffTest(unittest.TestCase):
         cls.gw = gw
         cls.client = TestClient(gw.app)
 
-    def test_admin_paths_forbidden_without_token(self):
+    def test_admin_paths_unauthorized_without_token(self):
         with patch.dict(os.environ, _AUTH_OFF, clear=False):
             for path in ADMIN_PATHS:
                 r = self.client.get(path)
-                self.assertEqual(r.status_code, 403, path)
+                self.assertEqual(r.status_code, 401, path)
                 body = r.json()
-                self.assertEqual(body["error"]["code"], "forbidden")
+                self.assertEqual(body["error"]["code"], "unauthorized")
 
     def test_admin_paths_not_forbidden_with_token(self):
-        with patch.dict(os.environ, _AUTH_OFF, clear=False):
+        conn = MagicMock()
+        with patch.dict(os.environ, _AUTH_OFF, clear=False), \
+             patch.object(self.gw, "connect", return_value=conn), \
+             patch.object(self.gw.auth, "list_keys", return_value=[]), \
+             patch.object(self.gw.ratelimit, "usage_summary",
+                          return_value={"events": 0}):
             headers = {"X-Admin-Token": "secret-admin"}
             for path in ADMIN_PATHS:
                 r = self.client.get(path, headers=headers)

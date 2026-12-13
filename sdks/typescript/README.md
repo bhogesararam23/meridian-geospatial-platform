@@ -79,3 +79,7 @@ const fresh = await mc.freshness();
 `coverageCells` / `coverageAttribution` need the `data:read` scope.
 `coverageGrid` / `coverageGaps` are the older, conservative bounds-based
 views and over-report coverage.
+
+This SDK does not call operator endpoints. `/v1/admin/*`, `/v1/usage`,
+and `/v1/raster/cache` authenticate with `X-Admin-Token` alone
+(`MERIDIAN_ADMIN_TOKEN`); they do not accept an API key as a substitute.

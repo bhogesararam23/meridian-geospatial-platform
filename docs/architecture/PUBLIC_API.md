@@ -18,7 +18,8 @@ routing `:8791`, raster `:8792`. Upstream URLs are configurable:
 
 ## Authentication
 
-Every `/v1/*` request (except preflight/`/health`) requires an API key:
+Every `/v1/*` request except preflight, `/health`, and the admin
+surface requires an API key:
 
 ```
 Authorization: Bearer mrk_d_<secret>
@@ -27,14 +28,19 @@ X-Api-Key: mrk_d_<secret>
 ```
 
 Keys are issued by operators only — `meridian apikey create|list|revoke`
-or `POST /v1/admin/keys` with `X-Admin-Token` (`MERIDIAN_ADMIN_TOKEN`).
-Only `sha256(key)` is stored; the raw secret is shown once at creation.
+or `POST /v1/admin/keys` with `X-Admin-Token` (`MERIDIAN_ADMIN_TOKEN`)
+**alone** (no API key). Missing `X-Admin-Token` → `401`; wrong or
+unset `MERIDIAN_ADMIN_TOKEN` → `403`. Admin routes skip API-key
+verification, scopes, rate limits, and usage metering so the first
+key can be issued over HTTP. Only `sha256(key)` is stored; the raw
+secret is shown once at creation.
 
 `MERIDIAN_GATEWAY_AUTH=off` disables **API-key** auth on data-plane
 routes — **dev only**. `/v1/admin/*`, `/v1/usage`, and `/v1/raster/cache`
 still require a valid `X-Admin-Token` matching `MERIDIAN_ADMIN_TOKEN`
-(or return 403 if that token is unset). Startup logs a warning when
-auth is off and `MERIDIAN_GATEWAY_BIND` is not loopback.
+(401 if the header is absent, 403 if it does not match or the env
+token is unset). Startup logs a warning when auth is off and
+`MERIDIAN_GATEWAY_BIND` is not loopback.
 
 ## Scopes
 

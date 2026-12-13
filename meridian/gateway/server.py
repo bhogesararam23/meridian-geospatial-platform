@@ -19,8 +19,11 @@ Public surface (all under /v1 unless noted):
   POST /v1/admin/keys/{id}/revoke
   GET  /v1/admin/keys
 
-Auth: Bearer mrk_... API key (ADR-0015). Rate limit + usage metering
-are Postgres-backed and shared across workers.
+Auth: Bearer mrk_... API key (ADR-0015) on data-plane /v1 routes.
+Admin/usage/raster-cache authenticate with X-Admin-Token alone
+(MERIDIAN_ADMIN_TOKEN); they skip API-key verify, scopes, rate
+limits, and usage metering. Rate limit + usage metering for API
+keys are Postgres-backed and shared across workers.
 """
 from __future__ import annotations
 
@@ -217,17 +220,23 @@ async def access_control(request: Request, call_next):
     needs_admin = family in ("admin", "usage") \
         or path in ADMIN_PATHS
 
-    # Admin surface is independent of MERIDIAN_GATEWAY_AUTH: turning API-key
-    # auth off for local data-plane testing must not expose key issuance,
-    # usage, or raster cache internals (#5).
+    # Admin surface is a distinct credential class (#5, #7): X-Admin-Token
+    # alone is sufficient. API-key verify/scope/rate-limit/metering do not
+    # apply, so the first key can be issued over HTTP without a bootstrap
+    # key. MERIDIAN_GATEWAY_AUTH=off still cannot skip this gate.
     if needs_admin:
+        given = request.headers.get("x-admin-token") or ""
         token = os.environ.get("MERIDIAN_ADMIN_TOKEN") or ""
+        if not given:
+            return _err(401, "unauthorized",
+                        "admin endpoints require X-Admin-Token",
+                        rid)
         if not token or not _admin_ok(request):
             return _err(403, "forbidden",
                         "admin endpoints require X-Admin-Token",
                         rid)
-
-    if not _auth_disabled():
+        # Fall through to owned/proxy handlers without API-key checks.
+    elif not _auth_disabled():
         raw = auth.extract_key(request.headers)
         try:
             try:

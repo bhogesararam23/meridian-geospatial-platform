@@ -4,7 +4,7 @@
 
 **Last verified:** 2026-12-13.
 
-Authentication for `/v1/*` on the gateway is a bearer key `mrk_...` unless `MERIDIAN_GATEWAY_AUTH=off`. Keys, scopes, and the Postgres rate counter are ADR-0015, implemented in `meridian/gateway/auth.py` and `meridian/gateway/ratelimit.py`. The ADR file header still says proposed.
+Authentication for data-plane `/v1/*` on the gateway is a bearer key `mrk_...` unless `MERIDIAN_GATEWAY_AUTH=off`. `/v1/admin/*`, `/v1/usage`, and `/v1/raster/cache` use `X-Admin-Token` alone (`MERIDIAN_ADMIN_TOKEN`); they skip API-key checks. Keys, scopes, and the Postgres rate counter are ADR-0015, implemented in `meridian/gateway/auth.py` and `meridian/gateway/ratelimit.py`. The ADR file header still says proposed.
 
 ## Gateway (`meridian/gateway/server.py`)
 
