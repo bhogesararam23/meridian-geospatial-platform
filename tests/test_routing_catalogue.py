@@ -80,6 +80,18 @@ class RoutingCatalogueTest(unittest.TestCase):
             self.assertEqual(entry["format"], "MRALT01")
             self.assertEqual(entry["graph_sha256"], gsha)
             self.assertEqual(len(C.list_active(path, kind="mralt")), 1)
+            found = C.find_mralt_for_graph(path, gsha)
+            self.assertIsNotNone(found)
+            self.assertEqual(found["sha256"], asha)
+            self.assertIsNone(C.find_mralt_for_graph(path, "9" * 64))
+            C.register_mralt(
+                path, sha256="3" * 64, graph_sha256=gsha,
+                generation_id="gen-a", landmarks=4)
+            by_gen = C.find_mralt_for_graph(path, gsha, generation_id="gen-a")
+            self.assertIsNotNone(by_gen)
+            self.assertEqual(by_gen["generation_id"], "gen-a")
+            self.assertIsNone(
+                C.find_mralt_for_graph(path, gsha, generation_id="missing"))
 
     def test_retire_pin_and_audit(self):
         with tempfile.TemporaryDirectory() as td:

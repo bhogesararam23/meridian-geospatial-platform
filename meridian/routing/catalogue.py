@@ -129,6 +129,32 @@ def find_by_sha(path: str | Path, sha256: str) -> dict | None:
     return None
 
 
+def find_mralt_for_graph(path: str | Path, graph_sha256: str, *,
+                         generation_id: str | None = None) -> dict | None:
+    """Newest active MRALT01 entry linked to ``graph_sha256``.
+
+    Optionally require ``generation_id``. Does not invent distances.
+    """
+    if not isinstance(graph_sha256, str) or len(graph_sha256) != 64:
+        raise ValueError("graph_sha256 required (64 hex)")
+    gsha = graph_sha256.lower()
+    matches = []
+    for a in list_active(path, kind="mralt"):
+        rec = a.get("record") or {}
+        linked = a.get("graph_sha256") or rec.get("graph_sha256")
+        if linked != gsha:
+            continue
+        if generation_id is not None:
+            gid = a.get("generation_id") or rec.get("generation_id")
+            if gid != generation_id:
+                continue
+        matches.append(a)
+    if not matches:
+        return None
+    matches.sort(key=lambda a: a.get("registered_at") or "", reverse=True)
+    return matches[0]
+
+
 def list_active(path: str | Path, *, kind: str | None = None) -> list[dict]:
     doc = load_catalogue(path)
     out = []

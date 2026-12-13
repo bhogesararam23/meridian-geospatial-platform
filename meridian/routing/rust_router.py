@@ -71,6 +71,15 @@ class MrgbinRouter:
             env_alt = os.environ.get("MERIDIAN_RUST_ALT_TABLE", "").strip()
             if env_alt:
                 alt_table_path = env_alt
+        if alt_table_path is None:
+            # Auto-discover write-alt-mrgbin sidecar next to the graph.
+            acand = Path(self.graph_path).with_suffix(".mralt")
+            if not acand.is_file():
+                # Also accept graph.mrgbin.mralt (parallel to .restrictions.json).
+                acand = Path(self.graph_path).with_suffix(
+                    Path(self.graph_path).suffix + ".mralt")
+            if acand.is_file():
+                alt_table_path = acand
         if landmarks is None:
             landmarks = (
                 0 if alt_table_path

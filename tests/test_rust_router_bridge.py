@@ -149,6 +149,29 @@ class RustRouterBridgeTest(unittest.TestCase):
             self.assertTrue(out.get("ok"), out)
             self.assertEqual(out.get("algorithm"), "edge_alt")
 
+    def test_alt_table_auto_discover_next_to_graph(self):
+        bin_path = _binary()
+        self.assertIsNotNone(bin_path)
+        with tempfile.TemporaryDirectory() as td:
+            gpath = Path(td) / "g.mrgbin"
+            apath = gpath.with_suffix(".mralt")
+            _write_tiny(gpath)
+            import subprocess
+            proc = subprocess.run(
+                [str(bin_path), "write-alt-mrgbin",
+                 "--graph", str(gpath), "--out", str(apath),
+                 "--landmarks", "2"],
+                capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            # No explicit alt_table_path — bridge should find g.mralt.
+            with rust_router.MrgbinRouter(gpath, prefer_alt=True) as r:
+                self.assertEqual(Path(r.alt_table_path), apath)
+                self.assertTrue(r.alt_ready)
+                out = r.route(start_edge=0, start_frac=0.5,
+                              goal_edge=1, goal_frac=0.5,
+                              objective="shortest", algorithm="alt")
+            self.assertTrue(out.get("ok"), out)
+
     def test_path_from_rust_segments_assembles(self):
         from meridian.routing import engine, network, service
 
