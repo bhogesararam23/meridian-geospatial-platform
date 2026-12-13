@@ -1,5 +1,22 @@
 # Execution journal
 
+## 2026-12-13 (continuation — past ~280 → ~316)
+
+Resumed from ENGINEERING_STATE (skip re-audit). Landed:
+
+- CAS: list/inventory/stat/verify_blobs + CLI; Go acquire **0.1.8**.
+- Rust: PIP boundary; webmerc aggregate/coarsen/tile-bounds/coords-aabb;
+  rhumb; spherical area; densify; expand-bbox; **83** cargo lib tests; CI
+  parity extended.
+- Gateway: reservation_snapshot + /metrics gauges for reserve trials.
+- Renderer: `tileLonLatBounds` + Python↔Rust↔JS cross-stack test.
+- Search: `expand_lonlat_bbox`.
+- Snap research: polar_75 Δ≈253 m; polar_diag Δ≈916 m — planar offline retained.
+- aggregate-cells bench: retain SQL/`append_points`.
+
+Still blocked: spool activation, root LICENSE, production flags.
+Next: owner spool; reserve=8 trial; ops CAS; H3/PITR/TLS; ADR-0017 review.
+
 ## 2026-12-13 (continuation — past ~280 → ~305)
 
 Resumed from ENGINEERING_STATE (skip re-audit). Landed:
