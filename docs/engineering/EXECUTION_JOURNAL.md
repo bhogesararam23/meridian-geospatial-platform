@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~114 commits / distributed graph+raster)
+
+HEAD `6c64427`. Added distributed_graph, distributed_raster, parallel
+extract, offline maps, TD plans, CAS tile keys, landmark/CH/offline
+gates, failure drills, spatial index. Canonical green through `935600f`
+wave. Blocked: LICENSE, spool, 1.3, PITR/TLS. Next: confirm Canonical
+on HEAD; keep discovering.
 ## 2026-12-13 (Campaign 03 — ~108 commits / Canonical green through CAS+landmark)
 
 HEAD `0d06437`. Canonical **success** on `935600f` CAS tile keys, landmark
