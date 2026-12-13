@@ -34,11 +34,13 @@ TIGER (or other admitted road source)
   → validate → activate (one active generation)
   → optional: package.publish → object store key in stats.package
   → online RoutingService (PostGIS snap) OR OfflineRoutingService.from_generation
+  → optional: export MRGBIN01 → meridian-geo edge-route-bin-server (opt-in)
 ```
 
 Verified on Delaware active generation `8bfb4d19-…`: package key
 `routing/graph/93074ba3…mrgpkg.json.gz`, 15,495,435 bytes, 167,746 nodes / 334,879 edges.
 Load ~11.5 s, sample Wilmington→Dover offline route ~84.5 km (measured 2026-12-13).
+Warm Rust mrgbin mean route ~0.076 s vs Python ~0.344 s (Δ 0 m; opt-in).
 
 ## Search flow (CURRENT)
 
@@ -46,14 +48,14 @@ Load ~11.5 s, sample Wilmington→Dover offline route ~84.5 km (measured 2026-12
 canonical entities → search index build → search generation activate → /v1/search
 ```
 
-## Compute placement (TARGET)
+## Compute placement (CURRENT opt-in + TARGET)
 
 | Workload | Data in | Data out | Preferred compute home |
 | --- | --- | --- | --- |
 | Licence / policy gates | SQL + cards | pass/fail | Python (retain) |
 | Geometry predicates batch | WKB/GeoJSON | booleans / indexes | Rust (proposed) |
-| Tile encode | release features | MVT bytes | Rust (proposed) |
-| Graph Dijkstra/A* | package / CSR | path | Rust (proposed) after parity |
-| Acquisition fan-out | URLs | archive blobs | Go (proposed) |
+| Tile encode | release features | MVT bytes | Python CURRENT; Rust research (y-down) |
+| Graph edge-fraction route | mrgpkg / mrgbin | path + segments | Rust opt-in; Python default |
+| Acquisition fan-out | URLs | archive blobs | Go opt-in; Python default |
 | Ranking | docs | hits | Python until profiled otherwise |
 | Map render | tiles | pixels | TypeScript WebGL2 |
