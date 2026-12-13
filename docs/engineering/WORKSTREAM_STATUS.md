@@ -18,14 +18,14 @@
 | Turn restriction QC | Structural vocabulary + edge/node ref checks | `turn_qc.py`; folded into `graph_qc` |
 | Archive GC | `gc_unreferenced` + protect-json + active-routing protect | `test_gc_protect`; `archive gc-protect-dump` |
 | Tile spool resume | Reopen existing spool dir after interrupt | `test_tile_spool_resume` |
-| Coverage intel | Layer summarize + Q&A + directionality gap | `coverage_intel.py` |
+| Coverage intel | Layer summarize + Q&A + directionality gap + freshness | `coverage_intel.py` |
 | Ops probes | TLS/PITR refuse file-only completeness | `tls_deploy_probe.py`; `pitr_probe.py` |
 | CI isolation | PG port+password restore; Native deps; Registry scoped | Canonical green `a5731a0` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
 | Rust `meridian-geo` | Kernels + engine facade + SCC/degrees; **98+** lib tests | RDP retain Shapely; XYZ retain; research-only |
-| Go acquire / hash | Opt-in + worker **v0.1.15** rate-per-sec + idempo-file + CAS | `TestTokenBucketBurstThenDeny` |
+| Go acquire / hash | Opt-in + worker **v0.1.16** policy `--rate-table` + rate-per-sec + CAS | `TestTokenBucketFromRateTable`; `rate_policy.py` |
 | Graph partition | DE border 0.078%; stitch equal=10; ADR-0018 proposed; MRGOVL01 local CAS | stitch/overlay JSON; catalogue partition_set |
-| Routing search algos | Node ALT 0.16× settled; edge ALT+f-prune **~0.05×** wall | `bench-alt-mrgbin`; `bench-edge-alt-mrgbin` |
+| Routing search algos | Node ALT 0.16×; edge ALT+f-prune **~0.05×**; offline ALT wire + **MRALT01** | `write-alt-mrgbin`; `MERIDIAN_RUST_ROUTER_ALT` |
 | Acquire leases | Multi-process file leases + Go batch skip | `leases.py`; `test_acquire_leases` |
 | Directionality uncertainty | unknown/low/stale/disputed; coverage intel folded | `uncertainty.py`; `coverage_intel` |
 | HPMS orientation inventory | Candidate fields listed; still not interpretable | `hpms_schema.inventory_orientation_fields` |
@@ -41,7 +41,11 @@
 | Gateway | Lifespan; native version; reservation_snapshot + /metrics gauges; stale bucket drop | `test_ratelimit_reservation_snapshot` |
 | Rate-limit reserve | Implemented; deny refunds aligned; gauges + trial script | Multi-worker allowed==limit; `ratelimit_reserve_trial.py` |
 | MVT research | Dual-run partition harness green | `MVT_DETERMINISTIC_PARITY.md` |
-| Rust offline router wire | PROPOSED; bridge exists | `RUST_OFFLINE_ROUTER_WIRE.md` |
+| Rust offline router wire | Opt-in landed (Dijkstra + ALT); HTTP not switched | `RUST_OFFLINE_ROUTER_WIRE.md` |
+| Accessibility / terrain / multimodal | Research multipliers + soft-mode coverage (no invented attrs) | `accessibility.py`; `terrain.py`; `multimodal.py` |
+| Map-match QC | Match fraction / snap percentiles / gap runs | `map_match_qc.py` |
+| Catalogue version mgmt | retire / pin_generation / audit_catalogue | `catalogue.py` |
+| Renderer tile cache | TileCache LRU + geometryFingerprint | `tile_cache.js` |
 | Point-in-radius prefilter | Research; ~16× @50k vs exact | `filter_radius_prefilter_*.json` |
 | PITR, TLS | Not started | — |
 | Second road source | HPMS Facility Type mapped; orientation field still missing; not admitted | `test_hpms_schema` |
