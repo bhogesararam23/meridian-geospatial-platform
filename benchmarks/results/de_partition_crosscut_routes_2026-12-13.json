@@ -1,0 +1,50 @@
+{
+  "cross_over_same_stretch": 348.3499348518359,
+  "load_s": 0.28974860000016633,
+  "mid_lat": 39.145326,
+  "mid_lon": -75.41936899999999,
+  "nodes": 167746,
+  "note": "Undirected expansion for oneway=0 (DE TIGER unknown\u2192both). Stretch is illustrative (different OD lengths), not a cut penalty.",
+  "ok": true,
+  "quadrant_samples": {
+    "0": [
+      3500,
+      3634,
+      3734
+    ],
+    "1": [
+      115308,
+      115309,
+      115310
+    ],
+    "2": [
+      0,
+      1,
+      2
+    ],
+    "3": [
+      115358,
+      115664,
+      115762
+    ]
+  },
+  "routes": [
+    {
+      "cost_m": 96.7465687313324,
+      "elapsed_s": 0.0011964000000261876,
+      "kind": "same",
+      "quadrant": 0,
+      "s": 3500,
+      "t": 3634
+    },
+    {
+      "cost_m": 33701.6609146983,
+      "elapsed_s": 0.04730380000000878,
+      "kind": "cross",
+      "s": 3500,
+      "sq": 0,
+      "t": 115308,
+      "tq": 1
+    }
+  ]
+}

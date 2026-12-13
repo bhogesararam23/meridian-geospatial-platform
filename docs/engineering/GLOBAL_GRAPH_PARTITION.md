@@ -47,8 +47,22 @@ NE is tiny because Delaware’s bbox midpoint sits east of most land.
 Border cut is extremely sparse — geographic midlines are promising for
 DE-scale experiments. Cross-cut route detours still unmeasured.
 
+## Cross-cut OD sample (2026-12-13)
+
+`benchmarks/de_partition_crosscut_routes.py` (Python Digraph over MRGBIN01):
+
+| Kind | OD nodes | Cost (m) | elapsed_s |
+| --- | --- | --- | --- |
+| same (Q0) | 3500→3634 | 96.7 | 0.001 |
+| cross (Q0→Q1) | 3500→115308 | 33701.7 | 0.047 |
+
+Graph load 0.29 s. Stretch ratio is **not** a cut penalty (ODs differ in
+length). Next: compare full-graph vs partition-stitched routing on the
+**same** OD with a border protocol — still open.
+
 ## Next measured steps
 
 1. ~~Partition DE into 4 geographic quadrants; measure border edges.~~ done.
-2. Route OD pairs that cross the cut; quantify detour vs full graph.
-3. Only then propose an ADR for partition artefact layout.
+2. ~~Sample cross- vs same-quadrant OD costs on full graph.~~ done (illustrative).
+3. Same-OD full vs stitched partition protocol — not started.
+4. Only then propose an ADR for partition artefact layout.
