@@ -742,4 +742,9 @@ export {
   authModeInventory,
   bearerHeader,
 } from "./auth.js";
+export {
+  inventoryClientBudgets,
+  planSdkRateLimits,
+} from "./rateLimit.js";
+export type { ClientBudget } from "./rateLimit.js";
 

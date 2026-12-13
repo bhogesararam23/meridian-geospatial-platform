@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { MeridianClient, MeridianError,
          MeridianTimeoutError,
          acceptHeaders, negotiate,
-         applyAuthHeaders, authModeInventory, bearerHeader } from "../dist/index.js";
+         applyAuthHeaders, authModeInventory, bearerHeader,
+         inventoryClientBudgets, planSdkRateLimits } from "../dist/index.js";
 
 const KEY = "mrk_d_testkey0123456789abcdef";
 
@@ -319,4 +320,14 @@ test("auth helpers do not invent credentials", () => {
   const merged = applyAuthHeaders({ "X-Trace": "1" }, "abc");
   assert.equal(merged.Authorization, "Bearer abc");
   assert.equal(merged["X-Trace"], "1");
+});
+
+test("rate limit helpers keep gateway reserve default 1", () => {
+  const inv = inventoryClientBudgets();
+  assert.equal(inv.gatewayReserveDefault, 1);
+  assert.equal(inv.productionReserveMutable, false);
+  const plan = planSdkRateLimits({ endpoints: ["search"], multiply: 2 });
+  assert.equal(plan.endpointCount, 1);
+  assert.equal(plan.endpoints[0].suggestedRps, 10);
+  assert.equal(plan.executed, false);
 });
