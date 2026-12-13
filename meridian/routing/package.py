@@ -174,6 +174,8 @@ def export(conn, generation_id: str, out_path: str,
                "restrictions": restrictions}
     stats = gen[8] if isinstance(gen[8], dict) else (
         json.loads(gen[8]) if gen[8] else {})
+    from .directionality import summarize_edges
+    directionality = summarize_edges(edges)
     meta = {
         "format": FORMAT_ID,
         "version": FORMAT_VERSION,
@@ -181,6 +183,7 @@ def export(conn, generation_id: str, out_path: str,
         "source_dataset_id": gen[0],
         "licence_domains": list(gen[7] or []),
         "graph_stats": stats,
+        "directionality": directionality,
         "generation_counts": {"nodes": gen[1], "edges": gen[2],
                               "bbox": [gen[3], gen[4], gen[5], gen[6]]},
         "bbox_filter": bbox,

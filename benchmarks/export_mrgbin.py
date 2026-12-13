@@ -16,11 +16,8 @@ DEFAULT_PKG = (
 
 
 def _oneway_u8(ow: str) -> int:
-    if ow == "yes":
-        return 1
-    if ow == "reverse":
-        return 2
-    return 0
+    from meridian.routing.directionality import mrgbin_oneway_u8
+    return mrgbin_oneway_u8(ow)
 
 
 def _edge_id_u64(raw) -> int:

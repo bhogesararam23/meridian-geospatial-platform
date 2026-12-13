@@ -69,15 +69,14 @@ _ONLY_MAP = {
 
 def _edge_dirs(edge: dict) -> list[str]:
     """Allowed traversal directions: 'f' = from->to, 'b' = to->from.
-    'unknown' (source lacks direction data, e.g. TIGER) is routed both
-    ways as an explicit exploratory assumption — callers must disclose
-    it; it is NOT a verified two-way assertion."""
-    ow = edge.get("oneway", "unknown")
-    if ow == "yes":
-        return ["f"]
-    if ow == "reverse":
-        return ["b"]
-    return ["f", "b"]
+
+    Delegates to ``directionality.traversal_dirs``. ``unknown`` (source
+    lacks direction data, e.g. TIGER) is routed both ways as an explicit
+    exploratory assumption — callers must disclose it; it is NOT a
+    verified two-way assertion (``oneway=no``).
+    """
+    from .directionality import traversal_dirs
+    return list(traversal_dirs(edge.get("oneway", "unknown")))
 
 
 def _dir_coords(edge: dict, direction: str):
