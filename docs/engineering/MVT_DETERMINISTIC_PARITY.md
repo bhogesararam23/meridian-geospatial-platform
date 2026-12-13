@@ -40,6 +40,11 @@ Confirmed / remaining:
    requires bit-identical tiles. For Meridian, structural parity may be
    sufficient once tile workers consume a documented coordinate convention.
 
+## Convention decision
+
+Rust tile path: **y-down** (native MVT). See DECISION_LOG 2026-12-13.
+Python workers remain unchanged until a migration explicitly dual-runs.
+
 ## Non-goal
 
 Replacing production tile encode in this research slice. Partition workers stay

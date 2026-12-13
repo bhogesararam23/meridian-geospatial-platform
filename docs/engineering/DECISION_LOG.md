@@ -26,6 +26,14 @@ Dense remapped edge tables (``MRGBIN01``) are the contract for
 ``meridian-geo edge-route-bin``. Package JSON remains the archival export;
 ``.mrgbin`` is a derived compute artifact under ``data/artifacts/`` (gitignored).
 
+## 2026-12-13 — Rust MVT uses y-down (spec native)
+
+`mapbox_vector_tile` (Python) defaults to y-up on decode; Rust `mvt` 0.10
+encodes y-down. Rings match after `y'=extent-y`. Future Rust tile workers
+should keep **y-down** (MVT native). Do not force byte identity with Python
+encoders unless a renderer requires it. Structural parity + documented
+convention is the activation gate, not protobuf bit-identity.
+
 ## 2026-12-13 — Shortest excludes turn_penalty seconds
 
 Python ``RoutingGraph`` mixed ``turn_penalty_s`` into ``objective=shortest``
