@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (`71b6976` → **~290** commits).
+**HEAD:** `d18e497` — verify with `git rev-parse HEAD` (`71b6976` → **~295** commits).
 
 ## Do not repeat
 
@@ -14,12 +14,12 @@
 - No full repository re-audit after compaction — resume from this file.
 - Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3/C++/Tauri/WASM not scaffolded.
 - Do not activate 1.2/1.3 spool without owner steps.
-- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.6**).
+- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.7**).
 - Spool rebuild must pin pilot PostGIS **55432** (not deploy 55433).
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
 - When recreating deploy tile, unset host `MERIDIAN_PG_DB`.
-- Terrain/resample/cross-track/PIP/grid-stats/aggregate-cells Rust research-only; COG/snap stay GDAL/planar.
+- Terrain/resample/cross-track/PIP/grid-stats/aggregate-cells/rhumb Rust research-only; COG/snap stay GDAL/planar.
 - Do not silently unify search R=6371000 vs routing R=6371008.8 (ADR-0017 **proposed**).
 - Do not replace offline planar snap with sphere XT based on mid-lat Δ alone (high-lat Δ≈99 m; polar75 Δ≈253 m).
 - grid-stats CLI: encode missing samples as JSON `null` (not NaN tokens).
@@ -27,7 +27,7 @@
 
 ## Recently verified (this continuation)
 
-- Rust sphere + PIP (+boundary) + aggregate-cells (**68** cargo tests); Go acquire **0.1.6**.
+- Rust: PIP boundary, aggregate/coarsen cells, rhumb (**72** cargo lib tests); Go acquire **0.1.7** `inventory_blobs`.
 - Analytic radius_bbox; ADR-0017 proposed; snap planar vs sphere + polar stress.
 - `ArchiveStore.list_blobs` / `inventory` / `stat` + CLI + Go parity.
 
@@ -47,4 +47,4 @@
 12. WASM geometry prep proposed-only.
 13. After compaction: resume here — skip full re-audit.
 14. Do not activate spool / add root LICENSE / flip production flags.
-15. Keep discovering (CAS GC dry-run, more kernels, infra).
+15. Keep discovering (more kernels, infra, verification).

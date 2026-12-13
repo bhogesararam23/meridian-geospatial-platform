@@ -1,4 +1,4 @@
-# Language migration ledger
+﻿# Language migration ledger
 
 **Purpose:** Track component-level language migrations. Rows are facts about intent and status — not aspirational duplicates of the roadmap.
 
@@ -40,6 +40,8 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Raster grid stats | numpy | Rust `finite_minmax_mean` | Skip non-finite; null↔NaN in CLI | test_grid_stats_parity | **research** | keep numpy | Window summary research |
 | Polyline geodesic length | Python `network.path_length_m` | Rust `polyline_length_*` | Dual Earth R; `--routing` flag | test_polyline_length_parity | **parity** (CLI) | keep Python | Search R vs routing R documented; unify needs ADR |
 | Proximity AABB | Python planar 111km | Python+Rust analytic `radius_bbox` | Polar/high-lat containment fixed | NearbyBoxesTest + parity | **done** (search) + **parity** (CLI) | old planar helper removed | Wired into `_nearby_boxes` |
+| Rhumb destination/bearing/distance | — | Rust + Python bboxutil | Loxodrome parity; GC shorter mid-lat E-W | test_rhumb_parity | **research** | — | Not for routing costs |
+| Archive CAS inventory | Python ArchiveStore.inventory | Go inventory_blobs **0.1.7** | Ledger↔disk without re-hash | test_archive_inventory | **parity** (opt-in) | Python inventory | Dirty report ok=false is success |
 | Cross/along-track | planar offline snap | Rust `cross_track_m` | Sphere XT/AT + segment closest | test_cross_track_parity | **research** | keep planar offline snap | Map-match QC; no wire into OfflineRoutingService yet |
 
 ## Rejected / blocked
@@ -49,3 +51,4 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Root software licence choice | Blocked on copyright holders (`docs/licensing/SOFTWARE.md`) |
 | In-process rate-limit cache | Rejected — under-counts across workers (ADR-0015) |
 | Activate spool tileset | Blocked — spool13 vs pre-1.3 active: 459 byte ≠, 0 decode ≠; need 1.3 serving rebuild or owner decoded-swap approval |
+
