@@ -17,6 +17,7 @@ import os
 import threading
 import time
 from datetime import datetime, timezone
+from typing import Mapping
 
 from psycopg.types.json import Jsonb  # noqa: F401  (kept for symmetry)
 
@@ -235,6 +236,71 @@ def usage_summary(conn, *, since_hours: int = 24,
             "rate_counters_hours": COUNTER_RETENTION_HOURS,
             "prune_command": "meridian usage prune",
         },
+    }
+
+
+def fairness_from_usage(summary: dict | None, *,
+                        dominant_share: float = 0.8) -> dict:
+    """Fairness / abuse heuristics over a ``usage_summary``-shaped dict.
+
+    Pure function — no Postgres. Flags a key as dominant when its share
+    of requests exceeds ``dominant_share``. Does not invent traffic or
+    change production reserve defaults.
+    """
+    if not isinstance(summary, Mapping):
+        summary = {}
+    keys = list(summary.get("by_key") or [])
+    total = 0
+    rows = []
+    for k in keys:
+        if not isinstance(k, Mapping):
+            continue
+        try:
+            req = int(k.get("requests") or 0)
+        except (TypeError, ValueError):
+            req = 0
+        try:
+            err = int(k.get("errors") or 0)
+        except (TypeError, ValueError):
+            err = 0
+        total += max(0, req)
+        rows.append({
+            "prefix": k.get("prefix"),
+            "requests": req,
+            "errors": err,
+        })
+    rows.sort(key=lambda r: r["requests"], reverse=True)
+    shares = []
+    for r in rows:
+        share = (r["requests"] / total) if total else 0.0
+        shares.append({
+            **r,
+            "share": round(share, 6),
+            "error_rate": (
+                round(r["errors"] / r["requests"], 6)
+                if r["requests"] else None
+            ),
+        })
+    dominant = [s for s in shares if s["share"] >= float(dominant_share)]
+    # Herfindahl-Hirschman Index on request shares (0..1).
+    hhi = sum(s["share"] ** 2 for s in shares) if shares else 0.0
+    return {
+        "key_count": len(shares),
+        "total_requests": total,
+        "dominant_share_threshold": float(dominant_share),
+        "dominant_keys": dominant,
+        "has_dominant_key": bool(dominant),
+        "hhi": round(hhi, 6),
+        "top_keys": shares[:10],
+        "local_reservations": (
+            summary.get("local_reservations")
+            if isinstance(summary.get("local_reservations"), Mapping)
+            else None
+        ),
+        "note": (
+            "Heuristic fairness report only — does not throttle keys or "
+            "change MERIDIAN_RATELIMIT_RESERVE defaults."
+        ),
     }
 
 
