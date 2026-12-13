@@ -4,9 +4,7 @@
 
 **Branch:** `main`.
 
-**HEAD:** `5b2dcf3808982d9454203603fd0e3461777a1670` when written — prefer `git rev-parse HEAD`.
-
-**Campaign:** `71b6976` → **50 commits** (`git log --oneline 71b6976..HEAD`).
+**HEAD:** prefer `git rev-parse HEAD` (campaign past `71b6976`, 50+ commits).
 
 ## Do not repeat
 
@@ -19,23 +17,15 @@
 ## Recently verified
 
 - MVT structural y-flip parity; Go acquire opt-in + SSRF host guard.
-- Rust goal-edge turn penalty; DE local + **full-graph 6 OD mrgbin corridor Δ=0**.
-- Python shortest no longer mixes turn_penalty seconds (`_turn_penalty`).
+- MRGBIN01 + edge-route-bin; DE 6 OD corridor Δ=0; Python shortest turn_penalty fixed.
+- `edge-route-bin-server` multi-query keep-alive (tests green). DE restrictions count = 0.
 
-## Active next (15)
+## Active next
 
-1. Encode turn restrictions into mrgbin / Rust.
-2. Keep-alive or FFI for Rust graph (avoid 14 MiB reload/query).
-3. Go DNS-pinning TOCTOU parity with Python downloader.
-4. MVT production y-convention decision before tile-worker migration.
-5. Optional `MERIDIAN_RATELIMIT_RESERVE` production review.
-6. Coverage aggregation measure-then-Rust decision.
-7. Search ranking haversine FFI only if profiled hotspot.
-8. Tile spool remains inactive until protobuf byte policy decided.
-9. Second road source admission (not started).
-10. PITR / TLS drills (not started).
-11. Desktop/Tauri evaluation remains proposed-only.
-12. WASM geometry prep remains proposed-only.
-13. Update LANGUAGE_MIGRATION_LEDGER statuses after each landing.
-14. Re-run corridor without turn_penalty monkeypatch (engine fixed).
-15. Continue discovering work — skip full re-audit after compaction.
+1. Warm-server DE corridor microbench (load once vs per-query).
+2. Go DNS-pinning TOCTOU parity.
+3. MVT production y-convention decision.
+4. Optional rate-limit reserve production review.
+5. Coverage measure-then-Rust.
+6. Leave spool/LICENSE blocked.
+7. Continue after compaction — skip full re-audit.

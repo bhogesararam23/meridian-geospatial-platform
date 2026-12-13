@@ -64,6 +64,40 @@ class MrgbinRoundtripTest(unittest.TestCase):
             self.assertAlmostEqual(out["cost"], 100.0, places=6)
             self.assertEqual(out["path"], [10, 11])
 
+    def test_edge_route_bin_server_multi_query(self):
+        bin_path = str(_binary())
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            gpath = td / "g.mrgbin"
+            _write_tiny(gpath)
+            q1 = json.dumps({
+                "start_edge": 0, "start_frac": 0.5,
+                "goal_edge": 1, "goal_frac": 0.5,
+                "objective": "shortest",
+            })
+            q2 = json.dumps({
+                "start_edge": 0, "start_frac": 0.2,
+                "goal_edge": 0, "goal_frac": 0.7,
+                "objective": "shortest",
+            })
+            proc = subprocess.Popen(
+                [bin_path, "edge-route-bin-server", "--graph", str(gpath)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, text=True)
+            try:
+                out, _err = proc.communicate(
+                    q1 + "\n" + q2 + "\nquit\n", timeout=10)
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+            lines = [json.loads(ln) for ln in out.splitlines() if ln.strip()]
+            self.assertTrue(lines[0].get("ready"))
+            self.assertEqual(lines[0].get("edges"), 2)
+            self.assertTrue(lines[1]["ok"])
+            self.assertAlmostEqual(lines[1]["cost"], 100.0, places=6)
+            self.assertTrue(lines[2]["ok"])
+            self.assertAlmostEqual(lines[2]["cost"], 50.0, places=6)
+
 
 if __name__ == "__main__":
     unittest.main()

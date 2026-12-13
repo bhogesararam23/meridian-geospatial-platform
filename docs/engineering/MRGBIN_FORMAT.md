@@ -27,9 +27,15 @@ Node ids in the file are dense `0..node_count-1` (remapped from package ids).
 - Six OD pairs (shortest, Python `turn_penalty_s` patched to 0): **max Δ 0 m**.
 - Results: `benchmarks/results/edge_route_parity_de_corridor_2026-12-13.json`.
 
+## Server mode
+
+`meridian-geo edge-route-bin-server --graph g.mrgbin` loads once, prints
+`{"ready":true,"edges":N}`, then answers one JSON query per stdin line until
+`quit` / EOF. Use this for multi-OD benches so the 14 MiB DE graph is not
+reloaded per query.
+
 ## Known gaps
 
-- Turn restrictions not encoded.
-- Python `objective=shortest` still adds turn-penalty seconds unless patched —
-  document as engine quirk (see DECISION_LOG).
-- Each `edge-route-bin` invocation reloads the graph; keep-alive/FFI next.
+- Turn restrictions not encoded (DE package currently has zero).
+- Python shortest turn-penalty mix was fixed (`_turn_penalty`); fastest unchanged.
+- FFI / in-process embedding still future work.
