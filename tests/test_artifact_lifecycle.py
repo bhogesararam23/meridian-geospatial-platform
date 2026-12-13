@@ -9,7 +9,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.routing.artifact_lifecycle import (  # noqa: E402
-    STAGES, advance_ready, checklist, ch_research_status, run_hooks,
+    STAGES,
+    advance_ready,
+    checklist,
+    ch_research_status,
+    gc_protect_plan,
+    run_hooks,
     stage_index,
 )
 
