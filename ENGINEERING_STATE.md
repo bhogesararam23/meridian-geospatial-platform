@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ `c56cfea` (~368 commits since `ac03957`). Prefer `git rev-parse HEAD`.
+**Branch:** `main` @ `052dcbc` (~370 commits since `ac03957`). Prefer `git rev-parse HEAD`.
 
-**CI:** Canonical **success** on `5cf511a` (replication) and `007ed9f` / `92d7791` chain. Native Go **0.1.22**. Confirm Canonical on `5ad932c`/`c56cfea` when runs finish. PG 5432/55432 — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** on `5ad932c`, hierarchical `539d169`, query_cache, http_range, reverse_eval. Native Go **0.1.22**. Confirm Canonical on `d401012`/`8500cd8`/`052dcbc` when runs finish. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -40,7 +40,7 @@
 - Renderer residencyReport / tile window / fingerprintDecodedTile / prefetch plans are CPU hints — not RSS/GPU/screenshots.
 - Soft-mode rights_review_checklist never auto-admits.
 - Production `MERIDIAN_RATELIMIT_RESERVE` default stays **1**.
-- Go drain (0.1.20+) rejects new tickets with `cancelled` until quit; **0.1.21** rate_limited; **0.1.22** job_protocol parse.
+- Go drain (0.1.20+) rejects; **0.1.21** rate_limited; **0.1.22** job_protocol parse.
 - offline-nav `verify_package_structure` is **opt-in**.
 - Sparse fixtures are hand-built test graphs — not production coverage.
 - CAS integrity evidence requires sample_ok=true — inventory alone insufficient.
@@ -53,20 +53,18 @@
 - Hierarchical route plan does not enable toy CH/ALT in production routers.
 - QueryCache is in-process only — not distributed coherence.
 - HTTP Range plans do not activate tilesets.
+- SDK fixtures are offline evaluation documents — not live API results.
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~22 commits from `4bdfec5`): XYZ geo_compute, cross-region, incremental.
-- Distributed: worker_registry, job_protocol+Go 0.1.22, job_bridge.
-- Search: relevance/autocomplete/reverse eval + QueryCache.
-- Tiles: region_encode_plan, metadata_validate, http_range_plan.
-- Raster region_jobs; CAS replication_plan; hierarchical_plan; Rust engine facade.
-- Canonical **success** on `5cf511a` / `007ed9f` / `92d7791`.
+- Campaign 03 (~27 commits from `4bdfec5`): global XYZ compute, distributed job protocol, native engine facade, search evals, tile/CDN plans, raster shards, SDKs.
+- Canonical **success** on `5ad932c`, `539d169`, query_cache, http_range, reverse_eval (+ earlier C03 chain).
+- Local: failure_inject, sdk fixtures, go 0.1.22, engine:: 8 OK.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `c56cfea`+.
-2. Opt-in AcquireScheduler end-to-end with job_bridge batches.
+1. Confirm Canonical green on `d401012` / `052dcbc`+.
+2. Opt-in gateway QueryCache wire (env-gated TTL).
 3. Native engine batch CLI for validate_ring / filter / tile_xy.
 4. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 5. Reserve=8 scratch when meridian_test reachable.
@@ -77,6 +75,6 @@
 10. LICENSE blocked.
 11. Do not activate spool / LICENSE / production flags.
 12. Expand CH toward DE-scale only with measured evidence first.
-13. Wire QueryCache into search gateway (opt-in TTL).
-14. Failure-injection harness for job_protocol dead-letter path.
+13. Multi-worker job_bridge + registry integration test.
+14. Renderer/WebGPU research only with measured benefit vs WebGL2.
 15. Keep discovering integrated global-compute / routing / client / ops units.
