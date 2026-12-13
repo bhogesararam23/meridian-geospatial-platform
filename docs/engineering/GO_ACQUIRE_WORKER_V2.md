@@ -1,8 +1,8 @@
 # Go acquire — persistent worker evolution (PROPOSED)
 
 **Status:** PARTIAL — `worker` keep-alive landed in **0.1.11**;
-**metrics/stats control** + version **0.1.12**. Remaining items below
-stay PROPOSED.
+**metrics/stats** in **0.1.12**; **idempotency_key** process cache in
+**0.1.13**. Remaining items below stay PROPOSED.
 
 ## CURRENT
 
@@ -12,6 +12,8 @@ stay PROPOSED.
   NDJSON results out; concurrency default 4 (max 64).
 - Control lines: `quit`/`exit`, `metrics`/`stats` (accepted,
   completed_ok/err, in_flight); final drained metrics on exit.
+- Optional `idempotency_key` on tickets: in-process Result cache for
+  the worker lifetime (`idempotent_replay` on hits).
 - Python policy / registry authorization remains authoritative.
 - Opt-in via `MERIDIAN_ACQUIRE_USE_GO`.
 

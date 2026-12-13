@@ -49,6 +49,8 @@ func runWorker(concurrency int, r io.Reader, w io.Writer) int {
 	var mu sync.Mutex
 	var stopping atomic.Bool
 	var metrics workerMetrics
+	idempo := make(map[string]Result)
+	var idempoMu sync.Mutex
 	enc := json.NewEncoder(w)
 	scanner := bufio.NewScanner(r)
 	// Large tickets (base64-ish metadata) — 16 MiB line cap.
@@ -96,11 +98,31 @@ func runWorker(concurrency int, r io.Reader, w io.Writer) int {
 				metrics.inFlight.Add(-1)
 				<-sem
 			}()
+			var t Ticket
+			_ = json.Unmarshal(payload, &t)
+			if t.IdempotencyKey != "" {
+				idempoMu.Lock()
+				cached, hit := idempo[t.IdempotencyKey]
+				idempoMu.Unlock()
+				if hit {
+					cached.IdempotentReplay = true
+					metrics.completedOK.Add(1)
+					mu.Lock()
+					_ = enc.Encode(cached)
+					mu.Unlock()
+					return
+				}
+			}
 			res := runTicketJSON(payload)
 			if res.OK {
 				metrics.completedOK.Add(1)
 			} else {
 				metrics.completedErr.Add(1)
+			}
+			if t.IdempotencyKey != "" {
+				idempoMu.Lock()
+				idempo[t.IdempotencyKey] = res
+				idempoMu.Unlock()
 			}
 			mu.Lock()
 			_ = enc.Encode(res)

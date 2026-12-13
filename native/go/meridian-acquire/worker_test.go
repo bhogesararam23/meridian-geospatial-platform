@@ -84,6 +84,54 @@ func TestWorkerHasBlobConcurrent(t *testing.T) {
 	}
 }
 
+func TestWorkerIdempotencyKey(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "archive")
+	_ = os.MkdirAll(filepath.Join(root, "blobs"), 0o755)
+
+	var in bytes.Buffer
+	line, _ := json.Marshal(map[string]any{
+		"ticket_version":  1,
+		"op":              "has_blob",
+		"archive_root":    root,
+		"expected_sha":    strings.Repeat("b", 64),
+		"idempotency_key": "k1",
+	})
+	in.Write(line)
+	in.WriteByte('\n')
+	in.Write(line)
+	in.WriteByte('\n')
+	in.WriteString("quit\n")
+
+	var out bytes.Buffer
+	// concurrency=1 so the second ticket sees the cached first result
+	if code := runWorker(1, &in, &out); code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	replays := 0
+	results := 0
+	for _, line := range lines[1:] {
+		var raw map[string]any
+		if err := json.Unmarshal([]byte(line), &raw); err != nil {
+			t.Fatal(err)
+		}
+		if raw["mode"] == "metrics" {
+			continue
+		}
+		results++
+		if raw["idempotent_replay"] == true {
+			replays++
+		}
+	}
+	if results < 2 {
+		t.Fatalf("expected 2 results, got %d out=%s", results, out.String())
+	}
+	if replays != 1 {
+		t.Fatalf("expected 1 replay, got %d out=%s", replays, out.String())
+	}
+}
+
 func TestWorkerMetricsControl(t *testing.T) {
 	dir := t.TempDir()
 	root := filepath.Join(dir, "archive")

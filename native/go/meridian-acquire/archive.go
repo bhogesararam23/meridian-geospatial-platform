@@ -19,7 +19,7 @@ import (
 )
 
 // AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
-const AcquireVersion = "0.1.12"
+const AcquireVersion = "0.1.13"
 
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
@@ -48,6 +48,9 @@ type Ticket struct {
 	ExpectedSHAs []string `json:"expected_shas,omitempty"`
 	// DryRun, when set for purge_tmp, lists candidates without deleting.
 	DryRun bool `json:"dry_run,omitempty"`
+	// IdempotencyKey, when set on worker tickets, caches the Result for the
+	// lifetime of the worker process so retries do not re-execute the op.
+	IdempotencyKey string `json:"idempotency_key,omitempty"`
 }
 
 // MaxVerifyBatch caps verify_blobs ticket size.
@@ -61,6 +64,8 @@ type Result struct {
 	Fetcher       string `json:"fetcher,omitempty"`
 	Error         string `json:"error,omitempty"`
 	DatasetID     string `json:"dataset_id,omitempty"`
+	// IdempotentReplay is set when a worker returns a cached idempotency hit.
+	IdempotentReplay bool `json:"idempotent_replay,omitempty"`
 	ContentLength int64  `json:"content_length,omitempty"`
 	AcceptRanges  string `json:"accept_ranges,omitempty"`
 	StatusCode    int    `json:"status_code,omitempty"`
