@@ -92,6 +92,30 @@ def publish_https(*, dataset_id: str, url: str, archive_root: str,
     return _run_ticket(ticket)
 
 
+def check_url(*, url: str, dataset_id: str = "",
+              fetcher: str = "meridian/acquire/go_worker") -> dict:
+    """SSRF resolve-only ticket (no download). Raises on refusal."""
+    return _run_ticket({
+        "ticket_version": 1,
+        "op": "check_url",
+        "dataset_id": dataset_id,
+        "url": url,
+        "fetcher": fetcher,
+    })
+
+
+def hash_file(*, source_path: str, dataset_id: str = "",
+              fetcher: str = "meridian/acquire/go_worker") -> dict:
+    """Digest a local file without publishing into the archive."""
+    return _run_ticket({
+        "ticket_version": 1,
+        "op": "hash_file",
+        "dataset_id": dataset_id,
+        "source_path": source_path,
+        "fetcher": fetcher,
+    })
+
+
 def file_url_to_path(url: str) -> str:
     """Convert a validated file:// URL to a filesystem path."""
     parsed = urlparse(url)

@@ -52,6 +52,25 @@ class GoWorkerBridgeTest(unittest.TestCase):
         self.assertEqual(h.get("service"), "meridian-acquire")
         self.assertIn("version", h)
 
+    def test_check_url_refuses_loopback(self):
+        os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
+        with self.assertRaises(RuntimeError) as cm:
+            go_worker.check_url(url="https://127.0.0.1/x")
+        self.assertIn("url safety", str(cm.exception).lower())
+
+    def test_hash_file(self):
+        os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
+        with tempfile.NamedTemporaryFile(delete=False) as f:
+            f.write(b"go-worker-hash-file")
+            path = f.name
+        try:
+            r = go_worker.hash_file(source_path=path, dataset_id="t")
+            self.assertTrue(r.get("ok"))
+            self.assertEqual(len(r.get("sha256") or ""), 64)
+            self.assertEqual(r.get("size_bytes"), 19)
+        finally:
+            os.unlink(path)
+
     def test_use_go_requires_explicit_flag(self):
         os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
         os.environ.pop("MERIDIAN_ACQUIRE_USE_GO", None)
