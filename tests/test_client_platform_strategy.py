@@ -33,6 +33,8 @@ class ClientPlatformStrategyTest(unittest.TestCase):
         self.assertTrue(retain["allowed"])
         roll = summarize_strategy(inv)
         self.assertIn("production_path", roll["by_status"])
+        self.assertFalse(roll["wasm_eval"]["scaffold"])
+        self.assertTrue(roll["wasm_eval"]["webgl2_retained"])
 
 
 if __name__ == "__main__":
