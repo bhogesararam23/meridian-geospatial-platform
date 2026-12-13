@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `bed8785` (~261 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `c73a231` (~263 commits since `ac03957`).
 
-**CI:** Canonical **success** on `e92c61a`…`020452d` (and earlier). Confirm `bed8785`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
+**CI:** Canonical **success** on `e92c61a`…`020452d` (and earlier). Confirm `c73a231`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
 
 ## Do not repeat
 
@@ -53,9 +53,9 @@
 
 ## Active next (15)
 
-1. Confirm Canonical green on `bed8785`+.
+1. Confirm Canonical green on `c73a231`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
-3. Reserve=8 scratch when meridian_test reachable (summarize_trial ready).
+3. Reserve=8 scratch when meridian_test reachable (`usage reserve-trial-summarize` ready).
 4. ADR-0018 / ADR-0017 owner review.
 5. Actual PITR drill + TLS handshake + pip-audit evidence files.
 6. GPU timing / real MVT fingerprint fixtures.
