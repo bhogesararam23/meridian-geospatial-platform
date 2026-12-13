@@ -19,7 +19,7 @@ import (
 )
 
 // AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
-const AcquireVersion = "0.1.16"
+const AcquireVersion = "0.1.17"
 
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
@@ -377,14 +377,15 @@ func hasBlobTicket(t Ticket, fetcher string) Result {
 }
 
 func purgeTmpTicket(t Ticket, fetcher string) Result {
-	// Remove .tmp- crash leftovers under blobs/. Parity with ArchiveStore.purge_tmp.
+	// Remove .tmp- under blobs/ and .incoming-* under archive root.
+	// Parity with ArchiveStore.purge_tmp (≥ interrupted put recovery).
 	if t.ArchiveRoot == "" {
 		return Result{OK: false, Error: "archive_root required for purge_tmp"}
 	}
-	root := filepath.Join(t.ArchiveRoot, "blobs")
+	blobs := filepath.Join(t.ArchiveRoot, "blobs")
 	var found, removed, errs []string
-	if st, err := os.Stat(root); err == nil && st.IsDir() {
-		_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+	if st, err := os.Stat(blobs); err == nil && st.IsDir() {
+		_ = filepath.WalkDir(blobs, func(path string, d os.DirEntry, err error) error {
 			if err != nil || d == nil || d.IsDir() {
 				return nil
 			}
@@ -403,12 +404,33 @@ func purgeTmpTicket(t Ticket, fetcher string) Result {
 			return nil
 		})
 	}
+	if ents, err := os.ReadDir(t.ArchiveRoot); err == nil {
+		for _, d := range ents {
+			if d.IsDir() {
+				continue
+			}
+			name := d.Name()
+			if !strings.HasPrefix(name, ".incoming-") {
+				continue
+			}
+			path := filepath.Join(t.ArchiveRoot, name)
+			found = append(found, path)
+			if t.DryRun {
+				continue
+			}
+			if rmErr := os.Remove(path); rmErr != nil {
+				errs = append(errs, path+": "+rmErr.Error())
+				continue
+			}
+			removed = append(removed, path)
+		}
+	}
 	sort.Strings(found)
 	sort.Strings(removed)
 	nFound, nRemoved := len(found), len(removed)
 	return Result{
 		OK: len(errs) == 0, Fetcher: fetcher, DatasetID: t.DatasetID,
-		Path: root, DryRun: t.DryRun,
+		Path: t.ArchiveRoot, DryRun: t.DryRun,
 		TmpFound: &nFound, TmpRemoved: &nRemoved,
 		Found: found, Removed: removed, PurgeErrors: errs,
 	}

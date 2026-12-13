@@ -207,6 +207,23 @@ func TestPurgeTmpTicket(t *testing.T) {
 	}
 }
 
+func TestPurgeIncomingLeftover(t *testing.T) {
+	root := t.TempDir()
+	incoming := filepath.Join(root, ".incoming-crash")
+	if err := osWrite(incoming, []byte("interrupted")); err != nil {
+		t.Fatal(err)
+	}
+	live := purgeTmpTicket(Ticket{
+		TicketVersion: 1, Op: "purge_tmp", ArchiveRoot: root,
+	}, "test")
+	if !live.OK || live.TmpRemoved == nil || *live.TmpRemoved != 1 {
+		t.Fatalf("live: %+v", live)
+	}
+	if _, err := os.Stat(incoming); !os.IsNotExist(err) {
+		t.Fatal("expected .incoming- removed")
+	}
+}
+
 func TestHasBlobTicket(t *testing.T) {
 	root := t.TempDir()
 	src := filepath.Join(root, "src.bin")
