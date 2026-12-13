@@ -360,7 +360,8 @@ def cmd_acquire_schedule(args) -> int:
 
     if args.sub == "worker-echo":
         # Dev/test only — echoes tickets through the scheduler (no network).
-        print(json.dumps(run_ticket_file(
+        from .acquire.scheduler import summarize_run_metrics
+        rep = run_ticket_file(
             args.tickets_json,
             echo_worker,
             lease_dir=args.leases,
@@ -370,7 +371,10 @@ def cmd_acquire_schedule(args) -> int:
             max_inflight=args.max_inflight,
             lease_ttl_s=args.lease_ttl,
             plan_only=False,
-        ), indent=2))
+        )
+        if isinstance(rep, dict) and "results" in rep:
+            rep = {**rep, "metrics": summarize_run_metrics(rep)}
+        print(json.dumps(rep, indent=2))
         return 0
 
     tickets = json.loads(Path(args.tickets_json).read_text(encoding="utf-8"))
