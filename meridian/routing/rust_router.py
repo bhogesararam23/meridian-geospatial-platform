@@ -59,17 +59,25 @@ class MrgbinRouter:
                  nodes_path: str | os.PathLike | None = None,
                  landmarks: int | None = None,
                  landmark_seed: int = 0,
-                 prefer_alt: bool | None = None):
+                 prefer_alt: bool | None = None,
+                 alt_table_path: str | os.PathLike | None = None):
         self.graph_path = str(graph_path)
         self.bin_path = bin_path or geo_bin()
         if not self.bin_path:
             raise RuntimeError("MERIDIAN_GEO_BIN / meridian-geo missing")
         if not Path(self.graph_path).is_file():
             raise FileNotFoundError(self.graph_path)
+        if alt_table_path is None:
+            env_alt = os.environ.get("MERIDIAN_RUST_ALT_TABLE", "").strip()
+            if env_alt:
+                alt_table_path = env_alt
         if landmarks is None:
-            landmarks = rust_router_landmarks() if rust_router_alt_enabled() else 0
+            landmarks = (
+                0 if alt_table_path
+                else (rust_router_landmarks() if rust_router_alt_enabled() else 0)
+            )
         if prefer_alt is None:
-            prefer_alt = rust_router_alt_enabled() and landmarks > 0
+            prefer_alt = rust_router_alt_enabled() or bool(alt_table_path)
         self.prefer_alt = bool(prefer_alt)
         # Auto-discover export_mrgbin sidecars
         side = restrictions_path
@@ -95,11 +103,17 @@ class MrgbinRouter:
             if not Path(nodes).is_file():
                 raise FileNotFoundError(nodes)
             cmd.extend(["--nodes", nodes])
-        if landmarks and landmarks > 0:
+        if alt_table_path is not None:
+            alt_table_path = str(alt_table_path)
+            if not Path(alt_table_path).is_file():
+                raise FileNotFoundError(alt_table_path)
+            cmd.extend(["--alt-table", alt_table_path])
+        elif landmarks and landmarks > 0:
             cmd.extend(["--landmarks", str(int(landmarks)),
                         "--landmark-seed", str(int(landmark_seed))])
         self.restrictions_path = side
         self.nodes_path = nodes
+        self.alt_table_path = alt_table_path
         self._proc = subprocess.Popen(
             cmd,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,

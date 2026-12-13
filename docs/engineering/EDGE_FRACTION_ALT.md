@@ -59,8 +59,15 @@ Query JSON may set `"algorithm":"alt"` (Shortest only). Python
 `MrgbinRouter` + `MERIDIAN_RUST_ROUTER_ALT=1` prefer ALT when ready.
 Default remains Dijkstra / Python offline.
 
+## MRALT01 sidecar (2026-12-13)
+
+`write-alt-mrgbin --graph g.mrgbin --out t.mralt` writes landmark IDs +
+`dist_from` tables (`MRALT01\0` LE). Server loads via `--alt-table`
+(skips preprocess). Does **not** invent MRGBIN02; MRGBIN01 unchanged.
+Env: `MERIDIAN_RUST_ALT_TABLE`.
+
 ## Next implementation slice
 
 1. Fastest objective / turn penalties — keep Dijkstra until measured.
-2. Persist landmark tables with graph artefacts (optional MRGBIN sidecar).
+2. Catalogue / CAS publish of `.mralt` alongside mrgbin (optional).
 3. Only then consider default changes.

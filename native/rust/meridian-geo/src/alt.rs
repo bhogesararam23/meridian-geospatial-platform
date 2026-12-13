@@ -69,6 +69,60 @@ impl AltTable {
         }
         lb
     }
+
+    /// Encode as MRALT01 (little-endian). Research sidecar — not MRGBIN02.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let k = self.landmarks.len();
+        let n = self.dist_from.first().map(|r| r.len()).unwrap_or(0);
+        let mut out = Vec::with_capacity(16 + k * 4 + k * n * 8);
+        out.extend_from_slice(b"MRALT01\0");
+        out.extend_from_slice(&(k as u32).to_le_bytes());
+        out.extend_from_slice(&(n as u32).to_le_bytes());
+        for &lm in &self.landmarks {
+            out.extend_from_slice(&(lm as u32).to_le_bytes());
+        }
+        for row in &self.dist_from {
+            assert_eq!(row.len(), n);
+            for &d in row {
+                out.extend_from_slice(&d.to_le_bytes());
+            }
+        }
+        out
+    }
+
+    /// Decode MRALT01 bytes. Returns error string on malformed input.
+    pub fn from_bytes(data: &[u8]) -> Result<Self, String> {
+        if data.len() < 16 || &data[0..8] != b"MRALT01\0" {
+            return Err("bad MRALT01 magic".into());
+        }
+        let k = u32::from_le_bytes(data[8..12].try_into().unwrap()) as usize;
+        let n = u32::from_le_bytes(data[12..16].try_into().unwrap()) as usize;
+        let need = 16 + k * 4 + k * n * 8;
+        if data.len() < need {
+            return Err(format!("truncated MRALT01: need {need} have {}", data.len()));
+        }
+        let mut landmarks = Vec::with_capacity(k);
+        let mut off = 16;
+        for _ in 0..k {
+            let id = u32::from_le_bytes(data[off..off + 4].try_into().unwrap()) as usize;
+            landmarks.push(id);
+            off += 4;
+        }
+        let mut dist_from = Vec::with_capacity(k);
+        for _ in 0..k {
+            let mut row = Vec::with_capacity(n);
+            for _ in 0..n {
+                let d = f64::from_le_bytes(data[off..off + 8].try_into().unwrap());
+                row.push(d);
+                off += 8;
+            }
+            dist_from.push(row);
+        }
+        Ok(Self {
+            landmarks,
+            dist_from,
+        })
+    }
 }
 
 /// A* using ALT lower bounds. Falls back to Dijkstra when bound is 0.
@@ -224,6 +278,23 @@ mod tests {
                     }
                     (x, y) => panic!("mismatch {s}->{t}: {x:?} {y:?}"),
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn mralt01_roundtrip() {
+        let g = Digraph::from_edges(5, &[(0, 1, 1.0), (1, 2, 1.0), (2, 3, 1.0), (3, 4, 1.0)]);
+        let alt = AltTable::build(&g, 2, 0);
+        let bytes = alt.to_bytes();
+        assert!(bytes.starts_with(b"MRALT01\0"));
+        let back = AltTable::from_bytes(&bytes).expect("decode");
+        assert_eq!(back.landmarks, alt.landmarks);
+        assert_eq!(back.dist_from.len(), alt.dist_from.len());
+        for (a, b) in alt.dist_from.iter().zip(back.dist_from.iter()) {
+            assert_eq!(a.len(), b.len());
+            for (x, y) in a.iter().zip(b.iter()) {
+                assert!((x - y).abs() < 1e-15 || (!x.is_finite() && !y.is_finite()));
             }
         }
     }

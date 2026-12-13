@@ -25,6 +25,7 @@ fn main() -> ExitCode {
         Some("bench-dijkstra") => cmd_bench_dijkstra(args),
         Some("bench-alt-mrgbin") => cmd_bench_alt_mrgbin(args),
         Some("bench-edge-alt-mrgbin") => cmd_bench_edge_alt_mrgbin(args),
+        Some("write-alt-mrgbin") => cmd_write_alt_mrgbin(args),
         Some("bench-mvt") => cmd_bench_mvt(args),
         Some("edge-route") => cmd_edge_route(),
         Some("edge-route-bin") => cmd_edge_route_bin(args),
@@ -93,10 +94,11 @@ fn main() -> ExitCode {
                  bench-dijkstra --side N\n\
                  bench-alt-mrgbin --graph g.mrgbin [--landmarks N] [--pairs N]\n\
                  bench-edge-alt-mrgbin --graph g.mrgbin [--landmarks N] [--pairs N]\n\
+                 write-alt-mrgbin --graph g.mrgbin --out t.mralt [--landmarks N]\n\
                  bench-mvt --features N --encodes N\n\
                  edge-route < graph.json\n\
                  edge-route-bin --graph g.mrgbin --query q.json\n\
-                 edge-route-bin-server --graph g.mrgbin [--landmarks N]\n\
+                 edge-route-bin-server --graph g.mrgbin [--landmarks N|--alt-table t.mralt]\n\
                  encode-mvt-demo --features N > tile.mvt\n\
                  encode-mvt-layers < layers.json > tile.mvt\n\
                  graph-connectivity --graph g.mrgbin\n\
@@ -2496,11 +2498,13 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
     let mut nodes = None;
     let mut landmarks: usize = 0;
     let mut landmark_seed: usize = 0;
+    let mut alt_table_path: Option<PathBuf> = None;
     while let Some(a) = args.next() {
         match (a.as_str(), args.next()) {
             ("--graph", Some(v)) => graph = Some(PathBuf::from(v)),
             ("--restrictions", Some(v)) => restrictions = Some(PathBuf::from(v)),
             ("--nodes", Some(v)) => nodes = Some(PathBuf::from(v)),
+            ("--alt-table", Some(v)) => alt_table_path = Some(PathBuf::from(v)),
             ("--landmarks", Some(v)) => {
                 landmarks = match v.parse() {
                     Ok(n) => n,
@@ -2523,7 +2527,7 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
                 eprintln!(
                     "usage: edge-route-bin-server --graph PATH \
                      [--restrictions PATH] [--nodes PATH] \
-                     [--landmarks N] [--landmark-seed N]"
+                     [--landmarks N] [--landmark-seed N] [--alt-table PATH]"
                 );
                 return ExitCode::from(2);
             }
@@ -2533,7 +2537,7 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
         eprintln!(
             "usage: edge-route-bin-server --graph PATH \
              [--restrictions PATH] [--nodes PATH] \
-             [--landmarks N] [--landmark-seed N]"
+             [--landmarks N] [--landmark-seed N] [--alt-table PATH]"
         );
         return ExitCode::from(2);
     };
@@ -2549,7 +2553,21 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
         }
     };
     let t_pre = std::time::Instant::now();
-    let alt = if landmarks > 0 && !g.adj.is_empty() {
+    let alt = if let Some(ref path) = alt_table_path {
+        match std::fs::read(path) {
+            Ok(bytes) => match meridian_geo::AltTable::from_bytes(&bytes) {
+                Ok(t) => Some(t),
+                Err(e) => {
+                    eprintln!("alt-table: {e}");
+                    return ExitCode::from(1);
+                }
+            },
+            Err(e) => {
+                eprintln!("alt-table: {e}");
+                return ExitCode::from(1);
+            }
+        }
+    } else if landmarks > 0 && !g.adj.is_empty() {
         let dig = Digraph::from_edge_graph(&g);
         let seed = landmark_seed.min(dig.adj.len().saturating_sub(1));
         Some(meridian_geo::AltTable::build(&dig, landmarks, seed))
@@ -2568,6 +2586,7 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
             "nodes_lonlat": g.node_lonlat.is_some(),
             "landmarks": alt.as_ref().map(|a| a.landmarks.len()).unwrap_or(0),
             "alt_ready": alt.is_some(),
+            "alt_from_sidecar": alt_table_path.is_some(),
             "alt_preprocess_s": if alt.is_some() {
                 (preprocess_s * 1000.0).round() / 1000.0
             } else {
@@ -3061,6 +3080,86 @@ fn cmd_bench_mvt(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mean = (total as f64) / (encodes as f64);
     println!(
         "{{\"features_per_tile\":{features},\"encodes\":{encodes},\"elapsed_s\":{elapsed:.4},\"encodes_per_s\":{eps:.1},\"mean_bytes\":{mean:.1}}}"
+    );
+    ExitCode::SUCCESS
+}
+
+fn cmd_write_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode {
+    let mut graph = None;
+    let mut out = None;
+    let mut landmarks: usize = 8;
+    let mut seed: usize = 0;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--graph", Some(v)) => graph = Some(PathBuf::from(v)),
+            ("--out", Some(v)) => out = Some(PathBuf::from(v)),
+            ("--landmarks", Some(v)) => {
+                landmarks = match v.parse() {
+                    Ok(n) => n,
+                    Err(_) => {
+                        eprintln!("bad --landmarks");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
+            ("--seed", Some(v)) => {
+                seed = match v.parse() {
+                    Ok(n) => n,
+                    Err(_) => {
+                        eprintln!("bad --seed");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
+            _ => {
+                eprintln!(
+                    "usage: write-alt-mrgbin --graph g.mrgbin --out t.mralt \
+                     [--landmarks N] [--seed N]"
+                );
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(graph), Some(out)) = (graph, out) else {
+        eprintln!(
+            "usage: write-alt-mrgbin --graph g.mrgbin --out t.mralt \
+             [--landmarks N] [--seed N]"
+        );
+        return ExitCode::from(2);
+    };
+    let eg = match mrgbin::load_graph(&graph) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("load: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    if eg.adj.is_empty() {
+        eprintln!("empty graph");
+        return ExitCode::from(1);
+    }
+    let dig = Digraph::from_edge_graph(&eg);
+    let seed = seed.min(dig.adj.len().saturating_sub(1));
+    let t0 = std::time::Instant::now();
+    let alt = meridian_geo::AltTable::build(&dig, landmarks, seed);
+    let preprocess_s = t0.elapsed().as_secs_f64();
+    let bytes = alt.to_bytes();
+    if let Err(e) = std::fs::write(&out, &bytes) {
+        eprintln!("write: {e}");
+        return ExitCode::from(1);
+    }
+    println!(
+        "{}",
+        serde_json::json!({
+            "ok": true,
+            "format": "MRALT01",
+            "out": out.display().to_string(),
+            "bytes": bytes.len(),
+            "landmarks": alt.landmarks.len(),
+            "nodes": dig.adj.len(),
+            "preprocess_s": preprocess_s,
+            "note": "Research ALT sidecar; does not change MRGBIN01.",
+        })
     );
     ExitCode::SUCCESS
 }

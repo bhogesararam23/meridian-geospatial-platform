@@ -125,6 +125,30 @@ class RustRouterBridgeTest(unittest.TestCase):
             self.assertFalse(out.get("ok"))
             self.assertEqual(out.get("error"), "alt_shortest_only")
 
+    def test_alt_table_sidecar_roundtrip(self):
+        bin_path = _binary()
+        self.assertIsNotNone(bin_path)
+        with tempfile.TemporaryDirectory() as td:
+            gpath = Path(td) / "g.mrgbin"
+            apath = Path(td) / "t.mralt"
+            _write_tiny(gpath)
+            import subprocess
+            proc = subprocess.run(
+                [str(bin_path), "write-alt-mrgbin",
+                 "--graph", str(gpath), "--out", str(apath),
+                 "--landmarks", "2"],
+                capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertTrue(apath.is_file())
+            with rust_router.MrgbinRouter(
+                    gpath, alt_table_path=apath, prefer_alt=True) as r:
+                self.assertTrue(r.alt_ready)
+                out = r.route(start_edge=0, start_frac=0.5,
+                              goal_edge=1, goal_frac=0.5,
+                              objective="shortest", algorithm="alt")
+            self.assertTrue(out.get("ok"), out)
+            self.assertEqual(out.get("algorithm"), "edge_alt")
+
     def test_path_from_rust_segments_assembles(self):
         from meridian.routing import engine, network, service
 
