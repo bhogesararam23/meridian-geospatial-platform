@@ -2,6 +2,7 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Canonical CI TLS / backup / deterministic archives / traffic / ~124 journal | **success** | Campaign 03 ~128 |
 | 2026-12-13 | Canonical CI `935600f` CAS tile keys / landmark / spatial index / failure drill / ~100 pin | **success** | Campaign 03 ~106+ |
 | 2026-12-13 | Canonical CI multilingual / TS apiVersion / research log / state pins | **success** | Campaign 03 continuum (~80) |
 | 2026-12-13 | Unit: locality/checkpoint/search*/tile*/raster*/client*/sdk/ops DR/native_surface | OK | Campaign 03 wave 5+ |

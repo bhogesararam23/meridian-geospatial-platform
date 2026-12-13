@@ -121,5 +121,11 @@
 | Tile browser decode plan | verify_chain × decode_offload | `tile/browser_decode_plan.py` |
 | Artifact locality | Region digests → worker homes | `geo_compute/artifact_locality.py` |
 | Ops failure drills | Inject/recover evidence plans | `ops/failure_drill.py` |
-| Raster reproject | Windowed CRS/resample plans | `raster/reproject_plan.py` |
-| Developer usage observe | Caller sample path/error/latency | `developer/usage_observe.py` |
+| Raster reproject / distributed | Windowed CRS + AOI framing | `raster/reproject_plan.py`; `distributed_compute.py` |
+| Developer usage / examples | Sample rollups + example catalogue | `usage_observe.py`; `example_apps.py` |
+| Distributed graph | Per-region QC/CH/ALT/stitch jobs | `geo_compute/distributed_graph.py` |
+| Parallel extract / artifact publish | Slot plans + CAS publication keys | `parallel_extract.py`; `artifact_publish.py` |
+| Traffic / TD / backup / TLS / pool | Evidence-gated ops+routing boundaries | `traffic_boundary.py`; `time_dependent_plan.py`; `backup_plan.py`; `tls_plan.py`; `connection_pool_plan.py` |
+| Deterministic tile archives | Stable manifest SHA-256 | `tile/deterministic_archive.py` |
+| Search latency eval | User-facing p50/p95 samples | `search/latency_eval.py` |
+| Native SIMD/C++ gates | Reject without measured refs | `native_simd_eval.py` |
