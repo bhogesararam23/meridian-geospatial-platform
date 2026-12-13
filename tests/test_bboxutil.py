@@ -9,8 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.search.bboxutil import (  # noqa: E402
-    destination_point, expand_lonlat_bbox, overlaps_any, radius_bbox,
-    split_lonlat_bbox,
+    destination_point, expand_lonlat_bbox, initial_bearing_deg, overlaps_any,
+    radius_bbox, split_lonlat_bbox,
 )
 
 
@@ -94,6 +94,17 @@ class BboxUtilTest(unittest.TestCase):
         self.assertEqual(
             expand_lonlat_bbox(-10, 0, 10, 5, 0),
             [(-10.0, 0.0, 10.0, 5.0)])
+
+    def test_initial_bearing_cardinals(self):
+        self.assertAlmostEqual(
+            initial_bearing_deg(0.0, 0.0, 0.0, 1.0), 0.0, places=6)
+        self.assertAlmostEqual(
+            initial_bearing_deg(0.0, 0.0, 1.0, 0.0), 90.0, places=6)
+        from meridian.routing.engine import _bearing
+        a, b = (-75.55, 39.75), (-75.52, 39.16)
+        self.assertAlmostEqual(
+            initial_bearing_deg(a[0], a[1], b[0], b[1]),
+            _bearing(a, b), places=9)
 
 
 if __name__ == "__main__":

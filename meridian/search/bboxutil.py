@@ -295,14 +295,24 @@ def densify_rhumb(coords: list, max_step_m: float) -> list[tuple[float, float]]:
     return out
 
 
-def _bearing_deg(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
-    """Initial great-circle bearing degrees (0..360)."""
+def initial_bearing_deg(lon1: float, lat1: float,
+                        lon2: float, lat2: float) -> float:
+    """Initial great-circle bearing degrees (0..360).
+
+    Parity with ``meridian_geo::bearing_deg``. Public alias of the
+    internal helper used by densify / track / destination helpers.
+    """
     p1 = math.radians(lat1)
     p2 = math.radians(lat2)
     dl = math.radians(lon2 - lon1)
     y = math.sin(dl) * math.cos(p2)
     x = math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl)
     return (math.degrees(math.atan2(y, x)) + 360.0) % 360.0
+
+
+def _bearing_deg(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
+    """Internal alias — prefer ``initial_bearing_deg`` in new call sites."""
+    return initial_bearing_deg(lon1, lat1, lon2, lat2)
 
 
 def cross_track_m(lon_a: float, lat_a: float,

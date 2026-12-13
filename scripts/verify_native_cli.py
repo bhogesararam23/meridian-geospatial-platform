@@ -70,6 +70,26 @@ def main() -> int:
         report["checks"].append({"radius_bbox": rb, "ok": rb_ok})
         if not rb_ok:
             report["ok"] = False
+        interp = json.loads(subprocess.check_output(
+            [str(geo), "interpolate-geodesic",
+             "--lon1", "0", "--lat1", "0", "--lon2", "10", "--lat2", "0",
+             "--fraction", "0.5"],
+            text=True,
+        ))
+        interp_ok = abs(interp.get("lon", 99) - 5.0) < 1e-6
+        report["checks"].append({"interpolate_geodesic": interp, "ok": interp_ok})
+        if not interp_ok:
+            report["ok"] = False
+        fr = json.loads(subprocess.check_output(
+            [str(geo), "filter-radius",
+             "--lon", "0", "--lat", "0", "--radius-m", "2000"],
+            input=json.dumps([[0.0, 0.0], [1.0, 0.0], [0.01, 0.0]]),
+            text=True,
+        ))
+        fr_ok = fr.get("indices") == [0, 2]
+        report["checks"].append({"filter_radius": fr, "ok": fr_ok})
+        if not fr_ok:
+            report["ok"] = False
     else:
         report["checks"].append({"bin": "meridian-geo", "skipped": True})
 
@@ -103,8 +123,8 @@ def main() -> int:
             ops = data.get("ops") or []
             ops_ok = all(op in ops for op in (
                 "publish", "check_url", "hash_file", "head_url",
-                "verify_blob", "verify_blobs", "stat_blob", "list_blobs",
-                "inventory_blobs"))
+                "verify_blob", "verify_blobs", "stat_blob", "has_blob",
+                "purge_tmp", "list_blobs", "inventory_blobs"))
             report["checks"].append({
                 "bin": str(acquire.relative_to(ROOT)),
                 "ok": data.get("ok") is True and ops_ok,
