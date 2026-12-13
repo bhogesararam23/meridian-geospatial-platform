@@ -55,11 +55,12 @@ def validate_edge_records(edges: Sequence[Mapping]) -> dict:
     out_of_range_coords = 0
     bad_oneway = 0
     duplicate_keys = 0
+    self_loops = 0
     seen: dict[tuple, int] = {}
     samples: dict[str, list] = {
         "empty_geom": [], "short_geom": [], "nonfinite_len": [],
         "nonfinite_coords": [], "out_of_range_coords": [],
-        "bad_oneway": [], "duplicate": [],
+        "bad_oneway": [], "duplicate": [], "self_loop": [],
     }
 
     def _sample(kind: str, eid) -> None:
@@ -106,6 +107,9 @@ def validate_edge_records(edges: Sequence[Mapping]) -> dict:
         # Duplicate undirected endpoint key when from/to present
         a, b = e.get("from_node"), e.get("to_node")
         if a is not None and b is not None:
+            if a == b:
+                self_loops += 1
+                _sample("self_loop", eid)
             key = (min(a, b), max(a, b), str(normalize_oneway(raw_ow)))
             if key in seen:
                 duplicate_keys += 1
@@ -115,7 +119,7 @@ def validate_edge_records(edges: Sequence[Mapping]) -> dict:
 
     issues = (
         empty_geom + short_geom + nonfinite_len + nonfinite_coords
-        + out_of_range_coords + bad_oneway + duplicate_keys
+        + out_of_range_coords + bad_oneway + duplicate_keys + self_loops
     )
     return {
         "ok": issues == 0,
@@ -127,6 +131,7 @@ def validate_edge_records(edges: Sequence[Mapping]) -> dict:
         "out_of_range_coords": out_of_range_coords,
         "bad_oneway": bad_oneway,
         "duplicate_undirected_keys": duplicate_keys,
+        "self_loops": self_loops,
         "issue_count": issues,
         "samples": samples,
         "note": (
