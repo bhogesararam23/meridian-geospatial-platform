@@ -1,9 +1,10 @@
 //! Edge-fraction shortest path (distance objective, bidirectional edges).
 //!
-//! Toward Python `RoutingGraph.route` parity. Turn restrictions: absolute
-//! triple bans on `(via_node, in_edge_id, out_edge_id)` when any kind is
-//! present (bearing-aware classification deferred until node coordinates
-//! ship in the graph artifact).
+//! Toward Python `RoutingGraph.route` parity. Turn restrictions: when
+//! `node_lonlat` is absent, any non-empty restriction kind on a triple
+//! is an absolute ban (conservative). When node lon/lat are present,
+//! classify the turn with bearings (Python `turn_kind` / `_KIND_MAP`
+//! parity) and only block matching kinds.
 
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
@@ -99,10 +100,12 @@ pub struct EdgeGraph {
     pub edges: Vec<Edge>,
     /// node -> list of (edge_index, to_node, forward?)
     pub adj: Vec<Vec<(usize, usize, bool)>>,
-    /// Absolute bans: (via_node, in_edge_id, out_edge_id) -> kinds.
-    /// Any non-empty entry blocks that transition (conservative vs Python
-    /// bearing classification).
+    /// Restriction kinds keyed by (via_node, in_edge_id, out_edge_id).
     pub restrictions: HashMap<(usize, u64, u64), Vec<String>>,
+    /// Optional node lon/lat for bearing-aware restriction matching.
+    /// Index = node id. When `None` or incomplete, restrictions are
+    /// treated as absolute bans (conservative).
+    pub node_lonlat: Option<Vec<(f64, f64)>>,
 }
 
 impl EdgeGraph {
@@ -124,7 +127,14 @@ impl EdgeGraph {
             edges,
             adj,
             restrictions: HashMap::new(),
+            node_lonlat: None,
         }
+    }
+
+    pub fn with_node_lonlat(mut self, coords: Vec<(f64, f64)>) -> Self {
+        assert_eq!(coords.len(), self.adj.len());
+        self.node_lonlat = Some(coords);
+        self
     }
 
     pub fn with_restriction(
@@ -147,10 +157,36 @@ impl EdgeGraph {
             self.edges[in_ei].id,
             self.edges[out_ei].id,
         );
-        self.restrictions
-            .get(&key)
-            .map(|k| !k.is_empty())
-            .unwrap_or(false)
+        let Some(kinds) = self.restrictions.get(&key) else {
+            return false;
+        };
+        if kinds.is_empty() {
+            return false;
+        }
+        // Without coordinates: absolute ban (conservative).
+        let Some(coords) = self.node_lonlat.as_ref() else {
+            return true;
+        };
+        let Some(prev) = other_endpoint(&self.edges[in_ei], via) else {
+            return true;
+        };
+        let Some(next) = other_endpoint(&self.edges[out_ei], via) else {
+            return true;
+        };
+        if via >= coords.len() || prev >= coords.len() || next >= coords.len() {
+            return true;
+        }
+        let (lon_p, lat_p) = coords[prev];
+        let (lon_v, lat_v) = coords[via];
+        let (lon_n, lat_n) = coords[next];
+        let delta = bearing_delta_deg(lon_p, lat_p, lon_v, lat_v, lon_n, lat_n);
+        let actual = turn_kind(delta);
+        for k in kinds {
+            if restriction_matches(k, actual) {
+                return true;
+            }
+        }
+        false
     }
 
     /// Apply package-style absolute bans:
@@ -408,6 +444,130 @@ impl EdgeGraph {
     }
 }
 
+fn other_endpoint(e: &Edge, via: usize) -> Option<usize> {
+    if e.from == via {
+        Some(e.to)
+    } else if e.to == via {
+        Some(e.from)
+    } else {
+        None
+    }
+}
+
+/// Initial bearing degrees 0..360 from a→b (lon,lat). Matches Python `_bearing`.
+pub fn bearing_deg(lon1: f64, lat1: f64, lon2: f64, lat2: f64) -> f64 {
+    let (lon1, lat1, lon2, lat2) = (
+        lon1.to_radians(),
+        lat1.to_radians(),
+        lon2.to_radians(),
+        lat2.to_radians(),
+    );
+    let dl = lon2 - lon1;
+    let y = dl.sin() * lat2.cos();
+    let x = lat1.cos() * lat2.sin() - lat1.sin() * lat2.cos() * dl.cos();
+    (y.atan2(x).to_degrees() + 360.0) % 360.0
+}
+
+/// Signed turn angle at via, degrees -180..180. Positive ≈ left turn
+/// (Python `_bearing_in_out` using approach prev→via and depart via→next).
+pub fn bearing_delta_deg(
+    lon_prev: f64,
+    lat_prev: f64,
+    lon_via: f64,
+    lat_via: f64,
+    lon_next: f64,
+    lat_next: f64,
+) -> f64 {
+    let b_in = bearing_deg(lon_prev, lat_prev, lon_via, lat_via);
+    let b_out = bearing_deg(lon_via, lat_via, lon_next, lat_next);
+    (b_out - b_in + 180.0).rem_euclid(360.0) - 180.0
+}
+
+/// Classify signed turn delta into Python `turn_kind` tokens.
+pub fn turn_kind(delta_deg: f64) -> &'static str {
+    let a = delta_deg.abs();
+    if a > 150.0 {
+        return "uturn";
+    }
+    let side = if delta_deg > 0.0 { "left" } else { "right" };
+    if a <= 30.0 {
+        "straight"
+    } else if a <= 75.0 {
+        if side == "left" {
+            "slight_left"
+        } else {
+            "slight_right"
+        }
+    } else if a <= 150.0 {
+        if side == "left" {
+            "turn_left"
+        } else {
+            "turn_right"
+        }
+    } else if side == "left" {
+        "sharp_left"
+    } else {
+        "sharp_right"
+    }
+}
+
+fn kind_map(actual: &str) -> Option<&'static str> {
+    match actual {
+        "straight" => Some("no_straight_on"),
+        "uturn" => Some("no_u_turn"),
+        "slight_left" | "turn_left" | "sharp_left" => Some("no_left_turn"),
+        "slight_right" | "turn_right" | "sharp_right" => Some("no_right_turn"),
+        _ => None,
+    }
+}
+
+fn only_map(actual: &str) -> Option<&'static str> {
+    match actual {
+        "straight" => Some("only_straight_on"),
+        "slight_left" | "turn_left" | "sharp_left" => Some("only_left_turn"),
+        "slight_right" | "turn_right" | "sharp_right" => Some("only_right_turn"),
+        _ => None,
+    }
+}
+
+fn restriction_matches(kind: &str, actual: &str) -> bool {
+    match kind {
+        "no_u_turn" => actual == "uturn",
+        "no_straight_on" => actual == "straight",
+        "no_left_turn" | "no_right_turn" => kind_map(actual) == Some(kind),
+        "only_straight_on" | "only_left_turn" | "only_right_turn" => {
+            only_map(actual) != Some(kind)
+        }
+        // Unknown / absolute-style kinds remain blocking when coords exist.
+        _ => true,
+    }
+}
+
+/// Parse node lon/lat sidecar: `[[lon,lat], ...]` or `{"nodes":[...]}`.
+/// Length must match the graph node count when applied.
+pub fn parse_nodes_sidecar(v: &serde_json::Value) -> Result<Vec<(f64, f64)>, String> {
+    let arr = if let Some(a) = v.as_array() {
+        a
+    } else if let Some(a) = v.get("nodes").and_then(|x| x.as_array()) {
+        a
+    } else {
+        return Err("expected array or {nodes:[[lon,lat],...]}".into());
+    };
+    let mut out = Vec::with_capacity(arr.len());
+    for row in arr {
+        let lon = row
+            .get(0)
+            .and_then(|x| x.as_f64())
+            .ok_or_else(|| "bad lon".to_string())?;
+        let lat = row
+            .get(1)
+            .and_then(|x| x.as_f64())
+            .ok_or_else(|| "bad lat".to_string())?;
+        out.push((lon, lat));
+    }
+    Ok(out)
+}
+
 /// Parse JSON restriction sidecar (package-compatible rows).
 /// Accepts `[[via, in_edge_id, out_edge_id, kind], ...]` or
 /// `{"restrictions":[...]}`.
@@ -596,7 +756,40 @@ mod tests {
     #[test]
     fn absolute_restriction_blocks_transition() {
         // 0 --10-- 1 --11-- 2 with ban on (1, 10, 11) → no path
+        // (no node coords → absolute ban)
         let g = line_graph().with_restriction(1, 10, 11, "no_straight_on");
+        assert!(g.route(0, 0.5, 1, 0.5).is_none());
+    }
+
+    #[test]
+    fn bearing_aware_no_left_allows_straight() {
+        // Eastbound then eastbound again: straight. no_left_turn must not block.
+        // Nodes: 0=(-75.0,39.0) 1=(-74.9,39.0) 2=(-74.8,39.0)
+        let g = EdgeGraph::from_edges(
+            3,
+            vec![
+                Edge::bidirectional(10, 0, 1, 100.0),
+                Edge::bidirectional(11, 1, 2, 100.0),
+            ],
+        )
+        .with_node_lonlat(vec![(-75.0, 39.0), (-74.9, 39.0), (-74.8, 39.0)])
+        .with_restriction(1, 10, 11, "no_left_turn");
+        let (c, path) = g.route(0, 0.5, 1, 0.5).unwrap();
+        assert_eq!(path, vec![10, 11]);
+        assert!((c - 100.0).abs() < 1e-6, "cost={c}");
+    }
+
+    #[test]
+    fn bearing_aware_no_straight_blocks_eastbound() {
+        let g = EdgeGraph::from_edges(
+            3,
+            vec![
+                Edge::bidirectional(10, 0, 1, 100.0),
+                Edge::bidirectional(11, 1, 2, 100.0),
+            ],
+        )
+        .with_node_lonlat(vec![(-75.0, 39.0), (-74.9, 39.0), (-74.8, 39.0)])
+        .with_restriction(1, 10, 11, "no_straight_on");
         assert!(g.route(0, 0.5, 1, 0.5).is_none());
     }
 

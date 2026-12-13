@@ -280,8 +280,23 @@ fn route_query_value(g: &EdgeGraph, v: &serde_json::Value) -> serde_json::Value 
 fn load_graph_with_optional_restrictions(
     graph: &PathBuf,
     restrictions: Option<&PathBuf>,
+    nodes: Option<&PathBuf>,
 ) -> Result<EdgeGraph, String> {
     let mut g = mrgbin::load_graph(graph).map_err(|e| format!("load graph: {e}"))?;
+    if let Some(path) = nodes {
+        let txt = std::fs::read_to_string(path).map_err(|e| format!("nodes: {e}"))?;
+        let v: serde_json::Value =
+            serde_json::from_str(txt.trim()).map_err(|e| format!("nodes json: {e}"))?;
+        let coords = meridian_geo::parse_nodes_sidecar(&v)?;
+        if coords.len() != g.adj.len() {
+            return Err(format!(
+                "nodes sidecar length {} != graph node_count {}",
+                coords.len(),
+                g.adj.len()
+            ));
+        }
+        g.node_lonlat = Some(coords);
+    }
     if let Some(path) = restrictions {
         let txt = std::fs::read_to_string(path).map_err(|e| format!("restrictions: {e}"))?;
         let v: serde_json::Value =
@@ -296,24 +311,34 @@ fn cmd_edge_route_bin(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut graph = None;
     let mut query = None;
     let mut restrictions = None;
+    let mut nodes = None;
     while let Some(a) = args.next() {
         match (a.as_str(), args.next()) {
             ("--graph", Some(v)) => graph = Some(PathBuf::from(v)),
             ("--query", Some(v)) => query = Some(PathBuf::from(v)),
             ("--restrictions", Some(v)) => restrictions = Some(PathBuf::from(v)),
+            ("--nodes", Some(v)) => nodes = Some(PathBuf::from(v)),
             _ => {
                 eprintln!(
-                    "usage: edge-route-bin --graph PATH --query PATH [--restrictions PATH]"
+                    "usage: edge-route-bin --graph PATH --query PATH \
+                     [--restrictions PATH] [--nodes PATH]"
                 );
                 return ExitCode::from(2);
             }
         }
     }
     let (Some(graph), Some(query)) = (graph, query) else {
-        eprintln!("usage: edge-route-bin --graph PATH --query PATH [--restrictions PATH]");
+        eprintln!(
+            "usage: edge-route-bin --graph PATH --query PATH \
+             [--restrictions PATH] [--nodes PATH]"
+        );
         return ExitCode::from(2);
     };
-    let g = match load_graph_with_optional_restrictions(&graph, restrictions.as_ref()) {
+    let g = match load_graph_with_optional_restrictions(
+        &graph,
+        restrictions.as_ref(),
+        nodes.as_ref(),
+    ) {
         Ok(g) => g,
         Err(e) => {
             eprintln!("{e}");
@@ -343,23 +368,33 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
 
     let mut graph = None;
     let mut restrictions = None;
+    let mut nodes = None;
     while let Some(a) = args.next() {
         match (a.as_str(), args.next()) {
             ("--graph", Some(v)) => graph = Some(PathBuf::from(v)),
             ("--restrictions", Some(v)) => restrictions = Some(PathBuf::from(v)),
+            ("--nodes", Some(v)) => nodes = Some(PathBuf::from(v)),
             _ => {
                 eprintln!(
-                    "usage: edge-route-bin-server --graph PATH [--restrictions PATH]"
+                    "usage: edge-route-bin-server --graph PATH \
+                     [--restrictions PATH] [--nodes PATH]"
                 );
                 return ExitCode::from(2);
             }
         }
     }
     let Some(graph) = graph else {
-        eprintln!("usage: edge-route-bin-server --graph PATH [--restrictions PATH]");
+        eprintln!(
+            "usage: edge-route-bin-server --graph PATH \
+             [--restrictions PATH] [--nodes PATH]"
+        );
         return ExitCode::from(2);
     };
-    let g = match load_graph_with_optional_restrictions(&graph, restrictions.as_ref()) {
+    let g = match load_graph_with_optional_restrictions(
+        &graph,
+        restrictions.as_ref(),
+        nodes.as_ref(),
+    ) {
         Ok(g) => g,
         Err(e) => {
             eprintln!("{e}");

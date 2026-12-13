@@ -35,27 +35,40 @@ class MrgbinRouter:
     """Keep-alive client for ``edge-route-bin-server``."""
 
     def __init__(self, graph_path: str | os.PathLike, *, bin_path: str | None = None,
-                 restrictions_path: str | os.PathLike | None = None):
+                 restrictions_path: str | os.PathLike | None = None,
+                 nodes_path: str | os.PathLike | None = None):
         self.graph_path = str(graph_path)
         self.bin_path = bin_path or geo_bin()
         if not self.bin_path:
             raise RuntimeError("MERIDIAN_GEO_BIN / meridian-geo missing")
         if not Path(self.graph_path).is_file():
             raise FileNotFoundError(self.graph_path)
-        # Auto-discover export_mrgbin sidecar: graph.mrgbin.restrictions.json
+        # Auto-discover export_mrgbin sidecars
         side = restrictions_path
         if side is None:
             cand = Path(self.graph_path).with_suffix(
                 Path(self.graph_path).suffix + ".restrictions.json")
             if cand.is_file():
                 side = cand
+        nodes = nodes_path
+        if nodes is None:
+            ncand = Path(self.graph_path).with_suffix(
+                Path(self.graph_path).suffix + ".nodes.json")
+            if ncand.is_file():
+                nodes = ncand
         cmd = [self.bin_path, "edge-route-bin-server", "--graph", self.graph_path]
         if side is not None:
             side = str(side)
             if not Path(side).is_file():
                 raise FileNotFoundError(side)
             cmd.extend(["--restrictions", side])
+        if nodes is not None:
+            nodes = str(nodes)
+            if not Path(nodes).is_file():
+                raise FileNotFoundError(nodes)
+            cmd.extend(["--nodes", nodes])
         self.restrictions_path = side
+        self.nodes_path = nodes
         self._proc = subprocess.Popen(
             cmd,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,

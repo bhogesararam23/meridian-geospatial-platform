@@ -16,7 +16,8 @@ mod ring;
 
 pub use connectivity::{undirected_components, ComponentStats};
 pub use edge_route::{
-    car_speed_kmh, parse_restriction_sidecar, Edge, EdgeGraph, Objective, Oneway, RouteResult,
+    bearing_deg, bearing_delta_deg, car_speed_kmh, parse_nodes_sidecar,
+    parse_restriction_sidecar, turn_kind, Edge, EdgeGraph, Objective, Oneway, RouteResult,
     RouteSegment,
 };
 pub use ndvi::{normalised_difference as ndvi_normalised_difference, NODATA as NDVI_NODATA};

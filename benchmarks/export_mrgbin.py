@@ -74,6 +74,21 @@ def export(pkg_path: Path, out_path: Path) -> dict:
     side = out_path.with_suffix(out_path.suffix + ".restrictions.json")
     # write helper expects package-shaped payload
     n_restr = write_restrictions_sidecar({"restrictions": rows}, side)
+    # Dense node lon/lat sidecar for bearing-aware Rust restrictions.
+    import json as _json
+    node_coords = []
+    for n in topo["nodes"]:
+        # package nodes: (node_id, lon, lat) or dict
+        if isinstance(n, (list, tuple)) and len(n) >= 3:
+            node_coords.append([float(n[1]), float(n[2])])
+        elif isinstance(n, dict):
+            node_coords.append([float(n["lon"]), float(n["lat"])])
+        else:
+            raise ValueError(f"unexpected node record: {type(n)!r}")
+    nodes_side = out_path.with_suffix(out_path.suffix + ".nodes.json")
+    nodes_side.write_text(
+        _json.dumps({"nodes": node_coords}, separators=(",", ":")) + "\n",
+        encoding="utf-8")
     return {
         "generation_id": meta.get("generation_id"),
         "nodes": len(node_ids),
@@ -81,6 +96,7 @@ def export(pkg_path: Path, out_path: Path) -> dict:
         "bytes": size,
         "restrictions": n_restr,
         "restrictions_path": str(side),
+        "nodes_path": str(nodes_side),
         "load_s": round(load_s, 3),
         "write_s": round(write_s, 3),
         "out": str(out_path),
