@@ -59,6 +59,16 @@ class CoverageIntelTest(unittest.TestCase):
         self.assertTrue(q["questions"]["poor_directional_routing"])
         self.assertEqual(q["sources"], ["tiger"])
 
+    def test_uncertainty_summary_shape(self):
+        from meridian.routing.uncertainty import summarize_uncertainty
+        edges = [{"oneway": "unknown"} for _ in range(5)]
+        edges.append({"oneway": "no"})
+        u = summarize_uncertainty(edges)
+        g = routing_directionality_gap(u)
+        self.assertFalse(g["directional_routing_ready"])
+        self.assertEqual(g["unknown"], 5)
+        self.assertEqual(g["asserted"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

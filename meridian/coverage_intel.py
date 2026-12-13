@@ -122,12 +122,40 @@ def answer_coverage_questions(
 
 
 def routing_directionality_gap(summary: Mapping[str, Any] | None) -> dict:
-    """Interpret a directionality completeness summary for coverage Q&A."""
+    """Interpret a directionality completeness summary for coverage Q&A.
+
+    Also accepts ``meridian.routing.uncertainty.summarize_uncertainty``
+    output (``counts`` / ``verified_oneway_ready``).
+    """
     if not isinstance(summary, Mapping):
         return {
             "known": False,
             "directional_routing_ready": False,
             "reason": "no directionality summary",
+        }
+    # Uncertainty module shape
+    counts = summary.get("counts")
+    if isinstance(counts, Mapping):
+        total = int(summary.get("edge_count") or sum(int(v or 0) for v in counts.values()))
+        unknown = int(counts.get("unknown") or 0)
+        low = int(counts.get("low_confidence") or 0)
+        stale = int(counts.get("stale") or 0)
+        disputed = int(counts.get("disputed") or 0)
+        asserted = int(counts.get("asserted") or 0)
+        ready = bool(summary.get("verified_oneway_ready")) and total > 0
+        return {
+            "known": total > 0,
+            "edge_count": total,
+            "unknown": unknown,
+            "low_confidence": low,
+            "stale": stale,
+            "disputed": disputed,
+            "asserted": asserted,
+            "directional_routing_ready": ready,
+            "reason": (
+                None if ready else
+                "uncertainty states present; exploratory both-ways is not verified"
+            ),
         }
     unknown = int(summary.get("unknown") or summary.get("count_unknown") or 0)
     total = int(summary.get("total") or summary.get("edge_count") or 0)
