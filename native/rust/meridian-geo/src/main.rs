@@ -65,6 +65,7 @@ fn main() -> ExitCode {
         Some("geohash-encode") => cmd_geohash_encode(args),
         Some("geohash-decode") => cmd_geohash_decode(args),
         Some("split-bbox") => cmd_split_bbox(args),
+        Some("normalize-lon") => cmd_normalize_lon(args),
         Some("terrain-slope") => cmd_terrain_slope(args),
         Some("terrain-aspect") => cmd_terrain_aspect(args),
         Some("terrain-hillshade") => cmd_terrain_hillshade(args),
@@ -391,6 +392,28 @@ fn cmd_split_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
         })
         .collect();
     println!("{}", serde_json::json!({"boxes": json, "count": json.len()}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_normalize_lon(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::normalize_lon;
+
+    let mut lon = None;
+    let usage = "usage: normalize-lon --lon F";
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon", Some(v)) => lon = v.parse().ok(),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(lon) = lon else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    println!("{}", serde_json::json!({"lon": normalize_lon(lon)}));
     ExitCode::SUCCESS
 }
 

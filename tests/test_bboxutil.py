@@ -114,6 +114,31 @@ class BboxUtilTest(unittest.TestCase):
         self.assertEqual(normalize_lon(-180.0), -180.0)
         self.assertEqual(normalize_lon(180.0), 180.0)
 
+    def test_normalize_lon_rust_cli(self):
+        import json
+        import subprocess
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        bin_path = None
+        for p in (
+            root / "native/rust/meridian-geo/target/release/meridian-geo.exe",
+            root / "native/rust/meridian-geo/target/release/meridian-geo",
+            root / "native/rust/meridian-geo/target/debug/meridian-geo.exe",
+            root / "native/rust/meridian-geo/target/debug/meridian-geo",
+        ):
+            if p.is_file():
+                bin_path = p
+                break
+        if bin_path is None:
+            self.skipTest("meridian-geo binary not built")
+        for lon in (0.0, 181.0, -181.0, 540.0, -180.0, 180.0):
+            with self.subTest(lon=lon):
+                proc = subprocess.run(
+                    [str(bin_path), "normalize-lon", "--lon", str(lon)],
+                    check=True, capture_output=True, text=True)
+                rust = json.loads(proc.stdout)["lon"]
+                self.assertAlmostEqual(normalize_lon(lon), rust, places=12)
+
 
 if __name__ == "__main__":
     unittest.main()
