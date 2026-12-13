@@ -12,7 +12,8 @@ Notable commands (release binary):
 - `encode-mvt-layers` / `graph-connectivity` / `bench-*`
 - `normalize-name` / `ring-area` / `flip-y`
 - `tile-xy` / `simplify-rdp` / `clip-polyline` / `filter-bbox` / `bearing`
-- `geohash-encode` / `geohash-decode` (research; does not replace XYZ coverage)
+- `geohash-encode` / `geohash-decode` / `split-bbox` (research; XYZ coverage retained)
+- `terrain-slope` / `terrain-aspect` / `terrain-hillshade` (research; COG path stays numpy)
 
 Build:
 
