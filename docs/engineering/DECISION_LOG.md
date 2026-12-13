@@ -1,5 +1,12 @@
 # Decision log
 
+## 2026-12-13 — Rate-limit reserve production default remains 1
+
+`summarize_trial` / `usage reserve-trial-summarize` compare scratch
+trials to analytical models. Multi-worker imbalance is expected under
+reserve>1. Do not change `MERIDIAN_RATELIMIT_RESERVE` without scratch-DB
+evidence and owner approval.
+
 ## 2026-12-13 — USGS NTD quarantined (HERE lineage); NTAD not admitted
 
 USGS NTD catalog text states TIGER/Line base supplemented with HERE for
