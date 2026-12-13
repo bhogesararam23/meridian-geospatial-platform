@@ -60,13 +60,20 @@ class CoverageIntelTest(unittest.TestCase):
                                  "conflict_field_count": 2,
                                  "entity_id": "e1"},
             freshness={"stale": [{"key": "places:de"}],
-                       "fresh": [], "unknown_age": []})
+                       "fresh": [], "unknown_age": []},
+            soft_mode={"missing_fields": ["sidewalk", "cycleway"],
+                       "evaluation_only_blocked": ["osm-highways"]})
         self.assertIn("roads:de", q["regions_with_usable_data"])
         self.assertTrue(q["questions"]["poor_directional_routing"])
         self.assertEqual(q["sources"], ["tiger"])
         self.assertTrue(q["questions"]["has_attribute_conflicts"])
         self.assertTrue(q["questions"]["has_stale_layers"])
         self.assertEqual(q["attribute_conflicts"]["conflict_field_count"], 2)
+        self.assertEqual(
+            q["questions"]["missing_soft_mode_fields"],
+            ["sidewalk", "cycleway"])
+        self.assertIn("osm-highways",
+                      q["soft_mode_gaps"]["evaluation_only_blocked"])
 
     def test_uncertainty_summary_shape(self):
         from meridian.routing.uncertainty import summarize_uncertainty
