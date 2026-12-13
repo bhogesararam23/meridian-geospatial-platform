@@ -4,22 +4,22 @@
 
 **Branch:** `main`.
 
-**HEAD:** `0e0e56cab8d8c359cf4f080ee9509e4b868be117` on `origin/main` when written. Prefer `git rev-parse HEAD`.
+**HEAD:** `3c93e006d38bdb59a13395f781ff40a5153a1361` on `origin/main` when written. Prefer `git rev-parse HEAD`.
 
-**Campaign:** `71b6976` → ~39 commits. Details: `git log --oneline 71b6976..HEAD`, `docs/engineering/EXECUTION_JOURNAL.md`.
+**Campaign:** `71b6976` → **41 commits**. `git log --oneline 71b6976..HEAD`.
 
 ## Do not repeat
 
 - No root `LICENSE` / no spool activation / no pilot truncate / no volume deletes.
 - Do not re-implement landed campaign work.
-- Do not claim MVT byte parity (see `MVT_DETERMINISTIC_PARITY.md`).
+- Do not claim MVT byte parity (`bytes_equal: false` on 5-feature demo; layer names match).
 - Do not enable `MERIDIAN_ROUTING_FROM_PACKAGE` in production without reviewing Δ.
 - Do not move licence/policy into Go acquire.
 
 ## Active next
 
-1. Wire opt-in acquire workflow to `go_worker`.
-2. DE package → edge_route parity (real edges).
-3. MVT golden fixture decode compare.
+1. Opt-in acquire workflow → `go_worker`.
+2. DE package → edge_route real-edge parity.
+3. Investigate why both encoders yield 4 decoded features for 5 requested.
 4. Leave spool/LICENSE blocked.
-5. Continue from measured bottlenecks after compaction via this file.
+5. Continue after compaction from this file — skip full re-audit.
