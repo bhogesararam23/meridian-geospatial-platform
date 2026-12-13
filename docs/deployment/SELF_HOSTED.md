@@ -68,7 +68,7 @@ See `.env.deploy.example`. Notable:
 
 | Var | Purpose |
 |---|---|
-| `MERIDIAN_ADMIN_TOKEN` | `/v1/admin/*`, `/v1/usage`, `/v1/raster/cache` stats |
+| `MERIDIAN_ADMIN_TOKEN` | sole credential for `/v1/admin/*`, `/v1/usage`, `/v1/raster/cache` (header `X-Admin-Token`; no API key) |
 | `MERIDIAN_GATEWAY_AUTH` | `on` required outside local dev |
 | `MERIDIAN_GATEWAY_WORKERS` | uvicorn workers (rate limits are Postgres-backed, safe >1) |
 | `MERIDIAN_CORS_ORIGINS` | browser origins allowed by the gateway |

@@ -206,9 +206,10 @@ class GatewayHardeningTests(unittest.TestCase):
     def test_raster_cache_stats_admin_gated(self):
         r = self.client.get("/v1/raster/cache",
                             headers=self._h(self.full))
-        self.assertEqual(r.status_code, 403)   # no admin token
+        self.assertEqual(r.status_code, 401)   # no admin token
         r = self.client.get("/v1/raster/cache",
                             headers=self._h(self.full, admin=True))
+        self.assertNotEqual(r.status_code, 401)
         self.assertNotEqual(r.status_code, 403)  # proxied or 503
 
     def test_body_limit_413(self):

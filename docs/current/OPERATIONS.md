@@ -57,4 +57,4 @@ Run this after editing markdown. It fails on broken relative links and on ADR nu
 
 ## Secret handling
 
-`.env` is not in Git. Compose refuses to start PostGIS without `MERIDIAN_PG_PASSWORD`. Gateway admin actions use `MERIDIAN_ADMIN_TOKEN` or `X-Admin-Token`. Benchmarks create an API key and revoke it in a `finally` block (`benchmarks/load_m9.py`). Do not commit the raw key.
+`.env` is not in Git. Compose refuses to start PostGIS without `MERIDIAN_PG_PASSWORD`. Gateway admin actions authenticate with `X-Admin-Token` matching `MERIDIAN_ADMIN_TOKEN` only (no API key). Benchmarks create an API key and revoke it in a `finally` block (`benchmarks/load_m9.py`). Do not commit the raw key.

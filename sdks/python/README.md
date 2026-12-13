@@ -26,6 +26,9 @@ Behaviour you can rely on (all covered by `tests/test_python_sdk.py`):
   lacks, or if the gateway's OpenAPI snapshot has a client endpoint with no
   method.
 
-Not covered: async I/O, pagination helpers, operator endpoints (`/v1/admin/*`).
+Not covered: async I/O, pagination helpers, operator endpoints
+(`/v1/admin/*`, `/v1/usage`, `/v1/raster/cache`). Those routes use
+`X-Admin-Token` alone (`MERIDIAN_ADMIN_TOKEN`); an API key is neither
+required nor sufficient.
 Run the tests: `python -m pytest tests/test_python_sdk.py` (the gateway
 contract tests need the PostGIS test database).

@@ -27,6 +27,8 @@ same change as any route modification.
   stand-ins so the spec covers the whole public surface; request/response
   detail lives in `docs/architecture/PUBLIC_API.md` and each family's
   own service.
-- Admin endpoints require an `admin`-scope API key; data endpoints
-  require `data:read` (see `/v1/system/capabilities` for the live
-  scope matrix).
+- Admin endpoints (`/v1/admin/*`, `/v1/usage`, `/v1/raster/cache`)
+  authenticate with `X-Admin-Token` matching `MERIDIAN_ADMIN_TOKEN`;
+  they do **not** require an API key. Data endpoints require
+  `data:read` (see `/v1/system/capabilities` for the live scope
+  matrix).

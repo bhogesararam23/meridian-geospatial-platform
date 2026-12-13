@@ -22,7 +22,7 @@ If a secret is already in Git history, deleting it from the latest tree does not
 
 - Gateway `/v1` routes require a bearer key unless `MERIDIAN_GATEWAY_AUTH=off`.
 - Rate limits and usage rows are stored in Postgres (ADR-0015).
-- Admin routes need `MERIDIAN_ADMIN_TOKEN` or `X-Admin-Token`.
+- Admin routes (`/v1/admin/*`, `/v1/usage`, `/v1/raster/cache`) authenticate with `X-Admin-Token` matching `MERIDIAN_ADMIN_TOKEN` only; an API key is not required and is not a substitute.
 - Acquisition URL checks live in `meridian/acquire/urlsafety.py`.
 
 `MERIDIAN_GATEWAY_AUTH=off` is for a local process. Do not expose that setting on a shared network.
