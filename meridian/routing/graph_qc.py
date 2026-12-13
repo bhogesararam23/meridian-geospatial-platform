@@ -175,7 +175,9 @@ def connectivity_from_edges(edges: Sequence[Mapping]) -> dict:
 def report_from_edges(edges: Sequence[Mapping], *,
                       source: str | None = None,
                       restrictions: Sequence[Mapping] | None = None,
-                      nodes: Sequence[Mapping] | None = None) -> dict:
+                      nodes: Sequence[Mapping] | None = None,
+                      include_soft_mode: bool = True,
+                      include_uncertainty: bool = True) -> dict:
     """Python-only QC from edge attribute maps (+ optional restrictions/nodes)."""
     d = summarize_edges(edges, source=source)
     v = validate_edge_records(edges)
@@ -200,6 +202,14 @@ def report_from_edges(edges: Sequence[Mapping], *,
     if nodes is not None:
         from .partition import partition_report
         part = partition_report(nodes, edges)
+    soft = None
+    if include_soft_mode:
+        from .soft_mode_inventory import inventory_edge_fields
+        soft = inventory_edge_fields(edges)
+    unc = None
+    if include_uncertainty:
+        from .uncertainty import summarize_uncertainty
+        unc = summarize_uncertainty(edges)
     ok = bool(v.get("ok")) and (t is None or bool(t.get("ok")))
     return {
         "ok": ok,
@@ -208,6 +218,8 @@ def report_from_edges(edges: Sequence[Mapping], *,
         "connectivity": c,
         "turn_restrictions": t,
         "partition": part,
+        "soft_mode": soft,
+        "uncertainty": unc,
         "native": None,
     }
 
