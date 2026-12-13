@@ -5,9 +5,12 @@
 //! meridian-geo haversine-batch   # JSON array of [lon1,lat1,lon2,lat2] on stdin
 //! ```
 
-use meridian_geo::{haversine_batch_m, haversine_m, Digraph, Edge, EdgeGraph, Oneway};
+use meridian_geo::{
+    haversine_batch_m, haversine_m, mrgbin, Digraph, Edge, EdgeGraph, Objective, Oneway,
+};
 use std::env;
 use std::io::{self, Read};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
@@ -20,6 +23,7 @@ fn main() -> ExitCode {
         Some("bench-dijkstra") => cmd_bench_dijkstra(args),
         Some("bench-mvt") => cmd_bench_mvt(args),
         Some("edge-route") => cmd_edge_route(),
+        Some("edge-route-bin") => cmd_edge_route_bin(args),
         Some("encode-mvt-demo") => cmd_encode_mvt_demo(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
@@ -35,9 +39,68 @@ fn main() -> ExitCode {
                  bench-dijkstra --side N\n\
                  bench-mvt --features N --encodes N\n\
                  edge-route < graph.json\n\
+                 edge-route-bin --graph g.mrgbin --query q.json\n\
                  encode-mvt-demo --features N > tile.mvt"
             );
             ExitCode::from(2)
+        }
+    }
+}
+
+fn cmd_edge_route_bin(mut args: impl Iterator<Item = String>) -> ExitCode {
+    let mut graph = None;
+    let mut query = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--graph", Some(v)) => graph = Some(PathBuf::from(v)),
+            ("--query", Some(v)) => query = Some(PathBuf::from(v)),
+            _ => {
+                eprintln!("usage: edge-route-bin --graph PATH --query PATH");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(graph), Some(query)) = (graph, query) else {
+        eprintln!("usage: edge-route-bin --graph PATH --query PATH");
+        return ExitCode::from(2);
+    };
+    let g = match mrgbin::load_graph(&graph) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("load graph: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    let qtxt = match std::fs::read_to_string(&query) {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!("query: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    let v: serde_json::Value = match serde_json::from_str(qtxt.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("query json: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    let start_edge = v["start_edge"].as_u64().unwrap_or(0) as usize;
+    let goal_edge = v["goal_edge"].as_u64().unwrap_or(0) as usize;
+    let start_frac = v["start_frac"].as_f64().unwrap_or(0.0);
+    let goal_frac = v["goal_frac"].as_f64().unwrap_or(0.0);
+    let objective = match v["objective"].as_str().unwrap_or("shortest") {
+        "fastest" => Objective::Fastest,
+        _ => Objective::Shortest,
+    };
+    match g.route_objective(start_edge, start_frac, goal_edge, goal_frac, objective) {
+        Some((cost, path)) => {
+            println!("{}", serde_json::json!({"ok": true, "cost": cost, "path": path}));
+            ExitCode::SUCCESS
+        }
+        None => {
+            println!("{{\"ok\":false,\"error\":\"unreachable\"}}");
+            ExitCode::SUCCESS
         }
     }
 }
