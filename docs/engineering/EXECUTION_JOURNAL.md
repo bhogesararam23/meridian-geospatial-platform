@@ -31,3 +31,10 @@ Remote `main` was `bde192e18e2178818dad6c0c8beb7d1921cf1459` at the start of thi
 Coverage database tests and a routing artifact export were not run in the registry pass.
 
 The attribution query added `sum(GREATEST(st - sv, 0))` but still read staged and unserved cell counts from the old column positions. `tests.test_coverage_cells` on database `meridian_test` failed with Switzerland `unserved_cells` 2. After reading `r[4]` and `r[5]`, the same class passed: 8 tests, OK. `SELECT count(*) FROM entities` on the pilot database `meridian` was still 51246.
+
+## 2026-12-13 (continued — mrgbin / Go SSRF / MVT / DE parity)
+
+- MVT structural parity after y-flip; Go engine opt-in + archive acknowledge; Go HTTPS SSRF host guard.
+- Rust goal-edge turn penalty fix; DE same/two-edge local parity.
+- `MRGBIN01` + `edge-route-bin`; DE full-graph 6 OD shortest max delta 0 m (Python turn_penalty patched to 0).
+

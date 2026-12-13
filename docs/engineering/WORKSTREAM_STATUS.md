@@ -17,3 +17,8 @@
 | Go `meridian-hash` | SHA-256 parity + CI | Acquire worker not started |
 | Rate-limit reserve | Implemented, default off | Single-process ~9× at reserve=8; need multi-worker |
 | PITR, TLS, second road source | Not started | No drill and no new admitted source |
+
+| Rust edge_route + mrgbin | Local + DE corridor shortest parity (delta 0) | edge_route_parity_de*.json, MRGBIN_FORMAT.md |
+| Go acquire opt-in | Engine bridge + SSRF host reject | test_acquire_go_engine, archive_test.go |
+| MVT research | Structural y-flip parity; bytes still differ | mvt_golden_compare |
+

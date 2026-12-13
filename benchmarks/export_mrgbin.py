@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Export a routing package to MRGBIN01 for Rust edge-route-bin."""
+from __future__ import annotations
+
+import argparse
+import struct
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MAGIC = b"MRGBIN01"
+DEFAULT_PKG = (
+    ROOT / "data/artifacts/routing/graph"
+    / "93074ba3c727d46937b0e991b89449a257036ccd1785f9b78bcb365ee1183029.mrgpkg.json.gz"
+)
+
+
+def _oneway_u8(ow: str) -> int:
+    if ow == "yes":
+        return 1
+    if ow == "reverse":
+        return 2
+    return 0
+
+
+def _edge_id_u64(raw) -> int:
+    try:
+        return int(raw) & 0xFFFFFFFFFFFFFFFF
+    except (TypeError, ValueError):
+        return abs(hash(str(raw))) & 0xFFFFFFFFFFFFFFFF
+
+
+def export(pkg_path: Path, out_path: Path) -> dict:
+    from meridian.routing import package
+
+    t0 = time.perf_counter()
+    meta, topo, _restr = package.load(str(pkg_path))
+    load_s = time.perf_counter() - t0
+    node_ids = [n[0] for n in topo["nodes"]]
+    id_to = {nid: i for i, nid in enumerate(node_ids)}
+    edges = topo["edges"]
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    t1 = time.perf_counter()
+    with open(out_path, "wb") as f:
+        f.write(MAGIC)
+        f.write(struct.pack("<II", len(node_ids), len(edges)))
+        for e in edges:
+            rc = (e.get("road_class") or "S1400").encode("ascii", "ignore")[:8]
+            rc = rc + b"\0" * (8 - len(rc))
+            ms = e.get("maxspeed_kmh")
+            ms_f = float("nan") if ms is None else float(ms)
+            f.write(struct.pack(
+                "<QII d Bxxx 8s d",
+                _edge_id_u64(e["edge_id"]),
+                id_to[e["from_node"]],
+                id_to[e["to_node"]],
+                float(e["length_m"]),
+                _oneway_u8(e.get("oneway") or "unknown"),
+                rc,
+                ms_f,
+            ))
+    write_s = time.perf_counter() - t1
+    size = out_path.stat().st_size
+    return {
+        "generation_id": meta.get("generation_id"),
+        "nodes": len(node_ids),
+        "edges": len(edges),
+        "bytes": size,
+        "load_s": round(load_s, 3),
+        "write_s": round(write_s, 3),
+        "out": str(out_path),
+    }
+
+
+def main() -> int:
+    import json
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--package", type=Path, default=DEFAULT_PKG)
+    ap.add_argument(
+        "--out", type=Path,
+        default=ROOT / "data/artifacts/routing/graph/de_active.mrgbin")
+    args = ap.parse_args()
+    if not args.package.is_file():
+        print(json.dumps({"error": f"missing package {args.package}"}))
+        return 2
+    info = export(args.package, args.out)
+    print(json.dumps(info, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
