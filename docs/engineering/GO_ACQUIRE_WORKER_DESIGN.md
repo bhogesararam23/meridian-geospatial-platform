@@ -67,6 +67,8 @@ Either `source_path` or `url` (https only).
     on-disk listing; report missing/unreferenced/tmp leftovers (no re-hash).
 11. `verify_blobs` (acquire ≥0.1.8): batch re-hash up to 256 digests; per-sha
     results with verified/failed counts.
+12. `has_blob` (acquire ≥0.1.9): existence check without re-hash (`exists` bool;
+    missing is not an error). Parity with `ArchiveStore.has` / `archive has` CLI.
 
 ## HTTPS safety (2026-12-13)
 

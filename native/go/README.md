@@ -5,7 +5,7 @@
 | Module | Purpose |
 | --- | --- |
 | `meridian-hash` | Streaming SHA-256 matching Python archive digests |
-| `meridian-acquire` | Local/HTTPS ticket → content-addressed `ArchiveStore` blob layout (**v0.1.8**) |
+| `meridian-acquire` | Local/HTTPS ticket → content-addressed `ArchiveStore` blob layout (**v0.1.9**) |
 
 ```bash
 cd native/go/meridian-hash && go test ./... && go build -o meridian-hash ./cmd/meridian-hash

@@ -1,5 +1,18 @@
 # Execution journal
 
+## 2026-12-13 (continuation — post-compaction)
+
+Resumed from ENGINEERING_STATE (skip re-audit). Landed:
+
+- Research: haversine vs Vincenty bench → ADR-0017 evidence (reject D for now).
+- Rust/Python: signed along-track (atan2); closest_on_segment; interpolate_geodesic;
+  densify_rhumb; filter_points_in_radius; CLI + parity tests.
+- Go acquire **0.1.9** `has_blob` + Python bridge + `archive has` CLI.
+- Docs: ENGINEERING_STATE, LANGUAGE_STRATEGY, COMPONENT_BOUNDARIES, ledgers.
+
+Still blocked: spool activation, root LICENSE, production flags.
+Next: owner spool; reserve=8 trial; ops CAS; H3/PITR/TLS; ADR-0017 review.
+
 ## 2026-12-13 (continuation — past ~280 → ~316)
 
 Resumed from ENGINEERING_STATE (skip re-audit). Landed:

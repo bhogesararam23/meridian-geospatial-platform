@@ -57,3 +57,7 @@ Acceptance criteria for a later unify ADR amendment:
 
 - `tests/test_polyline_length_parity.py` (`test_radii_differ_materially_on_degree_arc`)
 - `docs/engineering/DECISION_LOG.md` (2026-12-13 dual radii entry)
+- `benchmarks/haversine_vs_vincenty.py` + `benchmarks/results/haversine_vs_vincenty_2026-12-13.json`
+  (self-contained WGS84 Vincenty vs mean-sphere haversine): relative error ~0.1–0.4%
+  on regional pairs; ~15 km abs on a transatlantic case. Supports rejecting option D
+  for ranking until a profiled product need exists.

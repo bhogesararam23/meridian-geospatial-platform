@@ -42,7 +42,12 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Proximity AABB | Python planar 111km | Python+Rust analytic `radius_bbox` | Polar/high-lat containment fixed | NearbyBoxesTest + parity | **done** (search) + **parity** (CLI) | old planar helper removed | Wired into `_nearby_boxes` |
 | Rhumb destination/bearing/distance | — | Rust + Python bboxutil | Loxodrome parity; GC shorter mid-lat E-W | test_rhumb_parity | **research** | — | Not for routing costs |
 | Archive CAS inventory | Python ArchiveStore.inventory | Go inventory_blobs **0.1.7** | Ledger↔disk without re-hash | test_archive_inventory | **parity** (opt-in) | Python inventory | Dirty report ok=false is success |
-| Cross/along-track | planar offline snap | Rust `cross_track_m` | Sphere XT/AT + segment closest | test_cross_track_parity | **research** | keep planar offline snap | Map-match QC; no wire into OfflineRoutingService yet |
+| Cross/along-track | planar offline snap | Rust `cross_track_m` | Sphere XT/AT + signed AT + segment closest | test_cross_track_parity | **research** | keep planar offline snap | Map-match QC; atan2 AT; no OfflineRoutingService wire |
+| Geodesic interpolate | — | Rust + Python bboxutil | Fraction along GC; midpoint @0.5 | test_interpolate_geodesic_parity | **research** | — | densify / route viz helper |
+| Rhumb densify | — | Rust + Python bboxutil | Loxodrome step cap | test_densify_rhumb_parity | **research** | — | Companion to densify_geodesic |
+| Haversine radius filter | — | Rust + Python bboxutil | Indices within radius_m | test_filter_radius_parity | **research** | — | Search prefilter research |
+| Archive CAS has | Python ArchiveStore.has | Go has_blob **0.1.9** | Existence without re-hash | test_archive_has_blob | **parity** (opt-in) | Python has | Missing ⇒ exists:false |
+| Sphere vs ellipsoid distance | haversine R=6371e3 | Vincenty WGS84 (research) | Rel err ~0.1–0.4% regional; ~15 km TX | haversine_vs_vincenty JSON | **research** | keep haversine ranking | ADR-0017 option D deferred |
 
 ## Rejected / blocked
 
