@@ -28,6 +28,7 @@ import os
 import secrets
 import time
 import uuid
+from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -55,10 +56,17 @@ def _cors_origins() -> list[str]:
             "http://localhost:8090", "http://127.0.0.1:8090"]
 
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    yield
+    await aclose_client()
+
+
 app = FastAPI(title="Meridian API", version=GATEWAY_VERSION,
               description="Unified public transport for Meridian "
                           "vector tiles, search, geocoding, routing "
-                          "and raster services.")
+                          "and raster services.",
+              lifespan=_lifespan)
 AUTH_DISABLED = os.environ.get("MERIDIAN_GATEWAY_AUTH", "on") == "off"
 
 
@@ -761,7 +769,3 @@ async def _proxy_only(request: Request) -> Response:
     return StreamingResponse(_gen(), status_code=stream.status,
                              headers=stream.headers)
 
-
-@app.on_event("shutdown")
-async def _shutdown():
-    await aclose_client()
