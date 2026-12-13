@@ -84,6 +84,14 @@ See `.env.deploy.example`. Notable:
 | `MERIDIAN_RASTER_CACHE_MAX_MB` | per-worker raster tile cache cap |
 | `MERIDIAN_BROWSER_API_KEY` | restricted key rendered into `config.js` |
 | `MERIDIAN_PUBLIC_API_URL` | `""` = same origin (recommended) |
+| `MERIDIAN_TRUST_PROXY` | `1` to honour `X-Forwarded-For` (only behind nginx) |
+| `MERIDIAN_AUTH_FAIL_PER_IP_RPM` | in-process failed-auth cap per IP (default 60) |
+| `MERIDIAN_AUTH_NEG_TTL_S` | unknown-key negative cache TTL (default 2) |
+
+nginx (`deploy/nginx.conf`, included from http `conf.d`) applies
+`limit_req zone=meridian_v1 rate=10r/s burst=20` and
+`limit_conn meridian_conn 16` on `/v1/`. Raise those values if a
+single map session issues more tile requests than the burst allows.
 
 `config.js` is generated at container start — API keys are never baked
 into the image. The admin token must never appear in browser config.

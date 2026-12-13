@@ -47,7 +47,7 @@ class AdminTokenBytesTest(unittest.TestCase):
             with patch.object(self.gw, "connect", side_effect=RuntimeError("pg down")):
                 r = self.client.get(
                     "/v1/system/health",
-                    headers={"Authorization": "Bearer mrk_d_deadbeef"},
+                    headers={"Authorization": "Bearer mrk_d_" + ("A" * 40)},
                 )
         self.assertEqual(r.status_code, 503)
         body = r.json()

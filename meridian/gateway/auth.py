@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import secrets
 import threading
 import time
@@ -43,6 +44,93 @@ def generate_key(environment: str = "dev") -> tuple[str, str]:
 
 def hash_key(raw: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
+
+
+# token_urlsafe(30) is typically 40 chars; allow a small band so a
+# format check cannot reject keys we ourselves issued.
+KEY_SHAPE = re.compile(r"^mrk_[dsl]_[A-Za-z0-9_-]{32,64}$")
+
+_NEG_LOCK = threading.Lock()
+_NEG_CACHE: OrderedDict[str, float] = OrderedDict()
+_NEG_MAX = 8192
+
+_FAIL_LOCK = threading.Lock()
+_FAIL_COUNTS: dict[str, tuple[int, int]] = {}
+
+
+def key_shape_ok(raw: str | None) -> bool:
+    return bool(raw) and KEY_SHAPE.fullmatch(raw or "") is not None
+
+
+def negative_ttl() -> float:
+    try:
+        return max(0.0, float(os.environ.get("MERIDIAN_AUTH_NEG_TTL_S", "2")))
+    except ValueError:
+        return 2.0
+
+
+def negative_cached(key_hash: str) -> bool:
+    ttl = negative_ttl()
+    if ttl <= 0:
+        return False
+    now = time.monotonic()
+    with _NEG_LOCK:
+        exp = _NEG_CACHE.get(key_hash)
+        if exp is None:
+            return False
+        if exp <= now:
+            _NEG_CACHE.pop(key_hash, None)
+            return False
+        return True
+
+
+def negative_put(key_hash: str) -> None:
+    ttl = negative_ttl()
+    if ttl <= 0:
+        return
+    with _NEG_LOCK:
+        _NEG_CACHE[key_hash] = time.monotonic() + ttl
+        _NEG_CACHE.move_to_end(key_hash)
+        while len(_NEG_CACHE) > _NEG_MAX:
+            _NEG_CACHE.popitem(last=False)
+
+
+def failed_auth_limit() -> int:
+    try:
+        return max(1, int(os.environ.get("MERIDIAN_AUTH_FAIL_PER_IP_RPM", "60")))
+    except ValueError:
+        return 60
+
+
+def failed_auth_allow(ip: str) -> bool:
+    """True if this IP may still attempt verification this minute."""
+    now = int(time.time())
+    window = now - (now % 60)
+    limit = failed_auth_limit()
+    with _FAIL_LOCK:
+        count, win = _FAIL_COUNTS.get(ip, (0, window))
+        if win != window:
+            count, win = 0, window
+        if count >= limit:
+            _FAIL_COUNTS[ip] = (count, win)
+            return False
+        _FAIL_COUNTS[ip] = (count + 1, win)
+        if len(_FAIL_COUNTS) > 4096:
+            stale = [k for k, v in _FAIL_COUNTS.items() if v[1] != window]
+            for k in stale[:2048]:
+                _FAIL_COUNTS.pop(k, None)
+        return True
+
+
+def client_ip(headers, peer: str | None) -> str:
+    """Peer address unless MERIDIAN_TRUST_PROXY=1, then X-Forwarded-For."""
+    trust = os.environ.get("MERIDIAN_TRUST_PROXY", "").strip().lower() in (
+        "1", "true", "yes", "on")
+    if trust:
+        xff = headers.get("x-forwarded-for") or headers.get("X-Forwarded-For")
+        if xff:
+            return xff.split(",")[0].strip()[:64] or (peer or "unknown")
+    return (peer or "unknown")[:64]
 
 
 class AuthError(Exception):
@@ -145,9 +233,11 @@ def verify_key(conn, raw: str) -> dict:
     Successful lookups are reused for ``cache_ttl()`` seconds. The cache
     stores the key hash and the public row, never the raw secret.
     """
-    if not raw or not raw.startswith(f"{KEY_PREFIX}_"):
+    if not key_shape_ok(raw):
         raise AuthError("missing or malformed API key")
     digest = hash_key(raw)
+    if negative_cached(digest):
+        raise AuthError("invalid API key")
     cached = _cache_get(digest)
     if cached is not None:
         return _enforce_lifetime(cached)
@@ -157,6 +247,7 @@ def verify_key(conn, raw: str) -> dict:
         " FROM api_keys WHERE key_hash=%s",
         (digest,)).fetchone()
     if not row:
+        negative_put(digest)
         raise AuthError("invalid API key")
     key = {"key_id": str(row[0]), "prefix": row[1],
            "scopes": list(row[2] or []), "environment": row[3],

@@ -343,6 +343,22 @@ async def access_control(request: Request, call_next):
         # Fall through to owned/proxy handlers without API-key checks.
     elif not _auth_disabled():
         raw = auth.extract_key(request.headers)
+        peer = request.client.host if request.client else None
+        ip = auth.client_ip(request.headers, peer)
+        if not auth.key_shape_ok(raw):
+            if not auth.failed_auth_allow(ip):
+                return _err(429, "rate_limited",
+                            "too many failed authentication attempts",
+                            rid, retry_after=60)
+            return _err(401, "unauthorized",
+                        "missing or malformed API key", rid)
+        digest = auth.hash_key(raw)
+        if auth.negative_cached(digest):
+            if not auth.failed_auth_allow(ip):
+                return _err(429, "rate_limited",
+                            "too many failed authentication attempts",
+                            rid, retry_after=60)
+            return _err(401, "unauthorized", "invalid API key", rid)
         try:
             try:
                 conn = connect()
@@ -367,6 +383,12 @@ async def access_control(request: Request, call_next):
                 conn.close()
                 conn = None
             except auth.AuthError as exc:
+                if exc.status == 401:
+                    auth.negative_put(digest)
+                    if not auth.failed_auth_allow(ip):
+                        return _err(429, "rate_limited",
+                                    "too many failed authentication attempts",
+                                    rid, retry_after=60)
                 code = "unauthorized" if exc.status == 401 else "forbidden"
                 return _err(exc.status, code, str(exc), rid)
             except Exception:
