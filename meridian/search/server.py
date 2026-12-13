@@ -101,6 +101,27 @@ def _feature_types(v: str | None):
     return out
 
 
+def _query_cache():
+    """Optional in-process QueryCache when MERIDIAN_SEARCH_QUERY_CACHE_TTL>0."""
+    try:
+        ttl = float(os.environ.get("MERIDIAN_SEARCH_QUERY_CACHE_TTL", "0") or 0)
+    except ValueError:
+        ttl = 0.0
+    if ttl <= 0:
+        return None
+    cache = getattr(app.state, "_meridian_query_cache", None)
+    if cache is None:
+        from .query_cache import QueryCache
+        try:
+            max_entries = int(
+                os.environ.get("MERIDIAN_SEARCH_QUERY_CACHE_MAX", "256") or 256)
+        except ValueError:
+            max_entries = 256
+        cache = QueryCache(max_entries=max(1, max_entries), default_ttl_s=ttl)
+        app.state._meridian_query_cache = cache
+    return cache
+
+
 def _run(fn, *args, **kwargs):
     conn = connect()
     try:
@@ -110,6 +131,27 @@ def _run(fn, *args, **kwargs):
         raise HTTPException(400, str(exc))
     finally:
         conn.close()
+
+
+def _run_cached(kind: str, key_parts: dict, fn, *args, **kwargs):
+    """Like ``_run`` but honour opt-in QueryCache for identical params."""
+    cache = _query_cache()
+    if cache is None:
+        return _run(fn, *args, **kwargs)
+    from .query_cache import normalize_cache_key
+    key = normalize_cache_key(kind=kind, query=str(key_parts.get("q") or ""),
+                              generation_id=key_parts.get("generation_id"),
+                              lang=key_parts.get("lang"),
+                              country=key_parts.get("country"),
+                              extra={k: v for k, v in key_parts.items()
+                                     if k not in ("q", "lang", "country",
+                                                  "generation_id")})
+    hit = cache.get(key)
+    if hit is not None:
+        return hit
+    out = _run(fn, *args, **kwargs)
+    cache.put(key, out)
+    return out
 
 
 @app.get("/health")
@@ -213,8 +255,12 @@ def autocomplete(q: str = Query(..., max_length=MAX_Q),
                  limit: int = Query(8, ge=1, le=20),
                  proximity: str | None = None,
                  region: str | None = Query(None, max_length=64)):
-    return _run(
-        lambda s: s.autocomplete(_q(q), lang=lang, country=country,
+    qq = _q(q)
+    return _run_cached(
+        "autocomplete",
+        {"q": qq, "lang": lang, "country": country, "region": region,
+         "limit": _limit(limit), "proximity": proximity},
+        lambda s: s.autocomplete(qq, lang=lang, country=country,
                                  region=region,
                                  proximity=_proximity(proximity),
                                  limit=_limit(limit)))
