@@ -1,0 +1,23 @@
+{
+  "python": {
+    "components": 3,
+    "largest_nodes": 2,
+    "isolated_nodes": 1,
+    "top_sizes": [
+      2,
+      2,
+      1
+    ]
+  },
+  "rust": {
+    "components": 3,
+    "largest_nodes": 2,
+    "isolated_nodes": 1,
+    "top_sizes": [
+      2,
+      2,
+      1
+    ]
+  },
+  "match": true
+}
