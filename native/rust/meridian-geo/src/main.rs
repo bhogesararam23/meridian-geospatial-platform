@@ -2993,6 +2993,9 @@ fn cmd_bench_mvt(mut args: impl Iterator<Item = String>) -> ExitCode {
 
 fn cmd_bench_dijkstra(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut side: usize = 200;
+    let mut mode = String::from("uni");
+    let mut repeats: usize = 1;
+    let mut landmarks: usize = 8;
     while let Some(a) = args.next() {
         match (a.as_str(), args.next()) {
             ("--side", Some(v)) => {
@@ -3004,8 +3007,31 @@ fn cmd_bench_dijkstra(mut args: impl Iterator<Item = String>) -> ExitCode {
                     }
                 };
             }
+            ("--mode", Some(v)) => {
+                mode = v;
+            }
+            ("--repeats", Some(v)) => {
+                repeats = match v.parse() {
+                    Ok(v) if v >= 1 => v,
+                    _ => {
+                        eprintln!("bad --repeats");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
+            ("--landmarks", Some(v)) => {
+                landmarks = match v.parse() {
+                    Ok(v) if v >= 1 => v,
+                    _ => {
+                        eprintln!("bad --landmarks");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
             _ => {
-                eprintln!("usage: bench-dijkstra --side N");
+                eprintln!(
+                    "usage: bench-dijkstra --side N [--mode uni|bi|alt] [--repeats N] [--landmarks N]"
+                );
                 return ExitCode::from(2);
             }
         }
@@ -3029,16 +3055,58 @@ fn cmd_bench_dijkstra(mut args: impl Iterator<Item = String>) -> ExitCode {
         }
     }
     let g = Digraph::from_edges(nodes, &edges);
+    let alt = if mode == "alt" {
+        Some(meridian_geo::AltTable::build(&g, landmarks, 0))
+    } else {
+        None
+    };
+    // Warmup once
+    let _ = match mode.as_str() {
+        "bi" | "bidirectional" => g.shortest_path_bidirectional(0, nodes - 1),
+        "alt" => meridian_geo::shortest_path_alt(
+            &g,
+            alt.as_ref().unwrap(),
+            0,
+            nodes - 1,
+        ),
+        _ => g.shortest_path(0, nodes - 1),
+    };
     let t0 = std::time::Instant::now();
-    let (cost, path) = g
-        .shortest_path(0, nodes - 1)
-        .expect("grid should be connected");
+    let mut last = None;
+    for _ in 0..repeats {
+        last = match mode.as_str() {
+            "bi" | "bidirectional" => g.shortest_path_bidirectional(0, nodes - 1),
+            "alt" => meridian_geo::shortest_path_alt(
+                &g,
+                alt.as_ref().unwrap(),
+                0,
+                nodes - 1,
+            ),
+            _ => g.shortest_path(0, nodes - 1),
+        };
+    }
     let elapsed = t0.elapsed().as_secs_f64();
-    println!(
-        "{{\"side\":{side},\"nodes\":{nodes},\"edges\":{},\"elapsed_s\":{elapsed:.6},\"cost\":{cost},\"path_len\":{}}}",
-        edges.len(),
-        path.len()
-    );
+    let (cost, path_len) = match last {
+        Some((c, p)) => (c, p.len()),
+        None => {
+            eprintln!("unreachable");
+            return ExitCode::from(1);
+        }
+    };
+    let out = serde_json::json!({
+        "side": side,
+        "nodes": nodes,
+        "edges": edges.len(),
+        "mode": mode,
+        "repeats": repeats,
+        "landmarks": if mode == "alt" { landmarks } else { 0 },
+        "elapsed_s": elapsed,
+        "mean_s": elapsed / repeats as f64,
+        "cost": cost,
+        "path_len": path_len,
+        "preprocess_included": false,
+    });
+    println!("{out}");
     ExitCode::SUCCESS
 }
 

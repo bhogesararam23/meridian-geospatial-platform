@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "side": 200,
+  "nodes": 40000,
+  "edges": 159200,
+  "repeats": 20,
+  "cost": 398.0,
+  "preprocess_included": false,
+  "modes": {
+    "uni": {"mean_s": 0.002979285, "elapsed_s": 0.0595857},
+    "bi": {"mean_s": 0.0076911, "elapsed_s": 0.153822},
+    "alt": {"mean_s": 0.003809205, "elapsed_s": 0.0761841, "landmarks": 8}
+  },
+  "note": "In-process meridian-geo bench-dijkstra after warmup. Bidirectional slower on undirected grid (meeting overhead). ALT slightly slower than uni here; DE-scale still needed. Never fabricate."
+}

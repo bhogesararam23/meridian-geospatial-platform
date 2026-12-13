@@ -25,8 +25,18 @@
 includes ``elapsed_s``.
 
 Synthetic grid side=40 (2026-12-13): cost parity with Python (78);
-in-process ``elapsed_s`` micro; CLI wall ~10 ms dominated by process
-spawn — DE-scale preprocess still required before claiming wins.
+CLI wall ~10 ms dominated by process spawn.
+
+In-process `bench-dijkstra --side 200 --repeats 20` (warmup excluded):
+
+| mode | mean_s | vs uni |
+| --- | --- | --- |
+| uni | 0.00298 | 1.0× |
+| bi | 0.00769 | 0.39× (slower) |
+| alt (8 landmarks, preprocess excluded) | 0.00381 | 0.78× |
+
+Bidirectional is slower on this undirected grid. ALT not yet a win —
+DE-scale preprocess + expansion counts still required.
 
 ## Next evidence needed
 
