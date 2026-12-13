@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13 (~210 commits since ac03957). Prefer `git rev-parse HEAD`.
+**Updated:** 2026-12-13 (~234 commits since ac03957). Prefer `git rev-parse HEAD`.
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
@@ -14,12 +14,12 @@
 | Spool tileset | spool13 **built** (1.3); not activated | `SPOOL_BYTE_IDENTITY.md`; host :8787 health |
 | Coverage incremental | `append_points` + refresh opt-in stage; Rust aggregate/coarsen/tile-bounds research | `test_freshness_snapshots`; aggregate_cells bench |
 | Routing artifact | DE package + mrgbin CAS publish + undirected/SCC/degrees QC | `mrgbin_publish`; `graph_qc`; connectivity JSON |
-| Directionality | Model landed; TIGER all-unknown; HPMS schema audit (not admitted) | `hpms_schema.py`; orientation blocker |
+| Directionality | Model + admission rules in graph QC; HPMS not admitted | `admission_rules`; `second_source_eval` |
 | Turn restriction QC | Structural vocabulary + edge/node ref checks | `turn_qc.py`; folded into `graph_qc` |
 | Archive GC | `gc_unreferenced` + protect-json + active-routing protect | `test_gc_protect`; `archive gc-protect-dump` |
 | Tile spool resume | Reopen existing spool dir after interrupt | `test_tile_spool_resume` |
 | Coverage intel | Overlap + feature gaps + freshness + change diffs | `coverage_intel.py`; `coverage_change.py` |
-| Ops probes | TLS/PITR refuse file-only completeness + evidence gates | `ops/recovery_evidence.py` |
+| Ops probes | TLS/PITR/supply-chain evidence gates (file-only refused) | `ops/recovery_evidence.py` |
 | CI isolation | PG port+password restore; Native deps; Registry scoped | Canonical green `a5731a0` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
 | Rust `meridian-geo` | Kernels + engine facade + SCC/degrees; **98+** lib tests | RDP retain Shapely; XYZ retain; research-only |
@@ -32,7 +32,7 @@
 | Renderer draw budget | coveringTiles + estimateDrawBudget (no GPU yet) | `draw_budget_bench.mjs` |
 | Archive GC overlays | Protect mrgovl + partition_set digests | `gc_protect.py` |
 | Renderer profile | CPU MVT/PMTiles decode microbench landed | `renderer/bench/decode_bench.mjs` |
-| Raster COG | Windowed reads + scale/offset + `plan_windows` | `test_cog_plan_windows` |
+| Raster COG | Windowed reads + `plan_windows` + mosaic job planner | `mosaic_plan.py` |
 | Artifact lifecycle | 15-stage MRGBIN01 checklist | `test_artifact_lifecycle` |
 | Perf lab | Unified registry index | `benchmarks/lab_registry.py` |
 | Archive CAS ops | Python list/inventory/stat/has/purge_tmp + CLI + `cas_ops_smoke` | `test_archive_*`; `scripts/cas_ops_smoke.py` |
