@@ -36,6 +36,8 @@ Windows has no `/proc`. Postgres proportional-set size in those JSON files is 0.
 
 The active local generation is `census-tiger-line` id `8bfb4d19-fbca-460b-a47a-78735c7d1109`: 167,746 nodes, 334,879 edges. Edges remain rows in `routing_edges`. A content-addressed `.mrgpkg.json.gz` for that generation is published in the object store and referenced from `stats.package` (key only — not JSONB graph payload). Offline load/route over that package was measured 2026-12-13.
 
+Optional compute path (default off): export the package to `MRGBIN01` (`benchmarks/export_mrgbin.py`), then set `MERIDIAN_RUST_ROUTER=1` and `MERIDIAN_MRGBIN` so `OfflineRoutingService.route` searches via `meridian-geo edge-route-bin-server` and assembles geometry in Python. Response includes `router: rust_mrgbin` and a warning. Warm DE mean route ~0.076 s vs ~0.344 s Python (`rust_router_vs_offline_de_2026-12-13.json`). Gateway package serve still requires `MERIDIAN_ROUTING_FROM_PACKAGE=1` separately.
+
 HTTP (`meridian/routing/server.py`): `/v1/routing/route`, `matrix`, `nearest`, `isochrone`, `map-match`, `profiles`, `graphs/active`.
 
 A statewide alternative-route latency of about two seconds was discussed in GEO-0013 and was not re-measured on 2026-12-13.
