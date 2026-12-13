@@ -40,6 +40,10 @@ trial: `MERIDIAN_RATELIMIT_RESERVE=8` on multi-worker gateway with monitoring of
 `api_rate_counters` and 429 rates. Do not introduce Redis until reserve-batch
 headroom is insufficient.
 
+Ops checklist / dry-check: `python scripts/ratelimit_reserve_trial.py`.
+Optional scratch-DB bench: add `--run-bench` (requires `MERIDIAN_PG_DB` containing
+`test`).
+
 ## Local reservation visibility (2026-12-13)
 
 `ratelimit.reservation_snapshot()` exposes process-local bucket sizes
