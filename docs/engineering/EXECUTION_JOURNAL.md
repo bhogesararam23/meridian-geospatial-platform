@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~248 commits / multipart + dangling + residency)
+
+S3 multipart stale abort; graph dangling/orphan QC; tile-cache residency;
+scheduled_go bridge; prior scheduler/retention/NTD/subscription units.
+Canonical green `d5cea67`. Still blocked: spool activate, LICENSE, 1.3
+rebuild (55432), live PITR/TLS/pip-audit. Next: CI on HEAD; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~243 commits / scheduler + retention + NTD)
 
 CH native lab bench; bounded acquire scheduler + ticket-file worker loop;

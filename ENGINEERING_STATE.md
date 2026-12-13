@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `a16da46` (~243 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `7cb0942` (~248 commits since `ac03957`).
 
-**CI:** Canonical **success** on `d5cea67` / `2ee59d6` / `2637f63`. Later HEADs (`e92c61a`+) often still queued/in_progress — confirm before claiming. Native Go **success** on `e92c61a`. Do not re-audit.
+**CI:** Canonical **success** on `d5cea67` / earlier pins. HEADs after `e92c61a` often still queued/in_progress — confirm before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
 
 ## Do not repeat
 
@@ -35,20 +35,19 @@
 - Full `tests.test_python_sdk` can hang on PG — use isolated smoke or CI.
 - HPMS / USGS NTD / BTS NTAD / second-source eval is **not_admitted**; USGS NTD has HERE lineage quarantine.
 - Never map `unknown` → asserted `no` (see `directionality.admission_rules`).
-- Acquire scheduler/worker-loop never bypasses Python dataset authorization.
+- Acquire scheduler/worker-loop/scheduled_go never bypasses Python dataset authorization.
+- Renderer residencyReport is CPU byte hints — not RSS/GPU.
 
 ## Recently verified (this segment)
 
-- Lab `ch_native_parity` Python↔Rust bench + registry entry.
-- Bounded acquire scheduler + ticket-file worker loop (plan/echo/idempo/drain).
-- USGS NTD + BTS NTAD second-source quarantine inventory.
-- CAS retention-plan (protect-sets + grace; no delete).
-- Coverage subscription-match against change-diff (no bus).
-- Canonical green on `d5cea67`; Native Go green on `e92c61a`.
+- Lab `ch_native_parity`; bounded acquire scheduler + ticket-file loop + scheduled_go.
+- USGS NTD + BTS NTAD quarantine; CAS retention-plan; S3 multipart stale abort.
+- Coverage subscription-match; graph dangling/orphan QC; tile-cache residency.
+- Canonical green on `d5cea67`; Native Go green on `e92c61a` / `a16da46`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `a16da46`+.
+1. Confirm Canonical green on `7cb0942`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
