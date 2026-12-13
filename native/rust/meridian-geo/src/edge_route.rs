@@ -78,6 +78,21 @@ impl Edge {
 }
 
 #[derive(Clone, Debug)]
+pub struct RouteSegment {
+    pub edge_index: usize,
+    pub edge_id: u64,
+    pub f0: f64,
+    pub f1: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct RouteResult {
+    pub cost: f64,
+    pub path: Vec<u64>,
+    pub segments: Vec<RouteSegment>,
+}
+
+#[derive(Clone, Debug)]
 pub struct EdgeGraph {
     pub edges: Vec<Edge>,
     /// node -> list of (edge_index, to_node, forward?)
@@ -128,12 +143,33 @@ impl EdgeGraph {
         goal_frac: f64,
         objective: Objective,
     ) -> Option<(f64, Vec<u64>)> {
+        self.route_objective_detailed(start_edge, start_frac, goal_edge, goal_frac, objective)
+            .map(|r| (r.cost, r.path))
+    }
+
+    pub fn route_objective_detailed(
+        &self,
+        start_edge: usize,
+        start_frac: f64,
+        goal_edge: usize,
+        goal_frac: f64,
+        objective: Objective,
+    ) -> Option<RouteResult> {
         let sf = start_frac.clamp(0.0, 1.0);
         let gf = goal_frac.clamp(0.0, 1.0);
         if start_edge == goal_edge {
             let span = (gf - sf).abs();
             let cost = self.edges[start_edge].cost(objective) * span;
-            return Some((cost, vec![self.edges[start_edge].id]));
+            return Some(RouteResult {
+                cost,
+                path: vec![self.edges[start_edge].id],
+                segments: vec![RouteSegment {
+                    edge_index: start_edge,
+                    edge_id: self.edges[start_edge].id,
+                    f0: sf,
+                    f1: gf,
+                }],
+            });
         }
 
         // Dijkstra over nodes, seeded from start-edge exits.
@@ -223,9 +259,8 @@ impl EdgeGraph {
             }
         }
 
-        let (total, via, _) = best?;
-        // Reconstruct edge id path: start_edge ... via ... goal_edge
-        let mut edge_ids = Vec::new();
+        let (total, via, entered_forward) = best?;
+        // Reconstruct edge index chain: start_edge ... via ... goal_edge
         let mut cur = via;
         let mut chain = Vec::new();
         while let Some(ei) = prev_edge[cur] {
@@ -236,11 +271,71 @@ impl EdgeGraph {
             cur = prev_node[cur]?;
         }
         chain.reverse();
-        for ei in chain {
-            edge_ids.push(self.edges[ei].id);
+        // Append goal edge index for segment assembly.
+        let mut edge_indices = chain;
+        edge_indices.push(goal_edge);
+
+        let mut segments = Vec::with_capacity(edge_indices.len());
+        for (i, &ei) in edge_indices.iter().enumerate() {
+            let e = &self.edges[ei];
+            let (f0, f1) = if i == 0 && i == edge_indices.len() - 1 {
+                (sf, gf)
+            } else if i == 0 {
+                // Leave start toward the next node in the chain.
+                let next_node = if edge_indices.len() > 1 {
+                    // After traversing start, we are at `via` only when
+                    // start is the sole expansion; else follow adjacency.
+                    let nxt_ei = edge_indices[1];
+                    let ne = &self.edges[nxt_ei];
+                    if e.to == ne.from || e.to == ne.to {
+                        e.to
+                    } else {
+                        e.from
+                    }
+                } else {
+                    via
+                };
+                if next_node == e.to {
+                    (sf, 1.0)
+                } else {
+                    (sf, 0.0)
+                }
+            } else if i == edge_indices.len() - 1 {
+                if entered_forward {
+                    (0.0, gf)
+                } else {
+                    (1.0, gf)
+                }
+            } else {
+                // Full traversal: infer direction from shared node with prev.
+                let prev_e = &self.edges[edge_indices[i - 1]];
+                let arrive = {
+                    // endpoint of prev that matches one of this edge's ends
+                    if prev_e.to == e.from || prev_e.from == e.from {
+                        e.from
+                    } else {
+                        e.to
+                    }
+                };
+                if arrive == e.from {
+                    (0.0, 1.0)
+                } else {
+                    (1.0, 0.0)
+                }
+            };
+            segments.push(RouteSegment {
+                edge_index: ei,
+                edge_id: e.id,
+                f0,
+                f1,
+            });
         }
-        edge_ids.push(ge.id);
-        Some((total, edge_ids))
+        let path: Vec<u64> = segments.iter().map(|s| s.edge_id).collect();
+        Some(RouteResult {
+            cost: total,
+            path,
+            segments,
+        })
     }
 }
 
@@ -371,6 +466,16 @@ mod tests {
         // 50 + 50 = 100
         assert!((c - 100.0).abs() < 1e-6, "cost={c}");
         assert_eq!(path, vec![10, 11]);
+        let det = g
+            .route_objective_detailed(0, 0.5, 1, 0.5, Objective::Shortest)
+            .unwrap();
+        assert_eq!(det.segments.len(), 2);
+        assert_eq!(det.segments[0].edge_id, 10);
+        assert!((det.segments[0].f0 - 0.5).abs() < 1e-9);
+        assert!((det.segments[0].f1 - 1.0).abs() < 1e-9);
+        assert_eq!(det.segments[1].edge_id, 11);
+        assert!((det.segments[1].f0 - 0.0).abs() < 1e-9);
+        assert!((det.segments[1].f1 - 0.5).abs() < 1e-9);
     }
 
     #[test]

@@ -10,7 +10,9 @@
 mod edge_route;
 pub mod mrgbin;
 
-pub use edge_route::{car_speed_kmh, Edge, EdgeGraph, Objective, Oneway};
+pub use edge_route::{
+    car_speed_kmh, Edge, EdgeGraph, Objective, Oneway, RouteResult, RouteSegment,
+};
 
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;

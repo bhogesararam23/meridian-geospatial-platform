@@ -58,8 +58,27 @@ fn route_query_value(g: &EdgeGraph, v: &serde_json::Value) -> serde_json::Value 
         "fastest" => Objective::Fastest,
         _ => Objective::Shortest,
     };
-    match g.route_objective(start_edge, start_frac, goal_edge, goal_frac, objective) {
-        Some((cost, path)) => serde_json::json!({"ok": true, "cost": cost, "path": path}),
+    match g.route_objective_detailed(start_edge, start_frac, goal_edge, goal_frac, objective) {
+        Some(r) => {
+            let segs: Vec<_> = r
+                .segments
+                .iter()
+                .map(|s| {
+                    serde_json::json!({
+                        "edge_index": s.edge_index,
+                        "edge_id": s.edge_id,
+                        "f0": s.f0,
+                        "f1": s.f1,
+                    })
+                })
+                .collect();
+            serde_json::json!({
+                "ok": true,
+                "cost": r.cost,
+                "path": r.path,
+                "segments": segs,
+            })
+        }
         None => serde_json::json!({"ok": false, "error": "unreachable"}),
     }
 }
