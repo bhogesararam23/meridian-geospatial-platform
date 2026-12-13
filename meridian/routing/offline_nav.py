@@ -62,14 +62,30 @@ def readiness(bundle: Mapping) -> dict:
         else:
             optional[kind] = False
     ready = len(missing_required) == 0
+    graph_qc = None
+    edges = bundle.get("edges")
+    nodes = bundle.get("nodes_list") or bundle.get("node_records")
+    if isinstance(edges, (list, tuple)):
+        from .graph_qc import report_from_edges
+        graph_qc = report_from_edges(
+            edges,
+            nodes=nodes if isinstance(nodes, (list, tuple)) else None,
+            source=bundle.get("source"),
+            include_soft_mode=False,
+            include_uncertainty=False,
+        )
+        if not graph_qc.get("ok"):
+            ready = False
     return {
         "ready": ready,
         "required_present": present,
         "missing_required": missing_required,
         "optional_present": optional,
+        "graph_qc": graph_qc,
         "generation_id": bundle.get("generation_id"),
         "note": (
             "Research readiness only — does not ship an offline app or "
-            "invent tiles/graphs. Prefer MRGBIN01 + verified mrgpkg."
+            "invent tiles/graphs. Prefer MRGBIN01 + verified mrgpkg. "
+            "Optional edges/node_records fold structural graph QC."
         ),
     }
