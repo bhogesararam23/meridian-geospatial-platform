@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Composed routing verification suite."""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from meridian.routing import disconnected_differential as DD  # noqa: E402
+from meridian.routing import oneway_differential as OD  # noqa: E402
+from meridian.routing import turn_differential as TD  # noqa: E402
+from meridian.routing import verification_suite as VS  # noqa: E402
+
+
+class RoutingVerificationSuiteTest(unittest.TestCase):
+    def test_empty_plan(self):
+        plan = VS.empty_plan()
+        ids = {s["id"] for s in plan["suites"]}
+        self.assertEqual(ids, {"turn", "oneway", "disconnected"})
+
+    def test_compose(self):
+        turn = [TD.compare_route_costs({"cost": 1}, {"cost": 2})]
+        oneway = [OD.compare_route_costs({"cost": 1}, {"error": "x"})]
+        disc = [DD.compare_expect_unreachable({"error": "no_path"})]
+        rep = VS.compose(
+            turn_rows=turn, oneway_rows=oneway, disconnected_rows=disc)
+        self.assertTrue(rep["ok"])
+        self.assertEqual(rep["section_count"], 3)
+        self.assertEqual(rep["sections"]["disconnected"]["ok_count"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
