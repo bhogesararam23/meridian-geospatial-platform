@@ -1,10 +1,18 @@
 # Native compute (experimental)
 
-**Status:** CURRENT scaffold only. Not used by production services.
+**Status:** Opt-in research/parity kernels. Production services default to Python.
 
 | Crate | Language | Purpose |
 | --- | --- | --- |
-| `meridian-geo` | Rust | Haversine (+ future spatial kernels) with CLI for parity tests |
+| `meridian-geo` | Rust | Spatial/graph/raster kernels + CLI for parity and benches |
+
+Notable commands (release binary):
+
+- `haversine` / `haversine-batch` / `dijkstra` / `edge-route` / `edge-route-bin[-server]`
+- `encode-mvt-layers` / `graph-connectivity` / `bench-*`
+- `normalize-name` / `ring-area` / `flip-y`
+- `tile-xy` / `simplify-rdp` / `clip-polyline` / `filter-bbox` / `bearing`
+- `geohash-encode` / `geohash-decode` (research; does not replace XYZ coverage)
 
 Build:
 
@@ -13,8 +21,7 @@ cargo test --manifest-path native/rust/meridian-geo/Cargo.toml
 cargo build --release --manifest-path native/rust/meridian-geo/Cargo.toml
 ```
 
-Parity: `tests/test_meridian_geo_parity.py` compares Rust CLI output to
-`meridian.search.rank._haversine_m`.
+CI: `.github/workflows/native-geo-quality.yml`.
 
 See `docs/architecture/LANGUAGE_STRATEGY.md` and
 `docs/engineering/LANGUAGE_MIGRATION_LEDGER.md`.
