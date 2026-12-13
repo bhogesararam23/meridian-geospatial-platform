@@ -1,0 +1,30 @@
+{
+  "benchmark": "haversine_throughput",
+  "date": "2026-12-13",
+  "pairs": "lon1=-75.5+(i%100)*0.001, lat1=39.7+(i%50)*0.001, +0.01/+0.01",
+  "runs": [
+    {
+      "impl": "python_meridian.search.rank._haversine_m",
+      "n": 500000,
+      "elapsed_s": 0.530702,
+      "rps": 942148.7,
+      "checksum": 701381229.2954285
+    },
+    {
+      "impl": "rust_meridian_geo_bench_haversine_release",
+      "n": 500000,
+      "elapsed_s": 0.013058,
+      "rps": 38290409.8,
+      "checksum": 701381229.296443
+    },
+    {
+      "impl": "rust_cli_haversine_batch_json_overhead",
+      "n": 50000,
+      "elapsed_s": 0.2469,
+      "rps": 202503.7,
+      "notes": "Includes process spawn + JSON; not comparable to in-process"
+    }
+  ],
+  "ratio_rust_over_python": 40.6,
+  "host": "Windows agent; rustc 1.100.1 release LTO"
+}

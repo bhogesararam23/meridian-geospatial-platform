@@ -1,0 +1,9 @@
+{
+  "n": 50000,
+  "python_s": 0.0598,
+  "python_rps": 836653.5,
+  "rust_cli_s": 0.2469,
+  "rust_cli_rps": 202503.7,
+  "max_abs_delta_m": 6.266418495215476e-10,
+  "notes": "Rust timing includes process spawn + JSON encode/decode via CLI; not in-process FFI."
+}

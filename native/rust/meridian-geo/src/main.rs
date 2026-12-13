@@ -16,16 +16,18 @@ fn main() -> ExitCode {
         Some("haversine") => cmd_haversine(args),
         Some("haversine-batch") => cmd_haversine_batch(),
         Some("dijkstra") => cmd_dijkstra(),
+        Some("bench-haversine") => cmd_bench_haversine(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
         _ => {
             eprintln!(
-                "usage: meridian-geo <haversine|haversine-batch|dijkstra|version>\n\
+                "usage: meridian-geo <haversine|haversine-batch|dijkstra|bench-haversine|version>\n\
                  haversine --lon1 F --lat1 F --lon2 F --lat2 F\n\
                  haversine-batch < pairs.json\n\
-                 dijkstra < {{\"nodes\":N,\"edges\":[[u,v,w],...],\"source\":S,\"target\":T}}"
+                 dijkstra < {{\"nodes\":N,\"edges\":[[u,v,w],...],\"source\":S,\"target\":T}}\n\
+                 bench-haversine --n N"
             );
             ExitCode::from(2)
         }
@@ -86,6 +88,43 @@ fn cmd_haversine_batch() -> ExitCode {
             ExitCode::from(1)
         }
     }
+}
+
+fn cmd_bench_haversine(mut args: impl Iterator<Item = String>) -> ExitCode {
+    let mut n: usize = 50_000;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--n", Some(v)) => {
+                n = match v.parse() {
+                    Ok(v) if v > 0 => v,
+                    _ => {
+                        eprintln!("bad --n");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
+            _ => {
+                eprintln!("usage: bench-haversine --n N");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let mut pairs = Vec::with_capacity(n);
+    for i in 0..n {
+        let lon1 = -75.5 + ((i % 100) as f64) * 0.001;
+        let lat1 = 39.7 + ((i % 50) as f64) * 0.001;
+        pairs.push([lon1, lat1, lon1 + 0.01, lat1 + 0.01]);
+    }
+    let t0 = std::time::Instant::now();
+    let out = haversine_batch_m(&pairs);
+    let elapsed = t0.elapsed().as_secs_f64();
+    // touch result so nothing is optimized away
+    let checksum: f64 = out.iter().sum();
+    let rps = (n as f64) / elapsed;
+    println!(
+        "{{\"n\":{n},\"elapsed_s\":{elapsed:.6},\"rps\":{rps:.1},\"checksum\":{checksum:.6}}}"
+    );
+    ExitCode::SUCCESS
 }
 
 fn cmd_dijkstra() -> ExitCode {
