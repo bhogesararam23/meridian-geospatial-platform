@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **283+** since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~440+ commits since `ac03957`; **300** since `4bdfec5`).
 
-**CI:** Canonical **success** majority through `4a6437e`…`0ef197b` continuum (`f519e5a`/`acc6ca6` earlier); fixture fixes `ca859e2`/`575f6d5`; confirm latest HEAD (`a17530c`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** majority through `4a6437e`…`0ef197b` continuum (`f519e5a`/`acc6ca6` earlier); fixture fixes `ca859e2`/`575f6d5`; confirm latest HEAD (`5318f53`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -60,8 +60,8 @@
 
 ## Recently verified (this segment)
 
-- Campaign 03 **283+ commits** from `4bdfec5`: partitioned geo_compute; distributed acquire (schedule/parallel/checkpoint/retry/locality/cancel-recovery); routing maturity gates; search federation/eval/cache/latency; native engine plans; tiles (Range/CDN/CAS/incremental); ops evidence drills+observability; developer SDK/fixtures/rate-limit smoke; client platform gates (WebGL2 retained); raster COG/mosaic/reproject; C03 discovery log.
-- Canonical **success** majority through post-230 continuum; confirm HEAD `a17530c`+.
+- Campaign 03 **300 commits** from `4bdfec5` (**300-commit milestone**): partitioned geo_compute (shard balance, incremental cross-region); distributed acquire (parallel extract recovery); routing (traffic/map-match/offline/CH compose); search (reverse+autocomplete, incremental federation); native accel compose; tiles (multires verify, CAS+multires); ops DR evidence; developer example smoke; client WASM+offline; raster terrain windows + vegetation/temporal; C03 discovery log.
+- Canonical **success** majority through post-230 continuum; confirm HEAD `5318f53`+.
 
 ## Active next (15)
 

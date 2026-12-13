@@ -2,6 +2,16 @@
 
 Hypothesis → experiment → baseline → result → decision → limitations → follow-up.
 
+## 2026-12-13 — 300-commit continuum compositions
+
+- **Hypothesis:** Cross-workstream compose modules can advance maturity without enabling production flags or inventing evidence.
+- **Experiment:** Shard balance; multires/CAS tile verify; traffic/map-match/offline/CH compose; terrain windows; reverse+autocomplete; parallel extract recovery; incremental cross-region; native accel; WASM+offline; DR evidence; incremental federation; example smoke; vegetation/temporal.
+- **Baseline:** ~283 continuum after 280 milestone.
+- **Result:** All unit tests green locally; production_wired/activated/simd_adopted/pitr_complete stay false without evidence; file-lease model retained.
+- **Decision:** Keep composing gates; no Kafka/NATS/gRPC; no WebGL2 rewrite; no planet-in-RAM.
+- **Limitations:** PG reserve/1.3/live PITR/TLS still NOT RUN; no DE-scale CH speedup measured this wave.
+- **Follow-up:** Confirm Canonical on `5318f53`+; keep discovering.
+
 ## 2026-12-13 — Distributed schedule without a bus
 
 - **Hypothesis:** Idempotency + quota + backpressure can compose into multi-worker assignment without Kafka/NATS/gRPC.

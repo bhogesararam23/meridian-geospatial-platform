@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13 (Campaign 03; ~400+ since ac03957). Prefer `git rev-parse HEAD`.
+**Updated:** 2026-12-13 (Campaign 03; ~440+ since ac03957; **300** since `4bdfec5`). Prefer `git rev-parse HEAD`.
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
@@ -214,3 +214,19 @@
 | Access completeness | Per-key coverage; unknown≠no | `routing/access_completeness.py` |
 | WebGPU eval | Retain WebGL2; no scaffold | `client/webgpu_eval.py` |
 | Reproject benchmark | Prefer GDAL; winner gated | `raster/reproject_benchmark_plan.py` |
+| Shard balance report | XYZ retained; no planet list | `geo_compute/shard_balance_report.py` |
+| Multires tile verify | Pyramid + verify_chain; no activate | `tile/multires_verify.py` |
+| Traffic publish gate | No speeds invented; OSM refused | `routing/traffic_publish_gate.py` |
+| Map-match offline compose | Never production_wired | `routing/map_match_offline_compose.py` |
+| Terrain window pipeline | slope/aspect/hillshade plans | `raster/terrain_window_pipeline.py` |
+| Reverse+autocomplete compose | No places invented | `search/reverse_autocomplete_compose.py` |
+| Parallel extract recovery | File-lease; no bus | `acquire/parallel_extract_recovery.py` |
+| Incremental cross-region | XYZ; no global-in-RAM | `geo_compute/incremental_cross_region.py` |
+| Native accel compose | simd/cxx stay false | `native_accel_compose.py` |
+| WASM+offline compose | WebGL2 retained | `client/wasm_offline_compose.py` |
+| DR evidence compose | PITR/TLS incomplete w/o files | `ops/dr_evidence_compose.py` |
+| Hierarchical CH compose | Research-only routers | `routing/hierarchical_ch_compose.py` |
+| Incremental federation | No entity ids invented | `search/incremental_federation.py` |
+| Example smoke compose | No sandbox/keys | `developer/example_smoke_compose.py` |
+| CAS+multires compose | Digests not invented | `tile/cas_multires_compose.py` |
+| Vegetation+temporal compose | Prefer GDAL | `raster/vegetation_temporal_compose.py` |

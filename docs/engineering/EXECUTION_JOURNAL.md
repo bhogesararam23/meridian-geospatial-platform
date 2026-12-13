@@ -1,5 +1,14 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **300 commits** since `4bdfec5`)
+
+HEAD `5318f53`. **300-commit milestone.** Post-283: shard balance;
+multires verify; traffic/map-match/offline/CH compose; terrain windows;
+reverse+autocomplete; parallel extract recovery; incremental
+cross-region; native accel; WASM+offline; DR evidence; incremental
+federation; example smoke; CAS+multires; vegetation/temporal. Canonical
+success majority post-230; confirm HEAD. Blocked: LICENSE, spool, 1.3,
+live PITR/TLS. Keep discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — **283 commits** since `4bdfec5`)
 
 HEAD `a17530c`. Post-280: cancel+lease recovery compose; rate-limit
