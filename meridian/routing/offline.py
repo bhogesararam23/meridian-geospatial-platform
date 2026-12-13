@@ -16,9 +16,11 @@ responses:
 from __future__ import annotations
 
 import math
+import os
 from collections import defaultdict
 
 from . import costing, engine, network, package, service
+from . import rust_router
 
 MAX_SNAP_M = service.MAX_SNAP_M
 MAX_MATRIX_CELLS = service.MAX_MATRIX_CELLS
@@ -125,6 +127,33 @@ class OfflineRoutingService:
         self.actor = actor
         self._graphs: dict[tuple, engine.RoutingGraph] = {}
         self._index = _SnapIndex(self.topo["edges"])
+        self._rust: rust_router.MrgbinRouter | None | bool = False
+
+    def _maybe_rust_router(self) -> rust_router.MrgbinRouter | None:
+        """Lazy keep-alive Rust router when opted in via env.
+
+        Requires ``MERIDIAN_RUST_ROUTER=1`` and ``MERIDIAN_MRGBIN`` path
+        (plus a ``meridian-geo`` binary). Default remains pure Python.
+        """
+        if self._rust is False:
+            if not rust_router.rust_router_enabled():
+                self._rust = None
+            else:
+                mrg = os.environ.get("MERIDIAN_MRGBIN", "").strip()
+                if not mrg or not os.path.isfile(mrg):
+                    self._rust = None
+                else:
+                    try:
+                        self._rust = rust_router.MrgbinRouter(mrg)
+                    except Exception:
+                        self._rust = None
+        return self._rust if self._rust is not False else None
+
+    def close(self) -> None:
+        """Release optional Rust keep-alive process."""
+        if isinstance(self._rust, rust_router.MrgbinRouter):
+            self._rust.close()
+        self._rust = None
 
     @classmethod
     def from_store(cls, package_meta: dict, store=None,
@@ -229,12 +258,25 @@ class OfflineRoutingService:
             snaps.append({"edge_index": ei, "fraction": s["fraction"],
                           "point": tuple(s["point"]),
                           "snap_m": s["distance_m"],
-                          "edge_id": s["edge_id"]})
+                          "edge_id": s["edge_id"],
+                          "pkg_index": s["pkg_index"]})
 
         legs = []
         total_d = total_t = 0.0
+        used_rust = False
+        rr = self._maybe_rust_router() if alternatives == 0 else None
         for a, b in zip(snaps, snaps[1:]):
-            path = g.route(a, b)
+            path = None
+            if rr is not None:
+                rust = rr.route(
+                    start_edge=a["pkg_index"], start_frac=a["fraction"],
+                    goal_edge=b["pkg_index"], goal_frac=b["fraction"],
+                    objective=objective)
+                path = rust_router.path_from_rust_result(g, rust)
+                if path is not None:
+                    used_rust = True
+            if path is None:
+                path = g.route(a, b)
             if path is None:
                 return {"error": "no_route",
                         "message": "no path between waypoints "
@@ -251,11 +293,16 @@ class OfflineRoutingService:
             total_d += asm["distance_m"]
             total_t += asm["duration_s"]
         alts, alt_w = service.alternatives_for(g, snaps, alternatives)
+        warnings = self._warnings(g, alternatives) + alt_w
+        if used_rust:
+            warnings.append(
+                "route search via rust mrgbin keep-alive (opt-in)")
         return {
             "generation_id": self.generation_id, "profile": profile,
             "objective": objective,
             "costing_version": costing.COSTING_VERSION,
             "offline": True,
+            "router": "rust_mrgbin" if used_rust else "python",
             "package": {"sha256": self.meta.get("payload_sha256"),
                         "licence_domains":
                             self.meta.get("licence_domains")},
@@ -266,7 +313,7 @@ class OfflineRoutingService:
                            "snap_distance_m": round(s["snap_m"], 1),
                            "edge_id": s["edge_id"]} for s in snaps],
             "alternatives": alts,
-            "warnings": self._warnings(g, alternatives) + alt_w}
+            "warnings": warnings}
 
     # ------------------------------------------------------------- matrix
 

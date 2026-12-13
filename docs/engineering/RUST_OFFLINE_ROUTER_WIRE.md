@@ -1,7 +1,7 @@
 # Opt-in Rust offline router wire — design (PROPOSED)
 
-**Status:** PROPOSED. Bridge (`meridian.routing.rust_router.MrgbinRouter`) exists;
-not connected to `OfflineRoutingService` / HTTP serve.
+**Status:** Opt-in landed on `OfflineRoutingService.route` (default still Python).
+HTTP gateway not switched.
 
 ## Evidence
 
