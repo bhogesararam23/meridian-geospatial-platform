@@ -13,9 +13,9 @@
 | Search antimeridian + radius_bbox | Landed (`bboxutil` + retrieve/rank OR) | `tests.test_bboxutil` |
 | Spool tileset | spool13 **built** (1.3); not activated | `SPOOL_BYTE_IDENTITY.md`; host :8787 health |
 | Coverage incremental | `append_points` + refresh opt-in stage; Rust aggregate/coarsen/tile-bounds research | `test_freshness_snapshots`; aggregate_cells bench |
-| Routing artifact | DE package + mrgbin + connectivity QC | `de_graph_connectivity_*.json` |
+| Routing artifact | DE package + mrgbin + undirected + SCC QC | `de_graph_connectivity_*.json`; `de_graph_scc_*.json` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
-| Rust `meridian-geo` | Sphere suite + interpolate GC/rhumb + densify + filters + overlaps-any + signed AT; **92+** lib tests | RDP retain Shapely; XYZ retain; research-only |
+| Rust `meridian-geo` | Sphere suite + filters + overlaps-any + iterative Tarjan SCC; **94+** lib tests | RDP retain Shapely; XYZ retain; research-only |
 | Go acquire / hash | Opt-in + Range/`head_url`/verify/stat/has/purge_tmp/list/inventory **v0.1.10** | `native-go-quality`; `test_archive_*` |
 | Archive CAS ops | Python list/inventory/stat/has/purge_tmp + CLI + `cas_ops_smoke` | `test_archive_*`; `scripts/cas_ops_smoke.py` |
 | Earth radii | Dual R documented; ADR-0017 **proposed**; Vincenty evidence recorded | `ADR-0017-earth-radius-constants.md` |

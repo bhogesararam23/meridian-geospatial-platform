@@ -39,7 +39,9 @@
 - CAS ops smoke (`scripts/cas_ops_smoke.py`) put/has/stat/list/purge + optional Go has.
 - Rust `overlaps_any` + `Aabb::intersects` + CLI; filter AABB/boxes property tests.
 - Reserve trial ops checklist (`scripts/ratelimit_reserve_trial.py`); default reserve stays 1.
-- Rust lib tests: **92+**; CURRENT ENGINES.md / STORAGE.md native + CAS tables.
+- CAS ops smoke (`scripts/cas_ops_smoke.py`) put/has/stat/list/purge + optional Go has.
+- Graph SCC: iterative Tarjan `--directed`; DE SCC≡undirected (36 / 99.93%); tiny oneway parity.
+- Rust lib tests: **94+**; CURRENT ENGINES.md / STORAGE.md native + CAS tables.
 
 ## Active next (15)
 

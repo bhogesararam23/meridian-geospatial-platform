@@ -44,3 +44,11 @@ reloaded per query.
   restrictions. Bearing-aware kinds need node coordinates.
 - Python shortest turn-penalty mix was fixed (`_turn_penalty`); fastest unchanged.
 - FFI / in-process embedding still future work.
+
+## Connectivity QC
+
+`meridian-geo graph-connectivity --graph g.mrgbin` reports undirected
+union-find components (physical islands). Add `--directed` / `--scc` for
+iterative Tarjan SCCs on the oneway-respecting adjacency (detects one-way
+islands). DE active package (2026-12-13): undirected and SCC sizes match
+(36 components; largest ≈99.93%) — see `benchmarks/results/de_graph_scc_*.json`.
