@@ -1,5 +1,11 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~85 commits / developer+verify+observability)
+
+Landed tile verify_chain, ops observability_plan, developer
+public_catalogue+local_env, native ENGINE_SURFACE, prior continuum.
+HEAD prefer git rev-parse. Canonical green through multilingual/TS SDK.
+Blocked: LICENSE, spool, 1.3 live, PITR/TLS. Next: confirm Canonical; keep discovering.
 ## 2026-12-13 (Campaign 03 — ~80 commits continuum)
 
 Additional: acquire checkpoint+locality_bind; SDK TS/Python api_version;

@@ -111,3 +111,7 @@
 | SDK API version | Python + TypeScript negotiate helpers | `meridian_client.api_version`; `apiVersion.ts` |
 | Map-match bakeoff | Algo QC compare; winner null | `routing/map_match_algo_plan.py` |
 | C03 discovery log | Hypothesis/experiment/decision ledger | `docs/engineering/research/C03_DISCOVERY_LOG.md` |
+| Tile verify chain | Release→CAS→Range→decode checklist | `tile/verify_chain.py` |
+| Ops observability | Per-service signal plans + evidence score | `ops/observability_plan.py` |
+| Developer catalogue / local env | Public card filter + profile checklists | `developer/public_catalogue.py`; `local_env.py` |
+| Native engine surface | Facade inventory; no SIMD/C++ scaffold | `native_surface.py`; `ENGINE_SURFACE.md` |
