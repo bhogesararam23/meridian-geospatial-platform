@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13.
 
-**Branch:** `main`.
+**Branch:** `main` (tracks `origin/main`).
 
-**HEAD:** prefer `git rev-parse HEAD` (campaign `71b6976` → **101+** commits).
+**HEAD:** `d4940b9` — verify with `git rev-parse HEAD` (campaign `71b6976` → **105** commits).
 
 ## Do not repeat
 
@@ -13,20 +13,24 @@
 - No `.mrgbin` commits; no inventing a root software licence.
 - No full repository re-audit after compaction — resume from this file.
 - Haversine FFI / PyO3 NDVI deferred.
-- Do not activate old 1.2 spool candidate; rebuild under 1.3 first.
+- Do not activate old 1.2 spool candidate; rebuild under tile build **1.3** first.
 
-## Recently verified
+## Recently verified (this continuation)
 
-- Spool MVT byte gap: property key order; fixed via `_canonical_mvt_feature` (1.3).
-- MVT dual-run, restrictions sidecar, DE connectivity, NDVI research, normalize-name.
-- Rate-limit deny refunds; Go CGNAT + health; 12-test local regression OK.
+- MVT dual-run partition harness + CI; haversine ranking FFI deferred.
+- Rate-limit reserve=1 deny refunds; 8×200 benches.
+- Rust turn restrictions + JSON sidecar + mrgbin export sidecar.
+- DE connectivity: 36 components, ~99.93% giant, 0 isolates.
+- Go CGNAT deny + health + 512MiB default HTTPS max_bytes.
+- Spool byte gap = property key order; `_canonical_mvt_feature` + BUILD 1.3.
+- NDVI research ~6×; normalize-name parity; ring signed-area helpers.
 
 ## Active next (15)
 
-1. Rebuild spool candidate under tile 1.3 and compare archives (still no activate).
-2. Bearing-aware restrictions when coords available.
+1. Rebuild spool candidate under tile 1.3; compare archives; still no activate.
+2. Bearing-aware restrictions when node coords enter artifacts.
 3. NDVI COG FFI only if block profile warrants PyO3.
-4. Go acquire more ticket types.
+4. Go acquire more ticket types / content-type limits.
 5. Gateway reserve=8 ops trial (default stays 1).
 6. PITR / TLS drills.
 7. Second road source admission.
