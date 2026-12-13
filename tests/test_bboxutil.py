@@ -65,6 +65,21 @@ class BboxUtilTest(unittest.TestCase):
         self.assertAlmostEqual(lon, 1.0, places=6)
         self.assertAlmostEqual(lat, 0.0, places=9)
 
+    def test_radius_bbox_contains_cardinal_and_diagonal(self):
+        """Every point at 0.99×radius on 45° bearings sits inside the AABB."""
+        from meridian.search.rank import _haversine_m
+        lon0, lat0, r = -75.55, 39.75, 50_000.0
+        mnx, mny, mxx, mxy = radius_bbox(lon0, lat0, r)
+        boxes = split_lonlat_bbox(mnx, mny, mxx, mxy)
+
+        def inside(lon, lat):
+            return any(w <= lon <= e and s <= lat <= n for w, s, e, n in boxes)
+
+        for brg in range(0, 360, 45):
+            lon, lat = destination_point(lon0, lat0, float(brg), r * 0.99)
+            self.assertLessEqual(_haversine_m(lon0, lat0, lon, lat), r)
+            self.assertTrue(inside(lon, lat), (brg, lon, lat, boxes))
+
 
 if __name__ == "__main__":
     unittest.main()
