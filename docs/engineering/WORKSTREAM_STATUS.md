@@ -115,3 +115,11 @@
 | Ops observability | Per-service signal plans + evidence score | `ops/observability_plan.py` |
 | Developer catalogue / local env | Public card filter + profile checklists | `developer/public_catalogue.py`; `local_env.py` |
 | Native engine surface | Facade inventory; no SIMD/C++ scaffold | `native_surface.py`; `ENGINE_SURFACE.md` |
+| Acquire quota enforce | Ticket accept/defer from quota plans | `acquire/quota_enforce.py` |
+| Search cache keys / spatial index | Federated keys; GiST/XYZ inventory | `cache_keys.py`; `spatial_index_plan.py` |
+| CH / offline package gates | Research-only; never production_wired | `ch_readiness.py`; `offline_package_gate.py` |
+| Tile browser decode plan | verify_chain × decode_offload | `tile/browser_decode_plan.py` |
+| Artifact locality | Region digests → worker homes | `geo_compute/artifact_locality.py` |
+| Ops failure drills | Inject/recover evidence plans | `ops/failure_drill.py` |
+| Raster reproject | Windowed CRS/resample plans | `raster/reproject_plan.py` |
+| Developer usage observe | Caller sample path/error/latency | `developer/usage_observe.py` |
