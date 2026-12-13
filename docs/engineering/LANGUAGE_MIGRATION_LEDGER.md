@@ -24,6 +24,7 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Graph connectivity QC | — | Rust (`graph-connectivity`) | DE: 36 components, largest ~99.93% | de_graph_connectivity JSON | **parity** (CLI) | — | Undirected union-find; CI tiny fixture |
 | Graph SCC (oneway QC) | — | Rust Tarjan iterative + `--directed` | Tiny oneway chain parity; DE SCC≡undirected | de_graph_scc + graph_scc_parity JSON | **parity** (CLI) | — | Stack-safe iterative Tarjan |
 | Graph degree QC | — | Rust `graph-degrees` | Tiny oneway parity; DE arcs=2×edges | de_graph_degrees JSON | **parity** (CLI) | — | DE package currently all bidirectional |
+| Corridor AABB (GC densify) | — | Rust + bboxutil | Constant-lat chord poleward bulge | test_corridor_aabb_parity | **research** | — | Route viz / snap corridor helper |
 | Turn-restriction encode | Python package JSON | Rust bearing-aware + sidecar | Absolute when no coords; bearing `turn_kind` with `--nodes` | unit + test_bearing_parity | **parity** (opt-in sidecars) | omit `--nodes`/`--restrictions` | Positive delta → right (Python); export_mrgbin emits `.nodes.json` |
 | Raster NDVI kernel | Python/numpy | Rust `ndvi` | ~48 → ~302 Mpix/s synthetic | ndvi_py_vs_rust JSON | **research** | keep numpy | No FFI into COG path yet |
 | Web Mercator tile_xy | Python (`coverage`) | Rust `webmerc::tile_xy` | CLI parity vs coverage clamp math | test_webmerc_tile_parity | **parity** (CLI) | keep Python/SQL | Useful for offline cell math; SQL still authoritative for builds |

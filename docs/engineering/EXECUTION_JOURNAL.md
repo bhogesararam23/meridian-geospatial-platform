@@ -1,5 +1,21 @@
 # Execution journal
 
+## 2026-12-13 (continuation — overlaps / SCC / degrees / corridor)
+
+Resumed from ENGINEERING_STATE (skip re-audit). Landed this segment:
+
+- Ops: `cas_ops_smoke.py`; `ratelimit_reserve_trial.py` (default reserve stays 1).
+- Rust: `overlaps_any` + CLI; filter AABB/boxes property tests; CI cover.
+- Graph QC: iterative Tarjan SCC (`--directed`); `graph-degrees`; DE evidence
+  SCC≡undirected; `directed_arcs==2×edges` because TIGER `oneway=unknown`→byte 0
+  (contract test `test_mrgbin_oneway_encode`).
+- Spatial: `corridor_aabb_geodesic` (densify→AABB; GC poleward bulge on
+  constant-lat chords) + parity.
+
+Still blocked: spool activation, root LICENSE, production flags.
+Next: owner spool; reserve=8 trial; ops CAS on large pulls; second road
+source (real oneway); H3/PITR/TLS; ADR-0017 review; keep discovering.
+
 ## 2026-12-13 (continuation — post-compaction)
 
 Resumed from ENGINEERING_STATE (skip re-audit). Landed **~36 commits** this segment:

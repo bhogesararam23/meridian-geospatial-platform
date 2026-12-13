@@ -42,7 +42,8 @@
 - CAS ops smoke (`scripts/cas_ops_smoke.py`) put/has/stat/list/purge + optional Go has.
 - Graph SCC: iterative Tarjan `--directed`; DE SCC≡undirected (36 / 99.93%); tiny oneway parity.
 - Graph degrees: DE `directed_arcs==2×edges` — TIGER `oneway=unknown` → byte 0 (both); expected.
-- Rust lib tests: **94+**; CURRENT ENGINES.md / STORAGE.md native + CAS tables.
+- `corridor_aabb_geodesic` densify→AABB (GC poleward bulge on constant-lat chords).
+- Rust lib tests: **96+**; CURRENT ENGINES.md / STORAGE.md native + CAS tables.
 
 ## Active next (15)
 
