@@ -65,6 +65,8 @@ Either `source_path` or `url` (https only).
    (fast size check; use `verify_blob` for integrity).
 10. `inventory_blobs` (acquire ≥0.1.7): parse `ledger.jsonl` put/acquire SHAs vs
     on-disk listing; report missing/unreferenced/tmp leftovers (no re-hash).
+11. `verify_blobs` (acquire ≥0.1.8): batch re-hash up to 256 digests; per-sha
+    results with verified/failed counts.
 
 ## HTTPS safety (2026-12-13)
 

@@ -19,7 +19,7 @@ import (
 )
 
 // AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
-const AcquireVersion = "0.1.7"
+const AcquireVersion = "0.1.8"
 
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
@@ -43,7 +43,13 @@ type Ticket struct {
 	// ExpectedSHA, when set for verify_blob, is the 64-char hex digest that
 	// must match both the blob path and the re-hashed file contents.
 	ExpectedSHA string `json:"expected_sha,omitempty"`
+	// ExpectedSHAs, when set for verify_blobs (batch), lists digests to re-hash
+	// (capped at MaxVerifyBatch).
+	ExpectedSHAs []string `json:"expected_shas,omitempty"`
 }
+
+// MaxVerifyBatch caps verify_blobs ticket size.
+const MaxVerifyBatch = 256
 
 type Result struct {
 	OK            bool   `json:"ok"`
@@ -72,6 +78,10 @@ type Result struct {
 	Missing           []string `json:"missing,omitempty"`
 	Unreferenced      []string `json:"unreferenced,omitempty"`
 	TmpLeftovers      []string `json:"tmp_leftovers,omitempty"`
+	// verify_blobs (≥0.1.8)
+	VerifyResults []BlobVerifyEntry `json:"verify_results,omitempty"`
+	VerifiedCount *int              `json:"verified_count,omitempty"`
+	FailedCount   *int              `json:"failed_count,omitempty"`
 }
 
 // BlobListEntry is one CAS blob discovered under archive_root.
@@ -79,6 +89,14 @@ type BlobListEntry struct {
 	SHA256    string `json:"sha256"`
 	SizeBytes int64  `json:"size_bytes"`
 	Path      string `json:"path"`
+}
+
+// BlobVerifyEntry is one result from verify_blobs.
+type BlobVerifyEntry struct {
+	SHA256    string `json:"sha256"`
+	OK        bool   `json:"ok"`
+	SizeBytes int64  `json:"size_bytes,omitempty"`
+	Error     string `json:"error,omitempty"`
 }
 
 func blobPath(root, sha string) string {
@@ -255,6 +273,50 @@ func verifyBlobTicket(t Ticket, fetcher string) Result {
 	}
 }
 
+func verifyBlobsTicket(t Ticket, fetcher string) Result {
+	if t.ArchiveRoot == "" {
+		return Result{OK: false, Error: "archive_root required for verify_blobs"}
+	}
+	if len(t.ExpectedSHAs) == 0 {
+		return Result{OK: false, Error: "expected_shas required for verify_blobs"}
+	}
+	if len(t.ExpectedSHAs) > MaxVerifyBatch {
+		return Result{OK: false, Error: fmt.Sprintf(
+			"expected_shas exceeds max batch %d", MaxVerifyBatch)}
+	}
+	results := make([]BlobVerifyEntry, 0, len(t.ExpectedSHAs))
+	okN, failN := 0, 0
+	for _, raw := range t.ExpectedSHAs {
+		sha, err := parseExpectedSHA(raw)
+		if err != nil {
+			results = append(results, BlobVerifyEntry{SHA256: raw, OK: false, Error: err.Error()})
+			failN++
+			continue
+		}
+		path := blobPath(t.ArchiveRoot, sha)
+		got, size, err := meridianhash.HexOfFile(path)
+		if err != nil {
+			results = append(results, BlobVerifyEntry{SHA256: sha, OK: false, Error: err.Error()})
+			failN++
+			continue
+		}
+		if got != sha {
+			results = append(results, BlobVerifyEntry{
+				SHA256: sha, OK: false, SizeBytes: size, Error: "blob digest mismatch",
+			})
+			failN++
+			continue
+		}
+		results = append(results, BlobVerifyEntry{SHA256: sha, OK: true, SizeBytes: size})
+		okN++
+	}
+	return Result{
+		OK: failN == 0, Fetcher: fetcher, DatasetID: t.DatasetID,
+		Path: t.ArchiveRoot, VerifyResults: results,
+		VerifiedCount: &okN, FailedCount: &failN,
+	}
+}
+
 func statBlobTicket(t Ticket, fetcher string) Result {
 	if t.ArchiveRoot == "" {
 		return Result{OK: false, Error: "archive_root required for stat_blob"}
@@ -380,6 +442,8 @@ func publishLocalFile(t Ticket) Result {
 		return hashFileTicket(t, fetcher)
 	case "verify_blob":
 		return verifyBlobTicket(t, fetcher)
+	case "verify_blobs":
+		return verifyBlobsTicket(t, fetcher)
 	case "stat_blob":
 		return statBlobTicket(t, fetcher)
 	case "list_blobs":

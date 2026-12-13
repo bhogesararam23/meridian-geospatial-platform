@@ -184,6 +184,26 @@ def stat_blob(*, archive_root: str, expected_sha: str,
     })
 
 
+def verify_blobs(*, archive_root: str, expected_shas: list[str],
+                 dataset_id: str = "",
+                 fetcher: str = "meridian/acquire/go_worker") -> dict:
+    """Batch re-hash CAS blobs (meridian-acquire ≥ 0.1.8).
+
+    Returns the report even when some digests fail (``ok`` may be false).
+    """
+    res = _run_ticket({
+        "ticket_version": 1,
+        "op": "verify_blobs",
+        "dataset_id": dataset_id,
+        "archive_root": archive_root,
+        "expected_shas": list(expected_shas),
+        "fetcher": fetcher,
+    }, require_ok=False)
+    if res.get("error") and "verify_results" not in res:
+        raise RuntimeError(res["error"])
+    return res
+
+
 def inventory_blobs(*, archive_root: str, dataset_id: str = "",
                     fetcher: str = "meridian/acquire/go_worker") -> dict:
     """Fast ledger↔disk inventory without re-hash (meridian-acquire ≥ 0.1.7).

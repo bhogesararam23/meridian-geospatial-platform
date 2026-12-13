@@ -311,6 +311,55 @@ class ArchiveStore:
             "path": str(self.blobs),
         }
 
+    def verify_blobs(self, shas: list[str]) -> dict:
+        """Re-hash a batch of CAS blobs by SHA-256 (no ledger walk).
+
+        Caps at 256 digests per call (parity with Go ``verify_blobs``).
+        Returns per-sha results; ``ok`` is true only when every digest matches.
+        """
+        if not isinstance(shas, list) or not shas:
+            raise ArchiveError("shas must be a non-empty list")
+        if len(shas) > 256:
+            raise ArchiveError("shas exceeds max batch 256")
+        results = []
+        ok_n = 0
+        fail_n = 0
+        for raw in shas:
+            if not isinstance(raw, str) or len(raw) != 64 or any(
+                    c not in "0123456789abcdef" for c in raw):
+                results.append({"sha256": raw, "ok": False,
+                                "error": "invalid sha256"})
+                fail_n += 1
+                continue
+            p = self.blob_path(raw)
+            if not p.exists():
+                results.append({"sha256": raw, "ok": False,
+                                "error": "blob not found"})
+                fail_n += 1
+                continue
+            try:
+                got = self._hash_file(p)
+            except OSError as e:
+                results.append({"sha256": raw, "ok": False, "error": str(e)})
+                fail_n += 1
+                continue
+            if got != raw:
+                results.append({
+                    "sha256": raw, "ok": False, "size_bytes": p.stat().st_size,
+                    "error": "blob digest mismatch"})
+                fail_n += 1
+                continue
+            results.append({
+                "sha256": raw, "ok": True, "size_bytes": p.stat().st_size})
+            ok_n += 1
+        return {
+            "ok": fail_n == 0,
+            "verified_count": ok_n,
+            "failed_count": fail_n,
+            "verify_results": results,
+            "path": str(self.root),
+        }
+
     def inventory(self) -> dict:
         """Fast ledger↔disk inventory without re-hashing blob contents.
 
