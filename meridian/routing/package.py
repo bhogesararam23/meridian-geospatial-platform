@@ -300,6 +300,83 @@ def verify_bytes(data: bytes) -> dict:
             "package_bytes": len(data)}
 
 
+def verify_structure(path: str, *, verify_integrity: bool = True) -> dict:
+    """Integrity check plus graph structure / directionality QC.
+
+    Does not invent one-way attributes. Folded QC uses ``graph_qc`` and
+    ``directionality.summarize_edges`` on the package payload.
+    """
+    from meridian.routing.directionality import summarize_edges
+    from meridian.routing.graph_qc import (
+        dangling_endpoint_report,
+        validate_edge_records,
+    )
+    from meridian.routing.turn_qc import validate_restrictions
+
+    integrity = verify(path) if verify_integrity else {"ok": True, "skipped": True}
+    if verify_integrity and not integrity.get("ok"):
+        return {
+            "ok": False,
+            "integrity": integrity,
+            "error": integrity.get("error") or "integrity_failed",
+        }
+    try:
+        doc = _read_doc(path)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "integrity": integrity, "error": f"unreadable: {exc}"}
+    payload = doc.get("payload") or {}
+    edges = payload.get("edges") or []
+    nodes_raw = payload.get("nodes") or []
+    nodes = []
+    for n in nodes_raw:
+        if isinstance(n, (list, tuple)) and n:
+            nodes.append({"node_id": n[0]})
+        elif isinstance(n, dict):
+            nodes.append(n)
+    edge_qc = validate_edge_records(edges)
+    dangling = dangling_endpoint_report(edges, nodes)
+    directionality = summarize_edges(edges)
+    restrictions = payload.get("restrictions") or []
+    # turn_qc expects mapping rows; package stores tuples
+    restr_rows = []
+    for row in restrictions:
+        if isinstance(row, (list, tuple)) and len(row) >= 4:
+            restr_rows.append({
+                "via_node": row[0],
+                "in_edge_id": row[1],
+                "out_edge_id": row[2],
+                "kind": row[3],
+            })
+        elif isinstance(row, dict):
+            restr_rows.append(row)
+    edge_ids = [
+        e.get("edge_id", e.get("id"))
+        for e in edges if isinstance(e, dict)
+    ]
+    node_ids = [n.get("node_id") for n in nodes if isinstance(n, dict)]
+    turn = validate_restrictions(
+        restr_rows, edge_ids=edge_ids, node_ids=node_ids)
+    ok = (
+        bool(integrity.get("ok"))
+        and bool(edge_qc.get("ok"))
+        and bool(dangling.get("ok"))
+        and bool(turn.get("ok"))
+    )
+    return {
+        "ok": ok,
+        "integrity": integrity,
+        "edge_qc": edge_qc,
+        "dangling": dangling,
+        "directionality": directionality,
+        "turn_qc": turn,
+        "generation_id": (doc.get("meta") or {}).get("generation_id"),
+        "note": (
+            "Structure QC on package payload — unknown oneway remains "
+            "exploratory; does not invent directionality."
+        ),
+    }
+
+
 def load_bytes(data: bytes, verify_integrity: bool = True):
     """Load a package from gzipped bytes -> (meta, topo, restrictions)."""
     doc = _read_doc_bytes(data)
