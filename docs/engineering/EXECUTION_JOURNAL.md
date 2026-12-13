@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~175 commits continuum)
+
+HEAD `65352d4`. Continuum: native parallel batch; entity federation;
+API contracts; vector-tile shard jobs; SDK rate limits; map-match/CH
+publish gates; QueryCache metrics; integrity samples; hierarchical XYZ;
+backpressure/cancel/DLQ; spatial shards. Canonical green through
+backpressure×cancel, map-match gate, SDK rate-limit, ~170 pin. Blocked:
+LICENSE, spool, 1.3, live PITR/TLS.
 ## 2026-12-13 (Campaign 03 — ~171 commits continuum)
 
 HEAD `a5f3be0`. Latest: distributed vector-tile job framing; public API
