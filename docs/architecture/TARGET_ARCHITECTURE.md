@@ -74,9 +74,9 @@ flowchart TB
 | Canonical store | Postgres + PostGIS | Same; partitioning and connection pooling hardened |
 | Object store | LocalStore + S3 | Same contract; keys remain content-addressed |
 | Routing serve path | Edge rows in Postgres (+ optional offline file) | Generation catalogue + content-addressed `.mrgpkg` (key in `stats.package`); online path may keep PostGIS snap until parity proven |
-| Tile build | Python partition/assemble | Python orchestration + Rust encode workers (proposed) |
-| Search | Python ranker + generations | Keep Python until ranking CPU profile demands otherwise |
-| Gateway | FastAPI + Postgres rate limits | Keep façade; rate-limit backend redesigned for multi-worker correctness without per-request row thrash |
+| Tile build | Python partition/assemble (BUILD 1.3 canonical props; spool byte-identity fix) | Python orchestration + Rust encode workers (dual-run research) |
+| Search | Python ranker + generations | Keep Python (haversine FFI deferred after ranking share probe) |
+| Gateway | FastAPI + Postgres rate limits + optional reserve batches | Keep façade; Redis still deferred |
 | Renderer | Custom WebGL2 TypeScript | Keep; optional WASM for CPU prep |
 | Desktop | None | Evaluate Tauri only if offline product requirement is accepted |
 
@@ -104,3 +104,5 @@ Stable interfaces preferred, in order:
 3. Language strategy remains PROPOSED; Rust/Go kernels have measured parity — ADR still optional.
 4. Gateway rate-limit reserve batches — **landed** (`MERIDIAN_RATELIMIT_RESERVE`, default 1).
 5. COMPONENT_BOUNDARIES / DATA_AND_COMPUTE_FLOWS kept consistent with CURRENT landings.
+6. Spool tileset rebuild under BUILD 1.3 + archive compare — **not activated**.
+7. Turn-restriction sidecar + graph connectivity QC — **landed** (research/opt-in).
