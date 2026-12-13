@@ -4,15 +4,16 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (~119 commits since `ac03957`).
+**HEAD:** verify with `git rev-parse HEAD` (~125 commits since `ac03957`).
 
-**CI:** Confirm latest HEAD. Do not re-audit.
+**CI:** Native Go **0.1.16** success. Native Geo success on MRALT01
+(`510fc34`). Confirm latest HEAD. Do not re-audit.
 
 ## Do not repeat
 
 - No root LICENSE / no spool activation / no pilot truncate / no volume deletes.
 - No MVT cross-lang byte-parity claims; no production flag enablement without review.
-- No `.mrgbin` commits; no inventing a root software licence.
+- No `.mrgbin` / `.mralt` binary commits; no inventing a root software licence.
 - No full repository re-audit after compaction — resume from this file.
 - Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3/C++/Tauri/WASM not scaffolded.
 - Do not activate 1.2/1.3 spool without owner steps.
@@ -30,34 +31,34 @@
 - TLS/PITR: config files alone ≠ complete (need handshake / drill evidence).
 - Digraph CLI wall spawn-dominated; undirected grid: uni beats bi/ALT.
 - **DE mrgbin ALT (nodes):** settled **0.16×** uni; bi **0.95×**; table **~10.24 MiB** / 8 L.
-- **DE edge-fraction ALT + f-prune:** cost equal 8/8; query wall **~0.05×** Dijkstra; settled ≈36k/8.
+- **DE edge-fraction ALT + f-prune:** cost equal 8/8; query wall **~0.05×** Dijkstra.
 - No fake global graph coverage; DE border **0.078%**; stitch equal=10; MRGOVL01 local `7e405fef…`.
 - Lab registry native ALT entries must stay **optional** (no binary in Canonical CI).
 - meridian_test probe can hang — do not block campaign on unreachable PG.
 
-## Recently verified (Campaign 02)
+## Recently verified (this segment)
 
-- CI gate; directionality + uncertainty; GC + overlay protect; MRGOVL01 lifecycle.
-- Go **0.1.16** policy `--rate-table` + Python `rate_policy` + file leases.
-- Edge ALT wired into `edge-route-bin-server` + `MERIDIAN_RUST_ROUTER_ALT`.
-- Accessibility / terrain / multimodal / map-match QC research helpers.
-- Catalogue retire / pin / audit; coverage freshness report.
-- Renderer draw-budget; lab 19 entries; 1.3 serving rebuild checklist (dry).
+- Edge ALT keep-alive + **MRALT01** sidecar (`write-alt-mrgbin` / `--alt-table`).
+- Go **0.1.16** policy `--rate-table` + Python `rate_policy` (CI green).
+- Accessibility / terrain / multimodal / map-match QC helpers.
+- Catalogue retire / pin / audit; coverage freshness; match conflicts.
+- Renderer TileCache + geometryFingerprint; `.incoming-` put leftover purge.
+- Native Geo CI **success** on MRALT01 commit.
 
 ## Active next (15)
 
-1. Confirm Actions green on latest HEAD (incl. Native Go 0.1.16).
+1. Confirm Canonical green on latest HEAD.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
-3. Reserve=8 scratch when meridian_test is reachable (probe hung this segment).
-4. ADR-0018 owner acceptance.
+3. Reserve=8 scratch when meridian_test reachable.
+4. ADR-0018 owner acceptance; ADR-0017 review.
 5. Actual PITR drill + TLS handshake evidence.
 6. GPU timing beyond draw-budget CPU estimate.
-7. ADR-0017 owner review.
-8. Cross-host acquire leases / distributed rate counters.
-9. Persist ALT landmark tables as optional graph sidecars.
-10. Soft-mode attribute inventory (no OSM product merge).
-11. Windowed COG / raster workflow evidence vs GDAL.
-12. Visual regression harness for renderer.
+7. Catalogue/CAS publish of `.mralt` alongside mrgbin (optional).
+8. Soft-mode attribute inventory (no OSM product merge).
+9. Cross-host acquire leases / distributed rate counters.
+10. Align Go `purge_tmp` with `.incoming-` if parity desired.
+11. Feed conflict summaries into coverage intel Q&A.
+12. Visual regression harness using geometryFingerprint on real tiles.
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
 15. Keep discovering integrated subsystems.

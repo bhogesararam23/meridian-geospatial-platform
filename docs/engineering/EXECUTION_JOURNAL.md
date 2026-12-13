@@ -1,5 +1,15 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~125 commits / MRALT01 / conflicts / CAS)
+
+Continued: **MRALT01** landmark sidecar + offline ALT wire; Go **0.1.16**
+rate-table (CI green); terrain/multimodal/map-match QC; catalogue
+retire/pin/audit; coverage freshness; match conflicts; TileCache
+fingerprint; `.incoming-` put leftover purge. Native Geo CI success on
+`510fc34`. meridian_test probe hung — reserve deferred. Still blocked:
+spool activate, LICENSE, production flags. Next: Canonical confirm;
+owner 1.3 rebuild; PITR/TLS; GPU timing; `.mralt` CAS publish.
+
 ## 2026-12-13 (Campaign 02 — ~119 commits / ALT wire / Go 0.1.16)
 
 Continued: edge ALT keep-alive wire (`MERIDIAN_RUST_ROUTER_ALT`);
