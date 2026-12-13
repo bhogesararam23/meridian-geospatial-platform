@@ -33,6 +33,7 @@ fn main() -> ExitCode {
         Some("bench-simplify-rdp") => cmd_bench_simplify_rdp(args),
         Some("normalize-name") => cmd_normalize_name(args),
         Some("ring-area") => cmd_ring_area(),
+        Some("spherical-ring-area") => cmd_spherical_ring_area(),
         Some("flip-y") => cmd_flip_y(args),
         Some("tile-xy") => cmd_tile_xy(args),
         Some("aggregate-cells") => cmd_aggregate_cells(args),
@@ -1396,6 +1397,44 @@ fn cmd_ring_area() -> ExitCode {
     }
     let a = signed_area(&ring);
     println!("{}", serde_json::json!({"signed_area": a, "abs_area": a.abs()}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_spherical_ring_area() -> ExitCode {
+    use meridian_geo::spherical_ring_area_m2;
+
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let arr = match v.as_array() {
+        Some(a) => a,
+        None => {
+            eprintln!("expected [[lon,lat],...]");
+            return ExitCode::from(2);
+        }
+    };
+    let mut ring = Vec::with_capacity(arr.len());
+    for pt in arr {
+        let p = match pt.as_array() {
+            Some(a) if a.len() >= 2 => a,
+            _ => {
+                eprintln!("bad point");
+                return ExitCode::from(2);
+            }
+        };
+        ring.push([p[0].as_f64().unwrap_or(0.0), p[1].as_f64().unwrap_or(0.0)]);
+    }
+    let a = spherical_ring_area_m2(&ring);
+    println!("{}", serde_json::json!({"area_m2": a}));
     ExitCode::SUCCESS
 }
 

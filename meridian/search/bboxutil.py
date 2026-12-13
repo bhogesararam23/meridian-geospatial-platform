@@ -168,3 +168,29 @@ def rhumb_bearing_deg(lon_a: float, lat_a: float,
              - math.log(math.tan(phi1 / 2.0 + math.pi / 4.0)))
     theta = math.atan2(d_lambda, d_psi)
     return (math.degrees(theta) + 360.0) % 360.0
+
+
+def spherical_ring_area_m2(ring: list[tuple[float, float] | list[float]]) -> float:
+    """Chamberlain–Duquette spherical ring area (m²).
+
+    Parity with ``meridian_geo::spherical_ring_area_m2``. Research helper —
+    PostGIS geography remains authoritative for stored features.
+    """
+    pts = [(float(p[0]), float(p[1])) for p in ring]
+    if len(pts) >= 2 and pts[0] == pts[-1]:
+        pts = pts[:-1]
+    if len(pts) < 3:
+        return 0.0
+    total = 0.0
+    n = len(pts)
+    for i in range(n):
+        lon1, lat1 = pts[i]
+        lon2, lat2 = pts[(i + 1) % n]
+        d_lon = math.radians(lon2 - lon1)
+        if d_lon > math.pi:
+            d_lon -= 2.0 * math.pi
+        elif d_lon < -math.pi:
+            d_lon += 2.0 * math.pi
+        total += d_lon * (math.sin(math.radians(lat1))
+                          + math.sin(math.radians(lat2)))
+    return abs(total) * _EARTH_RADIUS_M * _EARTH_RADIUS_M / 2.0
