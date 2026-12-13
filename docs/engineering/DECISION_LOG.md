@@ -12,6 +12,16 @@ No root `LICENSE` exists. Choosing MIT, Apache-2.0, or another SPDX id would be 
 
 Decoded MVT matches the active archive on 459 tiles. Compressed protobuf bytes do not. Activation would retire `rel-m5-pilot-01-adr0016-webmerc`. That was not done.
 
+## 2026-12-13 — DE mrgbin oneway bytes are all bidirectional (expected)
+
+`graph-degrees` on `de_active.mrgbin` reports `directed_arcs == 2 × edges`
+and sinks=sources=0. Root cause: TIGER admission always sets
+`oneway='unknown'` (`meridian/routing/tiger.py`); `_oneway_u8` maps
+unknown/no → 0 (both ways) per `MRGBIN_FORMAT.md`. Not an encoder bug —
+SCC≡undirected on DE is therefore expected until a second road source
+with real direction fields is admitted. Contract covered by
+`tests/test_mrgbin_oneway_encode.py`.
+
 ## 2026-12-13 — Spool MVT byte gap root cause + fix (still not activated)
 
 Probe showed identical JSON/decoded tiles with divergent protobuf because
