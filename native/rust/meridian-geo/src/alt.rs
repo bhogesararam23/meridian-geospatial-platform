@@ -78,13 +78,23 @@ pub fn shortest_path_alt(
     source: usize,
     target: usize,
 ) -> Option<(f64, Vec<usize>)> {
+    shortest_path_alt_stats(graph, alt, source, target).map(|(c, p, _)| (c, p))
+}
+
+/// ALT A* with settled-node expansion count (first pops).
+pub fn shortest_path_alt_stats(
+    graph: &Digraph,
+    alt: &AltTable,
+    source: usize,
+    target: usize,
+) -> Option<(f64, Vec<usize>, u64)> {
     use std::cmp::Ordering;
     use std::collections::BinaryHeap;
 
     let n = graph.adj.len();
     assert!(source < n && target < n);
     if source == target {
-        return Some((0.0, vec![source]));
+        return Some((0.0, vec![source], 0));
     }
 
     #[derive(Copy, Clone)]
@@ -124,11 +134,13 @@ pub fn shortest_path_alt(
         g: 0.0,
         node: source,
     });
+    let mut settled: u64 = 0;
 
     while let Some(State { f: _, g, node }) = heap.pop() {
         if g > gscore[node] {
             continue;
         }
+        settled += 1;
         if node == target {
             let mut path = vec![target];
             let mut cur = target;
@@ -137,7 +149,7 @@ pub fn shortest_path_alt(
                 path.push(cur);
             }
             path.reverse();
-            return Some((gscore[target], path));
+            return Some((gscore[target], path, settled));
         }
         for &(nxt, w) in &graph.adj[node] {
             let ng = g + w;
@@ -170,6 +182,16 @@ mod tests {
         assert!(lb <= true_cost + 1e-9, "lb={lb} true={true_cost}");
         let (c, _) = shortest_path_alt(&g, &alt, 0, 4).unwrap();
         assert!((c - true_cost).abs() < 1e-9);
+    }
+
+    #[test]
+    fn alt_settled_not_greater_than_uni_on_line() {
+        let g = Digraph::from_edges(5, &[(0, 1, 1.0), (1, 2, 1.0), (2, 3, 1.0), (3, 4, 1.0)]);
+        let alt = AltTable::build(&g, 2, 0);
+        let (_, _, uni_s) = g.shortest_path_stats(0, 4).unwrap();
+        let (c, _, alt_s) = shortest_path_alt_stats(&g, &alt, 0, 4).unwrap();
+        assert!((c - 4.0).abs() < 1e-9);
+        assert!(alt_s <= uni_s, "alt_settled={alt_s} uni_settled={uni_s}");
     }
 
     #[test]

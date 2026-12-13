@@ -1,0 +1,117 @@
+{
+  "alt_query_s_sum": 0.0254375,
+  "alt_settled_sum": 65623,
+  "cost_equal": 8,
+  "edges": 334879,
+  "graph": "data/artifacts/routing/graph/de_active.mrgbin",
+  "landmark_ids": [
+    0,
+    166683,
+    6844,
+    16452,
+    108682,
+    147139,
+    161260,
+    129906
+  ],
+  "landmarks": 8,
+  "nodes": 167746,
+  "note": "In-process DE/ALT research; preprocess excluded from query sums. Oneway::No expands both ways.",
+  "ok": true,
+  "pairs_compared": 8,
+  "pairs_requested": 8,
+  "preprocess_s": 0.2326841,
+  "rows": [
+    {
+      "alt_cost": 16293.000755894896,
+      "alt_s": 0.0012081,
+      "alt_settled": 3560,
+      "s": 0,
+      "status": "equal",
+      "t": 18638,
+      "uni_cost": 16293.000755894896,
+      "uni_s": 0.0047438,
+      "uni_settled": 14028
+    },
+    {
+      "alt_cost": 11107.786660693844,
+      "alt_s": 0.0008622,
+      "alt_settled": 1948,
+      "s": 18638,
+      "status": "equal",
+      "t": 37276,
+      "uni_cost": 11107.786660693844,
+      "uni_s": 0.0014544,
+      "uni_settled": 7591
+    },
+    {
+      "alt_cost": 44655.77030850775,
+      "alt_s": 0.0012768,
+      "alt_settled": 1819,
+      "s": 37276,
+      "status": "equal",
+      "t": 55914,
+      "uni_cost": 44655.77030850775,
+      "uni_s": 0.0080888,
+      "uni_settled": 45329
+    },
+    {
+      "alt_cost": 63915.25722711293,
+      "alt_s": 0.0066948,
+      "alt_settled": 17617,
+      "s": 55914,
+      "status": "equal",
+      "t": 74552,
+      "uni_cost": 63915.25722711293,
+      "uni_s": 0.0180321,
+      "uni_settled": 94720
+    },
+    {
+      "alt_cost": 96539.38844062446,
+      "alt_s": 0.0105264,
+      "alt_settled": 27825,
+      "s": 74552,
+      "status": "equal",
+      "t": 93190,
+      "uni_cost": 96539.38844062446,
+      "uni_s": 0.0113157,
+      "uni_settled": 70198
+    },
+    {
+      "alt_cost": 59962.05300977956,
+      "alt_s": 0.0033514,
+      "alt_settled": 9467,
+      "s": 93190,
+      "status": "equal",
+      "t": 111828,
+      "uni_cost": 59962.05300977956,
+      "uni_s": 0.0186167,
+      "uni_settled": 103236
+    },
+    {
+      "alt_cost": 31320.968432937476,
+      "alt_s": 0.0008824,
+      "alt_settled": 1222,
+      "s": 111828,
+      "status": "equal",
+      "t": 130466,
+      "uni_cost": 31320.968432937476,
+      "uni_s": 0.0082153,
+      "uni_settled": 48266
+    },
+    {
+      "alt_cost": 17414.216549356646,
+      "alt_s": 0.0006354,
+      "alt_settled": 2165,
+      "s": 130466,
+      "status": "equal",
+      "t": 149104,
+      "uni_cost": 17414.216549356646,
+      "uni_s": 0.0023703,
+      "uni_settled": 19123
+    }
+  ],
+  "settled_ratio_alt_over_uni": 0.1630421549798629,
+  "uni_query_s_sum": 0.0728371,
+  "uni_settled_sum": 402491
+}

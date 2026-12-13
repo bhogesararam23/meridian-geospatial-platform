@@ -38,9 +38,29 @@ In-process `bench-dijkstra --side 200 --repeats 20` (warmup excluded):
 Bidirectional is slower on this undirected grid. ALT not yet a win —
 DE-scale preprocess + expansion counts still required.
 
+## DE mrgbin evidence (2026-12-13)
+
+`meridian-geo bench-alt-mrgbin --graph de_active.mrgbin --landmarks 8 --pairs 8`
+(release, in-process; `Oneway::No` → both arcs):
+
+| Metric | Value |
+| --- | --- |
+| Nodes / edges | 167,746 / 334,879 |
+| Preprocess (8 landmarks) | **0.279 s** |
+| Cost equal | **8 / 8** |
+| Uni settled sum | 402,491 |
+| ALT settled sum | 65,623 |
+| Settled ratio ALT/uni | **0.163** |
+| Uni query sum | 0.085 s |
+| ALT query sum | 0.028 s |
+
+On DE road topology ALT is a clear expansion win (unlike the undirected
+synthetic grid). Results: `benchmarks/results/de_alt_mrgbin_2026-12-13.json`.
+
 ## Next evidence needed
 
-1. Landmark preprocess wall time + RSS on DE mrgbin (~168k nodes).
-2. Query expansion reduction vs unidirectional Dijkstra / bidirectional Dijkstra.
+1. ~~Landmark preprocess wall time on DE mrgbin~~ done (~0.28 s / 8 L).
+2. ~~Query expansion reduction vs uni~~ done (~0.16× settled).
 3. Whether edge-fraction Python parity still holds if ALT replaces the haversine heuristic.
-4. In-process (non-CLI) multi-query warm bench — CLI spawn hides algorithm cost.
+4. Bidirectional expansion counts on the same DE OD set.
+5. RSS during landmark table residency (~8 × 168k × 8 B ≈ 10 MiB floats).

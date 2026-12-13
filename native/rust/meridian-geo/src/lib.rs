@@ -57,7 +57,7 @@ pub use terrain::{
     aspect_deg as terrain_aspect_deg, hillshade as terrain_hillshade,
     slope_deg as terrain_slope_deg, NODATA as TERRAIN_NODATA,
 };
-pub use alt::{shortest_path_alt, AltTable};
+pub use alt::{shortest_path_alt, shortest_path_alt_stats, AltTable};
 pub use connectivity::{
     degree_stats, strongly_connected_components, undirected_components, ComponentStats,
     DegreeStats,
@@ -129,6 +129,26 @@ impl Digraph {
         Self { adj }
     }
 
+    /// Build a distance Digraph from an [`EdgeGraph`] (MRGBIN / edge-route).
+    ///
+    /// ``Oneway::No`` expands to both directed arcs (TIGER unknown→both
+    /// research convention). Does not invent directionality metadata.
+    pub fn from_edge_graph(g: &EdgeGraph) -> Self {
+        let n = g.adj.len();
+        let mut edges = Vec::with_capacity(g.edges.len() * 2);
+        for e in &g.edges {
+            match e.oneway {
+                Oneway::No => {
+                    edges.push((e.from, e.to, e.length_m));
+                    edges.push((e.to, e.from, e.length_m));
+                }
+                Oneway::Forward => edges.push((e.from, e.to, e.length_m)),
+                Oneway::Reverse => edges.push((e.to, e.from, e.length_m)),
+            }
+        }
+        Self::from_edges(n, &edges)
+    }
+
     /// Dijkstra shortest-path distances and predecessors from `source`.
     /// Unreachable nodes keep `f64::INFINITY` / `None`.
     pub fn dijkstra(&self, source: usize) -> (Vec<f64>, Vec<Option<usize>>) {
@@ -162,18 +182,58 @@ impl Digraph {
     }
 
     pub fn shortest_path(&self, source: usize, target: usize) -> Option<(f64, Vec<usize>)> {
-        let (dist, prev) = self.dijkstra(source);
-        if !dist[target].is_finite() {
-            return None;
+        self.shortest_path_stats(source, target)
+            .map(|(c, p, _)| (c, p))
+    }
+
+    /// Point-to-point Dijkstra with early exit; `settled` counts first pops.
+    pub fn shortest_path_stats(
+        &self,
+        source: usize,
+        target: usize,
+    ) -> Option<(f64, Vec<usize>, u64)> {
+        let n = self.adj.len();
+        assert!(source < n && target < n);
+        if source == target {
+            return Some((0.0, vec![source], 0));
         }
-        let mut path = vec![target];
-        let mut cur = target;
-        while cur != source {
-            cur = prev[cur]?;
-            path.push(cur);
+        let mut dist = vec![f64::INFINITY; n];
+        let mut prev = vec![None; n];
+        dist[source] = 0.0;
+        let mut heap = BinaryHeap::new();
+        heap.push(State {
+            cost: 0.0,
+            node: source,
+        });
+        let mut settled: u64 = 0;
+        while let Some(State { cost, node }) = heap.pop() {
+            if cost > dist[node] {
+                continue;
+            }
+            settled += 1;
+            if node == target {
+                let mut path = vec![target];
+                let mut cur = target;
+                while cur != source {
+                    cur = prev[cur]?;
+                    path.push(cur);
+                }
+                path.reverse();
+                return Some((dist[target], path, settled));
+            }
+            for &(nxt, w) in &self.adj[node] {
+                let nd = cost + w;
+                if nd < dist[nxt] {
+                    dist[nxt] = nd;
+                    prev[nxt] = Some(node);
+                    heap.push(State {
+                        cost: nd,
+                        node: nxt,
+                    });
+                }
+            }
         }
-        path.reverse();
-        Some((dist[target], path))
+        None
     }
 
     /// Reverse adjacency: `(from_node, weight)` for each inbound arc.

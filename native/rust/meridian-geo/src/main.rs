@@ -23,6 +23,7 @@ fn main() -> ExitCode {
         Some("dijkstra") => cmd_dijkstra(),
         Some("bench-haversine") => cmd_bench_haversine(args),
         Some("bench-dijkstra") => cmd_bench_dijkstra(args),
+        Some("bench-alt-mrgbin") => cmd_bench_alt_mrgbin(args),
         Some("bench-mvt") => cmd_bench_mvt(args),
         Some("edge-route") => cmd_edge_route(),
         Some("edge-route-bin") => cmd_edge_route_bin(args),
@@ -89,6 +90,7 @@ fn main() -> ExitCode {
                  dijkstra < {{\"nodes\":N,\"edges\":[[u,v,w],...],\"source\":S,\"target\":T}}\n\
                  bench-haversine --n N\n\
                  bench-dijkstra --side N\n\
+                 bench-alt-mrgbin --graph g.mrgbin [--landmarks N] [--pairs N]\n\
                  bench-mvt --features N --encodes N\n\
                  edge-route < graph.json\n\
                  edge-route-bin --graph g.mrgbin --query q.json\n\
@@ -2988,6 +2990,147 @@ fn cmd_bench_mvt(mut args: impl Iterator<Item = String>) -> ExitCode {
     println!(
         "{{\"features_per_tile\":{features},\"encodes\":{encodes},\"elapsed_s\":{elapsed:.4},\"encodes_per_s\":{eps:.1},\"mean_bytes\":{mean:.1}}}"
     );
+    ExitCode::SUCCESS
+}
+
+fn cmd_bench_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode {
+    let mut graph: Option<PathBuf> = None;
+    let mut landmarks: usize = 8;
+    let mut pairs: usize = 8;
+    let mut seed: usize = 0;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--graph", Some(v)) => graph = Some(PathBuf::from(v)),
+            ("--landmarks", Some(v)) => {
+                landmarks = match v.parse() {
+                    Ok(v) if v >= 1 => v,
+                    _ => {
+                        eprintln!("bad --landmarks");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
+            ("--pairs", Some(v)) => {
+                pairs = match v.parse() {
+                    Ok(v) if v >= 1 => v,
+                    _ => {
+                        eprintln!("bad --pairs");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
+            ("--seed", Some(v)) => {
+                seed = match v.parse() {
+                    Ok(v) => v,
+                    _ => {
+                        eprintln!("bad --seed");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
+            _ => {
+                eprintln!(
+                    "usage: bench-alt-mrgbin --graph g.mrgbin [--landmarks N] [--pairs N] [--seed N]"
+                );
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(path) = graph else {
+        eprintln!("usage: bench-alt-mrgbin --graph g.mrgbin [--landmarks N] [--pairs N]");
+        return ExitCode::from(2);
+    };
+    let eg = match mrgbin::load_graph(&path) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("load: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    let n = eg.adj.len();
+    if n == 0 || seed >= n {
+        eprintln!("empty graph or seed out of range");
+        return ExitCode::from(1);
+    }
+    let g = Digraph::from_edge_graph(&eg);
+    let t_pre = std::time::Instant::now();
+    let alt = meridian_geo::AltTable::build(&g, landmarks, seed);
+    let preprocess_s = t_pre.elapsed().as_secs_f64();
+    let stride = (n / (pairs + 1)).max(1);
+    let mut rows = Vec::new();
+    let mut equal = 0u64;
+    let mut uni_settled_sum = 0u64;
+    let mut alt_settled_sum = 0u64;
+    let mut uni_s_sum = 0.0;
+    let mut alt_s_sum = 0.0;
+    for i in 0..pairs {
+        let s = (seed + i * stride) % n;
+        let t = (seed + (i + 1) * stride) % n;
+        if s == t {
+            continue;
+        }
+        let t0 = std::time::Instant::now();
+        let uni = g.shortest_path_stats(s, t);
+        let uni_s = t0.elapsed().as_secs_f64();
+        let t1 = std::time::Instant::now();
+        let alt_r = meridian_geo::shortest_path_alt_stats(&g, &alt, s, t);
+        let alt_s = t1.elapsed().as_secs_f64();
+        let (status, uni_cost, alt_cost, uni_set, alt_set) = match (&uni, &alt_r) {
+            (Some((cu, _, su)), Some((ca, _, sa))) => {
+                uni_settled_sum += *su;
+                alt_settled_sum += *sa;
+                uni_s_sum += uni_s;
+                alt_s_sum += alt_s;
+                if (cu - ca).abs() <= 1e-6 * cu.max(1.0) {
+                    equal += 1;
+                    ("equal", Some(*cu), Some(*ca), Some(*su), Some(*sa))
+                } else {
+                    ("cost_mismatch", Some(*cu), Some(*ca), Some(*su), Some(*sa))
+                }
+            }
+            (None, None) => ("both_unreachable", None, None, None, None),
+            _ => ("reachability_mismatch", None, None, None, None),
+        };
+        rows.push(serde_json::json!({
+            "s": s,
+            "t": t,
+            "status": status,
+            "uni_cost": uni_cost,
+            "alt_cost": alt_cost,
+            "uni_settled": uni_set,
+            "alt_settled": alt_set,
+            "uni_s": uni_s,
+            "alt_s": alt_s,
+        }));
+    }
+    let compared = rows
+        .iter()
+        .filter(|r| r.get("uni_settled").and_then(|x| x.as_u64()).is_some())
+        .count();
+    let out = serde_json::json!({
+        "ok": true,
+        "graph": path.display().to_string(),
+        "nodes": n,
+        "edges": eg.edges.len(),
+        "landmarks": alt.landmarks.len(),
+        "landmark_ids": alt.landmarks,
+        "preprocess_s": preprocess_s,
+        "pairs_requested": pairs,
+        "pairs_compared": compared,
+        "cost_equal": equal,
+        "uni_settled_sum": uni_settled_sum,
+        "alt_settled_sum": alt_settled_sum,
+        "settled_ratio_alt_over_uni": if uni_settled_sum > 0 {
+            alt_settled_sum as f64 / uni_settled_sum as f64
+        } else {
+            0.0
+        },
+        "uni_query_s_sum": uni_s_sum,
+        "alt_query_s_sum": alt_s_sum,
+        "rows": rows,
+        "note": "In-process DE/ALT research; preprocess excluded from query sums. Oneway::No expands both ways.",
+    });
+    println!("{out}");
     ExitCode::SUCCESS
 }
 
