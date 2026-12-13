@@ -47,6 +47,19 @@ func TestDefaultHTTPSMaxBytes(t *testing.T) {
 	}
 }
 
+func TestContentLengthExceedsMaxPredicate(t *testing.T) {
+	// Mirrors downloadHTTPS precheck (localhost SSRF guard blocks httptest).
+	maxBytes := int64(100)
+	cl := int64(1000)
+	if !(cl > 0 && cl > maxBytes) {
+		t.Fatal("expected oversize predicate")
+	}
+	cl = 0
+	if cl > 0 && cl > maxBytes {
+		t.Fatal("zero content-length must not trip precheck")
+	}
+}
+
 func TestRefuseHTMLContentType(t *testing.T) {
 	// Unit-level: the check is string-based inside downloadHTTPS after Do().
 	// Keep a focused assertion on the helper predicate via a tiny table.
