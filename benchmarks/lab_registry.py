@@ -169,6 +169,22 @@ ENTRIES = [
         "metrics": ["overlay_arc_count", "build_s", "sha256"],
         "results_glob": "de_partition_overlay_publish_*.json",
     },
+    {
+        "id": "ch_research_parity",
+        "subsystem": "routing",
+        "script": "benchmarks/ch_research_parity.py",
+        "metrics": ["path.equal", "triangle.equal"],
+        "results_glob": "ch_research_parity_*.json",
+        "note": "Toy undirected CH with witnesses — not production CH/CRP",
+    },
+    {
+        "id": "parallel_encode_makespan",
+        "subsystem": "tiles",
+        "script": "benchmarks/parallel_encode_makespan.py",
+        "metrics": ["speedups", "tile_count"],
+        "results_glob": "parallel_encode_makespan_*.json",
+        "note": "Analytical shard makespan; production encode stays sequential",
+    },
 ]
 
 

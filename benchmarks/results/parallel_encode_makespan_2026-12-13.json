@@ -1,0 +1,145 @@
+{
+  "ok": true,
+  "tile_count": 1024,
+  "rows": [
+    {
+      "tiles": 1024,
+      "shards": 1,
+      "workers": 1,
+      "sequential_cost": 1024.0,
+      "parallel_makespan": 1024.0,
+      "speedup": 1.0,
+      "worker_loads": [
+        1024.0
+      ],
+      "shard_costs": [
+        1024.0
+      ],
+      "balance": {
+        "shards": 1,
+        "total_tiles": 1024,
+        "counts": [
+          1024
+        ],
+        "max": 1024,
+        "min": 1024,
+        "spread": 0,
+        "note": "Planning only \u2014 production encode path remains sequential unless opted in"
+      },
+      "note": "Research estimate only \u2014 production encode remains sequential unless an owner-approved opt-in path is enabled."
+    },
+    {
+      "tiles": 1024,
+      "shards": 2,
+      "workers": 2,
+      "sequential_cost": 1024.0,
+      "parallel_makespan": 512.0,
+      "speedup": 2.0,
+      "worker_loads": [
+        512.0,
+        512.0
+      ],
+      "shard_costs": [
+        512.0,
+        512.0
+      ],
+      "balance": {
+        "shards": 2,
+        "total_tiles": 1024,
+        "counts": [
+          512,
+          512
+        ],
+        "max": 512,
+        "min": 512,
+        "spread": 0,
+        "note": "Planning only \u2014 production encode path remains sequential unless opted in"
+      },
+      "note": "Research estimate only \u2014 production encode remains sequential unless an owner-approved opt-in path is enabled."
+    },
+    {
+      "tiles": 1024,
+      "shards": 4,
+      "workers": 4,
+      "sequential_cost": 1024.0,
+      "parallel_makespan": 256.0,
+      "speedup": 4.0,
+      "worker_loads": [
+        256.0,
+        256.0,
+        256.0,
+        256.0
+      ],
+      "shard_costs": [
+        256.0,
+        256.0,
+        256.0,
+        256.0
+      ],
+      "balance": {
+        "shards": 4,
+        "total_tiles": 1024,
+        "counts": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "max": 256,
+        "min": 256,
+        "spread": 0,
+        "note": "Planning only \u2014 production encode path remains sequential unless opted in"
+      },
+      "note": "Research estimate only \u2014 production encode remains sequential unless an owner-approved opt-in path is enabled."
+    },
+    {
+      "tiles": 1024,
+      "shards": 8,
+      "workers": 8,
+      "sequential_cost": 1024.0,
+      "parallel_makespan": 128.0,
+      "speedup": 8.0,
+      "worker_loads": [
+        128.0,
+        128.0,
+        128.0,
+        128.0,
+        128.0,
+        128.0,
+        128.0,
+        128.0
+      ],
+      "shard_costs": [
+        128.0,
+        128.0,
+        128.0,
+        128.0,
+        128.0,
+        128.0,
+        128.0,
+        128.0
+      ],
+      "balance": {
+        "shards": 8,
+        "total_tiles": 1024,
+        "counts": [
+          128,
+          128,
+          128,
+          128,
+          128,
+          128,
+          128,
+          128
+        ],
+        "max": 128,
+        "min": 128,
+        "spread": 0,
+        "note": "Planning only \u2014 production encode path remains sequential unless opted in"
+      },
+      "note": "Research estimate only \u2014 production encode remains sequential unless an owner-approved opt-in path is enabled."
+    }
+  ],
+  "note": "Research estimate only \u2014 production encode remains sequential unless an owner-approved opt-in path is enabled.",
+  "recorded_at": "2026-12-13T09:07:41.120913+00:00"
+}

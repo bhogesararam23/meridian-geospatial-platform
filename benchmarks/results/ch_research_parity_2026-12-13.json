@@ -1,0 +1,74 @@
+{
+  "ok": true,
+  "path": {
+    "pairs": 3,
+    "equal": 3,
+    "incomplete_ch": 0,
+    "order": [
+      1,
+      2,
+      0,
+      3
+    ],
+    "rows": [
+      {
+        "s": 0,
+        "t": 3,
+        "dijkstra": 3.0,
+        "ch_up_down": 3.0,
+        "equal": true
+      },
+      {
+        "s": 0,
+        "t": 2,
+        "dijkstra": 2.0,
+        "ch_up_down": 2.0,
+        "equal": true
+      },
+      {
+        "s": 1,
+        "t": 3,
+        "dijkstra": 2.0,
+        "ch_up_down": 2.0,
+        "equal": true
+      }
+    ],
+    "note": "Toy undirected CH with witness search \u2014 research only; not production CH/CRP and not wired into the router."
+  },
+  "triangle": {
+    "pairs": 3,
+    "equal": 3,
+    "incomplete_ch": 0,
+    "order": [
+      0,
+      1,
+      2
+    ],
+    "rows": [
+      {
+        "s": 0,
+        "t": 2,
+        "dijkstra": 1.5,
+        "ch_up_down": 1.5,
+        "equal": true
+      },
+      {
+        "s": 1,
+        "t": 0,
+        "dijkstra": 1.0,
+        "ch_up_down": 1.0,
+        "equal": true
+      },
+      {
+        "s": 2,
+        "t": 1,
+        "dijkstra": 1.0,
+        "ch_up_down": 1.0,
+        "equal": true
+      }
+    ],
+    "note": "Toy undirected CH with witness search \u2014 research only; not production CH/CRP and not wired into the router."
+  },
+  "note": "Toy undirected CH with witness search \u2014 research only; not production CH/CRP and not wired into the router.",
+  "recorded_at": "2026-12-13T09:07:41.021180+00:00"
+}
