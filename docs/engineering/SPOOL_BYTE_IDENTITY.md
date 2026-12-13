@@ -26,16 +26,40 @@ Measured on 2026-12-13 against
 - **0** decode mismatches (`--decode`)
 - Report: `benchmarks/results/spool12_vs_active_compare.json`
 
+## BUILD 1.3 candidate (2026-12-13)
+
+Built via `benchmarks/build_spool_candidate.py` (tileset base
+`rel-m5-pilot-01-spool13`, skip_activate):
+
+| Field | Value |
+| --- | --- |
+| tileset_key | `rel-m5-pilot-01-spool13-webmerc` |
+| status | **built** (not activated) |
+| tiles | 459 (z0–7) |
+| sha256 | `b33c8ed02a2275ed028fbe84ba12bd8ce84622d259d737dc6fed9d03f123432c` |
+| wall | 286.9 s / peak RSS 758 MB / 4 workers |
+| active unchanged | yes (`370230ba…`) |
+
+Compare vs **pre-1.3 active** (`compare_pmtiles_archives.py --decode`):
+
+- 459 compressed payload mismatches
+- **0** decode mismatches
+- Report: `benchmarks/results/spool13_vs_active_compare.json`
+
+Interpretation: the active ADR-0016 archive was encoded before BUILD 1.3
+canonical property order. Partition encode always uses `TileSpool` today,
+so byte identity vs the old active archive is **not** expected. Fixture
+tests already prove spool↔in-memory encode bytes match under 1.3.
+
 ## Activation criteria (still blocked)
 
-1. Rebuild spool candidate under tile build **1.3** using a **new**
-   tileset key (`rel-m5-pilot-01-spool13-webmerc` via
-   `benchmarks/build_spool_candidate.py`) — do not overwrite the 1.2
-   candidate key.
-2. Compare candidate archive SHA / per-tile compressed payloads to a
-   fresh direct (non-spool) build of the same release+matrix, or to
-   the active archive when a direct rebuild is not required.
-3. Confirm HTTP range + browser smoke.
+1. ~~Rebuild spool candidate under tile build **1.3**~~ **done**
+   (`rel-m5-pilot-01-spool13-webmerc`).
+2. Either rebuild the serving archive under BUILD 1.3 and confirm
+   compressed tile payloads match the spool13 candidate, **or** get
+   explicit owner approval for a decoded-equivalent swap.
+3. Confirm HTTP range + browser smoke against the candidate.
 4. Explicit owner approval before retiring the active tileset.
 
-Do not activate `rel-m5-pilot-01-spool-webmerc` built under 1.2.
+Do not activate `rel-m5-pilot-01-spool-webmerc` (1.2) or
+`rel-m5-pilot-01-spool13-webmerc` without step 2–4.
