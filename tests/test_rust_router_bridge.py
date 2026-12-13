@@ -65,6 +65,27 @@ class RustRouterBridgeTest(unittest.TestCase):
                               goal_edge=1, goal_frac=0.5)
             self.assertFalse(out.get("ok"))
 
+    def test_nodes_sidecar_enables_bearing_aware_pass(self):
+        # Eastbound straight: no_left_turn must not block when coords present.
+        with tempfile.TemporaryDirectory() as td:
+            gpath = Path(td) / "g.mrgbin"
+            _write_tiny(gpath)
+            Path(str(gpath) + ".restrictions.json").write_text(
+                json.dumps({"restrictions": [[1, 10, 11, "no_left_turn"]]}),
+                encoding="utf-8")
+            Path(str(gpath) + ".nodes.json").write_text(
+                json.dumps({"nodes": [
+                    [-75.0, 39.0], [-74.9, 39.0], [-74.8, 39.0],
+                ]}),
+                encoding="utf-8")
+            with rust_router.MrgbinRouter(gpath) as r:
+                self.assertTrue(r.nodes_lonlat)
+                self.assertEqual(r.node_count, 3)
+                out = r.route(start_edge=0, start_frac=0.5,
+                              goal_edge=1, goal_frac=0.5)
+            self.assertTrue(out.get("ok"), out)
+            self.assertTrue(math.isclose(out["cost"], 100.0, abs_tol=1e-6))
+
     def test_flag_defaults_off(self):
         os.environ.pop("MERIDIAN_RUST_ROUTER", None)
         self.assertFalse(rust_router.rust_router_enabled())
