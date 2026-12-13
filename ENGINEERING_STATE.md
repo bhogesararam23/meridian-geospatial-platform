@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `3e22a69` (~210 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `7b34de5` (~215 commits since `ac03957`).
 
-**CI:** Confirm Native Go **0.1.19** + Canonical on latest HEAD. Do not re-audit.
+**CI:** Native Geo **success** (incl. CH parity). Native Go **0.1.19** **success** (`3e22a69`). Canonical **success** on `349da4e`; confirm later HEADs. Do not re-audit.
 
 ## Do not repeat
 
@@ -34,21 +34,21 @@
 - Spatial subscriptions are interest records only — no Kafka/NATS/gRPC.
 - Full `tests.test_python_sdk` can hang on PG — use isolated smoke or CI.
 - HPMS / second-source eval is **not_admitted**; orientation still unknown.
+- Never map `unknown` → asserted `no` (see `directionality.admission_rules`).
 
 ## Recently verified (this segment)
 
-- Rust CH module + Python↔native parity + engine-batch `ch_research`.
-- Coverage source-overlap + feature gaps + inventory change diffs.
-- Second road-source evaluation gate (TIGER/HPMS/OSM).
-- COG `plan_windows` bounded mosaic planner.
-- Renderer `invalidateOutsideZoom`.
-- Ops PITR/TLS evidence gates; lease `run_with_heartbeat`.
-- Go **0.1.19** `list_zip_members` extract planning.
-- Canonical green observed earlier on `41d60e0` / `e04b01a`.
+- Rust CH + Python↔native parity + engine-batch `ch_research`.
+- Coverage overlap/feature-gap/change-diff; second-source eval gate.
+- COG `plan_windows`; renderer `invalidateOutsideZoom`.
+- Ops PITR/TLS evidence gates; lease heartbeat; Go **0.1.19** zip list.
+- Gateway fairness heuristics; catalogue↔CAS verify; alternatives QC.
+- Directionality admission rules + fail-closed invented-`no` check.
+- Native Geo/Go CI green on recent SHAs; Canonical green on `349da4e`.
 
 ## Active next (15)
 
-1. Confirm Canonical + Native Go green on `3e22a69`+.
+1. Confirm Canonical green on `7b34de5`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.

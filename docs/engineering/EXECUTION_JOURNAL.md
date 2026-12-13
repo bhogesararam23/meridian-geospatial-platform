@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~215 commits / admission rules + catalogue CAS)
+
+Directionality admission rules; catalogue↔store verify; alternatives QC;
+gateway fairness; Go **0.1.19** CI success; Canonical green `349da4e`.
+Still blocked: spool activate, LICENSE, 1.3 rebuild (55432), live
+PITR/TLS drills. Next: Canonical on latest; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~210 commits / CH native + coverage + Go 0.1.19)
 
 Native Rust CH parity + engine facade; coverage overlap/feature-gap/
