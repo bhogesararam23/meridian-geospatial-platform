@@ -956,6 +956,7 @@
     },
     "/v1/system/version": {
       "get": {
+        "description": "Gateway version plus optional native worker probes (best-effort).",
         "operationId": "version_v1_system_version_get",
         "responses": {
           "200": {
