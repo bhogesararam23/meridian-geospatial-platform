@@ -11,6 +11,11 @@ from .region_plan import (
     plan_xyz_regions,
     region_balance,
 )
+from .spatial_shard import (
+    parent_region_id,
+    plan_spatial_shards,
+    summarize_shard_balance,
+)
 
 __all__ = [
     "plan_xyz_regions",
@@ -21,4 +26,7 @@ __all__ = [
     "merge_region_hits",
     "plan_incremental",
     "fingerprint_region_inputs",
+    "plan_spatial_shards",
+    "parent_region_id",
+    "summarize_shard_balance",
 ]
