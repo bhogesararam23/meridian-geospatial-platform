@@ -193,31 +193,33 @@ def append_points(conn, *, layer: str, dataset_id: str, snapshot_sha256: str,
         cell_delta[(tx, ty, cc_s)] += 1
         appended += 1
     with conn.transaction():
-        for (tx, ty, cc_s), cnt in cell_delta.items():
+        if cell_delta:
+            for (tx, ty, cc_s), cnt in cell_delta.items():
+                conn.execute(
+                    "INSERT INTO coverage_cells (layer, dataset_id,"
+                    " snapshot_sha256, zoom, x, y, country_code, feature_count)"
+                    " VALUES (%s,%s,%s,%s,%s,%s,%s,%s)"
+                    " ON CONFLICT (layer, dataset_id, snapshot_sha256, zoom, x, y,"
+                    " country_code) DO UPDATE SET"
+                    " feature_count = coverage_cells.feature_count"
+                    " + EXCLUDED.feature_count",
+                    (layer, dataset_id, snapshot_sha256, base_zoom, tx, ty,
+                     cc_s, cnt))
+                touched.add((tx, ty, cc_s))
+            # Rebuild coarser zooms from the updated base.
             conn.execute(
-                "INSERT INTO coverage_cells (layer, dataset_id,"
-                " snapshot_sha256, zoom, x, y, country_code, feature_count)"
-                " VALUES (%s,%s,%s,%s,%s,%s,%s,%s)"
-                " ON CONFLICT (layer, dataset_id, snapshot_sha256, zoom, x, y,"
-                " country_code) DO UPDATE SET"
-                " feature_count = coverage_cells.feature_count + EXCLUDED.feature_count",
-                (layer, dataset_id, snapshot_sha256, base_zoom, tx, ty, cc_s,
-                 cnt))
-            touched.add((tx, ty, cc_s))
-        # Rebuild coarser zooms from the updated base (delete then re-agg).
-        conn.execute(
-            "DELETE FROM coverage_cells WHERE layer=%s AND dataset_id=%s"
-            " AND snapshot_sha256=%s AND zoom < %s",
-            (layer, dataset_id, snapshot_sha256, base_zoom))
-        for z in range(base_zoom - 1, -1, -1):
-            conn.execute(
-                "INSERT INTO coverage_cells (layer, dataset_id,"
-                " snapshot_sha256, zoom, x, y, country_code, feature_count)"
-                " SELECT layer, dataset_id, snapshot_sha256, %s, x / 2,"
-                " y / 2, country_code, sum(feature_count) FROM"
-                " coverage_cells WHERE layer=%s AND dataset_id=%s AND"
-                " snapshot_sha256=%s AND zoom=%s GROUP BY 1,2,3,5,6,7",
-                (z, layer, dataset_id, snapshot_sha256, z + 1))
+                "DELETE FROM coverage_cells WHERE layer=%s AND dataset_id=%s"
+                " AND snapshot_sha256=%s AND zoom < %s",
+                (layer, dataset_id, snapshot_sha256, base_zoom))
+            for z in range(base_zoom - 1, -1, -1):
+                conn.execute(
+                    "INSERT INTO coverage_cells (layer, dataset_id,"
+                    " snapshot_sha256, zoom, x, y, country_code, feature_count)"
+                    " SELECT layer, dataset_id, snapshot_sha256, %s, x / 2,"
+                    " y / 2, country_code, sum(feature_count) FROM"
+                    " coverage_cells WHERE layer=%s AND dataset_id=%s AND"
+                    " snapshot_sha256=%s AND zoom=%s GROUP BY 1,2,3,5,6,7",
+                    (z, layer, dataset_id, snapshot_sha256, z + 1))
         cells, = conn.execute(
             "SELECT count(DISTINCT (x, y)) FROM coverage_cells WHERE"
             " layer=%s AND dataset_id=%s AND snapshot_sha256=%s AND zoom=%s",
@@ -228,7 +230,8 @@ def append_points(conn, *, layer: str, dataset_id: str, snapshot_sha256: str,
             " features_binned, features_out_of_range, cells_at_base)"
             " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (layer, dataset_id, snapshot_sha256, base_zoom,
-             json.dumps({"append": True, "appended": appended}),
+             json.dumps({"append": True, "appended": appended,
+                         "out_of_range": oor}),
              int(prev[0]) + appended + oor,
              int(prev[1]) + appended,
              int(prev[2]) + oor,
