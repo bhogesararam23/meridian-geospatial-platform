@@ -181,6 +181,13 @@ class GatewayEndpoint(Base):
         self.assertNotIn(self.key, text)
         self.assertNotIn("metrics-admin", text)
 
+    def test_ratelimit_reservation_gauges(self):
+        r = self.c.get("/metrics", headers={"X-Admin-Token": "metrics-admin"})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("meridian_ratelimit_reserve_size", r.text)
+        self.assertIn("meridian_ratelimit_units_held", r.text)
+        self.assertIn("meridian_ratelimit_bucket_count", r.text)
+
 
 if __name__ == "__main__":
     unittest.main()

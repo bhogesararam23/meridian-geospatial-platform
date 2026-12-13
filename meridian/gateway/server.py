@@ -297,8 +297,23 @@ def metrics(request: Request):
     must be configured) — metrics reveal traffic shape and are not public."""
     if not _admin_ok(request):
         return Response(status_code=403, content="forbidden\n", media_type="text/plain")
-    return Response(content=prometheus_text({"service": "meridian-gateway",
-                                             "version": GATEWAY_VERSION}),
+    body = prometheus_text({"service": "meridian-gateway",
+                            "version": GATEWAY_VERSION})
+    # Process-local rate-limit reservation gauges (ADR-0015 reserve batches).
+    from . import ratelimit
+    snap = ratelimit.reservation_snapshot()
+    body += (
+        "# HELP meridian_ratelimit_reserve_size Configured claim size.\n"
+        "# TYPE meridian_ratelimit_reserve_size gauge\n"
+        f"meridian_ratelimit_reserve_size {snap['reserve_size']}\n"
+        "# HELP meridian_ratelimit_units_held Local reserved units held.\n"
+        "# TYPE meridian_ratelimit_units_held gauge\n"
+        f"meridian_ratelimit_units_held {snap['units_held']}\n"
+        "# HELP meridian_ratelimit_bucket_count Local reservation buckets.\n"
+        "# TYPE meridian_ratelimit_bucket_count gauge\n"
+        f"meridian_ratelimit_bucket_count {snap['bucket_count']}\n"
+    )
+    return Response(content=body,
                     media_type="text/plain; version=0.0.4; charset=utf-8")
 
 
