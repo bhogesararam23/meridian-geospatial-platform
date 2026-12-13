@@ -138,3 +138,94 @@ def mrgbin_oneway_u8(oneway: str) -> int:
     if ow == "reverse":
         return 2
     return 0
+
+
+def admission_rules() -> dict:
+    """Explicit directionality admission rules (policy contract).
+
+    Does not invent directionality. Callers must not map ``unknown`` to
+    asserted ``no`` for sources where that distinction matters.
+    """
+    return {
+        "allowed_values": sorted(KNOWN),
+        "asserted_values": sorted(ASSERTED),
+        "rules": [
+            {
+                "id": "preserve_unknown",
+                "rule": "Missing/unrecognized source fields normalize to unknown",
+                "forbidden": "silently writing oneway=no for unknown sources",
+            },
+            {
+                "id": "exploratory_both_ways_disclosure",
+                "rule": (
+                    "unknown may be traversed both ways only as exploratory "
+                    "routing with response/QC disclosure"
+                ),
+                "forbidden": "claiming verified bidirectional from unknown",
+            },
+            {
+                "id": "mrgbin01_encoding_loss",
+                "rule": (
+                    "MRGBIN01 u8 collapses no and unknown to 0; retain string "
+                    "oneway in package JSON for completeness"
+                ),
+                "forbidden": "treating MRGBIN01 byte 0 as asserted no",
+            },
+            {
+                "id": "no_geometry_invention",
+                "rule": "Never infer yes/reverse from geometry alone",
+                "forbidden": "digitization-relative direction without source field",
+            },
+            {
+                "id": "cross_source_isolation",
+                "rule": (
+                    "evaluation_only sources (e.g. OSM) must not supply "
+                    "asserted oneway into open-product graphs"
+                ),
+                "forbidden": "merging ODbL oneway into public-domain product",
+            },
+        ],
+        "note": "Policy contract — not an admission of any second road source.",
+    }
+
+
+def assert_admission_safe(edges: Iterable[Mapping], *,
+                          source: str | None = None) -> dict:
+    """Fail closed when a caller tried to assert ``no`` without source truth.
+
+    Detects edges that still carry a ``directionality_source`` / provenance
+    marker of ``unknown`` / ``missing`` while ``oneway`` was forced to
+    ``no``. Pure reporting — does not mutate edges.
+    """
+    violations = []
+    n = 0
+    for i, e in enumerate(edges):
+        if not isinstance(e, Mapping):
+            continue
+        n += 1
+        ow = normalize_oneway(e.get("oneway"))
+        prov = str(
+            e.get("directionality_source")
+            or e.get("oneway_provenance")
+            or e.get("direction_provenance")
+            or ""
+        ).lower()
+        if ow == "no" and prov in ("unknown", "missing", "invented", "assumed"):
+            violations.append({
+                "index": i,
+                "edge_id": e.get("id") or e.get("edge_id"),
+                "oneway": ow,
+                "provenance": prov,
+            })
+    return {
+        "ok": len(violations) == 0,
+        "edge_count": n,
+        "violation_count": len(violations),
+        "violations": violations[:50],
+        "source_hint": source,
+        "rules": admission_rules()["rules"],
+        "note": (
+            "Fail-closed check for invented bidirectional assertions; "
+            "absent provenance fields are not treated as violations."
+        ),
+    }

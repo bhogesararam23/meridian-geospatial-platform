@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.routing.directionality import (  # noqa: E402
-    CONFIDENCE, is_exploratory_both_ways, is_source_asserted,
+    CONFIDENCE, admission_rules, assert_admission_safe,
+    is_exploratory_both_ways, is_source_asserted,
     mrgbin_oneway_u8, normalize_oneway, summarize_edges, traversal_dirs,
 )
 from meridian.routing.engine import _edge_dirs  # noqa: E402
@@ -70,6 +71,23 @@ class DirectionalityTest(unittest.TestCase):
         self.assertEqual(mrgbin_oneway_u8("reverse"), 2)
         self.assertEqual(mrgbin_oneway_u8("no"), 0)
         self.assertEqual(mrgbin_oneway_u8("unknown"), 0)
+
+    def test_admission_rules_forbid_invented_bidirectional(self):
+        rules = admission_rules()
+        ids = {r["id"] for r in rules["rules"]}
+        self.assertIn("preserve_unknown", ids)
+        self.assertIn("no_geometry_invention", ids)
+        ok = assert_admission_safe([
+            {"oneway": "no"},
+            {"oneway": "unknown"},
+        ])
+        self.assertTrue(ok["ok"])
+        bad = assert_admission_safe([
+            {"oneway": "no", "directionality_source": "invented"},
+            {"oneway": "no", "oneway_provenance": "unknown"},
+        ])
+        self.assertFalse(bad["ok"])
+        self.assertEqual(bad["violation_count"], 2)
 
 
 if __name__ == "__main__":
