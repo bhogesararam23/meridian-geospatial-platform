@@ -1,0 +1,17 @@
+{
+  "benchmark": "mvt_encode_synthetic",
+  "date": "2026-12-13",
+  "workload": "200 axis-aligned polygons in MVT integer-ish coords, 200 encodes",
+  "python_mapbox_vector_tile": {
+    "encodes_per_s": 11.7,
+    "mean_bytes": 8250.0,
+    "source": "benchmarks/results/mvt_encode_python_baseline_2026-12-13.json"
+  },
+  "rust_mvt_crate_0_10": {
+    "encodes_per_s": 2662.5,
+    "mean_bytes": 7826.0,
+    "command": "meridian-geo bench-mvt --features 200 --encodes 200"
+  },
+  "ratio_rust_over_python": 227.6,
+  "parity": "NOT claimed — mean byte sizes differ; geometry/tag encoding paths are not identical to mapbox_vector_tile. Throughput only."
+}

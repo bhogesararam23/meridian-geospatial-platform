@@ -8,6 +8,8 @@ publish = false
 
 [dependencies]
 serde_json = "1"
+mvt = "0.10"
+
 
 [lib]
 name = "meridian_geo"

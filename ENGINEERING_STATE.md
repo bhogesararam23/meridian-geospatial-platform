@@ -4,7 +4,7 @@
 
 **Branch:** `main`.
 
-**HEAD:** lands with this checkpoint; verify `git rev-parse HEAD` equals `origin/main`.
+**HEAD:** `d5581b3282b6439fc6835492da9fb3b6ddf25a9e` on `origin/main` when written. Prefer `git rev-parse HEAD`.
 
 **Working tree:** clean after that commit unless noted.
 

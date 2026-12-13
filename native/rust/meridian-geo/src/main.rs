@@ -18,18 +18,20 @@ fn main() -> ExitCode {
         Some("dijkstra") => cmd_dijkstra(),
         Some("bench-haversine") => cmd_bench_haversine(args),
         Some("bench-dijkstra") => cmd_bench_dijkstra(args),
+        Some("bench-mvt") => cmd_bench_mvt(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
         _ => {
             eprintln!(
-                "usage: meridian-geo <haversine|haversine-batch|dijkstra|bench-haversine|bench-dijkstra|version>\n\
+                "usage: meridian-geo <haversine|haversine-batch|dijkstra|bench-haversine|bench-dijkstra|bench-mvt|version>\n\
                  haversine --lon1 F --lat1 F --lon2 F --lat2 F\n\
                  haversine-batch < pairs.json\n\
                  dijkstra < {{\"nodes\":N,\"edges\":[[u,v,w],...],\"source\":S,\"target\":T}}\n\
                  bench-haversine --n N\n\
-                 bench-dijkstra --side N"
+                 bench-dijkstra --side N\n\
+                 bench-mvt --features N --encodes N"
             );
             ExitCode::from(2)
         }
@@ -125,6 +127,69 @@ fn cmd_bench_haversine(mut args: impl Iterator<Item = String>) -> ExitCode {
     let rps = (n as f64) / elapsed;
     println!(
         "{{\"n\":{n},\"elapsed_s\":{elapsed:.6},\"rps\":{rps:.1},\"checksum\":{checksum:.6}}}"
+    );
+    ExitCode::SUCCESS
+}
+
+fn cmd_bench_mvt(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use mvt::{GeomEncoder, GeomType, Tile};
+
+    let mut features: usize = 200;
+    let mut encodes: usize = 200;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--features", Some(v)) => features = v.parse().unwrap_or(features),
+            ("--encodes", Some(v)) => encodes = v.parse().unwrap_or(encodes),
+            _ => {
+                eprintln!("usage: bench-mvt --features N --encodes N");
+                return ExitCode::from(2);
+            }
+        }
+    }
+
+    let encode_once = || -> Result<usize, mvt::Error> {
+        let mut tile = Tile::new(4096);
+        let mut layer = tile.create_layer("places");
+        for i in 0..features {
+            let x0 = ((i % 20) * 100) as f64;
+            let y0 = ((i / 20) * 100) as f64;
+            let geom = GeomEncoder::new(GeomType::Polygon)
+                .point(x0, y0)?
+                .point(x0 + 80.0, y0)?
+                .point(x0 + 80.0, y0 + 80.0)?
+                .point(x0, y0 + 80.0)?
+                .point(x0, y0)?
+                .encode()?;
+            let mut feature = layer.into_feature(geom);
+            feature.set_id(i as u64);
+            feature.add_tag_string("name", &format!("f{i}"));
+            layer = feature.into_layer();
+        }
+        tile.add_layer(layer)?;
+        Ok(tile.to_bytes()?.len())
+    };
+
+    // warmup
+    if let Err(e) = encode_once() {
+        eprintln!("mvt encode failed: {e}");
+        return ExitCode::from(1);
+    }
+    let t0 = std::time::Instant::now();
+    let mut total = 0usize;
+    for _ in 0..encodes {
+        match encode_once() {
+            Ok(n) => total += n,
+            Err(e) => {
+                eprintln!("mvt encode failed: {e}");
+                return ExitCode::from(1);
+            }
+        }
+    }
+    let elapsed = t0.elapsed().as_secs_f64();
+    let eps = (encodes as f64) / elapsed;
+    let mean = (total as f64) / (encodes as f64);
+    println!(
+        "{{\"features_per_tile\":{features},\"encodes\":{encodes},\"elapsed_s\":{elapsed:.4},\"encodes_per_s\":{eps:.1},\"mean_bytes\":{mean:.1}}}"
     );
     ExitCode::SUCCESS
 }
