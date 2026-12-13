@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~183 commits / conflicts + reserve purge + stream verify)
+
+Continued: conflict severity + coverage Q&A; ratelimit stale purge;
+streaming CAS verify; lab CH/makespan. Go **0.1.18** CI green. Still
+blocked: spool activate, LICENSE, production flags, 1.3 rebuild
+(55432), PITR/TLS. Next: Canonical confirm; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~180 commits / lab CH + Go drain bridge)
 
 Continued: lab CH + parallel-encode makespan results; Go **0.1.18** CI
