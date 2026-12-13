@@ -13,6 +13,7 @@ from meridian.gateway.reserve_analysis import (  # noqa: E402
     compare_worker_reserves,
     expected_db_claims,
     multi_worker_claim_model,
+    summarize_trial,
     write_amplification,
 )
 
@@ -49,6 +50,30 @@ class ReserveAnalysisTest(unittest.TestCase):
         self.assertEqual(len(doc["rows"]), 2)
         self.assertGreater(
             doc["rows"][0]["db_claims"], doc["rows"][1]["db_claims"])
+
+    def test_summarize_trial(self):
+        trial = {
+            "workers": 4,
+            "per_worker": 80,
+            "limit": 100,
+            "reserve": 8,
+            "allowed": 100,
+            "denied": 220,
+            "db_count": 100,
+            "ok_strict": True,
+            "worker_results": [
+                {"allowed": 80, "denied": 0},
+                {"allowed": 20, "denied": 60},
+                {"allowed": 0, "denied": 80},
+                {"allowed": 0, "denied": 80},
+            ],
+        }
+        s = summarize_trial(trial)
+        self.assertTrue(s["ok"])
+        self.assertTrue(s["allowed_matches_limit"])
+        self.assertTrue(s["denied_matches_model"])
+        self.assertEqual(s["worker_imbalance"], 80)
+        self.assertTrue(s["production_default_unchanged"])
 
 
 if __name__ == "__main__":

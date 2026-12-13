@@ -118,3 +118,56 @@ def compare_worker_reserves(
             "production default without scratch-DB evidence + owner approval."
         ),
     }
+
+
+def summarize_trial(trial: dict) -> dict:
+    """Compare a scratch-DB trial JSON against the analytical model.
+
+    Expects keys from ``ratelimit_reserve_workers`` (allowed/denied/
+    workers/per_worker/limit/reserve). Does not change production defaults.
+    """
+    if not isinstance(trial, dict):
+        return {"ok": False, "error": "trial must be a mapping"}
+    workers = int(trial.get("workers") or 0)
+    rpw = int(trial.get("per_worker") or trial.get("requests_per_worker") or 0)
+    limit = int(trial.get("limit") or 0)
+    reserve = int(trial.get("reserve") or 1)
+    allowed = int(trial.get("allowed") or 0)
+    denied = int(trial.get("denied") or 0)
+    model = multi_worker_claim_model(
+        rpw, workers=workers, reserve=reserve, limit=limit)
+    fair = model["fair_share_floor"]
+    worker_rows = trial.get("worker_results") or []
+    worker_allowed = [
+        int(w.get("allowed") or 0)
+        for w in worker_rows
+        if isinstance(w, dict)
+    ]
+    imbalance = None
+    if worker_allowed:
+        imbalance = max(worker_allowed) - min(worker_allowed)
+    return {
+        "ok": True,
+        "trial": {
+            "workers": workers,
+            "per_worker": rpw,
+            "limit": limit,
+            "reserve": reserve,
+            "allowed": allowed,
+            "denied": denied,
+            "db_count": trial.get("db_count"),
+            "ok_strict": trial.get("ok_strict"),
+        },
+        "model": model,
+        "allowed_matches_limit": allowed == limit,
+        "denied_matches_model": denied == model["denied"],
+        "worker_allowed": worker_allowed,
+        "worker_imbalance": imbalance,
+        "fair_share_floor": fair,
+        "production_default_unchanged": True,
+        "note": (
+            "Trial vs analytical comparison only — db_count semantics may "
+            "differ from claim upserts; do not enable reserve>1 in production "
+            "without owner approval."
+        ),
+    }
