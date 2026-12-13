@@ -25,6 +25,14 @@ impl Aabb {
     pub fn contains(&self, x: f64, y: f64) -> bool {
         x >= self.min_x && x <= self.max_x && y >= self.min_y && y <= self.max_y
     }
+
+    /// Inclusive axis-aligned overlap (edges touching counts as overlap).
+    pub fn intersects(&self, other: &Aabb) -> bool {
+        self.min_x <= other.max_x
+            && self.max_x >= other.min_x
+            && self.min_y <= other.max_y
+            && self.max_y >= other.min_y
+    }
 }
 
 /// Clip segment `a`→`b` to `box`. Returns `None` when fully outside.

@@ -62,6 +62,7 @@ fn main() -> ExitCode {
         Some("filter-bbox") => cmd_filter_bbox(args),
         Some("filter-radius") => cmd_filter_radius(args),
         Some("filter-boxes") => cmd_filter_boxes(),
+        Some("overlaps-any") => cmd_overlaps_any(),
         Some("coords-aabb") => cmd_coords_aabb(),
         Some("geohash-encode") => cmd_geohash_encode(args),
         Some("geohash-decode") => cmd_geohash_decode(args),
@@ -669,6 +670,61 @@ fn cmd_filter_boxes() -> ExitCode {
     }
     let idx = filter_points_in_boxes(&pts, &boxes);
     println!("{}", serde_json::json!({"indices": idx, "count": idx.len()}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_overlaps_any() -> ExitCode {
+    use meridian_geo::{overlaps_any, Aabb};
+
+    // stdin: {"doc":[minx,miny,maxx,maxy],"boxes":[[minx,miny,maxx,maxy],...]}
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let Some(darr) = v.get("doc").and_then(|x| x.as_array()) else {
+        eprintln!("usage: overlaps-any < {{\"doc\":[minx,miny,maxx,maxy],\"boxes\":[[...],...]}}");
+        return ExitCode::from(2);
+    };
+    if darr.len() < 4 {
+        eprintln!("bad doc bbox");
+        return ExitCode::from(2);
+    }
+    let doc = Aabb::new(
+        darr[0].as_f64().unwrap_or(f64::NAN),
+        darr[1].as_f64().unwrap_or(f64::NAN),
+        darr[2].as_f64().unwrap_or(f64::NAN),
+        darr[3].as_f64().unwrap_or(f64::NAN),
+    );
+    let Some(barr) = v.get("boxes").and_then(|x| x.as_array()) else {
+        eprintln!("usage: overlaps-any < {{\"doc\":[minx,miny,maxx,maxy],\"boxes\":[[...],...]}}");
+        return ExitCode::from(2);
+    };
+    let mut boxes = Vec::with_capacity(barr.len());
+    for b in barr {
+        let a = match b.as_array() {
+            Some(a) if a.len() >= 4 => a,
+            _ => {
+                eprintln!("bad box");
+                return ExitCode::from(2);
+            }
+        };
+        boxes.push(Aabb::new(
+            a[0].as_f64().unwrap_or(f64::NAN),
+            a[1].as_f64().unwrap_or(f64::NAN),
+            a[2].as_f64().unwrap_or(f64::NAN),
+            a[3].as_f64().unwrap_or(f64::NAN),
+        ));
+    }
+    let hit = overlaps_any(doc, &boxes);
+    println!("{}", serde_json::json!({"overlaps": hit}));
     ExitCode::SUCCESS
 }
 

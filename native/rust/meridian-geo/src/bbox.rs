@@ -83,6 +83,13 @@ pub fn filter_points_in_boxes(points: &[(f64, f64)], boxes: &[Aabb]) -> Vec<usiz
     out
 }
 
+/// True when `doc` overlaps any AABB in `boxes` (inclusive edges).
+///
+/// Mirrors `meridian.search.bboxutil.overlaps_any`. Empty `boxes` → false.
+pub fn overlaps_any(doc: Aabb, boxes: &[Aabb]) -> bool {
+    boxes.iter().any(|b| doc.intersects(b))
+}
+
 /// Axis-aligned bounding box of a coordinate list (inclusive edges).
 ///
 /// Returns `None` for an empty list. Does not unwrap antimeridian —
@@ -140,6 +147,16 @@ mod tests {
             Aabb::new(-180.0, -10.0, -170.0, 10.0),
         ];
         assert_eq!(filter_points_in_boxes(&pts, &boxes), vec![0, 1]);
+    }
+
+    #[test]
+    fn overlaps_any_touching_edges() {
+        let doc = Aabb::new(0.0, 0.0, 1.0, 1.0);
+        let boxes = [Aabb::new(1.0, 0.5, 2.0, 2.0)];
+        assert!(overlaps_any(doc, &boxes));
+        let miss = [Aabb::new(1.1, 0.5, 2.0, 2.0)];
+        assert!(!overlaps_any(doc, &miss));
+        assert!(!overlaps_any(doc, &[]));
     }
 
     #[test]
