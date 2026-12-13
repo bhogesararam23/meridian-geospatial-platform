@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `e2ab90a` (~266 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `235e660` (~268 commits since `ac03957`).
 
-**CI:** Canonical **success** on `e92c61a`…`020452d` (and earlier). Confirm `e2ab90a`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
+**CI:** Canonical **success** on `e92c61a`…`020452d` (and earlier). Confirm `235e660`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit. PG 55432/5432 unreachable locally this segment — reserve/1.3/PITR NOT RUN.
 
 ## Do not repeat
 
@@ -43,18 +43,17 @@
 ## Recently verified (this segment)
 
 - Acquire: scheduler, ticket-file loop, scheduled_go bridge.
-- CAS: retention-plan, S3 multipart stale abort, lifecycle `gc_protect_plan`.
+- CAS: retention-plan, S3 multipart stale abort, lifecycle `gc_protect_plan`, catalogue orphans CLI.
 - Graph: NTD/NTAD quarantine, dangling/orphan QC, offline-nav QC fold.
 - Coverage subscription-match + soft-mode rights in intel Q&A.
 - Tile-cache residency; raster `stats_plan`; map-match transition breaks + SDKs.
-- Gateway `summarize_trial` for reserve scratch evidence (default unchanged).
+- Gateway `summarize_trial` + `usage reserve-trial-summarize` CLI.
 - Time-dependent known feed formats + multimodal coupling guard.
-- Catalogue `store_orphans_vs_catalogue` for GC planning.
 - Lab `ch_native_parity`; Canonical green through `020452d` / `a16da46`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `e2ab90a`+.
+1. Confirm Canonical green on `235e660`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable (`usage reserve-trial-summarize` ready).
 4. ADR-0018 / ADR-0017 owner review.

@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~268 commits / orphans CLI + feed guards)
+
+Catalogue orphans CLI; time-dependent format/multimodal guards; reserve
+trial summarize CLI; prior acquire/CAS/graph/raster/SDK/rights units.
+Canonical green through `020452d`/`a16da46`. PG ports unreachable locally.
+Still blocked: spool activate, LICENSE, 1.3 rebuild, live PITR/TLS.
+Next: CI on HEAD; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~260 commits / rights + reserve summarize)
 
 Soft-mode rights checklist + NTD; coverage intel rights fold; gateway
