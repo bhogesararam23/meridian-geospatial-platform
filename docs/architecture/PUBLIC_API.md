@@ -32,6 +32,17 @@ origin(s). Requests must send a matching `Origin` or `Referer`.
 Operator keys leave `allowed_origins` empty (no binding). Optional
 `daily_quota` counts `api_usage_events` for the UTC day.
 
+The raw secret must match `mrk_[dsl]_[A-Za-z0-9_-]{32,64}` or the
+gateway returns **401 without opening a database connection**. Unknown
+hashes are negatively cached (`MERIDIAN_AUTH_NEG_TTL_S`, default 2s).
+Failed authentications are counted per client IP
+(`MERIDIAN_AUTH_FAIL_PER_IP_RPM`, default 60); excess returns **429**.
+(The pytest process disables this counter unless
+`MERIDIAN_AUTH_FAIL_UNDER_TEST=1`.)
+`X-Forwarded-For` is used only when `MERIDIAN_TRUST_PROXY=1`. nginx
+`limit_req` / `limit_conn` on `/v1/` is the first layer
+(`deploy/nginx.conf`).
+
 Keys are issued by operators only — `meridian apikey create|list|revoke`
 or `POST /v1/admin/keys` with `X-Admin-Token` (`MERIDIAN_ADMIN_TOKEN`)
 **alone** (no API key). Missing `X-Admin-Token` → `401`; wrong or

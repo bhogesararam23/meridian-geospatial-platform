@@ -31,7 +31,8 @@ class RateLimitHeadersTest(unittest.TestCase):
         conn = MagicMock()
         with patch.dict(os.environ, _ENV, clear=False), \
              patch.object(self.gw, "connect", return_value=conn), \
-             patch.object(self.gw.auth, "extract_key", return_value="mrk_d_x"), \
+             patch.object(self.gw.auth, "extract_key",
+                          return_value="mrk_d_" + ("A" * 40)), \
              patch.object(self.gw.auth, "verify_key", return_value=key), \
              patch.object(self.gw.ratelimit, "check_and_increment",
                           return_value=(False, 600, 42)):
@@ -48,7 +49,8 @@ class RateLimitHeadersTest(unittest.TestCase):
         conn = MagicMock()
         with patch.dict(os.environ, _ENV, clear=False), \
              patch.object(self.gw, "connect", return_value=conn), \
-             patch.object(self.gw.auth, "extract_key", return_value="mrk_d_x"), \
+             patch.object(self.gw.auth, "extract_key",
+                          return_value="mrk_d_" + ("A" * 40)), \
              patch.object(self.gw.auth, "verify_key", return_value=key), \
              patch.object(self.gw.auth, "should_touch", return_value=False), \
              patch.object(self.gw.ratelimit, "check_and_increment",
