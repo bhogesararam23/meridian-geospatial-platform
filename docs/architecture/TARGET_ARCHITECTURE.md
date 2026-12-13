@@ -75,7 +75,8 @@ flowchart TB
 | Object store | LocalStore + S3 | Same contract; keys remain content-addressed |
 | Routing serve path | Edge rows in Postgres (+ optional offline file) | Generation catalogue + content-addressed `.mrgpkg` (key in `stats.package`); online path may keep PostGIS snap until parity proven |
 | Tile build | Python partition/assemble (BUILD 1.3 canonical props; spool byte-identity fix) | Python orchestration + Rust encode workers (dual-run research) |
-| Search | Python ranker + generations | Keep Python (haversine FFI deferred after ranking share probe) |
+| Search | Python ranker + generations; analytic `radius_bbox` prefilters | Keep Python (haversine FFI deferred after ranking share probe) |
+| Native kernels | Opt-in Rust `meridian-geo` + Go acquire **0.1.4** | Expand dual-run; FFI only when profiled |
 | Gateway | FastAPI + Postgres rate limits + optional reserve batches | Keep façade; Redis still deferred |
 | Renderer | Custom WebGL2 TypeScript | Keep; optional WASM for CPU prep |
 | Desktop | None | Evaluate Tauri only if offline product requirement is accepted |
@@ -106,3 +107,5 @@ Stable interfaces preferred, in order:
 5. COMPONENT_BOUNDARIES / DATA_AND_COMPUTE_FLOWS kept consistent with CURRENT landings.
 6. Spool tileset rebuild under BUILD 1.3 + archive compare — **not activated**.
 7. Turn-restriction sidecar + graph connectivity QC — **landed** (research/opt-in).
+8. Sphere kernel suite + ADR-0017 (Earth radii) **proposed** — dual R retained until owner acceptance.
+9. Go CAS `verify_blob` — **landed** (acquire 0.1.4).
