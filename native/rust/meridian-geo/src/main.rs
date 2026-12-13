@@ -17,17 +17,19 @@ fn main() -> ExitCode {
         Some("haversine-batch") => cmd_haversine_batch(),
         Some("dijkstra") => cmd_dijkstra(),
         Some("bench-haversine") => cmd_bench_haversine(args),
+        Some("bench-dijkstra") => cmd_bench_dijkstra(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
         _ => {
             eprintln!(
-                "usage: meridian-geo <haversine|haversine-batch|dijkstra|bench-haversine|version>\n\
+                "usage: meridian-geo <haversine|haversine-batch|dijkstra|bench-haversine|bench-dijkstra|version>\n\
                  haversine --lon1 F --lat1 F --lon2 F --lat2 F\n\
                  haversine-batch < pairs.json\n\
                  dijkstra < {{\"nodes\":N,\"edges\":[[u,v,w],...],\"source\":S,\"target\":T}}\n\
-                 bench-haversine --n N"
+                 bench-haversine --n N\n\
+                 bench-dijkstra --side N"
             );
             ExitCode::from(2)
         }
@@ -123,6 +125,57 @@ fn cmd_bench_haversine(mut args: impl Iterator<Item = String>) -> ExitCode {
     let rps = (n as f64) / elapsed;
     println!(
         "{{\"n\":{n},\"elapsed_s\":{elapsed:.6},\"rps\":{rps:.1},\"checksum\":{checksum:.6}}}"
+    );
+    ExitCode::SUCCESS
+}
+
+fn cmd_bench_dijkstra(mut args: impl Iterator<Item = String>) -> ExitCode {
+    let mut side: usize = 200;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--side", Some(v)) => {
+                side = match v.parse() {
+                    Ok(v) if v >= 2 => v,
+                    _ => {
+                        eprintln!("bad --side");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
+            _ => {
+                eprintln!("usage: bench-dijkstra --side N");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let nodes = side * side;
+    let mut edges = Vec::new();
+    let nid = |x: usize, y: usize| y * side + x;
+    for y in 0..side {
+        for x in 0..side {
+            let u = nid(x, y);
+            if x + 1 < side {
+                let v = nid(x + 1, y);
+                edges.push((u, v, 1.0));
+                edges.push((v, u, 1.0));
+            }
+            if y + 1 < side {
+                let v = nid(x, y + 1);
+                edges.push((u, v, 1.0));
+                edges.push((v, u, 1.0));
+            }
+        }
+    }
+    let g = Digraph::from_edges(nodes, &edges);
+    let t0 = std::time::Instant::now();
+    let (cost, path) = g
+        .shortest_path(0, nodes - 1)
+        .expect("grid should be connected");
+    let elapsed = t0.elapsed().as_secs_f64();
+    println!(
+        "{{\"side\":{side},\"nodes\":{nodes},\"edges\":{},\"elapsed_s\":{elapsed:.6},\"cost\":{cost},\"path_len\":{}}}",
+        edges.len(),
+        path.len()
     );
     ExitCode::SUCCESS
 }

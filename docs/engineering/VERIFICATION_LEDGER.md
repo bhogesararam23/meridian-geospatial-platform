@@ -16,3 +16,5 @@
 | 2026-12-13 | `python -m unittest tests.test_routing_package_stage` | 2 tests OK | opt-in package stage |
 | 2026-12-13 | `MERIDIAN_RATELIMIT_RESERVE=8 python benchmarks/ratelimit_reserve_workers.py` (4 workers × 80, limit 100) | allowed=100 denied=220 db_count=100 ok_strict | `benchmarks/results/ratelimit_reserve_workers_2026-12-13.json` |
 | 2026-12-13 | `go test ./...` in `native/go/meridian-hash` + `tests.test_meridian_hash_parity` | OK | Go 1.27.4 |
+| 2026-12-13 | Haversine 500k in-process | Python 0.531 s (0.94M rps); Rust release 0.013 s (38.3M rps); ~40× | `benchmarks/results/haversine_py_vs_rust_2026-12-13.json` |
+| 2026-12-13 | Dijkstra grid side=200 | Python 0.106 s; Rust 0.0045 s; cost 398 both; ~23× | `benchmarks/results/dijkstra_grid_py_vs_rust_2026-12-13.json` |

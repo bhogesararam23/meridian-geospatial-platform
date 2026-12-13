@@ -1,0 +1,11 @@
+{
+  "side": 200,
+  "nodes": 40000,
+  "edges": 159200,
+  "python_s": 0.1057,
+  "python_cost": 398.0,
+  "rust_cli_wall_s": 0.1231,
+  "rust_ok": true,
+  "rust_cost": 398.0,
+  "notes": "Rust timing includes JSON parse of large graph via CLI"
+}

@@ -4,55 +4,54 @@
 
 **Branch:** `main`.
 
-**HEAD:** `15bf024f5611b1ab925788ca9eb275242692752e` on `origin/main` when this line was written. Prefer `git rev-parse HEAD` if they differ.
+**HEAD:** update with the commit that lands this file; verify `git rev-parse HEAD` / `origin/main`.
 
-**Working tree:** clean after the commit that updates this file, unless a later section says otherwise.
+**Working tree:** clean after that commit unless noted.
 
 ## Do not repeat
 
-- Do not add a root `LICENSE`. There is no copyright-holder decision. `docs/licensing/SOFTWARE.md` records the gap.
-- Do not activate `rel-m5-pilot-01-spool-webmerc`. Decoded tiles match the active archive. Protobuf bytes do not.
-- Do not run tests that call `truncate_canonical` against database `meridian` on port 55432.
+- Do not add a root `LICENSE`.
+- Do not activate `rel-m5-pilot-01-spool-webmerc`.
+- Do not run `truncate_canonical` against pilot `meridian` on 55432.
 - Do not delete Docker volumes.
-- Do not treat 114,631 entities or 13.5 million GeoNames rows as the local pilot. The pilot count last measured was 51,246.
-- Do not re-implement: SQL licence gate, disk tile spool, gateway connection release, coverage column-index fix, OSM registry fail-closed, routing `package.publish`, Rust haversine/Dijkstra, Go `meridian-hash`, rate-limit reserve (default 1).
-- Do not store routing graph payloads in Postgres JSONB. Use object-store keys in `stats.package`.
-- Do not enable `MERIDIAN_RATELIMIT_RESERVE>1` in production without a multi-worker load test (single-process reserve=8 ≈9× rps is not enough evidence alone).
-- Do not ignore the `native/go/meridian-hash/` **module directory** in `.gitignore` (binaries only).
+- Do not treat 114,631 entities as the local pilot (pilot was 51,246).
+- Do not re-implement landed work: licence SQL gate, tile spool, gateway conn release, coverage cell fix, OSM registry fail-closed, routing package publish, Rust haversine/Dijkstra, Go meridian-hash, rate-limit reserve.
+- Do not store routing graphs in JSONB; use `stats.package.key`.
+- Do not ignore `native/go/meridian-hash/` module directory (binaries only).
+- Do not treat CLI-with-JSON timings as in-process kernel speed.
 
 ## Active workstreams
 
-| Id | State | Next concrete action |
+| Id | State | Next |
 | --- | --- | --- |
-| Delaware graph artifact | published | Optional online prefer-package |
-| `routing_package` stage | on `main` (opt-in) | Use `publish_package: true` on new builds |
-| Rust `meridian-geo` | haversine + Dijkstra parity + CI | Edge-fraction A* |
-| Go `meridian-hash` | parity + CI | Wire into acquire worker design |
-| Rate-limit reserve | default 1; multi-worker OK at 8 | Keep default 1 until ops chooses; evidence in results JSON |
+| Delaware package | published | Optional online prefer-package |
+| Rate-limit reserve | default 1; multi-worker OK at 8 | Ops may enable 8 after review |
+| Rust kernels | haversine ~40×, Dijkstra ~23× vs Python | Edge-fraction A* + FFI/service wire |
+| Go hash | parity | Acquire worker design |
 | Spool tileset | inactive | Leave inactive |
-| Root software licence | blocked | Do not choose one |
+| Root LICENSE | blocked | Owners only |
 
-## Session evidence (architecture evolution)
+## Measured
 
-- Package key `routing/graph/93074ba3…` (15.5 MiB); offline DE route Δ 13.6 m vs online.
-- Online warm 3.55 s vs offline warm 2.17 s (package load 25.8 s cold).
-- Rate-limit reserve=1 → 324 rps; reserve=8 → 2896 rps (n=2000, meridian_test, one process).
-- Toolchains installed on host: rustc 1.100.1, go 1.27.4.
+- Haversine 500k: Rust 38.3M rps vs Python 0.94M rps.
+- Dijkstra 40k-node grid: Rust 4.5 ms vs Python 106 ms; cost 398 both.
+- RL reserve=8 × 4 workers: allowed == limit 100.
+- DE package online vs offline Δ 13.6 m.
 
-## Next 15 actions
+## Next 15
 
-1. Multi-worker gateway load test for `MERIDIAN_RATELIMIT_RESERVE=8`.
-2. Rust edge-fraction A* parity vs `RoutingGraph.route` on synthetic grid.
-3. Benchmark Rust Dijkstra on Delaware CSR export vs Python.
-4. Design Go acquire worker using `meridian-hash` (checksum contract only first).
-5. Optional online serve-from-package flag.
-6. Do not activate spool tileset.
-7. Keep OSM evaluation-only fail-closed.
-8. Update `docs/current/ARCHITECTURE.md` verified SHA.
-9. Do not invent a root LICENSE.
-10. Tile-encode Rust baseline only after a Python encode microbench JSON exists.
-11. Consider C++ only if Rust+GDAL bindings fail a written bar.
-12. Do not publish a release tag.
-13. Re-read this file after compaction; do not re-audit the whole repo.
-14. Keep LANGUAGE_STRATEGY / TARGET labelled PROPOSED until an ADR.
-15. Continue from the highest measured bottleneck, not language fashion.
+1. Edge-fraction A* Rust parity vs `RoutingGraph.route`.
+2. FFI or subprocess contract for search proximity / routing preprocess.
+3. Go acquire worker design note + thin binary.
+4. Online serve-from-package flag.
+5. Tile-encode Python baseline JSON before Rust tile work.
+6. Do not activate spool.
+7. Keep OSM evaluation-only.
+8. No root LICENSE.
+9. Update current ARCHITECTURE verified SHA.
+10. No release tag.
+11. Re-read this file after compaction.
+12. Prefer measured bottlenecks over language fashion.
+13. Consider C++ only if Rust+bindings fail a written bar.
+14. Keep LANGUAGE_STRATEGY labelled PROPOSED until ADR.
+15. Continue.

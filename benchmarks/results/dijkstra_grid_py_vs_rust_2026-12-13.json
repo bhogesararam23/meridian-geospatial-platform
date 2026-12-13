@@ -1,0 +1,40 @@
+{
+  "benchmark": "dijkstra_grid",
+  "date": "2026-12-13",
+  "graph": "bidirectional unit-weight square grid",
+  "runs": [
+    {
+      "impl": "python_heapq",
+      "side": 200,
+      "nodes": 40000,
+      "edges": 159200,
+      "elapsed_s": 0.1057,
+      "cost": 398.0
+    },
+    {
+      "impl": "rust_bench_dijkstra_release",
+      "side": 200,
+      "nodes": 40000,
+      "edges": 159200,
+      "elapsed_s": 0.004537,
+      "cost": 398.0,
+      "path_len": 399
+    },
+    {
+      "impl": "rust_bench_dijkstra_release",
+      "side": 400,
+      "nodes": 160000,
+      "edges": 638400,
+      "elapsed_s": 0.025054,
+      "cost": 798.0,
+      "path_len": 799
+    },
+    {
+      "impl": "rust_cli_dijkstra_json_overhead",
+      "side": 200,
+      "elapsed_s": 0.1231,
+      "notes": "Includes JSON parse of 159k edges; not comparable to in-process"
+    }
+  ],
+  "ratio_rust_over_python_side200": 23.3
+}
