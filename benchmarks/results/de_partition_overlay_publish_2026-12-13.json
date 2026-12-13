@@ -1,0 +1,20 @@
+{
+  "border_edge_count": 524,
+  "border_nodes": 302,
+  "build_s": 23.765088100000412,
+  "format": "MRGOVL01",
+  "load_s": 0.28312370000003284,
+  "mid_lat": 39.145326,
+  "mid_lon": -75.41936899999999,
+  "nodes": 167746,
+  "note": "MRGOVL01 research overlay; arcs omitted from this summary file",
+  "ok": true,
+  "overlay_arc_count": 24024,
+  "published": {
+    "bytes": 807090,
+    "key": "routing/overlay/7e405fef7b89b986dfba38b43eb80888ce9b8ed7bcfa886835b6851c5f78defc.mrgovl.json",
+    "sha256": "7e405fef7b89b986dfba38b43eb80888ce9b8ed7bcfa886835b6851c5f78defc"
+  },
+  "sha256": "7e405fef7b89b986dfba38b43eb80888ce9b8ed7bcfa886835b6851c5f78defc",
+  "version": 1
+}

@@ -67,4 +67,7 @@ length). Next: compare full-graph vs partition-stitched routing on the
 3. ~~Same-OD full vs stitched partition protocol~~ — done (2026-12-13):
    border-overlay contraction; DE sample **equal=10 / worse=0 / better=0 /
    missing=2** (NE sparse); see `de_partition_stitch_parity_2026-12-13.json`.
-4. Only then propose an ADR for partition artefact layout.
+4. ~~Propose ADR for partition artefact layout~~ — ADR-0018 **proposed**.
+5. Local DE overlay publish: `de_partition_overlay_publish.py --publish`
+   → MRGOVL01 sha `7e405fef…` (~807 KiB, 24024 arcs) in local ArchiveStore
+   (not committed).

@@ -31,8 +31,9 @@ class PartitionOverlayTest(unittest.TestCase):
 
     def test_publish_uses_store(self):
         class FakeStore:
-            def put_bytes(self, data: bytes):
+            def put_stream(self, stream):
                 import hashlib
+                data = stream.read()
                 return {"sha256": hashlib.sha256(data).hexdigest(),
                         "bytes": len(data)}
 

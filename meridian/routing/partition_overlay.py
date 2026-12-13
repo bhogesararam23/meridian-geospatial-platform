@@ -83,9 +83,15 @@ def publish_overlay_bytes(
     Returns ``{sha256, key, bytes}``. ``store.put_bytes`` must accept
     ``(data: bytes) -> dict`` with at least ``sha256``.
     """
+    import io
     raw = overlay_canonical_bytes(doc)
     digest = hashlib.sha256(raw).hexdigest()
-    put = store.put_bytes(raw)
+    if hasattr(store, "put_bytes"):
+        put = store.put_bytes(raw)
+    elif hasattr(store, "put_stream"):
+        put = store.put_stream(io.BytesIO(raw))
+    else:
+        raise TypeError("store needs put_bytes or put_stream")
     sha = put.get("sha256", digest)
     key = f"{key_prefix.rstrip('/')}/{sha}.mrgovl.json"
     return {
