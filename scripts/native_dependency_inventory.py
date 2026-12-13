@@ -100,8 +100,13 @@ def main() -> int:
                         "manifest": str(candidate.relative_to(ROOT)),
                     })
             break
+    for dep in items:
+        enrich_registry_urls(dep)
     out = {
-        "note": "Inventory only. Meridian root software licence undecided.",
+        "note": (
+            "Inventory only. Meridian root software licence undecided. "
+            "registry_url / docs_url are lookup aids — not SPDX grants."
+        ),
         "count": len(items),
         "dependencies": items,
     }
@@ -109,6 +114,27 @@ def main() -> int:
     path.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"count": out["count"], "path": str(path.relative_to(ROOT))}, indent=2))
     return 0
+
+
+def enrich_registry_urls(dep: dict) -> None:
+    """Attach upstream registry/docs URLs for licence review (not SPDX)."""
+    name = dep.get("name") or ""
+    eco = dep.get("ecosystem") or ""
+    if eco == "crates.io":
+        dep["registry_url"] = f"https://crates.io/crates/{name}"
+        dep["docs_url"] = f"https://docs.rs/{name}"
+    elif eco == "pypi":
+        # Strip extras markers like "[binary]" from PyPI project slug.
+        slug = name.split("[", 1)[0].strip()
+        if slug:
+            dep["registry_url"] = f"https://pypi.org/project/{slug}/"
+    elif eco == "go":
+        dep["registry_url"] = f"https://pkg.go.dev/{name}"
+    elif eco == "npm":
+        dep["registry_url"] = f"https://www.npmjs.com/package/{name}"
+    elif eco == "go-local":
+        dep["registry_url"] = None
+        dep["note"] = "in-repo Go module; not an upstream package"
 
 
 if __name__ == "__main__":

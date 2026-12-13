@@ -1,128 +1,151 @@
 {
-  "note": "Inventory only. Meridian root software licence undecided.",
+  "note": "Inventory only. Meridian root software licence undecided. registry_url / docs_url are lookup aids \u2014 not SPDX grants.",
   "count": 20,
   "dependencies": [
     {
       "name": "serde_json",
       "version": "1",
       "ecosystem": "crates.io",
-      "manifest": "native\\rust\\meridian-geo\\Cargo.toml"
+      "manifest": "native\\rust\\meridian-geo\\Cargo.toml",
+      "registry_url": "https://crates.io/crates/serde_json",
+      "docs_url": "https://docs.rs/serde_json"
     },
     {
       "name": "mvt",
       "version": "0.10",
       "ecosystem": "crates.io",
-      "manifest": "native\\rust\\meridian-geo\\Cargo.toml"
+      "manifest": "native\\rust\\meridian-geo\\Cargo.toml",
+      "registry_url": "https://crates.io/crates/mvt",
+      "docs_url": "https://docs.rs/mvt"
     },
     {
       "name": "github.com/bhogesararam23/meridian-geospatial-platform/native/go/meridian-hash",
       "version": "0.0.0",
       "ecosystem": "go-local",
-      "manifest": "native\\go\\meridian-acquire\\go.mod"
+      "manifest": "native\\go\\meridian-acquire\\go.mod",
+      "registry_url": null,
+      "note": "in-repo Go module; not an upstream package"
     },
     {
       "name": "jsonschema",
       "version": "==4.23.0",
       "ecosystem": "pypi",
-      "manifest": "requirements.txt"
+      "manifest": "requirements.txt",
+      "registry_url": "https://pypi.org/project/jsonschema/"
     },
     {
       "name": "psycopg",
       "version": "[binary]==3.2.9",
       "ecosystem": "pypi",
-      "manifest": "requirements.txt"
+      "manifest": "requirements.txt",
+      "registry_url": "https://pypi.org/project/psycopg/"
     },
     {
       "name": "shapely",
       "version": "==2.1.2",
       "ecosystem": "pypi",
-      "manifest": "requirements.txt"
+      "manifest": "requirements.txt",
+      "registry_url": "https://pypi.org/project/shapely/"
     },
     {
       "name": "pyarrow",
       "version": "==24.0.0      # GeoParquet adapter",
       "ecosystem": "pypi",
-      "manifest": "requirements.txt"
+      "manifest": "requirements.txt",
+      "registry_url": "https://pypi.org/project/pyarrow/"
     },
     {
       "name": "pyshp",
       "version": "==2.3.1         # Shapefile adapter",
       "ecosystem": "pypi",
-      "manifest": "requirements.txt"
+      "manifest": "requirements.txt",
+      "registry_url": "https://pypi.org/project/pyshp/"
     },
     {
       "name": "pyproj",
       "version": "==3.8.0        # CRS transforms (Web Mercator, polar stereographic)",
       "ecosystem": "pypi",
-      "manifest": "requirements.txt"
+      "manifest": "requirements.txt",
+      "registry_url": "https://pypi.org/project/pyproj/"
     },
     {
       "name": "mapbox-vector-tile",
       "version": "==2.2.0  # MVT encoding",
       "ecosystem": "pypi",
-      "manifest": "requirements.txt"
+      "manifest": "requirements.txt",
+      "registry_url": "https://pypi.org/project/mapbox-vector-tile/"
     },
     {
       "name": "pmtiles",
       "version": "==3.8.1       # PMTiles archive read/write",
       "ecosystem": "pypi",
-      "manifest": "requirements.txt"
+      "manifest": "requirements.txt",
+      "registry_url": "https://pypi.org/project/pmtiles/"
     },
     {
       "name": "fastapi",
       "version": "==0.135.1     # tile server",
       "ecosystem": "pypi",
-      "manifest": "requirements.txt"
+      "manifest": "requirements.txt",
+      "registry_url": "https://pypi.org/project/fastapi/"
     },
     {
       "name": "uvicorn",
       "version": "==0.43.0      # tile server ASGI",
       "ecosystem": "pypi",
-      "manifest": "requirements.txt"
+      "manifest": "requirements.txt",
+      "registry_url": "https://pypi.org/project/uvicorn/"
     },
     {
       "name": "httpx",
       "version": "==0.28.1        # TestClient / HTTP range tests",
       "ecosystem": "pypi",
-      "manifest": "requirements.txt"
+      "manifest": "requirements.txt",
+      "registry_url": "https://pypi.org/project/httpx/"
     },
     {
       "name": "rasterio",
       "version": "==1.5.2   # GDAL Python bindings incl. COG driver + /vsicurl",
       "ecosystem": "pypi",
-      "manifest": "requirements-raster.txt"
+      "manifest": "requirements-raster.txt",
+      "registry_url": "https://pypi.org/project/rasterio/"
     },
     {
       "name": "pillow",
       "version": "==12.0.0    # PNG/WebP tile encoding",
       "ecosystem": "pypi",
-      "manifest": "requirements-raster.txt"
+      "manifest": "requirements-raster.txt",
+      "registry_url": "https://pypi.org/project/pillow/"
     },
     {
       "name": "h3",
       "version": "==4.2.1",
       "ecosystem": "pypi",
-      "manifest": "requirements-bench.txt"
+      "manifest": "requirements-bench.txt",
+      "registry_url": "https://pypi.org/project/h3/"
     },
     {
       "name": "s2sphere",
       "version": "==0.2.5",
       "ecosystem": "pypi",
-      "manifest": "requirements-bench.txt"
+      "manifest": "requirements-bench.txt",
+      "registry_url": "https://pypi.org/project/s2sphere/"
     },
     {
       "name": "earcut",
       "version": "^3.0.1",
       "ecosystem": "npm",
       "section": "dependencies",
-      "manifest": "renderer\\package.json"
+      "manifest": "renderer\\package.json",
+      "registry_url": "https://www.npmjs.com/package/earcut"
     },
     {
       "name": "playwright",
       "version": "1.63.0",
       "ecosystem": "npm",
       "section": "devDependencies",
-      "manifest": "renderer\\package.json"
+      "manifest": "renderer\\package.json",
+      "registry_url": "https://www.npmjs.com/package/playwright"
     }
   ]
 }
