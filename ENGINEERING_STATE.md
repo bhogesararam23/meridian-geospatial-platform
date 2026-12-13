@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `f84d4a2` — verify with `git rev-parse HEAD` (`71b6976` → **115** commits).
+**HEAD:** `192c59e` — verify with `git rev-parse HEAD` (`71b6976` → **121** commits).
 
 ## Do not repeat
 
@@ -17,10 +17,11 @@
 
 ## Recently verified (continuation)
 
-- Spool MVT property-key byte identity (BUILD 1.3); activation still blocked pending rebuild.
-- MVT dual-run CI; rate-limit deny refunds; restrictions sidecar; DE connectivity.
-- Go: CGNAT, health, 512MiB default, refuse HTML, Content-Length precheck.
-- NDVI ~6× research; normalize-name + ring-area parity; XYZ DE baseline; H3 note PROPOSED.
+- Spool MVT property-key byte identity (BUILD 1.3); still not activated.
+- MrgbinRouter auto-loads `.mrgbin.restrictions.json` sidecar.
+- MVT dual-run CI; rate-limit deny refunds; DE connectivity; Go SSRF hardening.
+- NDVI/normalize/ring-area parity; XYZ DE baseline; H3 note PROPOSED-only.
+- Native suites: cargo 26 OK; go acquire OK; recent Python parity OK.
 
 ## Active next (15)
 
