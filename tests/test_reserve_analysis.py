@@ -13,6 +13,7 @@ from meridian.gateway.reserve_analysis import (  # noqa: E402
     compare_worker_reserves,
     expected_db_claims,
     multi_worker_claim_model,
+    fairness_score,
     summarize_trial,
     write_amplification,
 )
@@ -74,6 +75,11 @@ class ReserveAnalysisTest(unittest.TestCase):
         self.assertTrue(s["denied_matches_model"])
         self.assertEqual(s["worker_imbalance"], 80)
         self.assertTrue(s["production_default_unchanged"])
+        self.assertIsNotNone(s["fairness"]["score"])
+        self.assertLess(s["fairness"]["score"], 1.0)
+        fair = fairness_score([25, 25, 25, 25], fair_share_floor=25)
+        self.assertEqual(fair["score"], 1.0)
+        self.assertEqual(fair["workers_below_fair_share_floor"], 0)
 
     def test_cli_reserve_trial_summarize(self):
         import json

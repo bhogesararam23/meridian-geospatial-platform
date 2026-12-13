@@ -144,8 +144,10 @@ def summarize_trial(trial: dict) -> dict:
         if isinstance(w, dict)
     ]
     imbalance = None
+    fairness = None
     if worker_allowed:
         imbalance = max(worker_allowed) - min(worker_allowed)
+        fairness = fairness_score(worker_allowed, fair_share_floor=fair)
     return {
         "ok": True,
         "trial": {
@@ -163,11 +165,61 @@ def summarize_trial(trial: dict) -> dict:
         "denied_matches_model": denied == model["denied"],
         "worker_allowed": worker_allowed,
         "worker_imbalance": imbalance,
+        "fairness": fairness,
         "fair_share_floor": fair,
         "production_default_unchanged": True,
         "note": (
             "Trial vs analytical comparison only — db_count semantics may "
             "differ from claim upserts; do not enable reserve>1 in production "
             "without owner approval."
+        ),
+    }
+
+
+def fairness_score(
+        worker_allowed: list[int],
+        *,
+        fair_share_floor: int | None = None,
+) -> dict:
+    """Score multi-worker allowance imbalance (0..1, higher is fairer).
+
+    Pure analytics — does not change production reserve defaults.
+    """
+    if not worker_allowed:
+        return {
+            "ok": False,
+            "error": "worker_allowed required",
+            "score": None,
+        }
+    vals = [max(0, int(v)) for v in worker_allowed]
+    total = sum(vals)
+    n = len(vals)
+    if total == 0 or n < 2:
+        return {
+            "ok": True,
+            "score": 1.0 if total == 0 else None,
+            "workers": n,
+            "imbalance": 0 if n else None,
+            "note": "Trivial fairness (empty or single worker)",
+        }
+    imb = max(vals) - min(vals)
+    # Normalize imbalance by mean allowance (cap at 1).
+    mean = total / n
+    raw = 1.0 - min(1.0, imb / mean) if mean > 0 else 0.0
+    below_floor = None
+    if fair_share_floor is not None:
+        floor = max(0, int(fair_share_floor))
+        below_floor = sum(1 for v in vals if v < floor)
+    return {
+        "ok": True,
+        "score": round(raw, 6),
+        "workers": n,
+        "imbalance": imb,
+        "mean_allowed": round(mean, 6),
+        "workers_below_fair_share_floor": below_floor,
+        "fair_share_floor": fair_share_floor,
+        "note": (
+            "Analytical fairness only — multi-worker imbalance is expected "
+            "under reserve>1; production default stays 1."
         ),
     }
