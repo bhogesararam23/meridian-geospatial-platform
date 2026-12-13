@@ -7,7 +7,9 @@ Resumed from ENGINEERING_STATE (skip re-audit). Landed:
 - Research: haversine vs Vincenty bench → ADR-0017 evidence (reject D for now).
 - Rust/Python: signed along-track (atan2); closest_on_segment; interpolate_geodesic;
   densify_rhumb; filter_points_in_radius; CLI + parity tests.
-- Go acquire **0.1.9** `has_blob` + Python bridge + `archive has` CLI.
+- Go acquire **0.1.10** `has_blob` + `purge_tmp` + Python bridges + archive CLIs.
+- CI: native-geo/go workflows cover new parity tests.
+- densify geodesic vs rhumb bench (equal vertex counts @25 km samples).
 - Docs: ENGINEERING_STATE, LANGUAGE_STRATEGY, COMPONENT_BOUNDARIES, ledgers.
 
 Still blocked: spool activation, root LICENSE, production flags.

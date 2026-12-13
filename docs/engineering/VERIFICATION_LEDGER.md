@@ -79,3 +79,9 @@
 | 2026-12-13 | ArchiveStore.inventory/stat + Go 0.1.7 inventory_blobs | OK | CAS ledger↔disk |
 | 2026-12-13 | polar snap bench | polar75 Δ≈253 m | retain planar offline |
 | 2026-12-13 | aggregate/coarsen-cells + PIP boundary + rhumb + sphere area + densify | cargo lib + parity OK | research kernels |
+| 2026-12-13 | `cargo test --lib` meridian-geo | **88** OK | interpolate/signed AT/densify_rhumb/filter_radius |
+| 2026-12-13 | cross-track / interpolate / densify_rhumb / filter_radius parity | OK | CLI ↔ Python |
+| 2026-12-13 | `haversine_vs_vincenty.py` | max abs Δ≈15 km TX; rel ~0.1–0.4% regional | ADR-0017 option D deferred |
+| 2026-12-13 | `go test` acquire + has_blob + purge_tmp | OK; **0.1.10** | CAS ops |
+| 2026-12-13 | `tests.test_archive_has_blob` + `test_archive_purge_tmp` | OK | Python↔Go |
+| 2026-12-13 | densify geodesic vs rhumb @25 km | equal vertex counts on sampled cases | densify_geodesic_vs_rhumb JSON |

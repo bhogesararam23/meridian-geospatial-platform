@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-13",
+  "max_step_m": 25000.0,
+  "elapsed_s": 0.0002,
+  "note": "Research densify comparison; PostGIS/Shapely remain production.",
+  "cases": [
+    {
+      "name": "equator_ew",
+      "input_vertices": 2,
+      "geodesic_vertices": 10,
+      "rhumb_vertices": 10,
+      "geodesic_max_step_m": 24709.983698797852,
+      "rhumb_max_step_m": 24709.983698797852,
+      "vertex_delta": 0
+    },
+    {
+      "name": "midlat_ew",
+      "input_vertices": 2,
+      "geodesic_vertices": 8,
+      "rhumb_vertices": 8,
+      "geodesic_max_step_m": 22464.197324570378,
+      "rhumb_max_step_m": 22464.76761826332,
+      "vertex_delta": 0
+    },
+    {
+      "name": "highlat_ew",
+      "input_vertices": 2,
+      "geodesic_vertices": 5,
+      "rhumb_vertices": 5,
+      "geodesic_max_step_m": 19014.599898094788,
+      "rhumb_max_step_m": 19015.452374029603,
+      "vertex_delta": 0
+    },
+    {
+      "name": "diagonal",
+      "input_vertices": 2,
+      "geodesic_vertices": 8,
+      "rhumb_vertices": 8,
+      "geodesic_max_step_m": 24106.018264895934,
+      "rhumb_max_step_m": 24106.324852801867,
+      "vertex_delta": 0
+    }
+  ]
+}
