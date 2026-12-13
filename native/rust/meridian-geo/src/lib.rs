@@ -7,6 +7,7 @@
 //!
 //! This crate is not yet wired into production services.
 
+mod alt;
 mod antimeridian;
 mod bbox;
 mod clip;
@@ -56,6 +57,7 @@ pub use terrain::{
     aspect_deg as terrain_aspect_deg, hillshade as terrain_hillshade,
     slope_deg as terrain_slope_deg, NODATA as TERRAIN_NODATA,
 };
+pub use alt::{shortest_path_alt, AltTable};
 pub use connectivity::{
     degree_stats, strongly_connected_components, undirected_components, ComponentStats,
     DegreeStats,
