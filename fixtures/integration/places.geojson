@@ -1,0 +1,30 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"name": "Fixture Wilmington Center", "placetype": "locality"},
+      "geometry": {"type": "Point", "coordinates": [-75.5467, 39.7447]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"name": "Fixture Brandywine", "placetype": "neighbourhood"},
+      "geometry": {"type": "Point", "coordinates": [-75.5500, 39.7700]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"name": "Fixture New Castle", "placetype": "locality"},
+      "geometry": {"type": "Point", "coordinates": [-75.5663, 39.6620]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"name": "Fixture Newark DE", "placetype": "locality"},
+      "geometry": {"type": "Point", "coordinates": [-75.7497, 39.6837]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"name": "Fixture Dover Test", "placetype": "locality"},
+      "geometry": {"type": "Point", "coordinates": [-75.5244, 39.1582]}
+    }
+  ]
+}

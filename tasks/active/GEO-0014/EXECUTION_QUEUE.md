@@ -9,10 +9,10 @@ Substantial work units (target ≥25). Status: `queued` | `active` | `done` | `b
 | C04-03 | Product capability matrix | 01 | done |
 | C04-04 | MVP region definition + coverage contract | 01 | done |
 | C04-05 | User journey + limitations + release acceptance | 01 | done |
-| C04-06 | Tiny lawful fixture dataset (entities+names+edges) | 02 | queued |
-| C04-07 | docker-compose.integration.yml + health waits | 02 | queued |
-| C04-08 | Fixture load + migrate + artifact publish script | 02 | queued |
-| C04-09 | CI workflow: image + compose + real e2e + artifacts | 02 | queued |
+| C04-06 | Tiny lawful fixture dataset (entities+names+edges) | 02 | active |
+| C04-07 | docker-compose.integration.yml + health waits | 02 | done |
+| C04-08 | Fixture load + migrate + artifact publish script | 02 | active |
+| C04-09 | CI workflow: image + compose + real e2e + artifacts | 02 | active |
 | C04-10 | Expand e2e/run.mjs for auth/search/route/coverage/save | 02 | queued |
 | C04-11 | Reachability inventory script + baseline allowlist | 03 | queued |
 | C04-12 | Classify unreachable modules A–E report | 03 | queued |

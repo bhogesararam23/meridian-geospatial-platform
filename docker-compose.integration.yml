@@ -1,0 +1,185 @@
+# Meridian Campaign 04 — isolated integration stack (GEO-0014).
+#
+# Never points at the developer pilot (55432 / DB meridian).
+# Project name isolates containers, networks, and volumes.
+#
+#   cp .env.integration.example .env.integration
+#   docker compose -f docker-compose.integration.yml --env-file .env.integration up -d --build
+#
+# Host Postgres publish: 127.0.0.1:55434 only.
+# Public web: 127.0.0.1:18080 (avoids colliding with deploy :8080).
+
+name: meridian-integration
+
+x-app-env: &app-env
+  MERIDIAN_PG_USER: ${MERIDIAN_PG_USER:-meridian}
+  MERIDIAN_PG_PASSWORD: ${MERIDIAN_PG_PASSWORD:?set MERIDIAN_PG_PASSWORD}
+  MERIDIAN_PG_DB: ${MERIDIAN_PG_DB:-meridian_integration_test}
+  MERIDIAN_PG_HOST: postgis
+  MERIDIAN_PG_PORT: "5432"
+  MERIDIAN_STORE: local:///data/artifacts
+  MERIDIAN_RASTER_CACHE_DIR: /data/raster-cache
+  MERIDIAN_RASTER_CACHE_MAX_MB: "128"
+  MERIDIAN_ADMIN_TOKEN: ${MERIDIAN_ADMIN_TOKEN:?set MERIDIAN_ADMIN_TOKEN}
+  MERIDIAN_GATEWAY_AUTH: ${MERIDIAN_GATEWAY_AUTH:-on}
+  MERIDIAN_GATEWAY_WORKERS: "1"
+  MERIDIAN_CORS_ORIGINS: ${MERIDIAN_CORS_ORIGINS:-http://127.0.0.1:18080,http://localhost:18080}
+  MERIDIAN_TILE_URL: http://tile:8787
+  MERIDIAN_SEARCH_URL: http://search:8790
+  MERIDIAN_ROUTING_URL: http://routing:8791
+  MERIDIAN_RASTER_URL: http://raster:8792
+
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${MERIDIAN_PG_USER:-meridian}
+      POSTGRES_PASSWORD: ${MERIDIAN_PG_PASSWORD:?set MERIDIAN_PG_PASSWORD}
+      POSTGRES_DB: ${MERIDIAN_PG_DB:-meridian_integration_test}
+    ports:
+      - "127.0.0.1:55434:5432"
+    volumes:
+      - pgdata_integration:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [meridian_integration]
+
+  migrate:
+    build: .
+    command: ["python", "-m", "meridian", "db", "migrate"]
+    environment: *app-env
+    depends_on:
+      postgis:
+        condition: service_healthy
+    networks: [meridian_integration]
+    restart: "no"
+
+  tile:
+    build: .
+    command: ["python", "-m", "uvicorn", "meridian.tile.server:app",
+              "--host", "0.0.0.0", "--port", "8787"]
+    environment: *app-env
+    volumes: [data_integration:/data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [meridian_integration]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8787/health',timeout=3).status==200 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+
+  search:
+    build: .
+    command: ["python", "-m", "uvicorn", "meridian.search.server:app",
+              "--host", "0.0.0.0", "--port", "8790"]
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [meridian_integration]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8790/health',timeout=3).status==200 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+
+  routing:
+    build: .
+    command: ["python", "-m", "uvicorn", "meridian.routing.server:app",
+              "--host", "0.0.0.0", "--port", "8791"]
+    environment: *app-env
+    volumes: [data_integration:/data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [meridian_integration]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8791/health',timeout=3).status==200 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+
+  raster:
+    build: .
+    command: ["python", "-m", "uvicorn", "meridian.raster.server:app",
+              "--host", "0.0.0.0", "--port", "8792"]
+    environment: *app-env
+    volumes: [data_integration:/data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [meridian_integration]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8792/health',timeout=3).status==200 else 1)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+
+  gateway:
+    build: .
+    command: ["python", "-m", "uvicorn", "meridian.gateway.server:app",
+              "--host", "0.0.0.0", "--port", "8800", "--workers", "1"]
+    environment: *app-env
+    volumes: [data_integration:/data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      tile:
+        condition: service_healthy
+      search:
+        condition: service_healthy
+      routing:
+        condition: service_healthy
+    networks: [meridian_integration]
+    ports:
+      - "127.0.0.1:18800:8800"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8800/health',timeout=3).status==200 else 1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  webdist:
+    build: .
+    command:
+      - "sh"
+      - "-c"
+      - >-
+        python -c "import json,os,pathlib; p=pathlib.Path('/webroot/config.js');
+        cfg={'apiUrl':os.environ.get('MERIDIAN_PUBLIC_API_URL',''),
+        'apiKey':os.environ.get('MERIDIAN_BROWSER_API_KEY','')};
+        p.write_text('window.MERIDIAN_CONFIG='+json.dumps(cfg)+';',encoding='utf-8')"
+    environment:
+      MERIDIAN_BROWSER_API_KEY: ${MERIDIAN_BROWSER_API_KEY:-}
+      MERIDIAN_PUBLIC_API_URL: ${MERIDIAN_PUBLIC_API_URL:-}
+    volumes: [webroot_integration:/webroot]
+    networks: [meridian_integration]
+    restart: "no"
+
+  web:
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:18080:80"
+    volumes:
+      - webroot_integration:/usr/share/nginx/html:ro
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./renderer/dist:/usr/share/nginx/html/app:ro
+    depends_on:
+      gateway:
+        condition: service_healthy
+      webdist:
+        condition: service_completed_successfully
+    networks: [meridian_integration]
+
+networks:
+  meridian_integration:
+
+volumes:
+  pgdata_integration:
+  data_integration:
+  webroot_integration:

@@ -1,0 +1,99 @@
+# GEO-0014 / Campaign 04 — real-stack integration (incremental).
+# Full image + browser E2E is expensive; this workflow grows in stages.
+# Stage 0: validate compose + guard unit tests (every PR touching stack).
+# Stage 1 (workflow_dispatch): build image, start compose, bootstrap, health.
+
+name: integration-stack
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "docker-compose.integration.yml"
+      - ".env.integration.example"
+      - "fixtures/integration/**"
+      - "scripts/integration_bootstrap.py"
+      - "deploy/nginx.conf"
+      - "Dockerfile"
+      - ".github/workflows/integration-stack.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docker-compose.integration.yml"
+      - ".env.integration.example"
+      - "fixtures/integration/**"
+      - "scripts/integration_bootstrap.py"
+      - ".github/workflows/integration-stack.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-stack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose config
+        run: |
+          cp .env.integration.example .env.integration
+          docker compose -f docker-compose.integration.yml --env-file .env.integration config --quiet
+      - name: Pilot-port collision check
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          text = Path("docker-compose.integration.yml").read_text(encoding="utf-8")
+          assert "127.0.0.1:55434:5432" in text
+          assert "55432:" not in text, "integration compose must not publish pilot port 55432"
+          assert "meridian_integration_test" in text
+          print("ok")
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bootstrap guard unit tests
+        run: python -m pytest -q -p no:cacheprovider tests/test_integration_bootstrap_guard.py
+
+  # Opt-in until fixture ingest + renderer dist are wired in CI.
+  live-stack:
+    if: github.event_name == 'workflow_dispatch'
+    needs: compose-validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare env
+        run: |
+          cp .env.integration.example .env.integration
+          echo "MERIDIAN_ADMIN_TOKEN=ci-admin-$(openssl rand -hex 16)" >> .env.integration
+      - name: Build and start
+        run: |
+          docker compose -f docker-compose.integration.yml --env-file .env.integration up -d --build postgis migrate tile search routing gateway
+      - name: Wait for gateway
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:18800/health; then exit 0; fi
+            sleep 5
+          done
+          docker compose -f docker-compose.integration.yml --env-file .env.integration logs --no-color | tail -n 200
+          exit 1
+      - name: Bootstrap API key
+        run: |
+          set -a; source .env.integration; set +a
+          export MERIDIAN_PG_HOST=127.0.0.1 MERIDIAN_PG_PORT=55434
+          pip install -e . -q
+          python scripts/integration_bootstrap.py | tee /tmp/bootstrap.json
+      - name: Collect logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.integration.yml --env-file .env.integration logs --no-color > /tmp/integration-logs.txt
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: integration-logs
+          path: /tmp/integration-logs.txt
+      - name: Tear down
+        if: always()
+        run: docker compose -f docker-compose.integration.yml --env-file .env.integration down -v

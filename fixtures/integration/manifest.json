@@ -1,0 +1,8 @@
+{
+  "fixture_id": "c04-integration-places-v1",
+  "geographic_scope": "Wilmington DE vicinity (synthetic test points)",
+  "licence": "CC0-1.0 (hand-authored test fixture; not a government dataset)",
+  "intended_use": "ci_integration_only",
+  "expected_place_count": 5,
+  "notes": "Not independent ground truth for search quality (#52)."
+}

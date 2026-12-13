@@ -25,3 +25,20 @@
 
 **NOT RUN**
 - Live compose rebuild; pilot PostGIS queries; reachability script (next units).
+
+## 2026-12-14 — Phase 02 stage 0 (integration skeleton)
+
+**Added**
+- `docker-compose.integration.yml` (project `meridian-integration`, PG `127.0.0.1:55434`, DB `meridian_integration_test`).
+- `.env.integration.example`, `fixtures/integration/*`, `scripts/integration_bootstrap.py`.
+- `.github/workflows/integration-stack.yml` (compose validate + guard tests; live stack on `workflow_dispatch` only).
+
+**Commands**
+- `python -m pytest -q -p no:cacheprovider tests/test_integration_bootstrap_guard.py` → **3 passed**.
+- `docker compose -f docker-compose.integration.yml --env-file .env.integration.example config --quiet` → **exit 0**.
+
+**NOT RUN**
+- Full `docker compose up --build` live-stack job (opt-in workflow_dispatch; image build not executed here).
+- Fixture GeoJSON ingest into canonical tables (bootstrap currently migrate + API key only).
+
+**Tracking:** GitHub #85.
