@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~180 commits / lab CH + Go drain bridge)
+
+Continued: lab CH + parallel-encode makespan results; Go **0.1.18** CI
+green; Python `end_control=drain`. Still blocked: spool activate,
+LICENSE, production flags, 1.3 rebuild (55432), PITR/TLS. Next:
+Canonical confirm; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~175 commits / CH + partition_set + Go 0.1.18)
 
 Continued: toy CH witness parity; partition_set catalogue verify; Go
