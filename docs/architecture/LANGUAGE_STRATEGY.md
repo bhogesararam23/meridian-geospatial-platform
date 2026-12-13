@@ -12,8 +12,8 @@
 | TypeScript / JavaScript | `renderer/` (WebGL2 map), `sdks/typescript/` | Browser rendering and client SDK |
 | SQL | `db/migrations/` | Schema, PostGIS spatial logic |
 | Shell / Compose | `deploy/`, scripts | Local and compose orchestration |
-| Rust | `native/rust/meridian-geo` (opt-in CLI/kernels) | Haversine, Dijkstra, edge_route, mrgbin, MVT demo, connectivity, NDVI, normalize, webmerc tile_xy, RDP simplify (GEOS faster), AABB clip/filter, bearing, geohash (research) |
-| Go | `native/go/meridian-hash`, `meridian-acquire` (opt-in) | Streaming SHA-256; archive publish; HTTPS SSRF-safe fetch |
+| Rust | `native/rust/meridian-geo` (opt-in CLI/kernels) | Haversine/bearing/destination/midpoint, Dijkstra, edge_route, mrgbin, MVT demo, connectivity, NDVI, normalize, webmerc, RDP (GEOS faster), AABB clip/filter, PIP, geohash, Horn terrain (research) |
+| Go | `native/go/meridian-hash`, `meridian-acquire` **0.1.4** (opt-in) | Streaming SHA-256; archive publish; HTTPS SSRF-safe fetch; CAS `verify_blob` |
 | C / C++ | **none in-tree** (GDAL/GEOS/PROJ consumed via PostGIS and OS packages) | Native GIS kernels remain outside the repo |
 | Zig / Java / Kotlin / C# / Swift / CUDA | **none** | — |
 
@@ -57,6 +57,7 @@ Evidence notes (not Meridian benchmarks):
 - GeoRust documents first-class bindings to GDAL, GEOS, and PROJ rather than reimplementing those kernels ([georust.org](https://georust.org/)).
 - Go geospatial work typically wraps GEOS/GDAL or uses lighter geometry crates (e.g. orb); tile/API servers in Go are common, heavy topology less so.
 - PostGIS already concentrates authoritative spatial SQL; replacing it is out of scope.
+- Community learning kernels ([geo-algos, DEV 2026-11-19](https://dev.to/abdeldjalilchougui/geo-algos-classic-geospatial-algorithms-from-scratch-in-rust-1lm9)) report ~0.23 µs haversine / ~2 µs Vincenty per call on a busy laptop — supports retaining thin sphere kernels for Meridian ranking/buffers rather than pulling geographiclib for those paths; ellipsoid accuracy remains a separate migration if profiles demand it.
 
 ## Decision rules (proposed)
 

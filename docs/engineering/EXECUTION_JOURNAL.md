@@ -1,5 +1,20 @@
 # Execution journal
 
+## 2026-12-13 (continuation — ~71b6976+234 → +240+)
+
+Resumed from ENGINEERING_STATE (skip re-audit). Landed:
+
+- Rust spherical **destination** / **midpoint** + even-odd **point-in-ring**;
+  CLI parity tests; CI paths.
+- Search `bboxutil.radius_bbox` (cardinal destinations; wrapping form).
+- Go acquire **0.1.4** `verify_blob` CAS re-hash + Python bridge + tests.
+- Rust **resample_bilinear** research kernel (GDAL COG path retained).
+- LANGUAGE_STRATEGY inventory + geo-algos community timing note.
+
+Still blocked: spool activation, root LICENSE, production flags.
+Next: owner spool; reserve=8 trial; wire radius_bbox into reverse prefilter;
+ops verify_blob after large acquires; H3/PITR/TLS/second road.
+
 ## 2026-12-13 (continuation — ~71b6976+195 → +232)
 
 Resumed from ENGINEERING_STATE after compaction (skip re-audit). Landed:

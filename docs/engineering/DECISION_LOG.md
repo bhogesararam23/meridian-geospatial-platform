@@ -99,6 +99,14 @@ Rust Douglas–Peucker (`simplify_rdp`) matched Shapely `out_len` but ran
 ~0.74× at 50k×20 (tol=0.5). Tile `simplify_for_zoom` stays Shapely
 `preserve_topology=True` for polygons; Rust RDP is for GEOS-free/WASM paths.
 
+## 2026-12-13 — Thin sphere kernels over geographiclib for buffers
+
+Destination/midpoint/haversine remain mean-sphere (R=6_371_000) matching
+existing search ranking. Community from-scratch timings (~0.23 µs
+haversine) support avoiding Vincenty/geographiclib until ellipsoid
+error is profiled as material. Search `radius_bbox` uses the Python twin
+of Rust `destination_point` for proximity AABBs.
+
 ## Rejected
 
 - Caching the Postgres rate-limit counter in process. ADR-0015 keeps the counter in Postgres so workers share one count. A local cache would under-count across processes. Not implemented.
