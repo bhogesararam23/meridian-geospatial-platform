@@ -10,7 +10,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from meridian.search.bboxutil import filter_points_in_aabb  # noqa: E402
+from meridian.search.bboxutil import (  # noqa: E402
+    filter_points_in_aabb, filter_points_in_boxes, split_lonlat_bbox,
+)
 
 
 def _geo_bin() -> Path | None:
@@ -34,6 +36,12 @@ class FilterBboxParityTest(unittest.TestCase):
     def test_rejects_wrapping(self):
         with self.assertRaises(ValueError):
             filter_points_in_aabb([[0.0, 0.0]], 170.0, -10.0, -170.0, 10.0)
+
+    def test_boxes_across_antimeridian(self):
+        pts = [[175.0, 0.0], [-175.0, 0.0], [0.0, 0.0]]
+        boxes = split_lonlat_bbox(170.0, -10.0, -170.0, 10.0)
+        hit = filter_points_in_boxes(pts, boxes)
+        self.assertEqual(hit, [0, 1])
 
     def test_inclusive_edges(self):
         bin_path = _geo_bin()

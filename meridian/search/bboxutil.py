@@ -131,8 +131,8 @@ def filter_points_in_aabb(points: list, min_lon: float, min_lat: float,
     """Indices of points inside an inclusive lon/lat AABB.
 
     Does not unwrap antimeridian wraps (``min_lon > max_lon``) — split
-    first with ``split_lonlat_bbox``. Parity with
-    ``meridian_geo::filter_points_in_aabb``.
+    first with ``split_lonlat_bbox`` or use ``filter_points_in_boxes``.
+    Parity with ``meridian_geo::filter_points_in_aabb``.
     """
     if min_lon > max_lon:
         raise ValueError("wrapping AABB not supported; split first")
@@ -141,6 +141,22 @@ def filter_points_in_aabb(points: list, min_lon: float, min_lat: float,
         lon, lat = float(p[0]), float(p[1])
         if min_lon <= lon <= max_lon and min_lat <= lat <= max_lat:
             out.append(i)
+    return out
+
+
+def filter_points_in_boxes(points: list, boxes: list[tuple]) -> list[int]:
+    """Indices of points inside any non-wrapping AABB in ``boxes``.
+
+    Useful after ``split_lonlat_bbox`` / ``radius_bbox`` for antimeridian
+    viewboxes. Order-preserving, de-duplicated.
+    """
+    seen: set[int] = set()
+    out: list[int] = []
+    for box in boxes:
+        for i in filter_points_in_aabb(points, box[0], box[1], box[2], box[3]):
+            if i not in seen:
+                seen.add(i)
+                out.append(i)
     return out
 
 
