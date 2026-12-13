@@ -263,3 +263,16 @@ test("mapMatchQc and isGatewayDraining helpers", () => {
   assert.equal(MeridianClient.isGatewayDraining(
     new MeridianError(500, "boom", "x")), false);
 });
+
+test("routeAlternativesSummary helper", () => {
+  const s = MeridianClient.routeAlternativesSummary({
+    alternatives: [
+      { stretch: 1.1, shared_fraction: 0.4 },
+      { stretch: 1.3, shared_fraction: 0.6 },
+    ],
+  });
+  assert.equal(s?.alternative_count, 2);
+  assert.equal(s?.stretch_min, 1.1);
+  assert.equal(s?.diversity_score, 0.5);
+  assert.equal(MeridianClient.routeAlternativesSummary({}), null);
+});

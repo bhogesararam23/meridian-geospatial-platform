@@ -486,6 +486,39 @@ export class MeridianClient {
     return qc as Record<string, unknown>;
   }
 
+  /**
+   * Lightweight alternatives diversity summary from a route response.
+   * Mirrors Python ``MeridianClient.route_alternatives_summary`` (client-side
+   * only — does not invent routes).
+   */
+  static routeAlternativesSummary(result: unknown): Record<string, unknown> | null {
+    if (!result || typeof result !== "object") return null;
+    const alts = (result as { alternatives?: unknown }).alternatives;
+    if (!Array.isArray(alts)) return null;
+    const stretches: number[] = [];
+    const shares: number[] = [];
+    for (const a of alts) {
+      if (!a || typeof a !== "object") continue;
+      const stretch = Number((a as { stretch?: unknown }).stretch);
+      const share = Number((a as { shared_fraction?: unknown }).shared_fraction);
+      if (Number.isFinite(stretch)) stretches.push(stretch);
+      if (Number.isFinite(share)) shares.push(share);
+    }
+    const diversity = shares.length
+      ? shares.reduce((s, x) => s + (1 - x), 0) / shares.length
+      : null;
+    return {
+      alternative_count: alts.length,
+      stretch_min: stretches.length ? Math.min(...stretches) : null,
+      stretch_max: stretches.length ? Math.max(...stretches) : null,
+      shared_fraction_mean: shares.length
+        ? shares.reduce((s, x) => s + x, 0) / shares.length
+        : null,
+      diversity_score: diversity,
+      note: "Client-side penalty-method QC only — not traffic-aware.",
+    };
+  }
+
   /** True when a failed request indicates gateway drain (503). */
   static isGatewayDraining(err: unknown): boolean {
     if (!(err instanceof MeridianError)) return false;
