@@ -86,6 +86,15 @@ export class TileCache {
     });
   }
 
+  /**
+   * Drop tiles outside an inclusive XYZ window ``{z, xMin, xMax, yMin, yMax}``.
+   * Keys that cannot be parsed are kept (unknown residency).
+   */
+  invalidateOutsideTileWindow(window) {
+    const keep = tileKeyInWindow.bind(null, window);
+    return this.invalidateWhere(keep);
+  }
+
   clear() {
     const n = this.map.size;
     this.map.clear();
@@ -95,15 +104,53 @@ export class TileCache {
 
 /** Parse zoom from ``"z/x/y"`` or ``{z}``; null if unknown. */
 export function zoomFromTileKey(key) {
-  if (key && typeof key === "object" && key.z != null) {
+  const parsed = parseTileKey(key);
+  return parsed ? parsed.z : null;
+}
+
+/**
+ * Parse ``"z/x/y"`` or ``{z,x,y}`` into integer tile coords.
+ * Returns null when the key is not a tile address.
+ */
+export function parseTileKey(key) {
+  if (key && typeof key === "object") {
     const z = Number(key.z);
-    return Number.isFinite(z) ? z : null;
+    const x = Number(key.x);
+    const y = Number(key.y);
+    if ([z, x, y].every(Number.isFinite)) {
+      return { z: z | 0, x: x | 0, y: y | 0 };
+    }
+    return null;
   }
   if (typeof key !== "string") return null;
   const parts = key.split("/");
-  if (parts.length < 1) return null;
+  if (parts.length < 3) return null;
   const z = Number(parts[0]);
-  return Number.isFinite(z) ? z : null;
+  const x = Number(parts[1]);
+  const y = Number(parts[2]);
+  if (![z, x, y].every(Number.isFinite)) return null;
+  return { z: z | 0, x: x | 0, y: y | 0 };
+}
+
+/**
+ * True when ``key`` lies inside inclusive XYZ window, or cannot be parsed.
+ * Unparseable keys are treated as keep=true so unknown entries are retained.
+ */
+export function tileKeyInWindow(window, key) {
+  if (!window || typeof window !== "object") return true;
+  const t = parseTileKey(key);
+  if (!t) return true;
+  const z = Number(window.z);
+  if (Number.isFinite(z) && t.z !== (z | 0)) return false;
+  const xMin = Number(window.xMin);
+  const xMax = Number(window.xMax);
+  const yMin = Number(window.yMin);
+  const yMax = Number(window.yMax);
+  if (Number.isFinite(xMin) && t.x < xMin) return false;
+  if (Number.isFinite(xMax) && t.x > xMax) return false;
+  if (Number.isFinite(yMin) && t.y < yMin) return false;
+  if (Number.isFinite(yMax) && t.y > yMax) return false;
+  return true;
 }
 
 /**

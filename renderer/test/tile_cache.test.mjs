@@ -6,7 +6,9 @@ import {
   estimateDrawBudget,
   estimateEntryBytes,
   geometryFingerprint,
+  parseTileKey,
   residencyReport,
+  tileKeyInWindow,
 } from "../src/tile_cache.js";
 
 test("evictOldest drops oldest until max", () => {
@@ -70,6 +72,25 @@ test("TileCache invalidateOutsideZoom drops other zoom bands", () => {
   assert.equal(c.size, 2);
   assert.ok(c.map.has("10/1/1"));
   assert.ok(c.map.has("11/2/2"));
+});
+
+test("parseTileKey and invalidateOutsideTileWindow", () => {
+  assert.deepEqual(parseTileKey("10/5/7"), { z: 10, x: 5, y: 7 });
+  assert.equal(parseTileKey("noise"), null);
+  assert.equal(tileKeyInWindow({ z: 10, xMin: 4, xMax: 6, yMin: 6, yMax: 8 }, "10/5/7"), true);
+  assert.equal(tileKeyInWindow({ z: 10, xMin: 4, xMax: 6, yMin: 6, yMax: 8 }, "10/9/7"), false);
+  assert.equal(tileKeyInWindow({ z: 10, xMin: 0, xMax: 1 }, "opaque-key"), true);
+  const c = new TileCache(10, () => 1);
+  c.touch("10/5/7", {});
+  c.touch("10/9/7", {});
+  c.touch("11/5/7", {});
+  c.touch("opaque", {});
+  const dropped = c.invalidateOutsideTileWindow({
+    z: 10, xMin: 4, xMax: 6, yMin: 6, yMax: 8,
+  });
+  assert.deepEqual(dropped.sort(), ["10/9/7", "11/5/7"]);
+  assert.ok(c.map.has("10/5/7"));
+  assert.ok(c.map.has("opaque"));
 });
 
 test("estimateDrawBudget scales with visibleLayerIds", () => {
