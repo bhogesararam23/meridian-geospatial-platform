@@ -1,5 +1,11 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **283 commits** since `4bdfec5`)
+
+HEAD `a17530c`. Post-280: cancel+lease recovery compose; rate-limit
+smoke (reserve=1); 280 milestone. Canonical success majority post-230;
+confirm HEAD. Blocked: LICENSE, spool, 1.3, live PITR/TLS. Keep
+discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — **280 commits** since `4bdfec5`)
 
 HEAD `e246f7b`. **280-commit milestone.** Reproject GDAL-prefer
