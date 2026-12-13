@@ -2,6 +2,13 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | `go test ./...` meridian-acquire 0.1.20 | OK | drain reject cancelled |
+| 2026-12-13 | `tests.test_raster_stats_plan` + metadata_qc | OK | stats QC gate |
+| 2026-12-13 | `tests.test_package_verify_structure` | 2 OK | package structure QC |
+| 2026-12-13 | `tests.test_oneway_differential` | 3 OK | directional differential |
+| 2026-12-13 | `node --test renderer/test/tile_cache.test.mjs` | 9 pass | tile window invalidate |
+| 2026-12-13 | `tests.test_routing_catalogue` rehash | 9 OK | catalogue-verify --rehash |
+| 2026-12-13 | Canonical CI `56fa8b7` / `1c8bce2` / `a26d7d5` | **success** | renderer/acquire/raster chain |
 | 2026-12-13 | Canonical CI `8fd7934` / `d97b221` / `ecad708` | **success** | reserve summarize / soft-mode rights |
 | 2026-12-13 | `tests.test_cli_catalogue_verify` + orphans | 2 OK | catalogue-verify --orphans |
 | 2026-12-13 | `tests.test_reserve_analysis` | 7 OK | summarize_trial + CLI |

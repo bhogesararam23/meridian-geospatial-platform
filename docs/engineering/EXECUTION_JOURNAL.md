@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~286 commits / structure QC + Go 0.1.20)
+
+Raster metadata_qc→COG/stats; catalogue --rehash; package.verify_structure;
+oneway differential; graph coord QC; acquire metrics; renderer XYZ window;
+Go **0.1.20** drain-reject; lifecycle content_rehash. Canonical green through
+`56fa8b7`. PG ports unreachable. Still blocked: spool activate, LICENSE,
+1.3 rebuild, live PITR/TLS. Next: confirm CI on `aaa2245`+; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~268 commits / orphans CLI + feed guards)
 
 Catalogue orphans CLI; time-dependent format/multimodal guards; reserve

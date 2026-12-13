@@ -1,5 +1,18 @@
 # Decision log
 
+## 2026-12-13 — Go acquire drain rejects until quit (0.1.20)
+
+After `drain`, the worker stays alive, rejects new tickets with
+`error=cancelled`, increments `rejected_while_draining`, and finishes
+in-flight work. `quit`/`exit` still terminate. No dataset authorization
+in Go; Python policy remains authoritative.
+
+## 2026-12-13 — Package structure QC is integrity + graph QC fold
+
+`package.verify_structure` re-hashes payload digests then runs edge
+coordinate, dangling, turn-ref, and directionality completeness QC.
+Unknown oneway stays exploratory — never mapped to asserted `no`.
+
 ## 2026-12-13 — Rate-limit reserve production default remains 1
 
 `summarize_trial` / `usage reserve-trial-summarize` compare scratch

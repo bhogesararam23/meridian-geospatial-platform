@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13 (~243 commits since ac03957). Prefer `git rev-parse HEAD`.
+**Updated:** 2026-12-13 (~286 commits since ac03957). Prefer `git rev-parse HEAD`.
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
@@ -23,7 +23,7 @@
 | CI isolation | PG port+password restore; Native deps; Registry scoped | Canonical green `a5731a0` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
 | Rust `meridian-geo` | Kernels + engine facade + SCC/degrees; **98+** lib tests | RDP retain Shapely; XYZ retain; research-only |
-| Go acquire / hash | Opt-in + worker **v0.1.19** zip list + drain + rate-table + CAS | `list_zip_members`; `rate_policy.py` |
+| Go acquire / hash | Opt-in + worker **v0.1.20** zip list + drain-reject + rate-table + CAS | `list_zip_members`; `rejected_while_draining` |
 | Graph partition | DE border 0.078%; stitch equal=10; ADR-0018 proposed; MRGOVL01 local CAS | stitch/overlay JSON; catalogue partition_set |
 | Routing search algos | Node ALT 0.16×; edge ALT+f-prune **~0.05×**; offline ALT wire + **MRALT01** | `write-alt-mrgbin`; `MERIDIAN_RUST_ROUTER_ALT` |
 | Acquire leases | File leases + inventory + cooperative heartbeat | `leases.run_with_heartbeat` |
@@ -46,7 +46,12 @@
 | Tile parallel encode | Makespan research bench (production sequential) | `parallel_encode_bench.py` |
 | Acquire leases | Inventory live/expired without delete | `leases.inventory` |
 | Map-match API | `matches` rows + `qc` summary on responses | `service.map_match` |
-| Go acquire | **0.1.19** `list_zip_members` + drain | Native Go CI pending HEAD |
+| Go acquire | **0.1.20** drain reject + cancelled metrics | confirm Native Go on HEAD |
+| Raster metadata QC | inspect/validate + stats_plan gate | `metadata_qc.py`; `inspect_with_qc` |
+| Package structure QC | integrity + edge/turn/directionality | `package.verify_structure` |
+| Catalogue content rehash | `--rehash` sample via verify_blobs | `verify_catalogue_content` |
+| Oneway differential | exploratory vs asserted-only costs | `oneway_differential.py` |
+| Renderer tile window | XYZ invalidateOutsideTileWindow | `tile_cache.js` |
 | CH research | Python+Rust parity + engine-batch; not router-wired | `ch.rs`; `test_ch_native_parity` |
 | Spatial subscriptions | Bbox interest overlap (no bus) | `spatial_subscriptions.py` |
 | Offline nav readiness | mrgbin+mrgpkg checklist | `offline_nav.py` |
