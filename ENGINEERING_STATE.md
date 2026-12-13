@@ -4,10 +4,12 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (~100 commits since `ac03957`).
+**HEAD:** `2a3f3a8` (~103 commits since `ac03957`) — verify with
+`git rev-parse HEAD`.
 
 **CI:** Native Go **success** on **0.1.15** (`4a84417`). Canonical
-**success** on lab optional fix (`0e6b9ed`). Do not re-audit.
+**success** on lab optional fix (`0e6b9ed`). Confirm latest HEAD. Do not
+re-audit.
 
 ## Do not repeat
 
@@ -32,18 +34,19 @@
 - **DE mrgbin ALT (nodes):** settled **0.16×** uni; bi **0.95×**; table **~10.24 MiB** / 8 L.
 - **DE edge-fraction ALT + f-prune:** cost equal 8/8; query wall **~0.05×** Dijkstra.
 - No fake global graph coverage; DE border **0.078%**; stitch equal=10; MRGOVL01 local `7e405fef…`.
+- Lab registry native ALT entries must stay **optional** (no binary in Canonical CI).
 
 ## Recently verified (Campaign 02)
 
 - CI gate; directionality + uncertainty; GC concurrent-put + overlay protect.
-- Go **0.1.15** rate-per-sec token bucket + file leases + worker-batch lease skip.
-- DE partition stitch; ADR-0018 proposed; MRGOVL01 + catalogue partition_set.
-- DE node ALT + edge-fraction ALT f-prune; renderer draw-budget; lab registry 19 entries.
+- Go **0.1.15** rate-per-sec + file leases + Python batch bridge.
+- DE partition stitch; ADR-0018 proposed; MRGOVL01 + catalogue + lifecycle.
+- DE node ALT + edge-fraction ALT f-prune; renderer draw-budget; lab 19 entries.
 - Coverage intel ↔ uncertainty.
 
 ## Active next (15)
 
-1. Confirm Actions green on `960f3bb`+.
+1. Confirm Actions green on `2a3f3a8`+.
 2. Owner spool vs 1.3 serving rebuild (no activate).
 3. Reserve=8 scratch when meridian_test is reachable.
 4. Edge-fraction ALT settled-count instrumentation.
@@ -52,9 +55,9 @@
 7. Tile serving rebuild under 1.3 (safe env).
 8. GPU timing beyond draw-budget CPU estimate.
 9. ADR-0017 owner review.
-10. Cross-host acquire leases.
+10. Cross-host acquire leases / distributed rate counters.
 11. Wire edge ALT into offline router opt-in (still research).
-12. Go acquire 0.1.15+ backpressure / per-source rate limits (measure first).
+12. Policy-driven rate tables from Python into Go worker.
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
 15. Keep discovering integrated subsystems.
