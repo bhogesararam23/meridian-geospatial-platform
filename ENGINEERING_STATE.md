@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `f5a8645` — verify with `git rev-parse HEAD` (`71b6976` → **~308** commits this campaign).
+**HEAD:** `a7773b8+` — verify with `git rev-parse HEAD` (`71b6976` → **~312** commits this campaign).
 
 ## Do not repeat
 
@@ -50,3 +50,4 @@
 13. After compaction: resume here — skip full re-audit.
 14. Do not activate spool / add root LICENSE / flip production flags.
 15. Keep discovering (more kernels, infra, verification).
+
