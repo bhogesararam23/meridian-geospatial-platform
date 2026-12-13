@@ -926,6 +926,12 @@ def cmd_coverage(args) -> int:
             match_change_diff(subs, diff, event_bbox=event_bbox),
             indent=2, sort_keys=True, default=str))
         return 0
+    if args.sub == "soft-mode-rights":
+        from .routing.soft_mode_sources import rights_review_checklist
+        print(json.dumps(
+            rights_review_checklist(args.source_id),
+            indent=2, sort_keys=True))
+        return 0
     conn = _pg()
     try:
         if args.sub == "build-staged":
@@ -1413,6 +1419,12 @@ def main(argv=None) -> int:
         "--event-bbox", default=None,
         help="optional west,south,east,north filter (comma-separated)")
     csm.set_defaults(fn=cmd_coverage)
+    csr = csub.add_parser(
+        "soft-mode-rights",
+        help="fail-closed soft-mode rights review checklist (no admission)")
+    csr.add_argument("--source-id", required=True,
+                     help="candidate id from soft_mode_sources catalogue")
+    csr.set_defaults(fn=cmd_coverage)
 
     p = sub.add_parser("search", help="search index operations")
     ssub = p.add_subparsers(dest="sub", required=True)

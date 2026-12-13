@@ -42,6 +42,21 @@ class SoftModeSourcesTest(unittest.TestCase):
         self.assertTrue(osm["hard_blocked"])
         self.assertFalse(osm["may_admit"])
 
+    def test_cli_soft_mode_rights(self):
+        import json
+        import subprocess
+        out = subprocess.check_output(
+            [
+                sys.executable, "-m", "meridian", "coverage",
+                "soft-mode-rights", "--source-id", "local-ada-gis",
+            ],
+            cwd=str(ROOT),
+            text=True,
+        )
+        doc = json.loads(out)
+        self.assertEqual(doc["source_id"], "local-ada-gis")
+        self.assertFalse(doc["may_admit"])
+
 
 if __name__ == "__main__":
     unittest.main()
