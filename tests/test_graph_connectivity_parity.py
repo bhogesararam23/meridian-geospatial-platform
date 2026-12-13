@@ -23,6 +23,11 @@ class GraphConnectivityParityTest(unittest.TestCase):
 
         self.assertEqual(write_tiny_and_compare(), 0)
 
+    def test_tiny_scc_oneway_chain(self):
+        from graph_connectivity_parity import write_tiny_scc_and_compare
+
+        self.assertEqual(write_tiny_scc_and_compare(), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

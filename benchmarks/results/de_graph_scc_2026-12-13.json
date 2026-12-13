@@ -1,0 +1,61 @@
+{
+    "scc":  {
+                "analyze_s":  0.026,
+                "components":  36,
+                "edges":  334879,
+                "isolated_nodes":  0,
+                "largest_nodes":  167624,
+                "largest_ppm":  999272,
+                "load_s":  0.057,
+                "mode":  "scc",
+                "nodes":  167746,
+                "top_sizes":  [
+                                  167624,
+                                  14,
+                                  11,
+                                  10,
+                                  6,
+                                  5,
+                                  4,
+                                  4,
+                                  4,
+                                  4,
+                                  4,
+                                  4,
+                                  4,
+                                  4,
+                                  2,
+                                  2
+                              ]
+            },
+    "undirected":  {
+                       "analyze_s":  0.007,
+                       "components":  36,
+                       "edges":  334879,
+                       "isolated_nodes":  0,
+                       "largest_nodes":  167624,
+                       "largest_ppm":  999272,
+                       "load_s":  0.067,
+                       "mode":  "undirected",
+                       "nodes":  167746,
+                       "top_sizes":  [
+                                         167624,
+                                         14,
+                                         11,
+                                         10,
+                                         6,
+                                         5,
+                                         4,
+                                         4,
+                                         4,
+                                         4,
+                                         4,
+                                         4,
+                                         4,
+                                         4,
+                                         2,
+                                         2
+                                     ]
+                   },
+    "note":  "DE active mrgbin: SCC component sizes match undirected (oneway islands not splitting the giant component)"
+}

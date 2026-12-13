@@ -1,0 +1,25 @@
+{
+  "mode": "scc",
+  "python": {
+    "components": 3,
+    "largest_nodes": 1,
+    "isolated_nodes": 3,
+    "top_sizes": [
+      1,
+      1,
+      1
+    ]
+  },
+  "rust": {
+    "mode": "scc",
+    "components": 3,
+    "largest_nodes": 1,
+    "isolated_nodes": 3,
+    "top_sizes": [
+      1,
+      1,
+      1
+    ]
+  },
+  "match": true
+}
