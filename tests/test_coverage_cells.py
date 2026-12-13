@@ -128,6 +128,24 @@ class CoverageCellsTest(unittest.TestCase):
                 snapshot_sha256="deadbeef" * 8,
                 points=[(8.54, 47.37, "CH")])
 
+    def test_append_points_aggregates_same_cell(self):
+        self._staged(feature_classes=["P"])
+        before = self.conn.execute(
+            "SELECT sum(feature_count) FROM coverage_cells WHERE"
+            " layer='staged' AND zoom=8").fetchone()[0]
+        delta = self.cov.append_points(
+            self.conn, layer="staged", dataset_id=DS,
+            snapshot_sha256=self.fsha,
+            points=[(8.5401, 47.3701, "CH"),
+                    (8.5402, 47.3702, "CH"),
+                    (8.5403, 47.3703, "CH")])
+        self.assertEqual(delta["appended"], 3)
+        self.assertEqual(delta["cells_touched"], 1)
+        after = self.conn.execute(
+            "SELECT sum(feature_count) FROM coverage_cells WHERE"
+            " layer='staged' AND zoom=8").fetchone()[0]
+        self.assertEqual(int(after), int(before) + 3)
+
     def test_attribution_against_real_regional_generation(self):
         from meridian.canonical.service import CanonicalService
         from meridian.search.service import SearchService
