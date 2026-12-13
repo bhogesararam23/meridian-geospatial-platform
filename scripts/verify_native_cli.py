@@ -83,7 +83,8 @@ def main() -> int:
                 [str(acquire), "version"], text=True, stderr=subprocess.PIPE)
             data = json.loads(out)
             ops = data.get("ops") or []
-            ops_ok = all(op in ops for op in ("publish", "check_url", "hash_file"))
+            ops_ok = all(op in ops for op in (
+                "publish", "check_url", "hash_file", "head_url"))
             report["checks"].append({
                 "bin": str(acquire.relative_to(ROOT)),
                 "ok": data.get("ok") is True and ops_ok,

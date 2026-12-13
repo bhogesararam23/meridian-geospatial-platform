@@ -111,6 +111,20 @@ func TestCheckURLTicketRefusesLoopback(t *testing.T) {
 	}
 }
 
+func TestHeadURLTicketRefusesLoopback(t *testing.T) {
+	r := headURLTicket(Ticket{
+		TicketVersion: 1,
+		Op:            "head_url",
+		URL:           "https://127.0.0.1/secret",
+	}, "test")
+	if r.OK {
+		t.Fatal("expected loopback refusal")
+	}
+	if !strings.Contains(r.Error, "url safety") {
+		t.Fatalf("error=%q", r.Error)
+	}
+}
+
 func TestHashFileTicket(t *testing.T) {
 	dir := t.TempDir()
 	p := dir + "/f.bin"

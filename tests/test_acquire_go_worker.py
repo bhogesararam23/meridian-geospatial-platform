@@ -54,11 +54,18 @@ class GoWorkerBridgeTest(unittest.TestCase):
         self.assertIn("publish", h.get("ops") or [])
         self.assertIn("check_url", h.get("ops") or [])
         self.assertIn("hash_file", h.get("ops") or [])
+        self.assertIn("head_url", h.get("ops") or [])
 
     def test_check_url_refuses_loopback(self):
         os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
         with self.assertRaises(RuntimeError) as cm:
             go_worker.check_url(url="https://127.0.0.1/x")
+        self.assertIn("url safety", str(cm.exception).lower())
+
+    def test_head_url_refuses_loopback(self):
+        os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
+        with self.assertRaises(RuntimeError) as cm:
+            go_worker.head_url(url="https://127.0.0.1/x")
         self.assertIn("url safety", str(cm.exception).lower())
 
     def test_hash_file(self):

@@ -18,7 +18,7 @@ import (
 )
 
 // AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
-const AcquireVersion = "0.1.2"
+const AcquireVersion = "0.1.3"
 
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
@@ -42,13 +42,17 @@ type Ticket struct {
 }
 
 type Result struct {
-	OK        bool   `json:"ok"`
-	SHA256    string `json:"sha256,omitempty"`
-	SizeBytes int64  `json:"size_bytes,omitempty"`
-	Path      string `json:"path,omitempty"`
-	Fetcher   string `json:"fetcher,omitempty"`
-	Error     string `json:"error,omitempty"`
-	DatasetID string `json:"dataset_id,omitempty"`
+	OK            bool   `json:"ok"`
+	SHA256        string `json:"sha256,omitempty"`
+	SizeBytes     int64  `json:"size_bytes,omitempty"`
+	Path          string `json:"path,omitempty"`
+	Fetcher       string `json:"fetcher,omitempty"`
+	Error         string `json:"error,omitempty"`
+	DatasetID     string `json:"dataset_id,omitempty"`
+	ContentLength int64  `json:"content_length,omitempty"`
+	AcceptRanges  string `json:"accept_ranges,omitempty"`
+	StatusCode    int    `json:"status_code,omitempty"`
+	ContentType   string `json:"content_type,omitempty"`
 }
 
 func blobPath(root, sha string) string {
@@ -71,6 +75,53 @@ func checkURLTicket(t Ticket, fetcher string) Result {
 		Fetcher:   fetcher,
 		DatasetID: t.DatasetID,
 		Path:      host + "/" + pinned.String(),
+	}
+}
+
+func headURLTicket(t Ticket, fetcher string) Result {
+	if t.URL == "" {
+		return Result{OK: false, Error: "url required for head_url"}
+	}
+	if !strings.HasPrefix(t.URL, "https://") {
+		return Result{OK: false, Error: "only https URLs allowed"}
+	}
+	if err := rejectNonPublicHost(t.URL); err != nil {
+		return Result{OK: false, Error: "url safety: " + err.Error()}
+	}
+	timeout := 30 * time.Second
+	if t.TimeoutS > 0 {
+		timeout = time.Duration(t.TimeoutS * float64(time.Second))
+	}
+	client := pinnedHTTPSClient(timeout)
+	req, err := http.NewRequest(http.MethodHead, t.URL, nil)
+	if err != nil {
+		return Result{OK: false, Error: err.Error()}
+	}
+	req.Header.Set("User-Agent", "meridian-acquire/"+AcquireVersion)
+	resp, err := client.Do(req)
+	if err != nil {
+		return Result{OK: false, Error: err.Error()}
+	}
+	defer resp.Body.Close()
+	ct := strings.ToLower(resp.Header.Get("Content-Type"))
+	if strings.Contains(ct, "text/html") {
+		return Result{OK: false, Error: "refusing text/html content-type",
+			StatusCode: resp.StatusCode, ContentType: ct}
+	}
+	host, pinned, _ := resolvePublicIP(t.URL)
+	path := ""
+	if pinned != nil {
+		path = host + "/" + pinned.String()
+	}
+	return Result{
+		OK:            true,
+		Fetcher:       fetcher,
+		DatasetID:     t.DatasetID,
+		Path:          path,
+		StatusCode:    resp.StatusCode,
+		ContentLength: resp.ContentLength,
+		AcceptRanges:  resp.Header.Get("Accept-Ranges"),
+		ContentType:   resp.Header.Get("Content-Type"),
 	}
 }
 
@@ -103,6 +154,8 @@ func publishLocalFile(t Ticket) Result {
 	switch op {
 	case "check_url":
 		return checkURLTicket(t, fetcher)
+	case "head_url":
+		return headURLTicket(t, fetcher)
 	case "hash_file":
 		return hashFileTicket(t, fetcher)
 	case "publish":

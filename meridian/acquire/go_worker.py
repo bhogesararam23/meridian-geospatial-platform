@@ -130,6 +130,20 @@ def hash_file(*, source_path: str, dataset_id: str = "",
     })
 
 
+def head_url(*, url: str, dataset_id: str = "",
+             timeout_s: float = 30.0,
+             fetcher: str = "meridian/acquire/go_worker") -> dict:
+    """HTTPS HEAD after SSRF pin — Content-Length / Accept-Ranges for resume."""
+    return _run_ticket({
+        "ticket_version": 1,
+        "op": "head_url",
+        "dataset_id": dataset_id,
+        "url": url,
+        "fetcher": fetcher,
+        "timeout_s": timeout_s,
+    })
+
+
 def file_url_to_path(url: str) -> str:
     """Convert a validated file:// URL to a filesystem path."""
     parsed = urlparse(url)

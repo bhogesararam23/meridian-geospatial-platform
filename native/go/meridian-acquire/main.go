@@ -18,7 +18,7 @@ func main() {
 				"service": "meridian-acquire",
 				"version": AcquireVersion,
 				"status":  "ready",
-				"ops":     []string{"publish", "check_url", "hash_file"},
+				"ops":     []string{"publish", "check_url", "hash_file", "head_url"},
 			})
 			return
 		}
