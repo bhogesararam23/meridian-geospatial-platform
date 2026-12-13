@@ -121,6 +121,61 @@ def answer_coverage_questions(
     }
 
 
+def freshness_report(
+        rows: list[Mapping[str, Any]],
+        *,
+        as_of: str | None = None,
+        stale_after_days: int = 365,
+) -> dict:
+    """Classify layers by ``updated_at`` age without inventing timestamps.
+
+    Rows missing ``updated_at`` are ``unknown_age`` — not assumed fresh.
+    ``as_of`` is an ISO date/datetime string; defaults to UTC now.
+    """
+    from datetime import datetime, timezone
+
+    if as_of:
+        now = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+    else:
+        now = datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    fresh, stale, unknown = [], [], []
+    for r in rows:
+        if not isinstance(r, Mapping):
+            continue
+        layer = str(r.get("layer") or r.get("layer_id") or "unknown")
+        scope = str(r.get("scope") or "default")
+        key = f"{layer}:{scope}"
+        upd = r.get("updated_at")
+        if not upd:
+            unknown.append(key)
+            continue
+        try:
+            ts = datetime.fromisoformat(str(upd).replace("Z", "+00:00"))
+        except ValueError:
+            unknown.append(key)
+            continue
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+        age_days = (now - ts).total_seconds() / 86400.0
+        slot = {"key": key, "updated_at": str(upd), "age_days": round(age_days, 2)}
+        if age_days > stale_after_days:
+            stale.append(slot)
+        else:
+            fresh.append(slot)
+    return {
+        "as_of": now.isoformat(),
+        "stale_after_days": stale_after_days,
+        "fresh": fresh,
+        "stale": stale,
+        "unknown_age": sorted(set(unknown)),
+        "note": (
+            "Missing updated_at is unknown_age — not treated as fresh or stale"
+        ),
+    }
+
+
 def routing_directionality_gap(summary: Mapping[str, Any] | None) -> dict:
     """Interpret a directionality completeness summary for coverage Q&A.
 

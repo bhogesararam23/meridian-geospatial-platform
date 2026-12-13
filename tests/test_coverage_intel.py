@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT))
 
 from meridian.coverage_intel import (  # noqa: E402
     answer_coverage_questions,
+    freshness_report,
     routing_directionality_gap,
     summarize_layer_rows,
 )
@@ -69,6 +70,22 @@ class CoverageIntelTest(unittest.TestCase):
         self.assertEqual(g["unknown"], 5)
         self.assertEqual(g["asserted"], 1)
 
+    def test_freshness_report(self):
+        rows = [
+            {"layer": "roads", "scope": "de",
+             "updated_at": "2026-11-01T00:00:00Z"},
+            {"layer": "places", "scope": "de",
+             "updated_at": "2020-01-01T00:00:00Z"},
+            {"layer": "elev", "scope": "de"},
+        ]
+        f = freshness_report(
+            rows, as_of="2026-12-13T00:00:00Z", stale_after_days=180)
+        self.assertEqual(len(f["fresh"]), 1)
+        self.assertEqual(f["fresh"][0]["key"], "roads:de")
+        self.assertEqual(f["stale"][0]["key"], "places:de")
+        self.assertIn("elev:de", f["unknown_age"])
+
 
 if __name__ == "__main__":
     unittest.main()
+
