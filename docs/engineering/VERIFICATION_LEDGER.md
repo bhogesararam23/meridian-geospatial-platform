@@ -39,3 +39,8 @@
 | 2026-12-13 | `meridian-geo graph-connectivity` DE mrgbin | 36 components; largest_ppm 999272; 0 isolates | `de_graph_connectivity_2026-12-13.json` |
 | 2026-12-13 | NDVI numpy vs Rust 1e6×20 | ~48.1 vs ~302.5 Mpix/s | `ndvi_py_vs_rust_2026-12-13.json` |
 | 2026-12-13 | `go test` meridian-acquire (CGNAT + SSRF) | OK | 100.64/10 denied |
+| 2026-12-13 | `python -m unittest tests.test_tile_encode_canonical` | OK; spool↔direct bytes equal | BUILD_VERSION 1.3 |
+| 2026-12-13 | `MERIDIAN_PG_DB=meridian_test` coverage cells+attr | 9 OK | SQL retain |
+| 2026-12-13 | `cargo test` meridian-geo | 21+ lib tests OK | connectivity/ndvi/normalize/ring |
+| 2026-12-13 | XYZ DE bbox cell counts | z7=2 z11=66 | `xyz_cell_count_de_2026-12-13.json` |
+| 2026-12-13 | `go test` HTML content-type refuse | OK | meridian-acquire |
