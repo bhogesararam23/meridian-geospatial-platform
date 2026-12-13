@@ -55,6 +55,7 @@ fn main() -> ExitCode {
         Some("polyline-length") => cmd_polyline_length(args),
         Some("cross-track") => cmd_cross_track(args),
         Some("interpolate-geodesic") => cmd_interpolate_geodesic(args),
+        Some("interpolate-rhumb") => cmd_interpolate_rhumb(args),
         Some("point-in-ring") => cmd_point_in_ring(args),
         Some("point-in-polygon") => cmd_point_in_polygon(args),
         Some("point-on-edge") => cmd_point_on_edge(args),
@@ -1059,6 +1060,40 @@ fn cmd_interpolate_geodesic(mut args: impl Iterator<Item = String>) -> ExitCode 
         return ExitCode::from(2);
     };
     let [lon, lat] = interpolate_geodesic(lon1, lat1, lon2, lat2, fraction);
+    println!("{}", serde_json::json!({"lon": lon, "lat": lat}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_interpolate_rhumb(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::interpolate_rhumb;
+
+    let mut lon1 = None;
+    let mut lat1 = None;
+    let mut lon2 = None;
+    let mut lat2 = None;
+    let mut fraction = None;
+    let usage =
+        "usage: interpolate-rhumb --lon1 F --lat1 F --lon2 F --lat2 F --fraction F";
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon1", Some(v)) => lon1 = v.parse().ok(),
+            ("--lat1", Some(v)) => lat1 = v.parse().ok(),
+            ("--lon2", Some(v)) => lon2 = v.parse().ok(),
+            ("--lat2", Some(v)) => lat2 = v.parse().ok(),
+            ("--fraction", Some(v)) => fraction = v.parse().ok(),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(lon1), Some(lat1), Some(lon2), Some(lat2), Some(fraction)) =
+        (lon1, lat1, lon2, lat2, fraction)
+    else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    let [lon, lat] = interpolate_rhumb(lon1, lat1, lon2, lat2, fraction);
     println!("{}", serde_json::json!({"lon": lon, "lat": lat}));
     ExitCode::SUCCESS
 }

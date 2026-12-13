@@ -44,7 +44,9 @@ pub use length::{polyline_length_m, polyline_length_m_r, polyline_length_routing
 pub use track::{
     along_track_m, closest_on_segment, cross_track_m, interpolate_geodesic,
 };
-pub use rhumb::{rhumb_bearing_deg, rhumb_destination, rhumb_distance_m};
+pub use rhumb::{
+    interpolate_rhumb, rhumb_bearing_deg, rhumb_destination, rhumb_distance_m,
+};
 pub use densify::{densify_geodesic, densify_rhumb};
 pub use sphere_area::spherical_ring_area_m2;
 pub use stats::finite_minmax_mean;

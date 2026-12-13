@@ -527,6 +527,27 @@ def interpolate_geodesic(lon_a: float, lat_a: float,
     return destination_point(lon_a, lat_a, brg, dist * t)
 
 
+def interpolate_rhumb(lon_a: float, lat_a: float,
+                      lon_b: float, lat_b: float,
+                      fraction: float) -> tuple[float, float]:
+    """Point at fraction ``t`` ∈ [0, 1] along the rhumb a→b.
+
+    Parity with ``meridian_geo::interpolate_rhumb``.
+    """
+    if not math.isfinite(fraction):
+        raise ValueError("fraction must be finite")
+    t = max(0.0, min(1.0, fraction))
+    if t == 0.0:
+        return lon_a, lat_a
+    if t == 1.0:
+        return lon_b, lat_b
+    dist = rhumb_distance_m(lon_a, lat_a, lon_b, lat_b)
+    if dist == 0.0:
+        return lon_a, lat_a
+    brg = rhumb_bearing_deg(lon_a, lat_a, lon_b, lat_b)
+    return rhumb_destination(lon_a, lat_a, brg, dist * t)
+
+
 def spherical_ring_area_m2(ring: list[tuple[float, float] | list[float]]) -> float:
     """Chamberlain–Duquette spherical ring area (m²).
 

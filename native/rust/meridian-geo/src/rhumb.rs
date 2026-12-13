@@ -42,6 +42,29 @@ pub fn rhumb_destination(
     [lon2, phi2.to_degrees()]
 }
 
+/// Point at fraction `t` ∈ [0, 1] along the rhumb a→b.
+pub fn interpolate_rhumb(
+    lon_a: f64,
+    lat_a: f64,
+    lon_b: f64,
+    lat_b: f64,
+    fraction: f64,
+) -> [f64; 2] {
+    let t = fraction.clamp(0.0, 1.0);
+    if t == 0.0 {
+        return [lon_a, lat_a];
+    }
+    if t == 1.0 {
+        return [lon_b, lat_b];
+    }
+    let dist = rhumb_distance_m(lon_a, lat_a, lon_b, lat_b);
+    if dist == 0.0 {
+        return [lon_a, lat_a];
+    }
+    let bearing = rhumb_bearing_deg(lon_a, lat_a, lon_b, lat_b);
+    rhumb_destination(lon_a, lat_a, bearing, dist * t)
+}
+
 /// Initial rhumb bearing (degrees, 0..360) from a→b.
 pub fn rhumb_bearing_deg(lon_a: f64, lat_a: f64, lon_b: f64, lat_b: f64) -> f64 {
     let phi1 = lat_a.to_radians();
@@ -106,6 +129,13 @@ mod tests {
     fn zero_distance_identity() {
         let d = rhumb_destination(-75.5, 39.7, 45.0, 0.0);
         assert_eq!(d, [-75.5, 39.7]);
+    }
+
+    #[test]
+    fn interpolate_half_east_midlat() {
+        let [lon, lat] = interpolate_rhumb(0.0, 45.0, 2.0, 45.0, 0.5);
+        assert!((lon - 1.0).abs() < 1e-6, "lon={lon}");
+        assert!((lat - 45.0).abs() < 1e-6, "lat={lat}");
     }
 
     #[test]
