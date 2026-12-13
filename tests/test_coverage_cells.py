@@ -121,6 +121,13 @@ class CoverageCellsTest(unittest.TestCase):
                 " layer='staged' AND zoom=%s", (z,)).fetchone()[0]
             self.assertEqual(int(tot), int(after), f"zoom {z}")
 
+    def test_append_points_requires_prior_build(self):
+        with self.assertRaises(ValueError):
+            self.cov.append_points(
+                self.conn, layer="staged", dataset_id=DS,
+                snapshot_sha256="deadbeef" * 8,
+                points=[(8.54, 47.37, "CH")])
+
     def test_attribution_against_real_regional_generation(self):
         from meridian.canonical.service import CanonicalService
         from meridian.search.service import SearchService
