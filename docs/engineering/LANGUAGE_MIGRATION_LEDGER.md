@@ -60,6 +60,10 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Doc bbox overlap | Python `overlaps_any` | Rust `overlaps_any` + `Aabb::intersects` | Inclusive AABB–AABB; antimeridian via split boxes | test_overlaps_any_parity | **parity** (CLI) | keep Python | Search retrieve prefilter research |
 | CAS ops smoke | — | Python script (+ optional Go has) | put/has/stat/list/purge on temp archive | scripts/cas_ops_smoke.py | **done** (ops) | — | Does not touch production archives |
 | Rate-limit reserve trial | Python+PG | Python checklist + bench wrapper | Dry-check snapshot; optional test-DB workers | scripts/ratelimit_reserve_trial.py | **done** (ops) | reserve=1 | Production default unchanged |
+| Directionality model | Python engine ad-hoc | Python `directionality` | unknown≠no; package meta completeness | test_directionality | **done** | — | MRGBIN01 still collapses no/unknown |
+| CAS unreferenced GC | — | Python ArchiveStore.gc_unreferenced | dry-run default; protect + min-age | test_archive_gc | **done** (ops) | dry-run | Never deletes ledger refs |
+| MRGBIN CAS publish | local file | ObjectStore `routing/mrgbin` | put_file + verify_record | test_mrgbin_publish | **parity** | — | Optional `--publish` on export_mrgbin |
+| Rust engine facade | CLI-per-kernel | `meridian_geo::engine` | Batch distances / densify+bbox / filters | cargo test engine | **in_progress** | — | Prefer facade over new CLIs |
 
 ## Rejected / blocked
 

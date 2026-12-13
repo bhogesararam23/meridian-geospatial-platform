@@ -89,6 +89,8 @@ def export(pkg_path: Path, out_path: Path) -> dict:
     nodes_side.write_text(
         _json.dumps({"nodes": node_coords}, separators=(",", ":")) + "\n",
         encoding="utf-8")
+    from meridian.routing.directionality import summarize_edges
+    directionality = summarize_edges(edges)
     return {
         "generation_id": meta.get("generation_id"),
         "nodes": len(node_ids),
@@ -97,6 +99,7 @@ def export(pkg_path: Path, out_path: Path) -> dict:
         "restrictions": n_restr,
         "restrictions_path": str(side),
         "nodes_path": str(nodes_side),
+        "directionality": directionality,
         "load_s": round(load_s, 3),
         "write_s": round(write_s, 3),
         "out": str(out_path),
@@ -110,11 +113,32 @@ def main() -> int:
     ap.add_argument(
         "--out", type=Path,
         default=ROOT / "data/artifacts/routing/graph/de_active.mrgbin")
+    ap.add_argument(
+        "--publish", action="store_true",
+        help="also put MRGBIN01 into content-addressed object store")
+    ap.add_argument(
+        "--store-root", type=Path, default=None,
+        help="LocalStore root for --publish (default: MERIDIAN_STORE or temp)")
     args = ap.parse_args()
     if not args.package.is_file():
         print(json.dumps({"error": f"missing package {args.package}"}))
         return 2
     info = export(args.package, args.out)
+    if args.publish:
+        from meridian.routing import mrgbin_publish
+        from meridian.storage import LocalStore, open_store
+        if args.store_root is not None:
+            store = LocalStore(str(args.store_root))
+        elif os.environ.get("MERIDIAN_STORE"):
+            store = open_store()
+        else:
+            store = LocalStore(str(ROOT / "data/artifacts/object-store"))
+        rec = mrgbin_publish.publish_file(
+            args.out, store=store,
+            generation_id=info.get("generation_id"),
+            directionality=info.get("directionality"))
+        info["mrgbin_artifact"] = rec
+        info["mrgbin_verify"] = mrgbin_publish.verify_record(rec, store=store)
     print(json.dumps(info, indent=2))
     return 0
 
