@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~100 commits milestone)
+
+Crossed ~100 commits since `4bdfec5`. Latest: artifact_locality,
+browser_decode_plan, offline_package_gate, cache_keys federation,
+quota_enforce, reproject, CH readiness, developer ecosystem, verify
+chain, observability. HEAD prefer `git rev-parse`. Canonical green on
+recent developer/verify/CH chain. Blocked: LICENSE, spool, 1.3, PITR/TLS.
+Next: confirm Canonical on HEAD; keep discovering.
 ## 2026-12-13 (Campaign 03 — ~95 commits checkpoint)
 
 HEAD `d71ffd3`+ continuum: developer catalogue/local_env/usage; tile
