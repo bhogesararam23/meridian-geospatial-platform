@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13. Prefer `git rev-parse HEAD` (~310 commits past `71b6976`).
+**Updated:** 2026-12-13. Prefer `git rev-parse HEAD` (campaign continues on `main`).
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
@@ -15,11 +15,11 @@
 | Coverage incremental | `append_points` + refresh opt-in stage; Rust aggregate/coarsen/tile-bounds research | `test_freshness_snapshots`; aggregate_cells bench |
 | Routing artifact | DE package + mrgbin + connectivity QC | `de_graph_connectivity_*.json` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
-| Rust `meridian-geo` | Sphere + PIP boundary + rhumb + sphere-area + densify + webmerc + coords-aabb; **82** lib tests | RDP retain Shapely; XYZ retain; research-only |
-| Go acquire / hash | Opt-in + Range/`head_url`/verify/stat/list/inventory **v0.1.7** | `native-go-quality`; `test_archive_inventory` |
-| Archive CAS ops | Python list/inventory/stat + CLI | `test_archive_*` |
-| Earth radii | Dual R documented; ADR-0017 **proposed** | `ADR-0017-earth-radius-constants.md` |
-| Offline snap | Planar retained; sphere XT + polar stress | polar75 Δ≈253 m; `snap_planar_vs_sphere_*.json` |
+| Rust `meridian-geo` | Sphere suite + interpolate + densify_rhumb + filter_radius + signed AT; **88** lib tests | RDP retain Shapely; XYZ retain; research-only |
+| Go acquire / hash | Opt-in + Range/`head_url`/verify/stat/has/purge_tmp/list/inventory **v0.1.10** | `native-go-quality`; `test_archive_*` |
+| Archive CAS ops | Python list/inventory/stat/has/purge_tmp + CLI | `test_archive_*` |
+| Earth radii | Dual R documented; ADR-0017 **proposed**; Vincenty evidence recorded | `ADR-0017-earth-radius-constants.md` |
+| Offline snap | Planar retained; sphere XT + polar stress | polar75 Δ≈253 m; polar_diag Δ≈916 m |
 | Gateway | Lifespan; native version; reservation_snapshot + /metrics gauges | `test_ratelimit_reservation_snapshot` |
 | Rate-limit reserve | Implemented; deny refunds aligned; gauges for trials | Multi-worker allowed==limit |
 | MVT research | Dual-run partition harness green | `MVT_DETERMINISTIC_PARITY.md` |

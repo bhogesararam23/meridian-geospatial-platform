@@ -106,6 +106,19 @@ def _refund(conn, key_id: str, family: str, ws: datetime, n: int) -> None:
         (n, key_id, family, ws))
 
 
+def _drop_stale_reservations(current_epoch: int) -> int:
+    """Drop process-local buckets whose window_epoch is not current.
+
+    Prevents unbounded growth of ``_RESERVE`` across successive windows
+    when workers idle after a burst. Returns number of slots removed.
+    """
+    with _RESERVE_LOCK:
+        dead = [slot for slot in _RESERVE if slot[2] != current_epoch]
+        for slot in dead:
+            del _RESERVE[slot]
+        return len(dead)
+
+
 def check_and_increment(conn, key_id: str, family: str,
                         limit_rpm: int) -> tuple[bool, int, int]:
     """Atomically count this request. Returns (allowed, used, retry_after).
@@ -114,6 +127,9 @@ def check_and_increment(conn, key_id: str, family: str,
     now_ts = time.time()
     k = reserve_size()
     slot = (key_id, family, int(ws.timestamp()))
+    # Cheap hygiene: drop leftover buckets from prior windows.
+    if k > 1:
+        _drop_stale_reservations(slot[2])
 
     if k == 1:
         used = _upsert_add(conn, key_id, family, ws, 1)

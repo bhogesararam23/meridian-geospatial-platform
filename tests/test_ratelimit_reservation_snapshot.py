@@ -36,6 +36,17 @@ class ReservationSnapshotTest(unittest.TestCase):
         self.assertEqual(snap["units_held"], 5)
         self.assertIn("kid|tiles|1700000000", snap["buckets"])
 
+    def test_drop_stale_reservations(self):
+        ratelimit.clear_reservations()
+        with ratelimit._RESERVE_LOCK:
+            ratelimit._RESERVE[("a", "tiles", 100)] = 3
+            ratelimit._RESERVE[("b", "tiles", 200)] = 4
+        removed = ratelimit._drop_stale_reservations(200)
+        self.assertEqual(removed, 1)
+        snap = ratelimit.reservation_snapshot()
+        self.assertEqual(snap["bucket_count"], 1)
+        self.assertEqual(snap["units_held"], 4)
+
 
 if __name__ == "__main__":
     unittest.main()
