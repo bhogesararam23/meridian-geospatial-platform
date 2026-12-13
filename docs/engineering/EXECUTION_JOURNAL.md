@@ -1,5 +1,14 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — edge ALT win / MRGOVL01 / coverage)
+
+~90 commits since recovery. Landed: edge-fraction `route_objective_alt`
+with **f-prune** (~**0.05×** Dijkstra wall on DE, 8/8 parity); node ALT
+settled 0.16×; MRGOVL01 local CAS publish + catalogue partition_set;
+renderer draw-budget; coverage intel ↔ uncertainty; landmark table
+~10.24 MiB est. Still blocked: spool activate, LICENSE, production
+flags. Next: 1.3 tile rebuild; reserve scratch; PITR/TLS; GPU timing.
+
 ## 2026-12-13 (Campaign 02 — stitch / ALT DE / leases / ADR-0018)
 
 ~78+ commits since recovery. Landed: same-OD border-overlay stitch
