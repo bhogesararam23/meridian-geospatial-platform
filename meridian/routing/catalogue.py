@@ -301,3 +301,45 @@ def verify_against_store(path: str | Path, store) -> dict:
             "before any ArchiveStore.gc_unreferenced execute."
         ),
     }
+
+
+def catalogue_digest_set(path: str | Path) -> set[str]:
+    """All sha256 digests referenced by a catalogue (incl. link fields)."""
+    from meridian.archive.gc_protect import protect_set_from_catalogue
+    return protect_set_from_catalogue(path)
+
+
+def store_orphans_vs_catalogue(
+        path: str | Path,
+        store_shas: list[str] | set[str],
+) -> dict:
+    """Find store digests not referenced by the routing catalogue.
+
+    Read-only planning for GC — does not delete. Active/retired catalogue
+    digests are both treated as referenced. Combine with
+    ``gc_protect_plan`` / active-routing protect before any execute.
+    """
+    referenced = catalogue_digest_set(path)
+    orphans = []
+    for sha in store_shas:
+        if not isinstance(sha, str) or len(sha) != 64:
+            continue
+        s = sha.lower()
+        if s not in referenced:
+            orphans.append(s)
+    orphans = sorted(set(orphans))
+    return {
+        "ok": True,
+        "catalogue_digest_count": len(referenced),
+        "store_digest_count": len([
+            s for s in store_shas
+            if isinstance(s, str) and len(s) == 64
+        ]),
+        "orphan_count": len(orphans),
+        "orphans": orphans,
+        "note": (
+            "Catalogue-relative orphans only — ledger may still reference "
+            "blobs; never delete without ArchiveStore.gc_unreferenced "
+            "protect sets and grace period."
+        ),
+    }

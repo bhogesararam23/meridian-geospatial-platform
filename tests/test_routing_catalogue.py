@@ -136,6 +136,17 @@ class RoutingCatalogueTest(unittest.TestCase):
             self.assertTrue(ok["ok"])
             self.assertEqual(ok["missing_link_blobs"], [])
 
+    def test_store_orphans_vs_catalogue(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "cat.json"
+            kept = "a" * 64
+            orphan = "b" * 64
+            C.register(path, {"sha256": kept, "key": "routing/graph/" + kept})
+            rep = C.store_orphans_vs_catalogue(path, [kept, orphan, "short"])
+            self.assertEqual(rep["orphan_count"], 1)
+            self.assertEqual(rep["orphans"], [orphan])
+            self.assertIn(kept, C.catalogue_digest_set(path))
+
 
 if __name__ == "__main__":
     unittest.main()
