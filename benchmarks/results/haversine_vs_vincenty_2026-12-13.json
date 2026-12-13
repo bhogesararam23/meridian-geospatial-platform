@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-13",
+  "elapsed_s": 0.0001,
+  "note": "Research only; search ranking retains mean-sphere haversine (ADR-0017 proposed). Do not switch without owner review.",
+  "cases": [
+    {
+      "name": "de_ns",
+      "haversine_m": 65655.54734377918,
+      "vincenty_m": 65555.13547569666,
+      "delta_m": 100.4118680825195,
+      "rel_err": 0.0015317162775103305
+    },
+    {
+      "name": "equator_1deg",
+      "haversine_m": 111194.92664455874,
+      "vincenty_m": 111319.4907932264,
+      "delta_m": -124.56414866766136,
+      "rel_err": -0.0011189787860154394
+    },
+    {
+      "name": "high_lat",
+      "haversine_m": 46992.516688413685,
+      "vincenty_m": 47175.039232256575,
+      "delta_m": -182.52254384288972,
+      "rel_err": -0.003869049116086107
+    },
+    {
+      "name": "polar_75",
+      "haversine_m": 57556.003005750565,
+      "vincenty_m": 57801.27353734728,
+      "delta_m": -245.27053159671777,
+      "rel_err": -0.004243341306973808
+    },
+    {
+      "name": "transatlantic",
+      "haversine_m": 5572804.9386777375,
+      "vincenty_m": 5587819.517396197,
+      "delta_m": -15014.578718459234,
+      "rel_err": -0.0026870192696301872
+    }
+  ],
+  "max_abs_delta_m": 15014.578718459234
+}
