@@ -39,7 +39,8 @@ def _worker(kid: str, family: str, limit: int, n: int, reserve: int,
     conn.commit()
     conn.close()
     q.put({"allowed": allowed, "denied": denied,
-           "elapsed_s": time.perf_counter() - t0, "pid": os.getpid()})
+           "elapsed_s": time.perf_counter() - t0, "pid": os.getpid(),
+           "local_reservations": ratelimit.reservation_snapshot()})
 
 
 def main() -> int:
