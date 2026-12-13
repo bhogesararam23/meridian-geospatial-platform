@@ -16,7 +16,7 @@
 | Routing artifact | DE package + mrgbin + connectivity QC | `de_graph_connectivity_*.json` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
 | Rust `meridian-geo` | +destination/midpoint/PIP/radius/length/XT/resample; terrain | RDP retain Shapely; XYZ retain |
-| Go acquire / hash | Opt-in + Range/`head_url`/`verify_blob` **v0.1.4** | `native-go-quality` |
+| Go acquire / hash | Opt-in + Range/`head_url`/`verify_blob`/`list_blobs` **v0.1.5** | `native-go-quality` |
 | Earth radii | Dual R documented; ADR-0017 **proposed** | `ADR-0017-earth-radius-constants.md` |
 | Offline snap | Planar retained; sphere XT research | `snap_planar_vs_sphere_*.json` |
 | Gateway | Lifespan shutdown; native version probe | `test_gateway_version_native` |
