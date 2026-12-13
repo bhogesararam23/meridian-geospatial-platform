@@ -24,6 +24,8 @@ on:
       - "tests/test_geohash_roundtrip.py"
       - "tests/test_split_bbox_parity.py"
       - "tests/test_terrain_slope_parity.py"
+      - "tests/test_destination_parity.py"
+      - "tests/test_point_in_ring_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -52,6 +54,8 @@ on:
       - "tests/test_geohash_roundtrip.py"
       - "tests/test_split_bbox_parity.py"
       - "tests/test_terrain_slope_parity.py"
+      - "tests/test_destination_parity.py"
+      - "tests/test_point_in_ring_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -99,4 +103,6 @@ jobs:
           tests.test_geohash_roundtrip
           tests.test_split_bbox_parity
           tests.test_terrain_slope_parity
+          tests.test_destination_parity
+          tests.test_point_in_ring_parity
           -v
