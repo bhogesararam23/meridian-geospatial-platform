@@ -80,6 +80,19 @@ class CogTests(unittest.TestCase):
                                          out_size=16)
             self.assertTrue(out.get("empty"))
 
+    def test_plan_windows_bounded(self):
+        plan = rcog.plan_windows(
+            -75.6, 38.4, -75.0, 39.0, tile_deg=0.25)
+        self.assertTrue(plan["ok"])
+        self.assertEqual(plan["nx"], 3)
+        self.assertEqual(plan["ny"], 3)
+        self.assertEqual(plan["count"], 9)
+        self.assertEqual(plan["windows"][0]["west"], -75.6)
+        bad = rcog.plan_windows(
+            -180, -90, 180, 90, tile_deg=0.1, max_windows=100)
+        self.assertFalse(bad["ok"])
+        self.assertEqual(bad["count"], 0)
+
 
 class MetadataTests(unittest.TestCase):
     def test_build_metadata_schema(self):

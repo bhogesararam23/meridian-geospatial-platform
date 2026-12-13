@@ -261,6 +261,89 @@ def apply_scale_offset(data, scale: float = 1.0, offset: float = 0.0,
     return out
 
 
+def plan_windows(
+        west: float,
+        south: float,
+        east: float,
+        north: float,
+        *,
+        tile_deg: float = 0.25,
+        max_windows: int = 10_000,
+) -> dict:
+    """Plan lon/lat window tiles for sequential bounded COG processing.
+
+    Does not open a dataset or invent elevation. Callers iterate the
+    returned windows through ``window_for_bounds`` / ``window_stats``.
+    Rejects non-finite or inverted bounds; caps ``max_windows`` so a
+    global bbox cannot allocate an unbounded plan.
+    """
+    import math
+
+    for name, v in (
+        ("west", west), ("south", south), ("east", east), ("north", north),
+        ("tile_deg", tile_deg),
+    ):
+        if not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+            return {
+                "ok": False,
+                "error": f"non-finite {name}",
+                "windows": [],
+                "count": 0,
+            }
+    if tile_deg <= 0:
+        return {
+            "ok": False,
+            "error": "tile_deg must be > 0",
+            "windows": [],
+            "count": 0,
+        }
+    if east <= west or north <= south:
+        return {
+            "ok": False,
+            "error": "bounds must satisfy east>west and north>south",
+            "windows": [],
+            "count": 0,
+        }
+    nx = max(1, int(math.ceil((east - west) / tile_deg)))
+    ny = max(1, int(math.ceil((north - south) / tile_deg)))
+    total = nx * ny
+    if total > max_windows:
+        return {
+            "ok": False,
+            "error": f"plan would create {total} windows > max_windows={max_windows}",
+            "windows": [],
+            "count": 0,
+            "nx": nx,
+            "ny": ny,
+        }
+    windows = []
+    for iy in range(ny):
+        s = south + iy * tile_deg
+        n = min(north, s + tile_deg)
+        for ix in range(nx):
+            w = west + ix * tile_deg
+            e = min(east, w + tile_deg)
+            windows.append({
+                "west": w, "south": s, "east": e, "north": n,
+                "ix": ix, "iy": iy,
+            })
+    return {
+        "ok": True,
+        "count": len(windows),
+        "nx": nx,
+        "ny": ny,
+        "tile_deg": float(tile_deg),
+        "bounds": {
+            "west": west, "south": south, "east": east, "north": north,
+        },
+        "windows": windows,
+        "note": (
+            "Plan only — does not read pixels; process windows sequentially "
+            "with window_for_bounds/window_stats for bounded memory."
+        ),
+    }
+
+
 def window_stats(path: str, west: float, south: float,
                  east: float, north: float, out_size: int = 64,
                  band: int = 1, resampling: str = "nearest") -> dict:
