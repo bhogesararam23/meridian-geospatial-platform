@@ -115,6 +115,49 @@ ENTRIES = [
         "metrics": ["border_fraction", "edges_border", "quadrant_node_counts"],
         "results_glob": "de_quadrant_partition_*.json",
     },
+    {
+        "id": "de_partition_stitch_parity",
+        "subsystem": "graph",
+        "script": "benchmarks/de_partition_stitch_parity.py",
+        "metrics": ["equal", "stitched_worse", "border_nodes", "compare_s"],
+        "results_glob": "de_partition_stitch_parity_*.json",
+    },
+    {
+        "id": "de_alt_mrgbin",
+        "subsystem": "routing",
+        "script": "native/rust/meridian-geo/target/release/meridian-geo",
+        "cli_args": ["bench-alt-mrgbin", "--graph",
+                     "data/artifacts/routing/graph/de_active.mrgbin",
+                     "--landmarks", "8", "--pairs", "8"],
+        "metrics": ["settled_ratio_alt_over_uni", "preprocess_s", "cost_equal"],
+        "results_glob": "de_alt_mrgbin_*.json",
+        "note": "Requires release meridian-geo binary and local DE mrgbin",
+    },
+    {
+        "id": "de_edge_alt_mrgbin",
+        "subsystem": "routing",
+        "script": "native/rust/meridian-geo/target/release/meridian-geo",
+        "cli_args": ["bench-edge-alt-mrgbin", "--graph",
+                     "data/artifacts/routing/graph/de_active.mrgbin",
+                     "--landmarks", "8", "--pairs", "8"],
+        "metrics": ["cost_equal", "dijk_query_s_sum", "alt_query_s_sum"],
+        "results_glob": "de_edge_alt_mrgbin_*.json",
+        "note": "Edge-fraction ALT with f-prune; local DE artifacts",
+    },
+    {
+        "id": "renderer_draw_budget",
+        "subsystem": "renderer",
+        "script": "renderer/bench/draw_budget_bench.mjs",
+        "metrics": ["tile_count", "estimated_feature_passes"],
+        "results_glob": "renderer_draw_budget_bench_*.json",
+    },
+    {
+        "id": "de_partition_overlay_publish",
+        "subsystem": "graph",
+        "script": "benchmarks/de_partition_overlay_publish.py",
+        "metrics": ["overlay_arc_count", "build_s", "sha256"],
+        "results_glob": "de_partition_overlay_publish_*.json",
+    },
 ]
 
 
@@ -129,19 +172,32 @@ def registry_doc() -> dict:
     }
 
 
+def _script_exists(rel: str) -> bool:
+    p = ROOT / rel
+    if p.is_file():
+        return True
+    # Windows release binaries
+    if (ROOT / f"{rel}.exe").is_file():
+        return True
+    return False
+
+
 def check_scripts() -> dict:
     missing = []
     present = []
+    optional_missing = []
     for e in ENTRIES:
-        p = ROOT / e["script"]
-        if p.is_file():
+        if _script_exists(e["script"]):
             present.append(e["id"])
+        elif e.get("note") and "Requires" in str(e.get("note")):
+            optional_missing.append(e["script"])
         else:
             missing.append(e["script"])
     return {
         "ok": not missing,
         "present_count": len(present),
         "missing": missing,
+        "optional_missing": optional_missing,
         "present": present,
     }
 
