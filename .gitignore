@@ -50,6 +50,8 @@ __pycache__/
 data/artifacts/
 tests/data/
 native/rust/**/target/
-native/go/**/meridian-hash.exe
-native/go/**/meridian-hash
-native/go/**/cmd/**/meridian-hash.exe
+# Built Go binaries only (not the meridian-hash module directory)
+native/go/meridian-hash/meridian-hash
+native/go/meridian-hash/meridian-hash.exe
+native/go/meridian-hash/cmd/meridian-hash/meridian-hash
+native/go/meridian-hash/cmd/meridian-hash/meridian-hash.exe
