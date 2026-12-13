@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~124 commits / DR backup+TLS fold)
+
+HEAD `5dc4180`. Folded backup_plan + tls_plan into disaster_recovery;
+deterministic tile manifests; traffic boundary; SIMD/C++ gates; search
+latency; distributed graph/raster; parallel extract. Canonical green
+through ~114 journal / distributed graph / TD / offline maps.
+Blocked: LICENSE, spool, 1.3 live, PITR/TLS drills. Next: confirm
+Canonical on HEAD; keep discovering.
 ## 2026-12-13 (Campaign 03 — ~114 commits / distributed graph+raster)
 
 HEAD `6c64427`. Added distributed_graph, distributed_raster, parallel
