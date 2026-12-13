@@ -155,3 +155,8 @@
 | Native parallel batch | Chunked engine ops; no SIMD/C++ | `native_parallel_plan.py` |
 | Temporal raster catalogue | Time-series cards + change pairs | `raster/temporal_catalogue.py` |
 | Offline package publish | Gate compose; never soft-mode ready | `routing/offline_package_publish.py` |
+| Layered cache invalidation | CDN + client zoom-band; no activate | `tile/cache_invalidation.py` |
+| Cross-region aggregate | Capped merge of region results/digests | `geo_compute/cross_region_aggregate.py` |
+| Usage dashboard gate | Never publishes without samples+refs | `developer/usage_observe.gate_usage_dashboard` |
+| Spatial rank eval | Fixture MRR/hit@k; not live A/B | `search/spatial_rank_eval.py` |
+| Migration rollback | Down-migration checklist + DR fold | `ops/migration_rollback.py` |

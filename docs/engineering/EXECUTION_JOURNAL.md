@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **200 commits** since `4bdfec5`)
+
+HEAD `1783dc5`. **200-commit milestone.** Layered tile cache invalidation;
+usage dashboard gate; cross-region aggregate; migration rollback×DR;
+spatial rank; temporal pairs; lease recovery; WASM gates; regional
+publication; API contracts; vector-tile jobs; SDK rate-limit; and prior
+C03 stack. Canonical greens on lease/WASM/offline/checkpoint. Blocked:
+LICENSE, spool, 1.3, live PITR/TLS. Keep discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — ~198 commits continuum / ~200 milestone)
 
 HEAD `f34f337`. Cross-region aggregate; usage dashboard gate; migration

@@ -2,6 +2,8 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Campaign 03 **200-commit** milestone pin; Canonical greens lease/WASM/offline/checkpoint | **success** continuum | \1783dc5\ / \4bdfec5..HEAD\ |
+
 | 2026-12-13 | Canonical CI lease recovery / offline publish / WASM / ~184 pin / checkpoint×lease; unit temporal_catalogue | **success** / OK | Campaign 03 ~188 |
 
 | 2026-12-13 | Unit: native_parallel / entity_federation / vector_tile_jobs / api_contract; Canonical success 6841b3c/db0ef9e/3143e74 | OK / success | Campaign 03 ~175 |
