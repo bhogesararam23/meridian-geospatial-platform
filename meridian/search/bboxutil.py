@@ -7,6 +7,19 @@ import math
 _EARTH_RADIUS_M = 6_371_000.0
 
 
+def haversine_batch_m(pairs: list) -> list[float]:
+    """Batch great-circle distances (metres) for ``[lon1,lat1,lon2,lat2]`` rows.
+
+    Parity with ``meridian_geo::haversine_batch_m``.
+    """
+    from .rank import _haversine_m
+
+    return [
+        _haversine_m(float(p[0]), float(p[1]), float(p[2]), float(p[3]))
+        for p in pairs
+    ]
+
+
 def normalize_lon(lon: float) -> float:
     """Normalize longitude into ``[-180, 180]``.
 

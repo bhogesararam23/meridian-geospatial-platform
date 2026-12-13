@@ -9,8 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.search.bboxutil import (  # noqa: E402
-    destination_point, expand_lonlat_bbox, initial_bearing_deg, normalize_lon,
-    overlaps_any, radius_bbox, split_lonlat_bbox,
+    destination_point, expand_lonlat_bbox, haversine_batch_m,
+    initial_bearing_deg, normalize_lon, overlaps_any, radius_bbox,
+    split_lonlat_bbox,
 )
 
 
@@ -105,6 +106,17 @@ class BboxUtilTest(unittest.TestCase):
         self.assertAlmostEqual(
             initial_bearing_deg(a[0], a[1], b[0], b[1]),
             _bearing(a, b), places=9)
+
+    def test_haversine_batch_matches_rank(self):
+        from meridian.search.rank import _haversine_m
+        pairs = [
+            [0.0, 0.0, 1.0, 0.0],
+            [-75.55, 39.75, -75.52, 39.16],
+        ]
+        got = haversine_batch_m(pairs)
+        for i, p in enumerate(pairs):
+            self.assertAlmostEqual(
+                got[i], _haversine_m(p[0], p[1], p[2], p[3]), places=9)
 
     def test_normalize_lon(self):
         self.assertEqual(normalize_lon(0.0), 0.0)
