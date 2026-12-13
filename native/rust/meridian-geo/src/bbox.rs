@@ -20,6 +20,26 @@ pub fn filter_points_in_aabb(points: &[(f64, f64)], bb: Aabb) -> Vec<usize> {
         .collect()
 }
 
+/// Axis-aligned bounding box of a coordinate list (inclusive edges).
+///
+/// Returns `None` for an empty list. Does not unwrap antimeridian —
+/// longitudes are used as given.
+pub fn coords_aabb(points: &[[f64; 2]]) -> Option<Aabb> {
+    let mut iter = points.iter();
+    let first = iter.next()?;
+    let mut min_x = first[0];
+    let mut min_y = first[1];
+    let mut max_x = first[0];
+    let mut max_y = first[1];
+    for p in iter {
+        min_x = min_x.min(p[0]);
+        min_y = min_y.min(p[1]);
+        max_x = max_x.max(p[0]);
+        max_y = max_y.max(p[1]);
+    }
+    Some(Aabb::new(min_x, min_y, max_x, max_y))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -37,5 +57,19 @@ mod tests {
         let bb = Aabb::new(0.0, 0.0, 1.0, 1.0);
         let pts = [(0.5, 0.5), (2.0, 2.0), (0.1, 0.9)];
         assert_eq!(filter_points_in_aabb(&pts, bb), vec![0, 2]);
+    }
+
+    #[test]
+    fn coords_aabb_empty_none() {
+        assert!(coords_aabb(&[]).is_none());
+    }
+
+    #[test]
+    fn coords_aabb_span() {
+        let bb = coords_aabb(&[[1.0, 2.0], [-3.0, 4.0], [0.0, -1.0]]).unwrap();
+        assert_eq!(bb.min_x, -3.0);
+        assert_eq!(bb.min_y, -1.0);
+        assert_eq!(bb.max_x, 1.0);
+        assert_eq!(bb.max_y, 4.0);
     }
 }

@@ -55,6 +55,7 @@ fn main() -> ExitCode {
         Some("point-in-polygon") => cmd_point_in_polygon(args),
         Some("point-on-edge") => cmd_point_on_edge(args),
         Some("filter-bbox") => cmd_filter_bbox(args),
+        Some("coords-aabb") => cmd_coords_aabb(),
         Some("geohash-encode") => cmd_geohash_encode(args),
         Some("geohash-decode") => cmd_geohash_decode(args),
         Some("split-bbox") => cmd_split_bbox(args),
@@ -512,6 +513,37 @@ fn cmd_filter_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
     let idx = filter_points_in_aabb(&pts, Aabb::new(minx, miny, maxx, maxy));
     println!("{}", serde_json::json!({"indices": idx, "count": idx.len()}));
     ExitCode::SUCCESS
+}
+
+fn cmd_coords_aabb() -> ExitCode {
+    use meridian_geo::coords_aabb;
+
+    let mut buf = String::new();
+    if io::stdin().read_to_string(&mut buf).is_err() {
+        eprintln!("failed to read stdin");
+        return ExitCode::from(2);
+    }
+    let raw: Vec<[f64; 2]> = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("invalid JSON: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    match coords_aabb(&raw) {
+        Some(bb) => {
+            println!("{}", serde_json::json!({
+                "min_lon": bb.min_x, "min_lat": bb.min_y,
+                "max_lon": bb.max_x, "max_lat": bb.max_y,
+                "count": raw.len(),
+            }));
+            ExitCode::SUCCESS
+        }
+        None => {
+            println!("{}", serde_json::json!({"empty": true, "count": 0}));
+            ExitCode::SUCCESS
+        }
+    }
 }
 
 fn cmd_bearing(mut args: impl Iterator<Item = String>) -> ExitCode {

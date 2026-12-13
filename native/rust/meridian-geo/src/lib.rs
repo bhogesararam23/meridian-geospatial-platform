@@ -32,7 +32,7 @@ mod simplify;
 mod webmerc;
 
 pub use antimeridian::{normalize_lon, split_bbox as split_antimeridian_bbox};
-pub use bbox::{filter_points_in_aabb, point_in_aabb};
+pub use bbox::{coords_aabb, filter_points_in_aabb, point_in_aabb};
 pub use clip::{clip_polyline, clip_segment, Aabb};
 pub use destination::destination_point;
 pub use midpoint::midpoint;
