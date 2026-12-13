@@ -32,6 +32,7 @@ fn main() -> ExitCode {
         Some("bench-ndvi") => cmd_bench_ndvi(args),
         Some("normalize-name") => cmd_normalize_name(args),
         Some("ring-area") => cmd_ring_area(),
+        Some("flip-y") => cmd_flip_y(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -53,11 +54,60 @@ fn main() -> ExitCode {
                  graph-connectivity --graph g.mrgbin\n\
                  bench-ndvi --n N --iters N\n\
                  normalize-name --text STR\n\
-                 ring-area < [[x,y],...] "
+                 ring-area < [[x,y],...]\n\
+                 flip-y --extent N < [[x,y],...]"
             );
             ExitCode::from(2)
         }
     }
+}
+
+fn cmd_flip_y(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::flip_y;
+
+    let mut extent: f64 = 4096.0;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--extent", Some(v)) => extent = v.parse().unwrap_or(extent),
+            _ => {
+                eprintln!("usage: flip-y --extent N < [[x,y],...]");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let arr = match v.as_array() {
+        Some(a) => a,
+        None => {
+            eprintln!("expected [[x,y],...]");
+            return ExitCode::from(2);
+        }
+    };
+    let mut ring = Vec::with_capacity(arr.len());
+    for pt in arr {
+        let p = match pt.as_array() {
+            Some(a) if a.len() >= 2 => a,
+            _ => {
+                eprintln!("bad point");
+                return ExitCode::from(2);
+            }
+        };
+        ring.push([p[0].as_f64().unwrap_or(0.0), p[1].as_f64().unwrap_or(0.0)]);
+    }
+    let out = flip_y(&ring, extent);
+    println!("{}", serde_json::json!({"extent": extent, "ring": out}));
+    ExitCode::SUCCESS
 }
 
 fn cmd_ring_area() -> ExitCode {
