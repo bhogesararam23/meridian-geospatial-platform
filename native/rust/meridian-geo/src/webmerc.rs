@@ -51,6 +51,19 @@ pub fn aggregate_cells(
     (cells, out_of_range)
 }
 
+/// Coarsen cell counts from zoom `z` to `z-1` by summing `(x/2, y/2)`.
+///
+/// Mirrors the SQL rollup in `meridian.coverage` when deriving coarser
+/// zooms from a base zoom. Input keys are `(x, y)`; values are counts.
+/// Empty input → empty output. Zoom-0 is a no-op identity.
+pub fn coarsen_cells(cells: &BTreeMap<(u32, u32), u64>) -> BTreeMap<(u32, u32), u64> {
+    let mut out: BTreeMap<(u32, u32), u64> = BTreeMap::new();
+    for (&(x, y), &n) in cells {
+        *out.entry((x / 2, y / 2)).or_insert(0) += n;
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -81,5 +94,19 @@ mod tests {
         assert_eq!(oor, 1);
         assert_eq!(cells.values().sum::<u64>(), 2);
         assert_eq!(cells.len(), 1);
+    }
+
+    #[test]
+    fn coarsen_sums_quadrants() {
+        let mut z2 = BTreeMap::new();
+        z2.insert((0, 0), 1);
+        z2.insert((1, 0), 2);
+        z2.insert((0, 1), 3);
+        z2.insert((1, 1), 4);
+        z2.insert((2, 2), 5);
+        let z1 = coarsen_cells(&z2);
+        assert_eq!(z1.get(&(0, 0)), Some(&10)); // 1+2+3+4
+        assert_eq!(z1.get(&(1, 1)), Some(&5));
+        assert_eq!(z1.values().sum::<u64>(), 15);
     }
 }

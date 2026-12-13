@@ -36,6 +36,7 @@ fn main() -> ExitCode {
         Some("flip-y") => cmd_flip_y(args),
         Some("tile-xy") => cmd_tile_xy(args),
         Some("aggregate-cells") => cmd_aggregate_cells(args),
+        Some("coarsen-cells") => cmd_coarsen_cells(),
         Some("simplify-rdp") => cmd_simplify_rdp(args),
         Some("clip-polyline") => cmd_clip_polyline(args),
         Some("bearing") => cmd_bearing(args),
@@ -1095,6 +1096,55 @@ fn cmd_aggregate_cells(mut args: impl Iterator<Item = String>) -> ExitCode {
         "cell_count": listing.len(),
         "features_binned": points.len() as u64 - oor,
         "out_of_range": oor,
+    }));
+    ExitCode::SUCCESS
+}
+
+fn cmd_coarsen_cells() -> ExitCode {
+    use meridian_geo::webmerc_coarsen_cells;
+    use std::collections::BTreeMap;
+
+    let mut buf = String::new();
+    if io::stdin().read_to_string(&mut buf).is_err() {
+        eprintln!("failed to read stdin");
+        return ExitCode::from(2);
+    }
+    // Accept {"cells":[{"x":..,"y":..,"count":..},...]} or bare array.
+    let raw: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("invalid JSON: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let arr = if let Some(a) = raw.as_array() {
+        a.clone()
+    } else if let Some(a) = raw.get("cells").and_then(|v| v.as_array()) {
+        a.clone()
+    } else {
+        eprintln!("expected cells array or {{\"cells\":[...]}}");
+        return ExitCode::from(2);
+    };
+    let mut cells: BTreeMap<(u32, u32), u64> = BTreeMap::new();
+    for item in &arr {
+        let x = item.get("x").and_then(|v| v.as_u64()).unwrap_or(u64::MAX);
+        let y = item.get("y").and_then(|v| v.as_u64()).unwrap_or(u64::MAX);
+        let n = item.get("count").and_then(|v| v.as_u64()).unwrap_or(0);
+        if x > u32::MAX as u64 || y > u32::MAX as u64 {
+            eprintln!("x/y out of u32 range");
+            return ExitCode::from(2);
+        }
+        *cells.entry((x as u32, y as u32)).or_insert(0) += n;
+    }
+    let out = webmerc_coarsen_cells(&cells);
+    let listing: Vec<_> = out
+        .iter()
+        .map(|(&(x, y), &n)| serde_json::json!({"x": x, "y": y, "count": n}))
+        .collect();
+    println!("{}", serde_json::json!({
+        "cells": listing,
+        "cell_count": listing.len(),
+        "features": listing.iter().map(|c| c["count"].as_u64().unwrap_or(0)).sum::<u64>(),
     }));
     ExitCode::SUCCESS
 }
