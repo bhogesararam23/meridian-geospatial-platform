@@ -30,6 +30,21 @@ class FilterRadiusParityTest(unittest.TestCase):
         pts = [[0.0, 0.0], [1.0, 0.0], [0.01, 0.0]]
         self.assertEqual(filter_points_in_radius(pts, 0.0, 0.0, 2_000.0), [0, 2])
 
+    def test_prefilter_matches_exact(self):
+        pts = [
+            [0.0, 0.0], [1.0, 0.0], [0.01, 0.0],
+            [175.0, 0.0], [-175.0, 0.0], [10.0, 10.0],
+        ]
+        for lon, lat, r in (
+            (0.0, 0.0, 2_000.0),
+            (179.5, 0.0, 200_000.0),
+            (-75.53, 39.5, 50_000.0),
+        ):
+            with self.subTest(lon=lon, lat=lat, r=r):
+                exact = filter_points_in_radius(pts, lon, lat, r)
+                fast = filter_points_in_radius(pts, lon, lat, r, prefilter=True)
+                self.assertEqual(exact, fast)
+
     def test_cli_matches(self):
         bin_path = _geo_bin()
         if bin_path is None:

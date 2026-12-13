@@ -124,16 +124,29 @@ def overlaps_any(doc_bbox: tuple, boxes: list[tuple]) -> bool:
 
 
 def filter_points_in_radius(points: list, lon: float, lat: float,
-                            radius_m: float) -> list[int]:
+                            radius_m: float, *,
+                            prefilter: bool = False) -> list[int]:
     """Indices of points within ``radius_m`` of ``(lon, lat)`` (inclusive).
 
-    Parity with ``meridian_geo::filter_points_in_radius``. Research /
-    search prefilter helper — not a substitute for PostGIS ST_DWithin.
+    Parity with ``meridian_geo::filter_points_in_radius`` when
+    ``prefilter=False``. With ``prefilter=True``, candidates are first
+    restricted to ``radius_bbox`` (split for antimeridian) before the
+    exact haversine test — same results, fewer distance evaluations on
+    large point sets. Research helper — not a substitute for
+    PostGIS ST_DWithin.
     """
     from .rank import _haversine_m
 
     if not math.isfinite(radius_m) or radius_m < 0:
         return []
+    if prefilter and points:
+        boxes = split_lonlat_bbox(*radius_bbox(lon, lat, radius_m))
+        cand = filter_points_in_boxes(points, boxes)
+        return [
+            i for i in cand
+            if _haversine_m(lon, lat, float(points[i][0]), float(points[i][1]))
+            <= radius_m
+        ]
     out = []
     for i, p in enumerate(points):
         if _haversine_m(lon, lat, float(p[0]), float(p[1])) <= radius_m:
