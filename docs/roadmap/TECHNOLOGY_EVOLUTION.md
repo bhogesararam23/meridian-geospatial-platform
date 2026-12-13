@@ -23,18 +23,21 @@
 ### Wave 1 — Evidence lab (IN PROGRESS)
 
 - Benchmark harness + Delaware fixtures + VERIFICATION_LEDGER rows — **active**.
-- MVT dual-run, NDVI, connectivity, normalize, ring-area parity tests in CI.
+- MVT dual-run, NDVI, connectivity, normalize, ring-area, terrain, sphere-kernel
+  parity tests in CI; planar-vs-sphere snap research recorded.
+- ADR-0017 **proposed** (dual Earth radii) — owner review pending.
 
 ### Wave 2 — First Rust kernel (LANDED research / opt-in)
 
-- `native/rust/meridian-geo`: haversine, Dijkstra, edge_route, mrgbin server,
-  MVT encode demo/layers, connectivity, NDVI, normalize, ring-area.
+- `native/rust/meridian-geo`: haversine/bearing/destination/midpoint/radius_bbox/
+  polyline-length/cross-track, Dijkstra, edge_route, mrgbin, MVT, connectivity,
+  NDVI, normalize, ring/PIP, webmerc, RDP, clip, terrain, resample.
 - Production defaults remain Python; env-gated bridges only.
 
 ### Wave 3 — Go workers (LANDED opt-in)
 
-- `meridian-hash` + `meridian-acquire` (local/HTTPS, SSRF pin, CGNAT, HTML refuse,
-  max_bytes defaults). Policy stays Python; `MERIDIAN_ACQUIRE_USE_GO`.
+- `meridian-hash` + `meridian-acquire` **0.1.4** (local/HTTPS, SSRF pin, Range
+  resume, `head_url`, `verify_blob`). Policy stays Python; `MERIDIAN_ACQUIRE_USE_GO`.
 
 ### Wave 4 — Gateway rate-limit backend (LANDED flag / default off)
 
