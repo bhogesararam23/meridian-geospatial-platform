@@ -52,3 +52,8 @@ union-find components (physical islands). Add `--directed` / `--scc` for
 iterative Tarjan SCCs on the oneway-respecting adjacency (detects one-way
 islands). DE active package (2026-12-13): undirected and SCC sizes match
 (36 components; largest ≈99.93%) — see `benchmarks/results/de_graph_scc_*.json`.
+
+`meridian-geo graph-degrees --graph g.mrgbin` summarizes directed in/out
+degrees (sinks/sources/isolates/through). DE active: `directed_arcs == 2×edges`
+(all edges bidirectional in this package), sinks=sources=0 — see
+`benchmarks/results/de_graph_degrees_*.json`.
