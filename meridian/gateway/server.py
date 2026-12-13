@@ -350,6 +350,8 @@ async def access_control(request: Request, call_next):
                 scope = required_scope(family)
                 if (not needs_admin) and scope:
                     auth.check_scope(key, family)
+                auth.check_origin(key, request.headers)
+                auth.check_daily_quota(conn, key)
                 ok, rl_used, retry = ratelimit.check_and_increment(
                     conn, key["key_id"], family, key["rate_limit_rpm"])
                 if not ok:
@@ -888,7 +890,9 @@ async def admin_create_key(request: Request):
             environment=body.get("environment", "dev"),
             rate_limit_rpm=int(rpm) if isinstance(rpm, int)
             or (isinstance(rpm, str) and rpm.isdigit()) else rpm,
-            expires_at=exp_dt)
+            expires_at=exp_dt,
+            allowed_origins=body.get("allowed_origins"),
+            daily_quota=body.get("daily_quota"))
         return res
     except (ValueError, TypeError) as exc:
         return _err(400, "bad_request", str(exc), "-")

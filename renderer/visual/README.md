@@ -1,5 +1,9 @@
 # Renderer visual + label regression (GEO-0011 M9-F)
 
+The web map's `config.js` `apiKey` is a **publishable** key: set
+`allowed_origins` to the map origin. Never paste an operator key
+(empty `allowed_origins`) into `MERIDIAN_BROWSER_API_KEY`.
+
 Real Chromium (SwiftShader WebGL2), the real engine, and a committed
 real-coordinate fixture (`fixtures/scene.pmtiles`, regenerate with
 `python renderer/fixtures/make_scene_pmtiles.py` — byte-deterministic).

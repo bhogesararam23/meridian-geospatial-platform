@@ -12,6 +12,7 @@ import threading
 import time
 from collections import OrderedDict
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
 from ..canonical import ids
 
@@ -152,14 +153,17 @@ def verify_key(conn, raw: str) -> dict:
         return _enforce_lifetime(cached)
     row = conn.execute(
         "SELECT key_id, prefix, scopes, environment, rate_limit_rpm,"
-        " expires_at, revoked_at FROM api_keys WHERE key_hash=%s",
+        " expires_at, revoked_at, allowed_origins, daily_quota"
+        " FROM api_keys WHERE key_hash=%s",
         (digest,)).fetchone()
     if not row:
         raise AuthError("invalid API key")
     key = {"key_id": str(row[0]), "prefix": row[1],
            "scopes": list(row[2] or []), "environment": row[3],
            "rate_limit_rpm": row[4], "expires_at": row[5],
-           "revoked_at": row[6]}
+           "revoked_at": row[6],
+           "allowed_origins": list(row[7] or []),
+           "daily_quota": row[8]}
     key = _enforce_lifetime(key)
     _cache_put(digest, key)
     return key
@@ -169,6 +173,47 @@ def check_scope(key: dict, family: str) -> None:
     need = FAMILY_SCOPE.get(family)
     if need and need not in key["scopes"]:
         raise AuthError(f"key lacks scope '{need}' for {family}", 403)
+
+
+def _origin_from_headers(headers) -> str:
+    origin = (headers.get("origin") or headers.get("Origin") or "").strip()
+    if origin:
+        return origin
+    ref = (headers.get("referer") or headers.get("Referer") or "").strip()
+    if not ref:
+        return ""
+    p = urlparse(ref)
+    if p.scheme and p.netloc:
+        return f"{p.scheme}://{p.netloc}"
+    return ""
+
+
+def check_origin(key: dict, headers) -> None:
+    """Enforce allowed_origins when the key lists any.
+
+    Empty list = operator/secret key (no browser binding). Non-empty =
+    publishable: Origin, else Referer's origin, must match exactly.
+    Non-browser clients can spoof Origin; this limits casual reuse of
+    a view-source key, not a determined attacker.
+    """
+    allowed = list(key.get("allowed_origins") or [])
+    if not allowed:
+        return
+    got = _origin_from_headers(headers)
+    if got not in allowed:
+        raise AuthError("origin not allowed for this key", 403)
+
+
+def check_daily_quota(conn, key: dict) -> None:
+    quota = key.get("daily_quota")
+    if not quota:
+        return
+    row = conn.execute(
+        "SELECT count(*) FROM api_usage_events"
+        " WHERE key_id=%s AND ts >= CURRENT_DATE",
+        (key["key_id"],)).fetchone()
+    if row and int(row[0]) >= int(quota):
+        raise AuthError("daily quota exceeded", 429)
 
 
 _TOUCH_INTERVAL_S = 60.0
@@ -208,7 +253,9 @@ def touch_key(conn, key_id: str) -> None:
 def create_key(conn, *, actor: str, label: str | None = None,
                scopes=None, environment: str = "dev",
                rate_limit_rpm: int = 600,
-               expires_at=None) -> dict:
+               expires_at=None,
+               allowed_origins=None,
+               daily_quota=None) -> dict:
     """Operator-side issuance. Returns row + raw secret (shown once)."""
     if environment not in ("dev", "staging", "live"):
         raise ValueError("environment must be dev|staging|live")
@@ -220,18 +267,28 @@ def create_key(conn, *, actor: str, label: str | None = None,
         raise ValueError(f"unknown scopes {bad}; valid: {SCOPES}")
     if expires_at is not None and expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=timezone.utc)
+    origins = list(allowed_origins or [])
+    for o in origins:
+        if not isinstance(o, str) or not o.startswith(("http://", "https://")):
+            raise ValueError("allowed_origins must be http(s) origins")
+    if daily_quota is not None:
+        daily_quota = int(daily_quota)
+        if daily_quota < 1:
+            raise ValueError("daily_quota must be positive")
     raw, prefix = generate_key(environment)
     kid = str(ids.uuid7())
     conn.execute(
         "INSERT INTO api_keys (key_id, prefix, key_hash, label, scopes,"
-        " environment, rate_limit_rpm, expires_at, created_by)"
-        " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+        " environment, rate_limit_rpm, expires_at, created_by,"
+        " allowed_origins, daily_quota)"
+        " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
         (kid, prefix, hash_key(raw), label, scopes, environment,
-         rate_limit_rpm, expires_at, actor))
+         rate_limit_rpm, expires_at, actor, origins, daily_quota))
     conn.commit()
     return {"key_id": kid, "prefix": prefix, "scopes": scopes,
             "environment": environment, "rate_limit_rpm": rate_limit_rpm,
             "expires_at": expires_at.isoformat() if expires_at else None,
+            "allowed_origins": origins, "daily_quota": daily_quota,
             "api_key": raw}   # secret — shown once, never stored
 
 

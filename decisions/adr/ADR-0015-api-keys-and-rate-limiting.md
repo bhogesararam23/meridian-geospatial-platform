@@ -48,6 +48,20 @@ workers. Candidates:
   window is a later refinement if needed.
 - Hash-only storage means key recovery is impossible by design.
 
+## Publishable keys (#14)
+
+Browser keys in `config.js` are world-readable. They MUST:
+
+- use read-only scopes only (`map:read`, `search:read`, `geocode:read`,
+  `routing:read` — never a write/admin capability);
+- set `api_keys.allowed_origins` (exact `https://host[:port]` strings);
+  the gateway matches `Origin`, else the origin of `Referer`;
+- optionally set `daily_quota` (UTC day, counted from `api_usage_events`).
+
+Empty `allowed_origins` remains the operator/secret-key class (scripts,
+CLI). Origin headers are spoofable outside a browser; this is a
+casual-abuse control, not a cryptographic binding.
+
 ## Risks
 
 - Per-request DB writes for rate counters add ~1 query per request —
