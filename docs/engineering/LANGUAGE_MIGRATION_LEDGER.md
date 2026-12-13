@@ -20,6 +20,9 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Canonical / workflow / policy | Python | Python | Orchestration fit | — | **retain** | — | — | No migration |
 | WebGL2 renderer shell | TypeScript | TypeScript | Ships today | — | **retain** | — | — | No migration |
 | PostGIS spatial SQL | SQL | SQL | Authoritative spatial DB | — | **retain** | — | — | No replacement |
+| Graph connectivity QC | — | Rust (`graph-connectivity`) | DE: 36 components, largest ~99.93% | de_graph_connectivity JSON | **parity** (CLI) | — | Undirected union-find; CI tiny fixture |
+| Turn-restriction encode | Python package JSON | Rust absolute bans + sidecar | In-memory + `--restrictions` JSON | unit tests | **research** | unset sidecar | Bearing-aware + MRGBIN02 deferred; DE has 0 |
+| Raster NDVI kernel | Python/numpy | Rust `ndvi` | ~48 → ~302 Mpix/s synthetic | ndvi_py_vs_rust JSON | **research** | keep numpy | No FFI into COG path yet |
 
 ## Rejected / blocked
 

@@ -4,7 +4,7 @@
 
 **Branch:** `main`.
 
-**HEAD:** prefer `git rev-parse HEAD` (campaign `71b6976` → ~90+ commits).
+**HEAD:** prefer `git rev-parse HEAD` (campaign `71b6976` → ~95+ commits).
 
 ## Do not repeat
 
@@ -12,27 +12,28 @@
 - No MVT byte-parity claims; no production flag enablement without review.
 - No `.mrgbin` commits; no inventing a root software licence.
 - No full repository re-audit after compaction — resume from this file.
+- Haversine FFI deferred (absolute ranking cost too small).
 
 ## Recently verified
 
-- MVT multi-layer dual-run structural parity (flip + `y_coord_down`).
-- Search haversine FFI deferred (2.9 ms / 5k absolute).
-- Rate-limit reserve=1 deny refunds aligned; 8×200 benches OK.
-- Rust absolute turn-restriction triples; inventory registry URLs.
-- DE undirected connectivity: 36 components, largest ~99.93%, 0 isolates.
+- MVT multi-layer dual-run structural parity; CI wired.
+- Rate-limit reserve=1 deny refunds; 8×200 benches.
+- Rust absolute turn restrictions + JSON sidecar; DE connectivity QC.
+- Go CGNAT 100.64/10 denial; native inventory registry URLs.
+- Rust NDVI kernel ~6× vs numpy on 1e6×20 synthetic (research only).
 
 ## Active next (15)
 
-1. Wire restriction sidecar / MRGBIN02 design when sources have turns.
-2. Go acquire HTTPS integration hardening / more ticket types.
-3. Gateway reserve=8 ops trial notes (still default 1).
-4. PITR / TLS drills.
-5. Second road source admission.
-6. Spool inactive; LICENSE blocked.
-7. Desktop/Tauri proposed-only.
-8. WASM geometry prep proposed-only.
-9. Coverage incremental update profile.
-10. Graph connectivity CI smoke on tiny fixture.
+1. Wire NDVI FFI / Arrow buffers into COG block path if profiled hot.
+2. Bearing-aware restrictions when node coords enter artifacts.
+3. Go acquire more ticket types / ops health endpoint.
+4. Gateway reserve=8 ops trial (still default 1).
+5. PITR / TLS drills.
+6. Second road source admission.
+7. Spool inactive; LICENSE blocked.
+8. Desktop/Tauri proposed-only.
+9. WASM geometry prep proposed-only.
+10. Coverage incremental update profile.
 11. Keep discovering adjacent subsystems.
 12. After compaction: resume here — skip full re-audit.
 13. Do not re-enable production flags casually.

@@ -1,0 +1,15 @@
+{
+  "n": 1000000,
+  "iters": 20,
+  "python_elapsed_s": 0.4159,
+  "python_mpix_per_s": 48.1,
+  "rust": {
+    "n": 1000000,
+    "iters": 20,
+    "elapsed_s": 0.0661,
+    "mpix_per_s": 302.5,
+    "checksum": 166107.1959
+  },
+  "sample_formula_ok": true,
+  "note": "Rust bench uses the same synthetic series; full array parity via FFI not wired \u2014 formula spot-check + unit tests cover kernel."
+}
