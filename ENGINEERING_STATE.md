@@ -40,13 +40,13 @@
 
 ## Active next (15)
 
-1. Confirm Actions green on HEAD `fd62b00`+.
+1. Confirm Actions green on HEAD (incl. Native Go **0.1.14**).
 2. Owner spool vs 1.3 serving rebuild (no activate).
 3. Reserve=8 scratch trial on meridian_test.
 4. HPMS sample + orientation/LRS inventory (not admit).
 5. DE-scale ALT preprocess + expansion counts (in-process).
 6. Same-OD full vs stitched partition protocol.
-7. Go durable leases across restarts.
+7. Distributed acquire leases (file idempo is single-process only).
 8. Actual PITR drill + TLS handshake evidence.
 9. Tile serving rebuild under 1.3 (safe env).
 10. Renderer GPU/draw profile beyond CPU decode.
