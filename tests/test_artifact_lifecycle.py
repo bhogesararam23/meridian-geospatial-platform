@@ -39,6 +39,14 @@ class ArtifactLifecycleTest(unittest.TestCase):
         self.assertTrue(c["catalogue_registration"])
         self.assertFalse(c["mrgbin02"])
 
+    def test_mralt_sidecar_marks_format(self):
+        c = checklist(has_mralt=True, registered=True, verified=True)
+        self.assertEqual(c["format"], "MRALT01")
+        self.assertTrue(c["has_mralt"])
+        self.assertTrue(c["binary_encoding"])
+        self.assertTrue(c["content_hashing"])
+        self.assertFalse(c["mrgbin02"])
+
     def test_advance_blocked_by_false(self):
         c = checklist(structure_ok=False, has_mrgbin=False)
         self.assertFalse(advance_ready(c, "binary_encoding"))

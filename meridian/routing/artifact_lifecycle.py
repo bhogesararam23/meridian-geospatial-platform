@@ -38,6 +38,7 @@ def checklist(*,
               has_package: bool = False,
               has_mrgbin: bool = False,
               has_overlay: bool = False,
+              has_mralt: bool = False,
               directionality_summary: dict | None = None,
               structure_ok: bool | None = None,
               published: bool = False,
@@ -48,12 +49,12 @@ def checklist(*,
     """Build a lifecycle status map from known facts (no I/O).
 
     ``has_overlay`` marks an ADR-0018 MRGOVL01 border overlay as present
-    for catalogue/GC protect; does not invent MRGBIN02.
+    for catalogue/GC protect; ``has_mralt`` marks an MRALT01 landmark
+    sidecar. Does not invent MRGBIN02.
     """
     d = directionality_summary or {}
     unknown = int(d.get("unknown") or d.get("count_unknown") or 0)
     total = int(d.get("total") or d.get("edge_count") or 0)
-    dir_ok = total > 0 and unknown < total  # partial OK; all-unknown flagged
     status = {
         "source_generation": True,  # assumed if caller builds checklist
         "normalization": structure_ok is not False,
@@ -67,10 +68,14 @@ def checklist(*,
             }
         ),
         "turn_restriction_processing": None,  # optional
-        "binary_encoding": has_mrgbin,
-        "content_hashing": has_mrgbin or has_package or has_overlay,
-        "artifact_publication": published or has_overlay,
-        "manifest_generation": published or registered or has_overlay,
+        "binary_encoding": has_mrgbin or has_mralt,
+        "content_hashing": (
+            has_mrgbin or has_package or has_overlay or has_mralt
+        ),
+        "artifact_publication": published or has_overlay or has_mralt,
+        "manifest_generation": (
+            published or registered or has_overlay or has_mralt
+        ),
         "integrity_verification": verified,
         "catalogue_registration": registered,
         "version_management": registered or retired,
@@ -80,9 +85,11 @@ def checklist(*,
         "format": (
             "MRGBIN01" if has_mrgbin else
             ("mrgpkg" if has_package else
-             ("MRGOVL01" if has_overlay else None))
+             ("MRGOVL01" if has_overlay else
+              ("MRALT01" if has_mralt else None)))
         ),
         "has_overlay": has_overlay,
+        "has_mralt": has_mralt,
         "mrgbin02": False,
     }
     # Gate: do not claim directionality complete when all unknown
