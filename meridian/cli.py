@@ -514,6 +514,8 @@ def cmd_geo_compute(args) -> int:
         assign_points_to_regions,
         plan_xyz_regions,
         region_balance,
+        regions_for_bbox,
+        regions_for_point,
     )
 
     if args.sub == "plan-regions":
@@ -547,6 +549,80 @@ def cmd_geo_compute(args) -> int:
             return 2
         print(json.dumps(rep, indent=2, sort_keys=True))
         return 0 if rep.get("ok") else 1
+    if args.sub == "regions-for-bbox":
+        try:
+            west, south, east, north = (
+                float(x) for x in args.bbox.split(","))
+            rep = regions_for_bbox(
+                base_zoom=args.base_zoom,
+                west=west, south=south, east=east, north=north,
+                max_regions=args.max_regions,
+            )
+        except (ValueError, TypeError) as e:
+            print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+            return 2
+        print(json.dumps(rep, indent=2, sort_keys=True))
+        return 0 if rep.get("ok") else 1
+    if args.sub == "regions-for-point":
+        try:
+            lon, lat = (float(x) for x in args.point.split(","))
+            rep = regions_for_point(
+                base_zoom=args.base_zoom, lon=lon, lat=lat)
+        except (ValueError, TypeError) as e:
+            print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+            return 2
+        print(json.dumps(rep, indent=2, sort_keys=True))
+        return 0 if rep.get("ok") else 1
+    print(json.dumps({"error": f"unknown sub {args.sub}"}))
+    return 2
+
+
+def cmd_job_protocol(args) -> int:
+    """Validate / mint / transition acquire job tickets (no message bus)."""
+    from .acquire import job_protocol as JP
+
+    try:
+        if args.sub == "new":
+            payload = {}
+            if args.payload_json:
+                payload = json.loads(
+                    Path(args.payload_json).read_text(encoding="utf-8"))
+                if not isinstance(payload, dict):
+                    raise ValueError("payload JSON must be an object")
+            t = JP.new_ticket(
+                kind=args.kind,
+                payload=payload,
+                dataset_id=args.dataset_id,
+                max_attempts=args.max_attempts,
+                retry_budget_s=args.retry_budget_s,
+                idempotency_key=args.idempotency_key,
+            )
+            if args.out:
+                wr = JP.write_ticket(args.out, t)
+                if not wr["ok"]:
+                    print(json.dumps(wr, indent=2))
+                    return 2
+            print(json.dumps(t, indent=2, sort_keys=True))
+            return 0
+        if args.sub == "validate":
+            loaded = JP.read_ticket(args.ticket_json)
+            print(json.dumps(loaded, indent=2, sort_keys=True))
+            return 0 if loaded.get("ok") else 1
+        if args.sub == "fail":
+            loaded = JP.read_ticket(args.ticket_json)
+            if not loaded.get("ok"):
+                print(json.dumps(loaded, indent=2, sort_keys=True))
+                return 1
+            t = JP.mark_failed(loaded["ticket"], args.error)
+            if args.out:
+                JP.write_ticket(args.out, t)
+            if t.get("status") == "dead_letter" and args.dlq:
+                JP.append_dead_letter(args.dlq, t)
+            print(json.dumps(t, indent=2, sort_keys=True))
+            return 0
+    except (OSError, ValueError, json.JSONDecodeError) as e:
+        print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+        return 2
     print(json.dumps({"error": f"unknown sub {args.sub}"}))
     return 2
 
@@ -1828,6 +1904,46 @@ def main(argv=None) -> int:
         "--points-json", required=True,
         help="JSON list or {points:[...]} of {lon,lat} records")
     gca.set_defaults(fn=cmd_geo_compute)
+    gcb = gcsub.add_parser(
+        "regions-for-bbox",
+        help="cross-region fan-out plan for a query bbox",
+    )
+    gcb.add_argument("--base-zoom", type=int, required=True)
+    gcb.add_argument("--bbox", required=True,
+                     help="west,south,east,north (use --bbox=... if negative)")
+    gcb.add_argument("--max-regions", type=int, default=4096)
+    gcb.set_defaults(fn=cmd_geo_compute)
+    gcp2 = gcsub.add_parser(
+        "regions-for-point",
+        help="single region containing a lon,lat point",
+    )
+    gcp2.add_argument("--base-zoom", type=int, required=True)
+    gcp2.add_argument("--point", required=True, help="lon,lat")
+    gcp2.set_defaults(fn=cmd_geo_compute)
+
+    p = sub.add_parser(
+        "job-protocol",
+        help="durable acquire job tickets (retry budget / DLQ; no bus)",
+    )
+    jpsub = p.add_subparsers(dest="sub", required=True)
+    jpn = jpsub.add_parser("new", help="mint a pending ticket")
+    jpn.add_argument("--kind", required=True)
+    jpn.add_argument("--dataset-id", default=None)
+    jpn.add_argument("--payload-json", default=None)
+    jpn.add_argument("--idempotency-key", default=None)
+    jpn.add_argument("--max-attempts", type=int, default=3)
+    jpn.add_argument("--retry-budget-s", type=float, default=3600.0)
+    jpn.add_argument("--out", default=None, help="optional ticket file path")
+    jpn.set_defaults(fn=cmd_job_protocol)
+    jpv = jpsub.add_parser("validate", help="validate a ticket JSON file")
+    jpv.add_argument("ticket_json")
+    jpv.set_defaults(fn=cmd_job_protocol)
+    jpf = jpsub.add_parser("fail", help="apply failure / DLQ transition")
+    jpf.add_argument("ticket_json")
+    jpf.add_argument("--error", required=True)
+    jpf.add_argument("--out", default=None)
+    jpf.add_argument("--dlq", default=None, help="NDJSON dead-letter path")
+    jpf.set_defaults(fn=cmd_job_protocol)
 
     p = sub.add_parser(
         "worker-registry",
