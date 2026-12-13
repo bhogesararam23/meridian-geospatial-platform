@@ -966,6 +966,41 @@ fn cmd_engine_batch() -> ExitCode {
                     "overlaps": engine::doc_overlaps(doc, &boxes),
                 }));
             }
+            "ch_research" => {
+                // Research-only toy CH — not production routing.
+                let nodes = opv
+                    .get("nodes")
+                    .and_then(|x| x.as_u64())
+                    .unwrap_or(0) as usize;
+                let source = opv
+                    .get("source")
+                    .and_then(|x| x.as_u64())
+                    .unwrap_or(0) as usize;
+                let target = opv
+                    .get("target")
+                    .and_then(|x| x.as_u64())
+                    .unwrap_or(0) as usize;
+                let mut edges = Vec::new();
+                if let Some(arr) = opv.get("edges").and_then(|x| x.as_array()) {
+                    for e in arr {
+                        if let Some(a) = e.as_array() {
+                            if a.len() >= 3 {
+                                edges.push((
+                                    a[0].as_u64().unwrap_or(u64::MAX) as usize,
+                                    a[1].as_u64().unwrap_or(u64::MAX) as usize,
+                                    a[2].as_f64().unwrap_or(f64::NAN),
+                                ));
+                            }
+                        }
+                    }
+                }
+                let cost = engine::route_nodes_ch_research(nodes, &edges, source, target);
+                results.push(serde_json::json!({
+                    "op": "ch_research",
+                    "cost": cost,
+                    "research_only": true,
+                }));
+            }
             other => {
                 results.push(serde_json::json!({
                     "op": other, "error": "unsupported op",

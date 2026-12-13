@@ -5,6 +5,9 @@
 //! source of truth for algorithms; this facade only groups common workflows.
 
 use crate::alt::{shortest_path_alt, AltTable};
+use crate::ch::{
+    contract_order_by_edge_difference, contract_with_witnesses, query_up_down,
+};
 use crate::clip::Aabb;
 use crate::{
     coords_aabb, corridor_aabb_geodesic, densify_geodesic, filter_points_in_aabb,
@@ -100,6 +103,29 @@ pub fn route_nodes_alt(
     shortest_path_alt(&g, &alt, source, target)
 }
 
+/// Toy undirected CH query (research only — not production-wired).
+///
+/// Builds an undirected adjacency from ``edges`` (both directions),
+/// contracts with edge-difference order, and runs up/down CH query.
+pub fn route_nodes_ch_research(
+    node_count: usize,
+    edges: &[(usize, usize, f64)],
+    source: usize,
+    target: usize,
+) -> Option<f64> {
+    let mut adj: Vec<Vec<(usize, f64)>> = vec![Vec::new(); node_count];
+    for &(u, v, w) in edges {
+        if u >= node_count || v >= node_count || !w.is_finite() {
+            continue;
+        }
+        adj[u].push((v, w));
+        adj[v].push((u, w));
+    }
+    let order = contract_order_by_edge_difference(&adj);
+    let (up, down, _) = contract_with_witnesses(&adj, &order);
+    query_up_down(&up, &down, source, target)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -127,5 +153,13 @@ mod tests {
         assert!((a.0 - 3.0).abs() < 1e-9);
         assert!((b.0 - a.0).abs() < 1e-9);
         assert!((c.0 - a.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn route_nodes_ch_research_matches_dijkstra() {
+        let edges = [(0usize, 1, 1.0), (1, 2, 1.0), (2, 3, 1.0)];
+        let a = route_nodes(4, &edges, 0, 3).unwrap();
+        let ch = route_nodes_ch_research(4, &edges, 0, 3).unwrap();
+        assert!((a.0 - ch).abs() < 1e-9);
     }
 }
