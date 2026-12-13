@@ -508,6 +508,97 @@ def cmd_route_verify(args) -> int:
     return 2
 
 
+def cmd_geo_compute(args) -> int:
+    """XYZ region planning / point assignment (no global-in-RAM)."""
+    from .geo_compute import (
+        assign_points_to_regions,
+        plan_xyz_regions,
+        region_balance,
+    )
+
+    if args.sub == "plan-regions":
+        try:
+            west, south, east, north = (
+                float(x) for x in args.bbox.split(","))
+            rep = plan_xyz_regions(
+                base_zoom=args.base_zoom,
+                west=west, south=south, east=east, north=north,
+                max_regions=args.max_regions,
+            )
+        except (ValueError, TypeError) as e:
+            print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+            return 2
+        print(json.dumps(rep, indent=2, sort_keys=True))
+        return 0 if rep.get("ok") else 1
+    if args.sub == "assign-points":
+        try:
+            doc = json.loads(Path(args.points_json).read_text(encoding="utf-8"))
+            if isinstance(doc, dict):
+                pts = doc.get("points") or doc.get("rows") or []
+            else:
+                pts = doc
+            if not isinstance(pts, list):
+                raise ValueError("points JSON must be a list or {points:[...]}")
+            asg = assign_points_to_regions(pts, base_zoom=args.base_zoom)
+            bal = region_balance(asg.get("assignments") or {})
+            rep = {**asg, "balance": bal}
+        except (OSError, ValueError, json.JSONDecodeError, TypeError) as e:
+            print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+            return 2
+        print(json.dumps(rep, indent=2, sort_keys=True))
+        return 0 if rep.get("ok") else 1
+    print(json.dumps({"error": f"unknown sub {args.sub}"}))
+    return 2
+
+
+def cmd_worker_registry(args) -> int:
+    """File-based acquire worker heartbeats (no message bus)."""
+    from .acquire.worker_registry import WorkerRegistry
+
+    reg = WorkerRegistry(args.root, default_ttl_s=args.ttl)
+    try:
+        if args.sub == "register":
+            caps = args.capability or []
+            rep = reg.register(args.worker_id, capabilities=caps, ttl_s=args.ttl)
+        elif args.sub == "heartbeat":
+            rep = reg.heartbeat(args.worker_id, ttl_s=args.ttl)
+        elif args.sub == "unregister":
+            rep = reg.unregister(args.worker_id)
+        elif args.sub == "list":
+            rep = reg.list_workers()
+        elif args.sub == "purge-stale":
+            rep = reg.purge_stale(dry_run=not args.apply)
+        else:
+            print(json.dumps({"error": f"unknown sub {args.sub}"}))
+            return 2
+    except (OSError, ValueError) as e:
+        print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+        return 2
+    print(json.dumps(rep, indent=2, sort_keys=True, default=str))
+    return 0 if rep.get("ok") else 1
+
+
+def cmd_search_relevance(args) -> int:
+    """Offline fixture relevance scoring (not live A/B traffic)."""
+    from .search import relevance_eval as RE
+
+    try:
+        doc = json.loads(Path(args.cases_json).read_text(encoding="utf-8"))
+        if isinstance(doc, dict):
+            cases = doc.get("cases") or doc.get("queries") or []
+        else:
+            cases = doc
+        if not isinstance(cases, list):
+            raise ValueError("cases JSON must be a list or {cases:[...]}")
+        ks = tuple(int(x) for x in args.ks.split(",")) if args.ks else (1, 5, 10)
+        rep = RE.evaluate_suite(cases, ks=ks)
+    except (OSError, ValueError, json.JSONDecodeError) as e:
+        print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+        return 2
+    print(json.dumps(rep, indent=2, sort_keys=True))
+    return 0 if rep.get("ok") else 1
+
+
 def cmd_admit(args) -> int:
     """Per-unit rights admission (M9-B)."""
     import urllib.parse
@@ -1712,6 +1803,77 @@ def main(argv=None) -> int:
         "--alternatives-json", default=None,
         help="JSON list of find_alternatives results or QC summaries")
     rvc.set_defaults(fn=cmd_route_verify)
+
+    p = sub.add_parser(
+        "geo-compute",
+        help="XYZ region planning for partitioned geographic compute",
+    )
+    gcsub = p.add_subparsers(dest="sub", required=True)
+    gcp = gcsub.add_parser(
+        "plan-regions",
+        help="enumerate XYZ cells covering a bbox (capped; no planet dump)",
+    )
+    gcp.add_argument("--base-zoom", type=int, required=True)
+    gcp.add_argument(
+        "--bbox", required=True,
+        help="west,south,east,north degrees")
+    gcp.add_argument("--max-regions", type=int, default=65_536)
+    gcp.set_defaults(fn=cmd_geo_compute)
+    gca = gcsub.add_parser(
+        "assign-points",
+        help="assign lon/lat points to XYZ regions + balance summary",
+    )
+    gca.add_argument("--base-zoom", type=int, required=True)
+    gca.add_argument(
+        "--points-json", required=True,
+        help="JSON list or {points:[...]} of {lon,lat} records")
+    gca.set_defaults(fn=cmd_geo_compute)
+
+    p = sub.add_parser(
+        "worker-registry",
+        help="file-based acquire worker heartbeats (no Kafka/NATS/gRPC)",
+    )
+    wrsub = p.add_subparsers(dest="sub", required=True)
+    wr_root = dict(default="data/worker_registry",
+                   help="directory of *.worker.json heartbeats")
+    wr_ttl = dict(type=float, default=60.0, help="heartbeat TTL seconds")
+    wrr = wrsub.add_parser("register")
+    wrr.add_argument("worker_id")
+    wrr.add_argument("--root", **wr_root)
+    wrr.add_argument("--ttl", **wr_ttl)
+    wrr.add_argument("--capability", action="append", default=None)
+    wrr.set_defaults(fn=cmd_worker_registry)
+    wrh = wrsub.add_parser("heartbeat")
+    wrh.add_argument("worker_id")
+    wrh.add_argument("--root", **wr_root)
+    wrh.add_argument("--ttl", **wr_ttl)
+    wrh.set_defaults(fn=cmd_worker_registry)
+    wru = wrsub.add_parser("unregister")
+    wru.add_argument("worker_id")
+    wru.add_argument("--root", **wr_root)
+    wru.add_argument("--ttl", **wr_ttl)
+    wru.set_defaults(fn=cmd_worker_registry)
+    wrl = wrsub.add_parser("list")
+    wrl.add_argument("--root", **wr_root)
+    wrl.add_argument("--ttl", **wr_ttl)
+    wrl.set_defaults(fn=cmd_worker_registry)
+    wrp = wrsub.add_parser("purge-stale")
+    wrp.add_argument("--root", **wr_root)
+    wrp.add_argument("--ttl", **wr_ttl)
+    wrp.add_argument(
+        "--apply", action="store_true",
+        help="actually delete expired heartbeat files (default dry-run)")
+    wrp.set_defaults(fn=cmd_worker_registry)
+
+    p = sub.add_parser(
+        "search-relevance",
+        help="offline fixture relevance eval (hit@k / MRR; not live traffic)",
+    )
+    p.add_argument(
+        "--cases-json", required=True,
+        help="JSON list or {cases:[...]} of {expected_ids, results|hits}")
+    p.add_argument("--ks", default="1,5,10", help="comma-separated k values")
+    p.set_defaults(fn=cmd_search_relevance)
 
     args = ap.parse_args(argv)
     return args.fn(args)
