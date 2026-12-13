@@ -100,6 +100,7 @@ def answer_coverage_questions(
         spatial_subscriptions: Mapping[str, Any] | None = None,
         source_overlaps: Mapping[str, Any] | None = None,
         feature_gaps: Mapping[str, Any] | None = None,
+        package_structure: Mapping[str, Any] | None = None,
 ) -> dict:
     """High-level Q&A over coverage + directionality summaries.
 
@@ -109,8 +110,10 @@ def answer_coverage_questions(
     ``routing.soft_mode_sources.soft_mode_coverage_gaps``,
     ``soft_mode_rights`` from ``rights_review_checklist``,
     ``spatial_subscriptions`` from ``spatial_subscriptions.overlap_report``,
-    ``source_overlaps`` from ``source_overlap_report``, and
-    ``feature_gaps`` from ``expected_feature_gaps`` are folded when provided.
+    ``source_overlaps`` from ``source_overlap_report``,
+    ``feature_gaps`` from ``expected_feature_gaps``, and
+    ``package_structure`` from ``package.verify_structure`` are folded
+    when provided.
     """
     layers = (layer_summary or {}).get("layers") or []
     usable = [x for x in layers if x.get("usable")]
@@ -124,6 +127,7 @@ def answer_coverage_questions(
     subs = spatial_subscriptions if isinstance(spatial_subscriptions, Mapping) else {}
     overlaps = source_overlaps if isinstance(source_overlaps, Mapping) else {}
     gaps = feature_gaps if isinstance(feature_gaps, Mapping) else {}
+    struct = package_structure_gap(package_structure)
     return {
         "regions_with_usable_data": [
             f"{x.get('layer')}:{x.get('scope')}" for x in usable
@@ -169,6 +173,7 @@ def answer_coverage_questions(
             "missing_features": list(gaps.get("missing_features") or []),
             "complete": gaps.get("complete"),
         } if gaps else None,
+        "package_structure": struct if struct.get("known") else None,
         "questions": {
             "which_regions_usable": [f"{x.get('layer')}:{x.get('scope')}"
                                      for x in usable],
@@ -190,6 +195,8 @@ def answer_coverage_questions(
                 int(overlaps.get("cross_licence_overlap_count") or 0) > 0),
             "missing_expected_features": list(
                 gaps.get("missing_features") or []),
+            "package_structure_issues": bool(
+                struct.get("known") and not struct.get("structure_ok")),
         },
     }
 
@@ -328,6 +335,37 @@ def expected_feature_gaps(
             "Completeness is relative to the caller-supplied expected list; "
             "does not invent global geographic coverage."
         ),
+    }
+
+
+def package_structure_gap(structure: Mapping[str, Any] | None) -> dict:
+    """Interpret ``package.verify_structure`` for coverage Q&A.
+
+    Does not invent geometry fixes. Reports edge/turn/directionality
+    flags from an already-run structure report.
+    """
+    if not isinstance(structure, Mapping):
+        return {
+            "known": False,
+            "structure_ok": False,
+            "reason": "no package structure report",
+        }
+    edge = structure.get("edge_qc") if isinstance(structure.get("edge_qc"), Mapping) else {}
+    turn = structure.get("turn_qc") if isinstance(structure.get("turn_qc"), Mapping) else {}
+    directionality = structure.get("directionality") if isinstance(
+        structure.get("directionality"), Mapping) else {}
+    ok = bool(structure.get("ok"))
+    return {
+        "known": True,
+        "structure_ok": ok,
+        "edge_issue_count": int(edge.get("issue_count") or 0),
+        "turn_issue_count": int(turn.get("issue_count") or 0),
+        "directionality_completeness": directionality.get(
+            "directionality_completeness"),
+        "exploratory_both_ways_edges": directionality.get(
+            "exploratory_both_ways_edges"),
+        "generation_id": structure.get("generation_id"),
+        "reason": None if ok else "package structure QC reported issues",
     }
 
 

@@ -12,6 +12,7 @@ from meridian.coverage_intel import (  # noqa: E402
     answer_coverage_questions,
     expected_feature_gaps,
     freshness_report,
+    package_structure_gap,
     routing_directionality_gap,
     source_overlap_report,
     summarize_layer_rows,
@@ -145,6 +146,31 @@ class CoverageIntelTest(unittest.TestCase):
         self.assertEqual(
             q["questions"]["missing_expected_features"],
             ["places", "elevation"])
+
+    def test_package_structure_gap(self):
+        g = package_structure_gap({
+            "ok": False,
+            "edge_qc": {"issue_count": 2},
+            "turn_qc": {"issue_count": 0},
+            "directionality": {
+                "directionality_completeness": 0.0,
+                "exploratory_both_ways_edges": 10,
+            },
+            "generation_id": "g1",
+        })
+        self.assertTrue(g["known"])
+        self.assertFalse(g["structure_ok"])
+        q = answer_coverage_questions(
+            {"layers": [], "incomplete_layers": [], "sources": [],
+             "licences": []},
+            package_structure={
+                "ok": False,
+                "edge_qc": {"issue_count": 1},
+                "turn_qc": {"issue_count": 0},
+                "directionality": {},
+            },
+        )
+        self.assertTrue(q["questions"]["package_structure_issues"])
 
 
 if __name__ == "__main__":
