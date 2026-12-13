@@ -8,7 +8,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from meridian.developer.usage_observe import summarize_usage  # noqa: E402
+from meridian.developer.usage_observe import (  # noqa: E402
+    gate_usage_dashboard,
+    summarize_usage,
+)
 
 
 class DeveloperUsageObserveTest(unittest.TestCase):
@@ -20,9 +23,14 @@ class DeveloperUsageObserveTest(unittest.TestCase):
         ])
         self.assertEqual(out["sample_count"], 3)
         self.assertEqual(out["error_count"], 1)
+        self.assertFalse(out["traffic_invented"])
         search = next(p for p in out["paths"] if p["path"] == "/v1/search")
         self.assertEqual(search["count"], 2)
         self.assertEqual(search["errors"], 1)
+        gate = gate_usage_dashboard(
+            out, min_samples=3, evidence_refs=["cap/usage.json"])
+        self.assertTrue(gate["allowed"])
+        self.assertFalse(gate["published"])
 
 
 if __name__ == "__main__":

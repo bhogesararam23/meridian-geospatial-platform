@@ -66,8 +66,37 @@ def summarize_usage(
         "error_rate": (errors / total) if total else None,
         "latency_ms_p50": _p50(latencies),
         "paths": paths,
+        "pii_invented": False,
+        "traffic_invented": False,
         "note": (
             "Caller-supplied usage samples only — not live gateway scrape "
             "or billing metering."
+        ),
+    }
+
+
+def gate_usage_dashboard(
+        summary: Mapping,
+        *,
+        min_samples: int = 50,
+        evidence_refs: Sequence[str] | None = None,
+) -> dict:
+    """Refuse publishing an external usage dashboard without samples + refs."""
+    refs = [str(r) for r in (evidence_refs or []) if str(r).strip()]
+    n = int(summary.get("sample_count") or 0)
+    allowed = n >= int(min_samples) and bool(refs)
+    return {
+        "ok": True,
+        "allowed": allowed,
+        "published": False,
+        "sample_count": n,
+        "min_samples": int(min_samples),
+        "evidence_refs": refs,
+        "reason": (
+            None if allowed else "need min_samples + evidence_refs"
+        ),
+        "note": (
+            "Even when allowed, published stays false — owner must approve "
+            "any external usage dashboard."
         ),
     }
