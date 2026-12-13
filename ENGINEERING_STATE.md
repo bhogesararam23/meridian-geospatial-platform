@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `51928a1` — verify with `git rev-parse HEAD` (`71b6976` → **~255** commits).
+**HEAD:** `330e092` — verify with `git rev-parse HEAD` (`71b6976` → **~260** commits).
 
 ## Do not repeat
 
@@ -46,3 +46,4 @@
 13. After compaction: resume here — skip full re-audit.
 14. Do not activate spool / add root LICENSE / flip production flags.
 15. Keep discovering (CAS, high-lat snap product path, more infra).
+
