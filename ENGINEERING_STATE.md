@@ -4,10 +4,11 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (~90 commits since `ac03957`).
+**HEAD:** `960f3bb` (~94 commits since `ac03957`) — verify with
+`git rev-parse HEAD`.
 
-**CI:** Native Geo **success** on f-prune edge ALT (`bf41ad2`). Confirm
-latest HEAD Actions. Do not re-audit.
+**CI:** Native Geo **success** on f-prune edge ALT (`bf41ad2`) and landmark
+table est (`6534e8d`). Confirm Actions on latest HEAD. Do not re-audit.
 
 ## Do not repeat
 
@@ -35,14 +36,15 @@ latest HEAD Actions. Do not re-audit.
 
 ## Recently verified (Campaign 02)
 
-- CI gate; directionality + uncertainty; GC concurrent-put; mrgbin CAS.
+- CI gate; directionality + uncertainty; GC concurrent-put + overlay protect.
 - Go **0.1.14** + file leases + worker-batch lease skip.
 - DE partition stitch; ADR-0018 proposed; MRGOVL01 + catalogue partition_set.
-- DE node ALT + edge-fraction ALT f-prune; renderer draw-budget; coverage intel.
+- DE node ALT + edge-fraction ALT f-prune; renderer draw-budget; lab registry 19 entries.
+- Coverage intel ↔ uncertainty.
 
 ## Active next (15)
 
-1. Confirm Actions green on `b804e7b`+.
+1. Confirm Actions green on `960f3bb`+.
 2. Owner spool vs 1.3 serving rebuild (no activate).
 3. Reserve=8 scratch when meridian_test is reachable.
 4. Edge-fraction ALT settled-count instrumentation.
@@ -53,7 +55,7 @@ latest HEAD Actions. Do not re-audit.
 9. ADR-0017 owner review.
 10. Cross-host acquire leases.
 11. Wire edge ALT into offline router opt-in (still research).
-12. Catalogue protect-set includes mrgovl + partition_set for GC.
+12. Go acquire 0.1.15+ backpressure / per-source rate limits (measure first).
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
 15. Keep discovering integrated subsystems.
