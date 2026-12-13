@@ -1,5 +1,14 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~119 commits / ALT wire / Go 0.1.16)
+
+Continued: edge ALT keep-alive wire (`MERIDIAN_RUST_ROUTER_ALT`);
+terrain / multimodal / map-match QC helpers; catalogue retire/pin/audit;
+coverage freshness; Go **0.1.16** policy `--rate-table`. meridian_test
+probe hung — reserve trial deferred. Still blocked: spool activate,
+LICENSE, production flags. Next: CI confirm; owner 1.3 rebuild;
+PITR/TLS; GPU timing; landmark sidecars.
+
 ## 2026-12-13 (Campaign 02 — ~111 commits / accessibility / 1.3 checklist)
 
 Continued: edge ALT settled instrumentation; BUILD 1.3 serving rebuild
