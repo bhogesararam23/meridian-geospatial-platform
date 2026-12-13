@@ -28,7 +28,7 @@
 | `routing_package` stage | on `main` (opt-in) | Use `publish_package: true` on new builds |
 | Rust `meridian-geo` | haversine + Dijkstra parity + CI | Edge-fraction A* |
 | Go `meridian-hash` | parity + CI | Wire into acquire worker design |
-| Rate-limit reserve | default off; single-process bench done | Multi-worker load test |
+| Rate-limit reserve | default 1; multi-worker OK at 8 | Keep default 1 until ops chooses; evidence in results JSON |
 | Spool tileset | inactive | Leave inactive |
 | Root software licence | blocked | Do not choose one |
 

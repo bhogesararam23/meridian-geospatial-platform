@@ -14,3 +14,5 @@
 | 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_ratelimit_reserve tests.test_gateway.RateLimitTests` | 6 tests OK | reserve default remains 1 |
 | 2026-12-13 | Online vs offline DE route (Wilmington→Dover coords) | online warm 3.55 s / 84564.6 m; offline warm 2.17 s / 84551.0 m; Δ 13.6 m; load 25.8 s | `benchmarks/results/routing_online_vs_offline_de_2026-12-13.json` |
 | 2026-12-13 | `python -m unittest tests.test_routing_package_stage` | 2 tests OK | opt-in package stage |
+| 2026-12-13 | `MERIDIAN_RATELIMIT_RESERVE=8 python benchmarks/ratelimit_reserve_workers.py` (4 workers × 80, limit 100) | allowed=100 denied=220 db_count=100 ok_strict | `benchmarks/results/ratelimit_reserve_workers_2026-12-13.json` |
+| 2026-12-13 | `go test ./...` in `native/go/meridian-hash` + `tests.test_meridian_hash_parity` | OK | Go 1.27.4 |

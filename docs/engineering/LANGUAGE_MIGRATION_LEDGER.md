@@ -14,7 +14,7 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Coverage aggregation | Python/SQL | SQL tune then Rust if needed | Recent SQL sum(sv) fix | coverage cell tests | proposed | — | SQL path | Measure first |
 | Archive SHA-256 helper | Python hashlib | Go `meridian-hash` | Streaming digest parity | Python↔Go parity OK | **parity** | keep Python | First Go module; not wired into acquire yet |
 | Acquisition workers | Python | Go | Process fan-out / deploy | hash helper landed | proposed | — | Python acquire | Same checksum contract |
-| Gateway rate-limit counter | Python+PG | Python+PG reserve batches | Optional `MERIDIAN_RATELIMIT_RESERVE` claims K per upsert; default 1 | reserve tests OK | **in_progress** (flag off by default) | set reserve=1 | ADR-0015 shared counter preserved |
+| Gateway rate-limit counter | Python+PG | Python+PG reserve batches | Optional `MERIDIAN_RATELIMIT_RESERVE` claims K per upsert; default 1 | single-process ~9×; 4 workers reserve=8 allowed==limit | **parity** (flag still default 1) | set reserve=1 | Multi-worker JSON under benchmarks/results/ |
 | Renderer geometry prep | TypeScript | Rust WASM | Unprofiled | — | proposed | — | TS path | Optional |
 | Canonical / workflow / policy | Python | Python | Orchestration fit | — | **retain** | — | — | No migration |
 | WebGL2 renderer shell | TypeScript | TypeScript | Ships today | — | **retain** | — | — | No migration |

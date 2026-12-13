@@ -1,0 +1,38 @@
+{
+  "workers": 4,
+  "per_worker": 80,
+  "limit": 100,
+  "reserve": 8,
+  "allowed": 100,
+  "denied": 220,
+  "db_count": 100,
+  "wall_s": 2.1502,
+  "worker_results": [
+    {
+      "allowed": 80,
+      "denied": 0,
+      "elapsed_s": 0.07408030000078725,
+      "pid": 43552
+    },
+    {
+      "allowed": 20,
+      "denied": 60,
+      "elapsed_s": 0.35735920000297483,
+      "pid": 39524
+    },
+    {
+      "allowed": 0,
+      "denied": 80,
+      "elapsed_s": 0.7158462000006693,
+      "pid": 44996
+    },
+    {
+      "allowed": 0,
+      "denied": 80,
+      "elapsed_s": 1.1327233000047272,
+      "pid": 31808
+    }
+  ],
+  "ok_strict": true,
+  "ok_band": true
+}
