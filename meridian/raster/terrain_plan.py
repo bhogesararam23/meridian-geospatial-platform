@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
-from .mosaic_plan import attach_path, build_mosaic_plan
+from .mosaic_plan import attach_path
 from .stats_plan import build_stats_plan
 
 KNOWN_KINDS = ("hillshade", "slope", "aspect")
