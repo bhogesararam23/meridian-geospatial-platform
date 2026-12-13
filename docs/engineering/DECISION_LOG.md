@@ -1,5 +1,18 @@
 # Decision log
 
+## 2026-12-13 — Toy CH has Rust↔Python parity; still not router-wired
+
+Witness CH lives in `meridian.routing.ch_research` and Rust `ch` /
+`ch-parity` / engine-batch `ch_research`. Path/triangle parity holds.
+Not production CH/CRP; do not wire into OfflineRoutingService without
+DE-scale evidence and an ADR.
+
+## 2026-12-13 — Second road source remains evaluation/not_admitted
+
+HPMS/ARNOLD and OSM are inventoried via `second_source_eval`. Facility
+Type does not yield safe yes/reverse. OSM stays evaluation_only. No
+admission without rights review + orientation semantics.
+
 ## 2026-12-13 — Soft-mode fillers stay research; OSM blocked
 
 Soft-mode sidewalk/bike attributes are inventoried against candidate
