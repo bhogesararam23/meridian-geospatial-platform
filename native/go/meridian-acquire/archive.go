@@ -209,6 +209,10 @@ func pinnedHTTPSClient(timeout time.Duration) *http.Client {
 	}
 }
 
+// defaultHTTPSMaxBytes caps unbounded downloads when the ticket omits max_bytes.
+// Python policy should still set an explicit budget; this is defense-in-depth.
+const defaultHTTPSMaxBytes int64 = 512 * 1024 * 1024
+
 func downloadHTTPS(t Ticket) (string, error) {
 	timeout := 120 * time.Second
 	if t.TimeoutS > 0 {
@@ -216,6 +220,10 @@ func downloadHTTPS(t Ticket) (string, error) {
 	}
 	if err := rejectNonPublicHost(t.URL); err != nil {
 		return "", fmt.Errorf("url safety: %w", err)
+	}
+	maxBytes := t.MaxBytes
+	if maxBytes <= 0 {
+		maxBytes = defaultHTTPSMaxBytes
 	}
 	client := pinnedHTTPSClient(timeout)
 	req, err := http.NewRequest(http.MethodGet, t.URL, nil)
@@ -236,16 +244,13 @@ func downloadHTTPS(t Ticket) (string, error) {
 		return "", err
 	}
 	defer tmp.Close()
-	var reader io.Reader = resp.Body
-	if t.MaxBytes > 0 {
-		reader = io.LimitReader(resp.Body, t.MaxBytes+1)
-	}
+	reader := io.LimitReader(resp.Body, maxBytes+1)
 	n, err := io.Copy(tmp, reader)
 	if err != nil {
 		_ = os.Remove(tmp.Name())
 		return "", err
 	}
-	if t.MaxBytes > 0 && n > t.MaxBytes {
+	if n > maxBytes {
 		_ = os.Remove(tmp.Name())
 		return "", fmt.Errorf("response exceeds max_bytes")
 	}

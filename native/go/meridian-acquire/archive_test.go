@@ -40,6 +40,12 @@ func TestResolvePublicIPLiteral(t *testing.T) {
 	}
 }
 
+func TestDefaultHTTPSMaxBytes(t *testing.T) {
+	if defaultHTTPSMaxBytes != 512*1024*1024 {
+		t.Fatalf("unexpected default %d", defaultHTTPSMaxBytes)
+	}
+}
+
 func TestPinnedClientRejectsPrivateRedirect(t *testing.T) {
 	client := pinnedHTTPSClient(5 * time.Second)
 	// Exercise CheckRedirect directly with a crafted via chain.
