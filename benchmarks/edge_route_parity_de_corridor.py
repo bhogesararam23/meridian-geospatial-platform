@@ -119,8 +119,9 @@ def main() -> int:
         "pass": len(ok_rows) == len(PAIRS),
         "rows": rows,
         "note": (
-            "Shortest after Python _turn_penalty fix. Threshold 25 m. "
-            "Rust still lacks turn-restriction encoding."
+            "Shortest objective. Threshold 25 m. DE generation has 0 "
+            "turn restrictions; Rust absolute/bearing bans available via "
+            "sidecars when present."
         ),
     }
     path = ROOT / "benchmarks/results/edge_route_parity_de_corridor_2026-12-13.json"
