@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **270 commits** since `4bdfec5`)
+
+HEAD `b6c5714`. **270-commit milestone.** Locality-aware schedule;
+directionality completeness; fingerprint store; TLS/PITR drills; API
+negotiate; post-260 mosaic/CAS/search wave. Canonical success majority
+post-230; confirm HEAD. Blocked: LICENSE, spool, 1.3, live PITR/TLS.
+Keep discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — **267 commits** since `4bdfec5`)
 
 HEAD `fc8c1dc`. Continuum: directionality completeness; API version

@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **267+** since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **270** since `4bdfec5`).
 
-**CI:** Canonical **success** majority through `4a6437e`…`0ef197b` continuum (`f519e5a`/`acc6ca6` earlier); fixture fixes `ca859e2`/`575f6d5`; confirm latest HEAD (`fc8c1dc`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** majority through `4a6437e`…`0ef197b` continuum (`f519e5a`/`acc6ca6` earlier); fixture fixes `ca859e2`/`575f6d5`; confirm latest HEAD (`b6c5714`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -112,11 +112,12 @@
 - directionality_completeness never maps unknown→no.
 - api_version_negotiate_plan never invents endpoints or sandboxes.
 - region_fingerprint_store never invents digests or dirty sets.
+- artifact_locality_schedule never copies blobs or opens a bus.
 
 ## Recently verified (this segment)
 
-- Campaign 03 **267+ commits** from `4bdfec5`: global compute (+fingerprint store); distributed acquire; routing gates (+directionality completeness); search federation/eval; native geom+coord+filters; tiles; ops drills (TLS/PITR/failure/storage)+observability; developer fixtures/SDK/local env/API negotiate; client mobile/desktop gates; raster windowed+COG+terrain mosaic; C03 discovery log; prior 200–260 stack intact.
-- Canonical **success** majority through post-230 continuum; confirm HEAD `fc8c1dc`+.
+- Campaign 03 **270 commits** from `4bdfec5`: global compute (+fingerprint store); distributed acquire (+locality schedule); routing gates (+directionality completeness); search federation/eval; native geom+coord+filters; tiles; ops drills (TLS/PITR/failure/storage)+observability; developer fixtures/SDK/local env/API negotiate; client mobile/desktop gates; raster windowed+COG+terrain mosaic; C03 discovery log; prior 200–260 stack intact.
+- Canonical **success** majority through post-230 continuum; confirm HEAD `b6c5714`+.
 
 ## Active next (15)
 
