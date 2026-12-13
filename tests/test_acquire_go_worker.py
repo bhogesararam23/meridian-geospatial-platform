@@ -51,6 +51,9 @@ class GoWorkerBridgeTest(unittest.TestCase):
         self.assertTrue(h.get("ok"))
         self.assertEqual(h.get("service"), "meridian-acquire")
         self.assertIn("version", h)
+        self.assertIn("publish", h.get("ops") or [])
+        self.assertIn("check_url", h.get("ops") or [])
+        self.assertIn("hash_file", h.get("ops") or [])
 
     def test_check_url_refuses_loopback(self):
         os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
