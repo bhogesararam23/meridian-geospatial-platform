@@ -73,7 +73,7 @@ def records_from_generation_stats(stats: Mapping | None) -> list[dict]:
     if not isinstance(stats, dict):
         return []
     out: list[dict] = []
-    for key in ("package", "mrgbin", "artifact", "tileset", "archive"):
+    for key in ("package", "mrgbin", "mralt", "artifact", "tileset", "archive"):
         nested = stats.get(key)
         if isinstance(nested, dict):
             out.append({key: nested})

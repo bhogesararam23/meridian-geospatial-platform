@@ -63,6 +63,18 @@ class GcProtectTest(unittest.TestCase):
         self.assertEqual(len(recs), 2)
         self.assertEqual(protect_set_from_generation_stats(stats), {pkg, mrg})
 
+    def test_generation_stats_mralt(self):
+        alt, graph = "7" * 64, "6" * 64
+        stats = {
+            "mralt": {
+                "sha256": alt, "graph_sha256": graph,
+                "key": f"routing/alt/{alt}.mralt",
+            },
+        }
+        self.assertEqual(
+            protect_set_from_generation_stats(stats), {alt, graph})
+
+
     def test_catalogue_protect(self):
         import json
         import tempfile
