@@ -10,7 +10,7 @@
 | Current architecture record | Written | `docs/current/` |
 | Contributor setup without the pilot | Written and unit-tested | `docs/public/GETTING_STARTED.md` |
 | Search benchmark | Measured; haversine FFI deferred | `rank_haversine_share_*.json` |
-| Spool tileset | Built, not activated | `tile_spool_candidate.json` |
+| Spool tileset | Built, not activated; byte gap root-caused | `SPOOL_BYTE_IDENTITY.md`; rebuild under 1.3 before activate |
 | Routing artifact | DE package + mrgbin + connectivity QC | `de_graph_connectivity_*.json` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
 | Rust `meridian-geo` | +connectivity, restrictions sidecar, NDVI | Warm DE ~4.5×; NDVI ~6× research |

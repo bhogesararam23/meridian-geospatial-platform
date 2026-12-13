@@ -53,6 +53,13 @@ Either `source_path` or `url` (https only).
    the hostname) — same TOCTOU class as Python `_open_pinned`.
 4. Python opt-in: `MERIDIAN_ACQUIRE_BIN` + `MERIDIAN_ACQUIRE_USE_GO=1` in `engine.acquire`.
 
+## HTTPS safety (2026-12-13)
+
+- DNS-pinned dial + private/loopback/link-local/CGNAT refusal.
+- Redirects re-checked; max 5 hops.
+- When `max_bytes` is omitted/≤0 on HTTPS tickets, default **512 MiB**
+  cap applies (defense-in-depth; Python policy should still set budgets).
+
 ## Explicitly deferred
 
 - Replacing Python policy engine.

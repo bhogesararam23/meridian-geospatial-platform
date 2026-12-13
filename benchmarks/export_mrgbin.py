@@ -34,7 +34,7 @@ def export(pkg_path: Path, out_path: Path) -> dict:
     from meridian.routing import package
 
     t0 = time.perf_counter()
-    meta, topo, _restr = package.load(str(pkg_path))
+    meta, topo, restr = package.load(str(pkg_path))
     load_s = time.perf_counter() - t0
     node_ids = [n[0] for n in topo["nodes"]]
     id_to = {nid: i for i, nid in enumerate(node_ids)}
@@ -61,11 +61,26 @@ def export(pkg_path: Path, out_path: Path) -> dict:
             ))
     write_s = time.perf_counter() - t1
     size = out_path.stat().st_size
+    # Sidecar for Rust --restrictions (via remapped to dense node index).
+    from meridian.routing.restrictions_sidecar import write_restrictions_sidecar
+
+    rows = []
+    for (via, ein, eout), kinds in (restr or {}).items():
+        via_i = id_to.get(via)
+        if via_i is None:
+            continue
+        for kind in kinds:
+            rows.append([via_i, int(ein), int(eout), str(kind)])
+    side = out_path.with_suffix(out_path.suffix + ".restrictions.json")
+    # write helper expects package-shaped payload
+    n_restr = write_restrictions_sidecar({"restrictions": rows}, side)
     return {
         "generation_id": meta.get("generation_id"),
         "nodes": len(node_ids),
         "edges": len(edges),
         "bytes": size,
+        "restrictions": n_restr,
+        "restrictions_path": str(side),
         "load_s": round(load_s, 3),
         "write_s": round(write_s, 3),
         "out": str(out_path),
