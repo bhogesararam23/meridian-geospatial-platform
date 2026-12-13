@@ -24,11 +24,13 @@
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
 | Rust `meridian-geo` | Kernels + engine facade + SCC/degrees; **98+** lib tests | RDP retain Shapely; XYZ retain; research-only |
 | Go acquire / hash | Opt-in + worker **v0.1.14** metrics + durable idempo-file + CAS | `TestWorkerDurableIdempoFile` |
-| Graph partition | DE border 0.078%; stitch equal=10; ADR-0018 proposed | stitch JSON; `ADR-0018-…` |
-| Routing search algos | DE ALT settled 0.16× uni; bi ~0.95×; cost parity | `bench-alt-mrgbin`; `ALT_LANDMARKS.md` |
+| Graph partition | DE border 0.078%; stitch equal=10; ADR-0018 proposed; MRGOVL01 local CAS | stitch/overlay JSON; catalogue partition_set |
+| Routing search algos | Node ALT 0.16× settled; edge ALT+f-prune **~0.05×** wall | `bench-alt-mrgbin`; `bench-edge-alt-mrgbin` |
 | Acquire leases | Multi-process file leases + Go batch skip | `leases.py`; `test_acquire_leases` |
-| Directionality uncertainty | unknown/low/stale/disputed states | `uncertainty.py` |
+| Directionality uncertainty | unknown/low/stale/disputed; coverage intel folded | `uncertainty.py`; `coverage_intel` |
 | HPMS orientation inventory | Candidate fields listed; still not interpretable | `hpms_schema.inventory_orientation_fields` |
+| Renderer draw budget | coveringTiles + estimateDrawBudget (no GPU yet) | `draw_budget_bench.mjs` |
+| Archive GC overlays | Protect mrgovl + partition_set digests | `gc_protect.py` |
 | Renderer profile | CPU MVT/PMTiles decode microbench landed | `renderer/bench/decode_bench.mjs` |
 | Raster COG | Windowed reads + scale/offset/nodata/window_stats | `test_cog_scale_offset` |
 | Artifact lifecycle | 15-stage MRGBIN01 checklist | `test_artifact_lifecycle` |
