@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `a7b271d` (~225 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `c3d9e13` (~229 commits since `ac03957`).
 
 **CI:** Native Geo **success** (CH). Native Go **0.1.19** **success**. Canonical **success** on `c0e1abf` / `349da4e`; later HEADs often still queued — confirm before claiming. Do not re-audit.
 
@@ -39,26 +39,26 @@
 ## Recently verified (this segment)
 
 - Rust CH + engine facade; coverage overlap/gaps/change; second-source eval.
-- COG plan_windows; renderer zoom invalidate; ops evidence gates; lease heartbeat.
-- Go **0.1.19** zip list + Python extract_plan; gateway fairness + CLI.
-- Catalogue↔CAS verify + `archive catalogue-verify`; stitch_readiness.
-- Alternatives QC + Python/TS SDK alternatives helpers; directionality admission rules.
-- Partition-set stitch readiness; Canonical green on `c0e1abf`; Native Go green on `3e22a69`.
+- COG plan_windows; renderer zoom invalidate; ops evidence (PITR/TLS/supply-chain).
+- Go **0.1.19** zip list + extract_plan; gateway fairness + CLIs.
+- Catalogue↔CAS verify + stitch_readiness; alternatives QC + Python/TS SDK helpers.
+- Directionality admission rules folded into graph QC.
+- Canonical green on `c0e1abf`; Native Go green on `3e22a69`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `c0421c8`+.
+1. Confirm Canonical green on `c3d9e13`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
-5. Actual PITR drill + TLS handshake evidence files (feed `ops.recovery_evidence`).
-6. `pip-audit --run` when tool installed; record evidence.
-7. GPU timing / real MVT fingerprint fixtures.
-8. Soft-mode municipal ADA GIS rights review (per jurisdiction).
-9. Cross-host acquire leases / distributed rate counters.
-10. Opt-in multi-process encode vs sequential (scratch only).
-11. DE ALT attach to generation when PG up.
-12. Time-dependent only with admitted GTFS/open feed.
-13. LICENSE blocked.
-14. Do not activate spool / LICENSE / production flags.
-15. Expand CH toward DE-scale only with measured evidence first.
+5. Actual PITR drill + TLS handshake + pip-audit evidence files.
+6. GPU timing / real MVT fingerprint fixtures.
+7. Soft-mode municipal ADA GIS rights review (per jurisdiction).
+8. Cross-host acquire leases / distributed rate counters.
+9. Opt-in multi-process encode vs sequential (scratch only).
+10. DE ALT attach to generation when PG up.
+11. Time-dependent only with admitted GTFS/open feed.
+12. LICENSE blocked.
+13. Do not activate spool / LICENSE / production flags.
+14. Expand CH toward DE-scale only with measured evidence first.
+15. Keep discovering integrated native/CAS/ops units.

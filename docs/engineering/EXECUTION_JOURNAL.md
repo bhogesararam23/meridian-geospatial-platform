@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~229 commits / admission in graph QC)
+
+Supply-chain evidence gate; graph QC folds admission rules; TS/Python
+SDK alternatives helpers; stitch readiness. ~229 commits since
+`ac03957`. Still blocked: spool activate, LICENSE, 1.3 rebuild (55432),
+live PITR/TLS/pip-audit drills. Next: Canonical on HEAD; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~223 commits / stitch readiness + SDK alts)
 
 Partition-set stitch readiness; SDK alternatives QC helper; extract plan
