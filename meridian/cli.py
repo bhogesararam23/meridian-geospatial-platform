@@ -7,6 +7,7 @@ Usage:
     python -m meridian archive inventory [--root DIR]
     python -m meridian archive stat <sha256> [--root DIR]
     python -m meridian archive has <sha256> [--root DIR]
+    python -m meridian archive purge-tmp [--root DIR] [--dry-run]
     python -m meridian archive verify-blobs <sha256>... [--root DIR]
     python -m meridian archive put <file> [--root DIR]
     python -m meridian acquire <dataset-id> [--root DIR] [--allow-http]
@@ -91,6 +92,14 @@ def cmd_archive_has(args) -> int:
         "ok": True, "sha256": args.sha256, "exists": exists,
     }, indent=2, sort_keys=True))
     return 0
+
+
+def cmd_archive_purge_tmp(args) -> int:
+    """Remove ``.tmp-`` crash leftovers under the blob tree."""
+    store = _store(args.root)
+    rep = store.purge_tmp(dry_run=bool(args.dry_run))
+    print(json.dumps(rep, indent=2, sort_keys=True))
+    return 0 if rep.get("ok") else 1
 
 
 def cmd_archive_verify_blobs(args) -> int:
@@ -746,6 +755,11 @@ def main(argv=None) -> int:
     ph.add_argument("sha256")
     ph.add_argument("--root", default=str(DEFAULT_ROOT))
     ph.set_defaults(fn=cmd_archive_has)
+    ppt = asub.add_parser(
+        "purge-tmp", help="remove .tmp- crash leftovers under blobs/")
+    ppt.add_argument("--root", default=str(DEFAULT_ROOT))
+    ppt.add_argument("--dry-run", action="store_true")
+    ppt.set_defaults(fn=cmd_archive_purge_tmp)
     pvb = asub.add_parser(
         "verify-blobs", help="batch re-hash CAS blobs (max 256)")
     pvb.add_argument("sha256", nargs="+")

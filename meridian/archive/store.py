@@ -421,6 +421,39 @@ class ArchiveStore:
             "path": str(self.root),
         }
 
+    def purge_tmp(self, *, dry_run: bool = False) -> dict:
+        """Remove crash leftover ``.tmp-`` files under the blob tree.
+
+        Only deletes files whose names contain ``.tmp-`` beneath
+        ``blobs/``. Never touches completed CAS objects or the ledger.
+        ``dry_run`` lists candidates without deleting.
+        """
+        found: list[str] = []
+        removed: list[str] = []
+        errors: list[dict] = []
+        if self.blobs.is_dir():
+            for p in sorted(self.blobs.rglob("*")):
+                if not p.is_file() or ".tmp-" not in p.name:
+                    continue
+                found.append(str(p))
+                if dry_run:
+                    continue
+                try:
+                    p.unlink()
+                    removed.append(str(p))
+                except OSError as e:
+                    errors.append({"path": str(p), "error": str(e)})
+        return {
+            "ok": len(errors) == 0,
+            "dry_run": dry_run,
+            "tmp_found": len(found),
+            "tmp_removed": len(removed),
+            "found": found,
+            "removed": removed,
+            "errors": errors,
+            "path": str(self.blobs),
+        }
+
     def acknowledge_external_blob(
             self, sha256: str, *, size_bytes: int | None = None,
             source: str = "<external>", meta: dict | None = None,
