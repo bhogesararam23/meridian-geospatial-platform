@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~193 commits / SDKs + offline_nav + graph_qc)
+
+Continued: offline nav readiness; graph_qc soft-mode/uncertainty; Python
++ TypeScript SDK drain/map-match QC helpers; stream-verify CLI;
+subscriptions. Go **0.1.18** CI green; Canonical green `e04b01a`. Still
+blocked: spool activate, LICENSE, production flags, 1.3 rebuild
+(55432), PITR/TLS. Next: Canonical on latest; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~188 commits / subscriptions + stream-verify CLI)
 
 Continued: spatial subscription overlap + coverage fold; archive

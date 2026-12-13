@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `2a62314` (~188 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `7a9db25` (~193 commits since `ac03957`).
 
-**CI:** Native Go **0.1.18** **success**. Canonical **success** on `e04b01a` (metrics purge). Confirm latest HEAD Canonical. Do not re-audit.
+**CI:** Native Go **0.1.18** **success**. Canonical **success** on `e04b01a`. Confirm latest HEAD Canonical. Do not re-audit.
 
 ## Do not repeat
 
@@ -32,18 +32,18 @@
 - Drain middleware: `/health` and `/metrics` exempt from 503.
 - Toy CH is research-only — not wired into the router.
 - Spatial subscriptions are interest records only — no Kafka/NATS/gRPC.
+- Full `tests.test_python_sdk` can hang on PG — use isolated smoke or CI.
 
 ## Recently verified (this segment)
 
-- MRALT autodiscover + DE local ALT cost parity; soft-mode + coverage Q&A.
-- Go **0.1.18** drain + Python bridge; NBR; toy CH + lab makespan.
-- Conflict severity; ratelimit stale purge + metrics scrape; stream-verify CLI.
-- Spatial subscription overlap helpers folded into coverage intel.
+- MRALT autodiscover + DE ALT parity; soft-mode; Go **0.1.18** drain; NBR; toy CH.
+- Conflict severity; reserve purge + metrics; stream-verify; spatial subscriptions.
+- Offline nav readiness; graph_qc soft-mode/uncertainty; Python+TS SDK drain/QC helpers.
 - Canonical green on `e04b01a`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on latest HEAD (`2a62314`+).
+1. Confirm Canonical green on latest HEAD (`7a9db25`+).
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
