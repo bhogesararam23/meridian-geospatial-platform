@@ -1,5 +1,11 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **267 commits** since `4bdfec5`)
+
+HEAD `fc8c1dc`. Continuum: directionality completeness; API version
+negotiate; region fingerprint store; TLS/PITR drills; post-260 mosaic.
+Canonical success majority post-230; confirm HEAD. Blocked: LICENSE,
+spool, 1.3, live PITR/TLS. Keep discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — **263 commits** since `4bdfec5`)
 
 HEAD `32eddd5`. TLS + PITR drill planners (evidence-gated, incomplete
