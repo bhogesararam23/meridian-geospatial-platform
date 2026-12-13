@@ -28,7 +28,8 @@ def register(path: str | Path, record: Mapping, *,
     """Append or replace an artifact by sha256; write catalogue atomically.
 
     ``kind`` may be ``mrgbin``, ``mrgpkg``, ``mrgovl`` (border overlay),
-    or ``partition_set`` (ADR-0018 partition set + overlay digest).
+    ``partition_set`` (ADR-0018 partition set + overlay digest), or
+    ``mralt`` (MRALT01 landmark table sidecar).
     """
     p = Path(path)
     doc = load_catalogue(p)
@@ -45,6 +46,7 @@ def register(path: str | Path, record: Mapping, *,
         "format": record.get("format") or record.get("mrgbin_version") or kind,
         "partition_set_sha256": record.get("partition_set_sha256"),
         "overlay_sha256": record.get("overlay_sha256"),
+        "graph_sha256": record.get("graph_sha256"),
         "registered_at": datetime.now(timezone.utc).isoformat(),
         "record": dict(record),
     }
@@ -59,6 +61,32 @@ def register(path: str | Path, record: Mapping, *,
                    encoding="utf-8")
     tmp.replace(p)
     return entry
+
+
+def register_mralt(
+        path: str | Path,
+        *,
+        sha256: str,
+        graph_sha256: str,
+        key: str | None = None,
+        size_bytes: int | None = None,
+        landmarks: int | None = None,
+) -> dict:
+    """Register an MRALT01 landmark sidecar linked to a graph digest.
+
+    Does not invent landmark distances; caller supplies content hash.
+    """
+    if not isinstance(graph_sha256, str) or len(graph_sha256) != 64:
+        raise ValueError("graph_sha256 required (64 hex)")
+    record = {
+        "sha256": sha256.lower(),
+        "graph_sha256": graph_sha256.lower(),
+        "key": key,
+        "size_bytes": size_bytes,
+        "landmarks": landmarks,
+        "format": "MRALT01",
+    }
+    return register(path, record, kind="mralt")
 
 
 def register_partition_set(

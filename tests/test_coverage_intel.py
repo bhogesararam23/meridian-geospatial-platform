@@ -55,10 +55,18 @@ class CoverageIntelTest(unittest.TestCase):
              "licence_domain": "us_gov"},
         ])
         q = answer_coverage_questions(
-            s, directionality={"total": 10, "unknown": 10})
+            s, directionality={"total": 10, "unknown": 10},
+            attribute_conflicts={"has_conflicts": True,
+                                 "conflict_field_count": 2,
+                                 "entity_id": "e1"},
+            freshness={"stale": [{"key": "places:de"}],
+                       "fresh": [], "unknown_age": []})
         self.assertIn("roads:de", q["regions_with_usable_data"])
         self.assertTrue(q["questions"]["poor_directional_routing"])
         self.assertEqual(q["sources"], ["tiger"])
+        self.assertTrue(q["questions"]["has_attribute_conflicts"])
+        self.assertTrue(q["questions"]["has_stale_layers"])
+        self.assertEqual(q["attribute_conflicts"]["conflict_field_count"], 2)
 
     def test_uncertainty_summary_shape(self):
         from meridian.routing.uncertainty import summarize_uncertainty

@@ -68,6 +68,19 @@ class RoutingCatalogueTest(unittest.TestCase):
             self.assertEqual(len(active_ovl), 1)
             self.assertEqual(len(active_set), 1)
 
+    def test_register_mralt(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "cat.json"
+            gsha = "1" * 64
+            asha = "2" * 64
+            entry = C.register_mralt(
+                path, sha256=asha, graph_sha256=gsha,
+                key=f"routing/alt/{asha}.mralt", size_bytes=99, landmarks=8)
+            self.assertEqual(entry["kind"], "mralt")
+            self.assertEqual(entry["format"], "MRALT01")
+            self.assertEqual(entry["graph_sha256"], gsha)
+            self.assertEqual(len(C.list_active(path, kind="mralt")), 1)
+
     def test_retire_pin_and_audit(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "cat.json"

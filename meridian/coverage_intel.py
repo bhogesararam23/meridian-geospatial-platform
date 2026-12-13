@@ -93,15 +93,21 @@ def answer_coverage_questions(
         layer_summary: Mapping[str, Any] | None,
         *,
         directionality: Mapping[str, Any] | None = None,
+        attribute_conflicts: Mapping[str, Any] | None = None,
+        freshness: Mapping[str, Any] | None = None,
 ) -> dict:
     """High-level Q&A over coverage + directionality summaries.
 
     Does not invent geographic completeness beyond provided rows.
+    Optional ``attribute_conflicts`` from ``match.conflicts`` and
+    ``freshness`` from ``freshness_report`` are folded when provided.
     """
     layers = (layer_summary or {}).get("layers") or []
     usable = [x for x in layers if x.get("usable")]
     incomplete = (layer_summary or {}).get("incomplete_layers") or []
     gap = routing_directionality_gap(directionality)
+    conflicts = attribute_conflicts if isinstance(attribute_conflicts, Mapping) else {}
+    fresh = freshness if isinstance(freshness, Mapping) else {}
     return {
         "regions_with_usable_data": [
             f"{x.get('layer')}:{x.get('scope')}" for x in usable
@@ -110,6 +116,16 @@ def answer_coverage_questions(
         "sources": list((layer_summary or {}).get("sources") or []),
         "licences": list((layer_summary or {}).get("licences") or []),
         "directional_routing_coverage": gap,
+        "attribute_conflicts": {
+            "has_conflicts": bool(conflicts.get("has_conflicts")),
+            "conflict_field_count": int(conflicts.get("conflict_field_count") or 0),
+            "entity_id": conflicts.get("entity_id"),
+        } if conflicts else None,
+        "freshness": {
+            "stale_count": len(fresh.get("stale") or []),
+            "unknown_age_count": len(fresh.get("unknown_age") or []),
+            "fresh_count": len(fresh.get("fresh") or []),
+        } if fresh else None,
         "questions": {
             "which_regions_usable": [f"{x.get('layer')}:{x.get('scope')}"
                                      for x in usable],
@@ -117,6 +133,8 @@ def answer_coverage_questions(
             "which_sources": list((layer_summary or {}).get("sources") or []),
             "which_licences": list((layer_summary or {}).get("licences") or []),
             "poor_directional_routing": not gap.get("directional_routing_ready"),
+            "has_attribute_conflicts": bool(conflicts.get("has_conflicts")),
+            "has_stale_layers": bool(fresh.get("stale")),
         },
     }
 
