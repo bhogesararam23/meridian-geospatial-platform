@@ -104,6 +104,22 @@ roll back by restoring a DB backup, not by editing applied files.
 
 - Health: `GET /healthz` (nginx), `GET /health` and `/v1/system/health`
   (gateway), per-service `/health` on the internal network.
+- Metrics: scrape the **gateway** on the compose network
+  (`http://gateway:8800/metrics`), not the public nginx port.
+  `/metrics` is admin-gated. Tile/search/routing/raster have no
+  scrape endpoint. Recommended: `MERIDIAN_GATEWAY_WORKERS=1` so one
+  process owns the counters; if you keep the compose default of 2,
+  filter Prometheus by the `worker` pid label. Smoke check (internal
+  network only):
+
+  ```bash
+  docker compose -f docker-compose.deploy.yml exec gateway \
+    python -c "import os,urllib.request as u; r=u.Request('http://127.0.0.1:8800/metrics',headers={'X-Admin-Token':os.environ['MERIDIAN_ADMIN_TOKEN']}); print(u.urlopen(r).read()[:200])"
+  ```
+
+  A Prometheus sidecar on the compose network should scrape
+  `gateway:8800/metrics` with the `X-Admin-Token` header. nginx does
+  not forward `/metrics`.
 - Logs: `docker compose -f docker-compose.deploy.yml logs -f <svc>`.
 - Usage retention (cron on the host or a scheduled container):
   ```bash

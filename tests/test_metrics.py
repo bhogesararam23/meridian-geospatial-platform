@@ -87,6 +87,11 @@ class Exposition(Base):
     def test_empty_registry_is_valid(self):
         self.assertEqual(parse(ob.prometheus_text()), ({}, {}))
 
+    def test_extra_labels_attach_worker(self):
+        ob.incr("gateway.requests", family="tiles", status="200")
+        text = ob.prometheus_text(extra_labels={"worker": "4242"})
+        self.assertIn('worker="4242"', text)
+
     def test_snapshot_shape_is_unchanged_for_ops(self):
         ob.observe_timing("workflow.stage.x", 0.5)
         ob.observe_timing("workflow.stage.x", 1.5)

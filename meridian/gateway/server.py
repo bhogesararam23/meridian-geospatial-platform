@@ -510,8 +510,10 @@ def metrics(request: Request):
     must be configured) — metrics reveal traffic shape and are not public."""
     if not _admin_ok(request):
         return Response(status_code=403, content="forbidden\n", media_type="text/plain")
-    body = prometheus_text({"service": "meridian-gateway",
-                            "version": GATEWAY_VERSION})
+    body = prometheus_text(
+        {"service": "meridian-gateway", "version": GATEWAY_VERSION},
+        extra_labels={"worker": str(os.getpid())},
+    )
     # Process-local rate-limit reservation gauges (ADR-0015 reserve batches).
     from . import ratelimit
     purged = ratelimit.purge_stale_reservations()

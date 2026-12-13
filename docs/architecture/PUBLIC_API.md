@@ -171,6 +171,15 @@ mc.tilesets(); mc.raster_tilesets(); mc.datasets(); mc.styles()
 otherwise the gateway mints a fresh 16-hex id. `x-ratelimit-limit`
 is sent on authenticated responses.
 
+## Metrics
+
+`GET /metrics` (Prometheus text 0.0.4) is **not** under `/v1/` and is
+not proxied by nginx. It requires `X-Admin-Token`. Every series
+includes a `worker` label (OS pid) so two uvicorn workers in one
+container do not look like counter resets. Tile/search/routing/raster
+increment in-process counters but **do not** expose `/metrics`; only
+the gateway is scrapeable.
+
 ## CORS
 
 `MERIDIAN_CORS_ORIGINS` (comma-separated). Dev default allows

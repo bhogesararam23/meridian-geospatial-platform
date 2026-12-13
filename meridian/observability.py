@@ -172,14 +172,17 @@ def _lab(lab: tuple, extra: tuple = ()) -> str:
     return "{" + ",".join(f'{_prom_name(k)}="{_esc(v)}"' for k, v in items) + "}" if items else ""
 
 
-def prometheus_text(info: dict | None = None) -> str:
+def prometheus_text(info: dict | None = None,
+                    extra_labels: dict | None = None) -> str:
     """Prometheus text exposition (v0.0.4) of every counter and histogram.
 
     Counters are exported as ``meridian_<name>_total``, timings as
     ``meridian_<name>_seconds`` histograms. Metric and label names are
     sanitised; label VALUES are escaped. ``info`` becomes a constant
-    ``meridian_build_info`` gauge.
+    ``meridian_build_info`` gauge. ``extra_labels`` (e.g. worker pid)
+    is appended to every sample so multiprocess scrapes do not collide.
     """
+    extra = _labels(extra_labels or {})
     lines: list[str] = []
     with _LOCK:
         plain = dict(METRICS)
@@ -188,7 +191,7 @@ def prometheus_text(info: dict | None = None) -> str:
     if info:
         lines += ["# HELP meridian_build_info Build information.",
                   "# TYPE meridian_build_info gauge",
-                  f"meridian_build_info{_lab(_labels(info))} 1"]
+                  f"meridian_build_info{_lab(_labels(info), extra)} 1"]
     by_name: dict[str, list] = {}
     for name, v in plain.items():
         by_name.setdefault(name, []).append(((), v))
@@ -199,7 +202,7 @@ def prometheus_text(info: dict | None = None) -> str:
         pn = pn if pn.endswith("_total") else pn + "_total"
         lines += [f"# HELP meridian_{pn} Counter.", f"# TYPE meridian_{pn} counter"]
         for lab, v in sorted(by_name[name]):
-            lines.append(f"meridian_{pn}{_lab(lab)} {v}")
+            lines.append(f"meridian_{pn}{_lab(lab, extra)} {v}")
     h_by: dict[str, list] = {}
     for (name, lab), d in hists.items():
         h_by.setdefault(name, []).append((lab, d))
@@ -210,10 +213,12 @@ def prometheus_text(info: dict | None = None) -> str:
             cum = 0
             for b, c in zip(BUCKETS, counts):
                 cum += c
-                lines.append(f"{pn}_bucket{_lab(lab, (('le', repr(b)),))} {cum}")
-            lines.append(f"{pn}_bucket{_lab(lab, (('le', '+Inf'),))} {n}")
-            lines.append(f"{pn}_sum{_lab(lab)} {total!r}")
-            lines.append(f"{pn}_count{_lab(lab)} {n}")
+                lines.append(
+                    f"{pn}_bucket{_lab(lab, extra + (('le', repr(b)),))} {cum}")
+            lines.append(
+                f"{pn}_bucket{_lab(lab, extra + (('le', '+Inf'),))} {n}")
+            lines.append(f"{pn}_sum{_lab(lab, extra)} {total!r}")
+            lines.append(f"{pn}_count{_lab(lab, extra)} {n}")
     # HELP text is fixed and never embeds caller-supplied names: a raw name
     # containing a newline could otherwise inject a forged "# TYPE" line.
     return ("\n".join(lines) + "\n") if lines else ""
