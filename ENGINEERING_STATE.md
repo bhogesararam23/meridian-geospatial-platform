@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `c51aa28` — verify with `git rev-parse HEAD` (`71b6976` → **141** commits).
+**HEAD:** `5fbeaef` — verify with `git rev-parse HEAD` (`71b6976` → **145** commits).
 
 ## Do not repeat
 
@@ -12,15 +12,15 @@
 - No MVT cross-lang byte-parity claims; no production flag enablement without review.
 - No `.mrgbin` commits; no inventing a root software licence.
 - No full repository re-audit after compaction — resume from this file.
-- Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3 dep not added; no in-tree C++ yet.
+- Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3/C++/Tauri/WASM not scaffolded.
 - Do not activate old 1.2 spool candidate; rebuild under tile build **1.3** first.
 - Rebuild stale `meridian-acquire.exe` after Go source changes.
 
 ## Recently verified
 
-- Spool BUILD 1.3; restrictions sidecar; flip-y/ring-area CI; DE connectivity timings.
-- Go SSRF hardening; road_class interning; native CLI smoke; MVT dual-run.
-- C++ vs Rust research note PROPOSED; MrgbinRouter ready-line hardened.
+- Spool BUILD 1.3; restrictions sidecar; flip-y/ring-area CI; DE connectivity.
+- Go SSRF + AcquireVersion; road_class interning; native CLI smoke; MVT dual-run.
+- Research notes: H3/S2, C++ vs Rust, WASM prep, (pending) Tauri eval.
 
 ## Active next (15)
 
@@ -33,7 +33,7 @@
 7. PITR / TLS drills.
 8. Second road source admission.
 9. LICENSE blocked.
-10. Desktop/Tauri proposed-only.
+10. Desktop/Tauri proposed-only (see DESKTOP_TAURI_EVAL.md).
 11. WASM geometry prep proposed-only.
 12. Coverage incremental update profile.
 13. After compaction: resume here — skip full re-audit.
