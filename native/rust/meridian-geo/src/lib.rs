@@ -12,6 +12,7 @@ mod edge_route;
 pub mod mrgbin;
 mod ndvi;
 mod normalize;
+mod ring;
 
 pub use connectivity::{undirected_components, ComponentStats};
 pub use edge_route::{
@@ -20,6 +21,7 @@ pub use edge_route::{
 };
 pub use ndvi::{normalised_difference as ndvi_normalised_difference, NODATA as NDVI_NODATA};
 pub use normalize::normalize_name;
+pub use ring::{flip_y, signed_area};
 
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;

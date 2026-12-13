@@ -1,0 +1,42 @@
+//! Polygon ring helpers for MVT / geometry parity.
+
+/// Signed area via shoelace (positive = counter-clockwise for y-up).
+pub fn signed_area(ring: &[[f64; 2]]) -> f64 {
+    if ring.len() < 3 {
+        return 0.0;
+    }
+    let n = if ring.first() == ring.last() && ring.len() > 1 {
+        ring.len() - 1
+    } else {
+        ring.len()
+    };
+    let mut a = 0.0;
+    for i in 0..n {
+        let j = (i + 1) % n;
+        a += ring[i][0] * ring[j][1] - ring[j][0] * ring[i][1];
+    }
+    a / 2.0
+}
+
+/// Flip MVT y-down coordinates to y-up: `y' = extent - y`.
+pub fn flip_y(ring: &[[f64; 2]], extent: f64) -> Vec<[f64; 2]> {
+    ring.iter().map(|p| [p[0], extent - p[1]]).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unit_square_ccw_positive_y_up() {
+        let ring = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [0.0, 0.0]];
+        assert!(signed_area(&ring) > 0.0);
+    }
+
+    #[test]
+    fn flip_y_preserves_abs_area() {
+        let ring = [[10.0, 20.0], [50.0, 20.0], [50.0, 60.0], [10.0, 60.0], [10.0, 20.0]];
+        let flipped = flip_y(&ring, 4096.0);
+        assert!((signed_area(&ring).abs() - signed_area(&flipped).abs()).abs() < 1e-9);
+    }
+}
