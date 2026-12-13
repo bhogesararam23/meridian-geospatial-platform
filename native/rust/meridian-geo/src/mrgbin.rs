@@ -188,6 +188,22 @@ mod tests {
     }
 
     #[test]
+    fn reject_bad_magic_and_truncated() {
+        assert!(matches!(
+            parse_graph(b"NOPE"),
+            Err(MrgbinError::Format(_))
+        ));
+        let mut ok = Vec::from(*MAGIC);
+        ok.extend_from_slice(&3u32.to_le_bytes());
+        ok.extend_from_slice(&1u32.to_le_bytes());
+        // claim one edge but supply no records
+        assert!(matches!(
+            parse_graph(&ok),
+            Err(MrgbinError::Format(_))
+        ));
+    }
+
+    #[test]
     fn roundtrip_line_of_64_edges() {
         let n = 65usize;
         let mut edges = Vec::with_capacity(n - 1);
