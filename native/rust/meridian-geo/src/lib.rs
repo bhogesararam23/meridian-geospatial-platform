@@ -10,6 +10,7 @@
 mod bbox;
 mod clip;
 mod connectivity;
+mod geohash;
 mod edge_route;
 pub mod mrgbin;
 mod ndvi;
@@ -20,6 +21,7 @@ mod webmerc;
 
 pub use bbox::{filter_points_in_aabb, point_in_aabb};
 pub use clip::{clip_polyline, clip_segment, Aabb};
+pub use geohash::{decode as geohash_decode, encode as geohash_encode};
 pub use connectivity::{undirected_components, ComponentStats};
 pub use edge_route::{
     bearing_deg, bearing_delta_deg, car_speed_kmh, parse_nodes_sidecar,

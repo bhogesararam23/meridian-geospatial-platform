@@ -39,6 +39,8 @@ fn main() -> ExitCode {
         Some("clip-polyline") => cmd_clip_polyline(args),
         Some("bearing") => cmd_bearing(args),
         Some("filter-bbox") => cmd_filter_bbox(args),
+        Some("geohash-encode") => cmd_geohash_encode(args),
+        Some("geohash-decode") => cmd_geohash_decode(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -67,8 +69,79 @@ fn main() -> ExitCode {
                  bench-simplify-rdp --points N --iters N --tol F\n\
                  clip-polyline --minx F --miny F --maxx F --maxy F < [[x,y],...]\n\
                  bearing --lon1 F --lat1 F --lon2 F --lat2 F\n\
-                 filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]"
+                 filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]\n\
+                 geohash-encode --lon F --lat F --precision N\n\
+                 geohash-decode --hash STR"
             );
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn cmd_geohash_encode(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::geohash_encode;
+
+    let mut lon = None;
+    let mut lat = None;
+    let mut precision: usize = 8;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon", Some(v)) => lon = v.parse().ok(),
+            ("--lat", Some(v)) => lat = v.parse().ok(),
+            ("--precision", Some(v)) => precision = v.parse().unwrap_or(precision),
+            _ => {
+                eprintln!("usage: geohash-encode --lon F --lat F --precision N");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(lon), Some(lat)) = (lon, lat) else {
+        eprintln!("usage: geohash-encode --lon F --lat F --precision N");
+        return ExitCode::from(2);
+    };
+    match geohash_encode(lon, lat, precision) {
+        Ok(h) => {
+            println!("{}", serde_json::json!({"geohash": h, "precision": precision}));
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn cmd_geohash_decode(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::geohash_decode;
+
+    let mut hash = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--hash", Some(v)) => hash = Some(v),
+            _ => {
+                eprintln!("usage: geohash-decode --hash STR");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(hash) = hash else {
+        eprintln!("usage: geohash-decode --hash STR");
+        return ExitCode::from(2);
+    };
+    match geohash_decode(&hash) {
+        Ok((lon, lat, elon, elat)) => {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "lon": lon, "lat": lat,
+                    "lon_err": elon, "lat_err": elat,
+                    "geohash": hash,
+                })
+            );
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("{e}");
             ExitCode::from(2)
         }
     }

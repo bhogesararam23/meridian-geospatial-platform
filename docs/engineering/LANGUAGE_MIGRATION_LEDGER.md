@@ -27,6 +27,8 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Web Mercator tile_xy | Python (`coverage`) | Rust `webmerc::tile_xy` | CLI parity vs coverage clamp math | test_webmerc_tile_parity | **parity** (CLI) | keep Python/SQL | Useful for offline cell math; SQL still authoritative for builds |
 | Polyline RDP simplify | Shapely/GEOS | Rust `simplify_rdp` | out_len match; Rust **0.74×** Shapely @50k×20 | simplify_rdp_py_vs_rust JSON | **retain Shapely** | keep Shapely | GEOS wins; Rust for WASM/offline without GEOS only |
 | Refresh → coverage | — | Python stage | Opt-in `update_coverage` after reconcile | test_freshness_snapshots | **done** (workflow) | omit flag | `build_staged` or `append_points` |
+| Geohash encode/decode | — | Rust research | Wikipedia vector `u4pruydqqvj`; does **not** replace hybrid IDs / XYZ cells | test_geohash_parity | **research** | — | Hierarchical ID experiment only |
+| AABB polyline clip / bbox filter | Shapely / Python | Rust CLI | Shapely parity for open lines; inclusive point filter | test_clip_* / test_filter_bbox_* | **research** | keep Shapely tile clip | Production `clip_to_tile` remains Shapely |
 
 ## Rejected / blocked
 
