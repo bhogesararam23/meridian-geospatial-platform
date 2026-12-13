@@ -1,5 +1,14 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~361 / replication + tile meta + raster shards)
+
+Continued from partitions/job_protocol/engine: `job_bridge`→scheduler,
+`raster.region_jobs`, autocomplete_eval, CAS `replication_plan`, tile
+`metadata_validate` (never activates). Canonical **success** on `007ed9f`;
+Go **0.1.22**. HEAD ~`74bf82f`. Still blocked: spool activate, LICENSE,
+1.3 rebuild, live PITR/TLS. Next: confirm CI on HEAD; hierarchical routing
+bench; keep discovering.
+
 ## 2026-12-13 (Campaign 03 — partitions + job protocol + engine facade)
 
 From `4bdfec5` (~343): XYZ `geo_compute` (plan/assign/cross-region/incremental),

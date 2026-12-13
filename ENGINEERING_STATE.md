@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` = `origin/main` @ `c742480` (~352 commits since `ac03957`; wave-3 lands after this pin).
+**Branch:** `main` @ `74bf82f` (~361 commits since `ac03957`). Prefer `git rev-parse HEAD`.
 
-**CI:** Canonical **success** on `4bdfec5` chain; confirm after Campaign 03 pushes. Native Go **0.1.22** (job_protocol). PG 5432/55432 connect probes hang — reserve/1.3/PITR **NOT RUN**; do not block on `meridian.db.connect`.
+**CI:** Canonical **success** on `007ed9f` (job protocol / engine facade pin) and earlier Campaign 03 chain (`c742480`). Native Go **0.1.22** green on `007ed9f`. Confirm Canonical on `5cf511a`/`74bf82f` when runs finish. PG 5432/55432 connect probes hang — reserve/1.3/PITR **NOT RUN**; do not block on `meridian.db.connect`.
 
 ## Do not repeat
 
@@ -45,23 +45,28 @@
 - Sparse fixtures are hand-built test graphs — not production coverage.
 - CAS integrity evidence requires sample_ok=true — inventory alone insufficient.
 - `incoming_staleness_report` / integrity audit never delete leftovers — use purge_tmp after review.
-- Search relevance_eval is fixture MRR/hit@k only — not live A/B quality claims.
+- Search relevance_eval / autocomplete_eval are fixture MRR/hit@k only — not live A/B quality claims.
 - geo_compute region plans cap `max_regions` — never materialize a planet tile list in one process.
 - Incremental recompute plans do not invent dirty regions beyond explicit ids / bbox expansion.
+- Tile metadata_validate never activates tilesets (`activatable` always false).
+- Artifact replication_plan never copies blobs — digests must already exist in CAS.
 
 ## Recently verified (this segment)
 
-- Campaign 03: XYZ `geo_compute` + cross-region fan-out + incremental recompute planner.
-- Campaign 03: `worker_registry` + `job_protocol` (Python) + Go **0.1.22** `ParseJobTicket`.
-- Campaign 03: `search.relevance_eval`; tile `region_encode_plan` (research).
-- Campaign 03: Rust `engine` facade — ring validate / PIP / tile_xy / graph components / terrain grids.
-- Local: engine:: 8 OK; go test OK; Python geo/job/tile/relevance suites OK.
+- Campaign 03 global compute: XYZ plan/assign/cross-region/incremental; CLI `geo-compute`.
+- Distributed processing: `worker_registry`, `job_protocol` + Go **0.1.22**, `job_bridge` → scheduler.
+- Search: fixture `relevance_eval` + `autocomplete_eval`.
+- Tiles: `region_encode_plan` (research) + `metadata_validate` (no activate).
+- Raster: `region_jobs` mosaic windows across XYZ shards.
+- Archive: `replication_plan` for multi-site CAS digests.
+- Native: Rust `engine` facade ring/PIP/tile/graph/terrain grids (`engine::` 8 OK).
+- Canonical **success** on `007ed9f`; Native Go/Geo success on that pin.
 
 ## Active next (15)
 
-1. Confirm Canonical + Native Go CI after Campaign 03 HEAD.
-2. Wire job_protocol tickets into AcquireScheduler / Go worker path (opt-in).
-3. Native engine batch CLI / FFI surface for validate_ring + filter ops.
+1. Confirm Canonical green on `5cf511a` / `74bf82f`+.
+2. Opt-in AcquireScheduler path that consumes job_bridge batches end-to-end.
+3. Native engine batch CLI for validate_ring / filter / tile_xy.
 4. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 5. Reserve=8 scratch when meridian_test reachable.
 6. ADR-0018 / ADR-0017 owner review.
@@ -71,6 +76,6 @@
 10. LICENSE blocked.
 11. Do not activate spool / LICENSE / production flags.
 12. Expand CH toward DE-scale only with measured evidence first.
-13. Distributed raster window jobs over XYZ regions.
-14. Search relevance fixtures against real DE gazetteer sample (offline).
+13. Search relevance fixtures against real DE gazetteer sample (offline).
+14. Hierarchical routing benchmarks on partitioned DE graph (research).
 15. Keep discovering integrated global-compute / routing / client / ops units.

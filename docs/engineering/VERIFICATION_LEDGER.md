@@ -2,6 +2,9 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Canonical CI `007ed9f` | **success** | Campaign 03 job protocol / engine pin |
+| 2026-12-13 | Native Go / Native Geo CI `007ed9f` | **success** | 0.1.22 + engine facade |
+| 2026-12-13 | `tests.test_tile_metadata_validate` + autocomplete + replication + raster region_jobs + job_bridge | OK | Campaign 03 wave 4 |
 | 2026-12-13 | `cargo test --lib engine::` | 8 OK | engine ring/PIP/tile/graph facade |
 | 2026-12-13 | `go test ./...` meridian-acquire **0.1.22** | OK | job_protocol ParseJobTicket |
 | 2026-12-13 | `tests.test_geo_compute_incremental` + cross_region + job_protocol + region_encode_plan | OK | Campaign 03 wave 2–3 |

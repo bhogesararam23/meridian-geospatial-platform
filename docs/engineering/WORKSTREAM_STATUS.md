@@ -85,4 +85,9 @@
 | Acquire job protocol | `meridian-job-v1` retry/DLQ/cancel; Go 0.1.22 parse | `job_protocol.py`; `job_protocol.go` |
 | Search relevance eval | Fixture hit@k / MRR (not live A/B) | `relevance_eval.py`; CLI `search-relevance` |
 | Tile regional encode | Research shard plan + analytical makespan | `region_encode_plan.py` |
+| Tile metadata QC | Structural validate; never activates | `metadata_validate.py` |
+| Raster region jobs | Mosaic windows per XYZ shard | `raster/region_jobs.py` |
+| CAS replication plan | Multi-site missing digest transfers | `archive/replication_plan.py` |
+| Search autocomplete eval | Fixture hit@k / MRR | `autocomplete_eval.py` |
+| Job bridge | meridian-job-v1 → AcquireScheduler tickets | `job_bridge.py` |
 | Rust engine facade | Ring/PIP/tile/graph/terrain over existing kernels | `engine.rs` |
