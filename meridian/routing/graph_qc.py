@@ -174,8 +174,9 @@ def connectivity_from_edges(edges: Sequence[Mapping]) -> dict:
 
 def report_from_edges(edges: Sequence[Mapping], *,
                       source: str | None = None,
-                      restrictions: Sequence[Mapping] | None = None) -> dict:
-    """Python-only QC from edge attribute maps (+ optional restrictions)."""
+                      restrictions: Sequence[Mapping] | None = None,
+                      nodes: Sequence[Mapping] | None = None) -> dict:
+    """Python-only QC from edge attribute maps (+ optional restrictions/nodes)."""
     d = summarize_edges(edges, source=source)
     v = validate_edge_records(edges)
     c = connectivity_from_edges(edges)
@@ -195,6 +196,10 @@ def report_from_edges(edges: Sequence[Mapping], *,
                     node_ids.append(e[k])
         t = validate_restrictions(
             restrictions, edge_ids=edge_ids or None, node_ids=node_ids or None)
+    part = None
+    if nodes is not None:
+        from .partition import partition_report
+        part = partition_report(nodes, edges)
     ok = bool(v.get("ok")) and (t is None or bool(t.get("ok")))
     return {
         "ok": ok,
@@ -202,6 +207,7 @@ def report_from_edges(edges: Sequence[Mapping], *,
         "structure": v,
         "connectivity": c,
         "turn_restrictions": t,
+        "partition": part,
         "native": None,
     }
 

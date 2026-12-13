@@ -28,6 +28,19 @@ class GraphQcTest(unittest.TestCase):
         self.assertTrue(rep["structure"]["ok"])
         self.assertIsNone(rep["native"])
 
+    def test_partition_fold_into_report(self):
+        nodes = [
+            {"node_id": 0, "lon": -1, "lat": -1},
+            {"node_id": 1, "lon": 1, "lat": -1},
+        ]
+        edges = [
+            {"edge_id": 1, "from_node": 0, "to_node": 1, "oneway": "no",
+             "coords": [(-1, -1), (1, -1)], "length_m": 1},
+        ]
+        rep = report_from_edges(edges, nodes=nodes)
+        self.assertTrue(rep["partition"]["ok"])
+        self.assertEqual(rep["partition"]["edges_border"], 1)
+
     def test_restrictions_fold_into_report(self):
         edges = [
             {"edge_id": 10, "from_node": 0, "to_node": 1, "oneway": "no",
