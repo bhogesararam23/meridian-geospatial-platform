@@ -120,7 +120,7 @@ def profiles():
 
 @app.get("/v1/routing/graphs/active")
 def graph_active():
-    from . import package, serve
+    from . import serve
     conn = connect()
     row = conn.execute(
         "SELECT generation_id, source_dataset_id, node_count,"
