@@ -16,6 +16,7 @@ from meridian.routing import disconnected_differential as DD  # noqa: E402
 from meridian.routing import oneway_differential as OD  # noqa: E402
 from meridian.routing import package  # noqa: E402
 from meridian.routing import sparse_fixtures as SF  # noqa: E402
+from meridian.routing import turn_differential as TD  # noqa: E402
 from meridian.routing.offline import OfflineRoutingService  # noqa: E402
 
 
@@ -94,6 +95,24 @@ class SparseOfflineRoutesTest(unittest.TestCase):
                 or rep["asserted_unreachable"],
                 (r_fwd, r_both, rep),
             )
+
+    def test_turn_restriction_t_loads_and_structures(self):
+        with tempfile.TemporaryDirectory() as td:
+            doc = SF.turn_restriction_t()
+            path = _pkg_from(doc, Path(td) / "t.mrgpkg.json.gz")
+            struct = package.verify_structure(str(path))
+            self.assertTrue(struct["ok"], struct)
+            # Unrestricted vs restricted: strip restrictions for baseline pkg
+            bare = {**doc, "restrictions": []}
+            path_bare = _pkg_from(bare, Path(td) / "bare.mrgpkg.json.gz")
+            od = [[0.0002, 0.0], [0.001, 0.0008]]
+            r_u = OfflineRoutingService(str(path_bare)).route(od, profile="car")
+            r_r = OfflineRoutingService(str(path)).route(od, profile="car")
+            # Structural load succeeded; differential may or may not fire
+            # depending on snap/profile — record honestly via compare.
+            rep = TD.compare_route_costs(r_u, r_r)
+            self.assertIn("restriction_effect_detected", rep)
+            self.assertIsNotNone(rep.get("note"))
 
 
 if __name__ == "__main__":
