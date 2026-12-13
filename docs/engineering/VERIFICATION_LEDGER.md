@@ -21,3 +21,4 @@
 | 2026-12-13 | `python benchmarks/mvt_encode_baseline.py` | 11.7 encodes/s, 200 features, mean 8250 B | `benchmarks/results/mvt_encode_python_baseline_2026-12-13.json` |
 | 2026-12-13 | `python -m unittest tests.test_meridian_acquire_go` | OK | Go local-file acquire |
 | 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_routing_serve_path` | 2 tests OK | package serve path opt-in |
+| 2026-12-13 | Snap PostGIS vs package on 5 DE points | 4 same-edge matches; max distance_delta_m 0.734; 1 both-null | `benchmarks/results/snap_postgis_vs_package_de_2026-12-13.json` |

@@ -1,0 +1,121 @@
+{
+  "generation_id": "8bfb4d19-fbca-460b-a47a-78735c7d1109",
+  "n": 5,
+  "same_edge_count": 4,
+  "rows": [
+    {
+      "query": [
+        -75.55,
+        39.75
+      ],
+      "postgis": {
+        "edge_id": 87061,
+        "fraction": 0.162398,
+        "distance_m": 9.205,
+        "point": [
+          -75.549917,
+          39.749944
+        ]
+      },
+      "package": {
+        "edge_id": 87061,
+        "fraction": 0.181308,
+        "distance_m": 9.2,
+        "point": [
+          -75.549905,
+          39.749962
+        ]
+      },
+      "same_edge": true,
+      "distance_delta_m": 0.005
+    },
+    {
+      "query": [
+        -75.52,
+        39.16
+      ],
+      "postgis": {
+        "edge_id": 6138,
+        "fraction": 0.485641,
+        "distance_m": 96.39,
+        "point": [
+          -75.519795,
+          39.159141
+        ]
+      },
+      "package": {
+        "edge_id": 6138,
+        "fraction": 0.531254,
+        "distance_m": 96.618,
+        "point": [
+          -75.519671,
+          39.15917
+        ]
+      },
+      "same_edge": true,
+      "distance_delta_m": 0.228
+    },
+    {
+      "query": [
+        -75.57,
+        39.45
+      ],
+      "postgis": {
+        "edge_id": 127007,
+        "fraction": 1.0,
+        "distance_m": 1879.901,
+        "point": [
+          -75.589202,
+          39.458069
+        ]
+      },
+      "package": {
+        "edge_id": 127007,
+        "fraction": 1.0,
+        "distance_m": 1879.167,
+        "point": [
+          -75.589202,
+          39.458069
+        ]
+      },
+      "same_edge": true,
+      "distance_delta_m": 0.734
+    },
+    {
+      "query": [
+        -75.6,
+        39.7
+      ],
+      "postgis": {
+        "edge_id": 120405,
+        "fraction": 0.86651,
+        "distance_m": 36.815,
+        "point": [
+          -75.600033,
+          39.700331
+        ]
+      },
+      "package": {
+        "edge_id": 120405,
+        "fraction": 0.882295,
+        "distance_m": 36.909,
+        "point": [
+          -75.600056,
+          39.700329
+        ]
+      },
+      "same_edge": true,
+      "distance_delta_m": 0.094
+    },
+    {
+      "query": [
+        -75.5,
+        39.6
+      ],
+      "postgis": null,
+      "package": null,
+      "same_edge": null,
+      "distance_delta_m": null
+    }
+  ]
+}
