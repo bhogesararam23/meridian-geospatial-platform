@@ -4,10 +4,10 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `fd62b00` (verify with `git rev-parse HEAD`; ~66 commits since `ac03957`).
+**HEAD:** verify with `git rev-parse HEAD` (~68 commits since `ac03957`).
 
-**CI:** Canonical/Native Geo green on digraph mode work; confirm latest.
-Do not re-audit.
+**CI:** Canonical/Native Geo green on digraph mode work; Native Go for
+**0.1.14** pending. Confirm latest. Do not re-audit.
 
 ## Do not repeat
 
@@ -17,7 +17,7 @@ Do not re-audit.
 - No full repository re-audit after compaction — resume from this file.
 - Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3/C++/Tauri/WASM not scaffolded.
 - Do not activate 1.2/1.3 spool without owner steps.
-- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.13** local).
+- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.14** local).
 - Spool rebuild must pin pilot PostGIS **55432** — and **restore** env after tests.
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
@@ -34,7 +34,7 @@ Do not re-audit.
 ## Recently verified (Campaign 02)
 
 - CI gate; directionality; GC; mrgbin CAS; engine uni/bi/ALT; **103** cargo tests.
-- Go **0.1.13**; digraph CLI + in-process bench (uni 3.0 ms, bi 7.7 ms, alt 3.8 ms @40k).
+- Go **0.1.14** durable `--idempo-file`; digraph bench uni/bi/alt @40k.
 - DE quadrant partition + crosscut OD sample; coverage intel; renderer decode.
 - Artifact lifecycle + catalogue GC; TLS/PITR probes; TileSpool resume; turn QC.
 
