@@ -38,6 +38,13 @@ code 2 → asserted `no`; codes 1/3 → `unknown` with
 an orientation/LRS direction field is inventoried on a real extract and
 licence carded (`meridian.routing.sources.hpms_schema`).
 
+## 2026-12-13 — TLS / PITR probes refuse file-only completeness
+
+`scripts/tls_deploy_probe.py` and `scripts/pitr_probe.py` report
+configuration presence but set `complete=false` unless a live TLS
+handshake (`--url`) or a recorded PITR drill log (`--drill-evidence`)
+exists. Config files alone are not deployment evidence.
+
 ## 2026-12-13 — DE mrgbin oneway bytes are all bidirectional (expected)
 
 `graph-degrees` on `de_active.mrgbin` reports `directed_arcs == 2 × edges`
