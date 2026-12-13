@@ -41,6 +41,22 @@ class ArchiveVerifyBlobsTest(unittest.TestCase):
             self.assertTrue(by[b]["ok"])
             self.assertFalse(by[missing]["ok"])
 
+    def test_cli_verify_blobs(self):
+        import json
+        import subprocess
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "archive"
+            store = ArchiveStore(root)
+            sha = store.put_stream(io.BytesIO(b"cli-vb"), meta={"t": 1})["sha256"]
+            proc = subprocess.run(
+                [sys.executable, "-m", "meridian", "archive", "verify-blobs",
+                 sha, "--root", str(root)],
+                cwd=str(ROOT), check=True, capture_output=True, text=True,
+                env={**os.environ, "PYTHONPATH": str(ROOT)})
+            out = json.loads(proc.stdout)
+            self.assertTrue(out["ok"])
+            self.assertEqual(out["verified_count"], 1)
+
     @unittest.skipUnless(_go_bin() is not None, "meridian-acquire not built")
     def test_go_batch_matches_python(self):
         os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_go_bin())

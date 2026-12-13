@@ -6,6 +6,7 @@ Usage:
     python -m meridian archive list [--root DIR]
     python -m meridian archive inventory [--root DIR]
     python -m meridian archive stat <sha256> [--root DIR]
+    python -m meridian archive verify-blobs <sha256>... [--root DIR]
     python -m meridian archive put <file> [--root DIR]
     python -m meridian acquire <dataset-id> [--root DIR] [--allow-http]
                                  [--max-bytes N] [--opener urllib|file]
@@ -79,6 +80,18 @@ def cmd_archive_stat(args) -> int:
         return 1
     print(json.dumps(rep, indent=2, sort_keys=True))
     return 0
+
+
+def cmd_archive_verify_blobs(args) -> int:
+    """Batch re-hash CAS blobs by sha256 (capped at 256)."""
+    store = _store(args.root)
+    try:
+        rep = store.verify_blobs(list(args.sha256))
+    except ArchiveError as e:
+        print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+        return 1
+    print(json.dumps(rep, indent=2, sort_keys=True))
+    return 0 if rep.get("ok") else 1
 
 
 def cmd_archive_put(args) -> int:
@@ -718,6 +731,11 @@ def main(argv=None) -> int:
     ps.add_argument("sha256")
     ps.add_argument("--root", default=str(DEFAULT_ROOT))
     ps.set_defaults(fn=cmd_archive_stat)
+    pvb = asub.add_parser(
+        "verify-blobs", help="batch re-hash CAS blobs (max 256)")
+    pvb.add_argument("sha256", nargs="+")
+    pvb.add_argument("--root", default=str(DEFAULT_ROOT))
+    pvb.set_defaults(fn=cmd_archive_verify_blobs)
     pp = asub.add_parser("put")
     pp.add_argument("file")
     pp.add_argument("--root", default=str(DEFAULT_ROOT))
