@@ -1,5 +1,11 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~188 commits continuum)
+
+HEAD `3bc7f68`. Temporal raster catalogue; lease×checkpoint fold; offline
+package publish; WASM/regional tiles. Canonical **success** on lease
+recovery, offline publish, ~184/~180 pins, WASM gates, checkpoint fold.
+Blocked: LICENSE, spool, 1.3, live PITR/TLS.
 ## 2026-12-13 (Campaign 03 — ~184 commits continuum)
 
 HEAD `f5351ed`. Latest: lease recovery; verify_chain regional publication;

@@ -153,3 +153,5 @@
 | Regional tile publication | CDN-immutable CAS plans; no activate | `tile/regional_publication.py` |
 | Client WASM eval | Gates retain WebGL2; no scaffold | `client/wasm_eval.py` |
 | Native parallel batch | Chunked engine ops; no SIMD/C++ | `native_parallel_plan.py` |
+| Temporal raster catalogue | Time-series cards + change pairs | `raster/temporal_catalogue.py` |
+| Offline package publish | Gate compose; never soft-mode ready | `routing/offline_package_publish.py` |

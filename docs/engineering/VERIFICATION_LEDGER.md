@@ -2,6 +2,8 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Canonical CI lease recovery / offline publish / WASM / ~184 pin / checkpoint×lease; unit temporal_catalogue | **success** / OK | Campaign 03 ~188 |
+
 | 2026-12-13 | Unit: native_parallel / entity_federation / vector_tile_jobs / api_contract; Canonical success 6841b3c/db0ef9e/3143e74 | OK / success | Campaign 03 ~175 |
 
 | 2026-12-13 | Unit: query_cache_metrics / integrity_sample / ch_publish / worker_obs / vegetation; Canonical success 78a5a70+ | OK / success | Campaign 03 ~163 |
