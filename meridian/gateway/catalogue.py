@@ -5,16 +5,63 @@ quarantined/rejected datasets, never internal storage paths.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import mimetypes
 import os
 from pathlib import Path
 
 from fastapi import HTTPException
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response, StreamingResponse
 
-from ..storage import read_ref
+from ..storage import _local_path, open_store_from_locator
+
+_STREAM_CHUNK = 1024 * 1024
+
+
+def _artifact_content_type(kind: str, locator: str) -> str:
+    ctype = {"geojson": "application/geo+json",
+             "manifest": "application/json",
+             "pmtiles": "application/vnd.pmtiles",
+             "geopackage": "application/geopackage+sqlite3",
+             "geoparquet": "application/vnd.apache.parquet",
+             "cog": "image/tiff; application=geotiff; "
+                    "profile=cloud-optimized"}.get(kind)
+    if ctype is None:
+        ctype = mimetypes.guess_type(locator)[0] or "application/octet-stream"
+    return ctype
+
+
+def _parse_bytes_range(header: str | None, size: int) -> tuple[int, int] | None:
+    if not header or size <= 0:
+        return None
+    h = header.strip()
+    if not h.lower().startswith("bytes="):
+        return None
+    spec = h.split("=", 1)[1].split(",")[0].strip()
+    start_s, dash, end_s = spec.partition("-")
+    if dash != "-":
+        return None
+    try:
+        if start_s == "":
+            suffix = int(end_s)
+            start = max(0, size - suffix)
+            end = size - 1
+        else:
+            start = int(start_s)
+            end = int(end_s) if end_s else size - 1
+    except ValueError:
+        return None
+    if start < 0 or start >= size or end < start:
+        return None
+    return start, min(end, size - 1)
+
+
+def _iter_store_range(store, locator: str, start: int, end: int):
+    pos = start
+    while pos <= end:
+        last = min(pos + _STREAM_CHUNK - 1, end)
+        yield store.get_range(locator, pos, last)
+        pos = last + 1
 
 
 def list_datasets(conn) -> list[dict]:
@@ -101,8 +148,8 @@ def get_release(conn, release_key: str) -> dict:
 
 def download_artifact(conn, artifact_id: str,
                       request_headers: dict) -> Response:
-    """Stream a release artifact with integrity headers. The stored
-    locator is resolved server-side — never echoed to the client."""
+    """Stream a release artifact. Checksum is the stored row (verified
+    at publish); this handler does not re-hash or load the whole object."""
     row = conn.execute(
         "SELECT a.kind, a.locator, a.sha256, a.size_bytes,"
         " r.status FROM release_artifacts a"
@@ -117,39 +164,58 @@ def download_artifact(conn, artifact_id: str,
             "code": "release_not_active",
             "message": f"release status={rstatus}; downloads require "
                        "an active release"}})
-    try:
-        data = read_ref(locator)
-    except Exception as exc:
-        raise HTTPException(502, {"error": {
-            "code": "artifact_unavailable",
-            "message": "artifact bytes could not be read"}}) from exc
-    actual = hashlib.sha256(data).hexdigest()
-    if actual != sha:
-        raise HTTPException(500, {"error": {
-            "code": "checksum_mismatch",
-            "message": "stored artifact failed integrity verification"}})
-    ctype = {"geojson": "application/geo+json",
-             "manifest": "application/json",
-             "pmtiles": "application/vnd.pmtiles",
-             "geopackage": "application/geopackage+sqlite3",
-             "geoparquet": "application/vnd.apache.parquet",
-             "cog": "image/tiff; application=geotiff; "
-                    "profile=cloud-optimized"}.get(kind)
-    if ctype is None:
-        ctype = mimetypes.guess_type(locator)[0] or "application/octet-stream"
+    ctype = _artifact_content_type(kind, locator)
     headers = {
         "X-Checksum-Sha256": sha,
-        "Content-Length": str(len(data)),
         "Cache-Control": "public, max-age=31536000, immutable",
         "X-Artifact-Kind": kind,
+        "Accept-Ranges": "bytes",
         "Content-Disposition":
             f'attachment; filename="{kind}-{str(artifact_id)[:8]}"',
     }
     etag = f'"{sha[:32]}"'
-    if request_headers.get("if-none-match") == etag:
+    if request_headers.get("if-none-match") == etag \
+            or request_headers.get("If-None-Match") == etag:
         return Response(status_code=304, headers=headers)
     headers["ETag"] = etag
-    return Response(data, media_type=ctype, headers=headers)
+    try:
+        return _stream_locator(locator, int(size) if size is not None else None,
+                               ctype, headers, request_headers)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, {"error": {
+            "code": "artifact_unavailable",
+            "message": "artifact bytes could not be read"}}) from exc
+
+
+def _stream_locator(locator: str, size: int | None, ctype: str,
+                    headers: dict, request_headers: dict) -> Response:
+    if locator.startswith("s3://"):
+        store = open_store_from_locator(locator)
+        if size is None:
+            size = int(store.head(locator)["size"])
+        rng = _parse_bytes_range(
+            request_headers.get("range") or request_headers.get("Range"),
+            size)
+        if rng:
+            start, end = rng
+            headers["Content-Range"] = f"bytes {start}-{end}/{size}"
+            headers["Content-Length"] = str(end - start + 1)
+            status = 206
+        else:
+            start, end = 0, size - 1
+            headers["Content-Length"] = str(size)
+            status = 200
+        return StreamingResponse(
+            _iter_store_range(store, locator, start, end),
+            status_code=status, media_type=ctype, headers=headers)
+    path = _local_path(locator)
+    if not path.is_file():
+        raise HTTPException(502, {"error": {
+            "code": "artifact_unavailable",
+            "message": "artifact bytes could not be read"}})
+    return FileResponse(path, media_type=ctype, headers=headers)
 
 
 def raster_catalogue(conn) -> dict:
@@ -376,12 +442,10 @@ def region_package(conn, region_id: str):
                "ETag": f'"{rel["package_sha256"]}"'}
     loc = rel["locator"]
     if loc.startswith("s3://"):
-        data = read_ref(loc)
-        if hashlib.sha256(data).hexdigest() != rel["package_sha256"]:
-            raise HTTPException(500, {"error": {
-                "code": "checksum_mismatch",
-                "message": "stored package failed integrity verification"}})
-        return Response(data, media_type="application/zip", headers=headers)
+        return _stream_locator(
+            loc, int(rel["size_bytes"]) if rel.get("size_bytes") is not None
+            else None,
+            "application/zip", headers, {})
     path = _local_path(loc)
     if not path.is_file() or path.stat().st_size != rel["size_bytes"]:
         raise HTTPException(502, {"error": {
