@@ -85,3 +85,7 @@
 | 2026-12-13 | `go test` acquire + has_blob + purge_tmp | OK; **0.1.10** | CAS ops |
 | 2026-12-13 | `tests.test_archive_has_blob` + `test_archive_purge_tmp` | OK | Python↔Go |
 | 2026-12-13 | densify geodesic vs rhumb @25 km | equal vertex counts on sampled cases | densify_geodesic_vs_rhumb JSON |
+| 2026-12-13 | bboxutil/track/filter/archive/ratelimit suite | **44** tests OK | post-compaction segment |
+| 2026-12-13 | `cargo test --lib` meridian-geo | **90** OK | filter_points_in_boxes |
+| 2026-12-13 | Go acquire has_blob + purge_tmp | OK; **0.1.10** | CAS ops |
+| 2026-12-13 | `scripts/verify_native_cli.py` | ok (+interpolate +filter-radius +has/purge) | release binaries |

@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `344b771` (verify with `git rev-parse HEAD`; campaign continues on `main`; do not re-audit).
+**HEAD:** `d3e8f9b` (verify with `git rev-parse HEAD`; campaign continues on `main`; do not re-audit).
 
 ## Do not repeat
 
