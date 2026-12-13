@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-13",
+  "binary": "native\\rust\\meridian-geo\\target\\release\\meridian-geo.exe",
+  "elapsed_s": 0.063,
+  "note": "Research only; offline snap remains planar.",
+  "cases": [
+    {
+      "name": "de_ns",
+      "planar_m": 625.5494957373915,
+      "sphere_closest_m": 619.5144331100129,
+      "cross_track_abs_m": 619.5144321313846,
+      "delta_m": -6.035062627378579
+    },
+    {
+      "name": "de_ew",
+      "planar_m": 1113.1999999997786,
+      "sphere_closest_m": 1107.1802635718973,
+      "cross_track_abs_m": 1107.1802579999921,
+      "delta_m": -6.019736427881298
+    },
+    {
+      "name": "equator",
+      "planar_m": 1113.2,
+      "sphere_closest_m": 1111.949266445584,
+      "cross_track_abs_m": 1111.9492608002836,
+      "delta_m": -1.2507335544160014
+    },
+    {
+      "name": "high_lat",
+      "planar_m": 5565.9999999996835,
+      "sphere_closest_m": 5466.829045059807,
+      "cross_track_abs_m": 5466.828374187686,
+      "delta_m": -99.17095493987654
+    }
+  ],
+  "max_abs_delta_m": 99.17095493987654
+}

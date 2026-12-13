@@ -99,6 +99,13 @@ Rust Douglas–Peucker (`simplify_rdp`) matched Shapely `out_len` but ran
 ~0.74× at 50k×20 (tol=0.5). Tile `simplify_for_zoom` stays Shapely
 `preserve_topology=True` for polygons; Rust RDP is for GEOS-free/WASM paths.
 
+## 2026-12-13 — Retain planar offline snap; sphere XT research-only
+
+`benchmarks/snap_planar_vs_sphere.py`: DE mid-lat Δ≈6 m; equator Δ≈1.3 m;
+high-lat (65°) Δ≈99 m. Offline package snap stays planar equirectangular
+(documented warning). Sphere `cross-track` / `closest_on_segment` remain
+research until a high-latitude product path needs them.
+
 ## 2026-12-13 — Dual Earth radii (search vs routing) documented
 
 `meridian.search.rank` uses R=6_371_000 m; `meridian.routing.network`
