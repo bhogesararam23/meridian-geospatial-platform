@@ -18,7 +18,7 @@ green on f-prune/landmark work. Do not re-audit.
 - No full repository re-audit after compaction — resume from this file.
 - Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3/C++/Tauri/WASM not scaffolded.
 - Do not activate 1.2/1.3 spool without owner steps.
-- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.14** local).
+- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.15** local).
 - Spool rebuild must pin pilot PostGIS **55432** — and **restore** env after tests.
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
@@ -37,7 +37,7 @@ green on f-prune/landmark work. Do not re-audit.
 ## Recently verified (Campaign 02)
 
 - CI gate; directionality + uncertainty; GC concurrent-put + overlay protect.
-- Go **0.1.14** + file leases + worker-batch lease skip.
+- Go **0.1.15** rate-per-sec token bucket + file leases + worker-batch lease skip.
 - DE partition stitch; ADR-0018 proposed; MRGOVL01 + catalogue partition_set.
 - DE node ALT + edge-fraction ALT f-prune; renderer draw-budget; lab registry 19 entries.
 - Coverage intel ↔ uncertainty.

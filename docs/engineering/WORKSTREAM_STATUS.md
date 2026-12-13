@@ -23,7 +23,7 @@
 | CI isolation | PG port+password restore; Native deps; Registry scoped | Canonical green `a5731a0` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
 | Rust `meridian-geo` | Kernels + engine facade + SCC/degrees; **98+** lib tests | RDP retain Shapely; XYZ retain; research-only |
-| Go acquire / hash | Opt-in + worker **v0.1.14** metrics + durable idempo-file + CAS | `TestWorkerDurableIdempoFile` |
+| Go acquire / hash | Opt-in + worker **v0.1.15** rate-per-sec + idempo-file + CAS | `TestTokenBucketBurstThenDeny` |
 | Graph partition | DE border 0.078%; stitch equal=10; ADR-0018 proposed; MRGOVL01 local CAS | stitch/overlay JSON; catalogue partition_set |
 | Routing search algos | Node ALT 0.16× settled; edge ALT+f-prune **~0.05×** wall | `bench-alt-mrgbin`; `bench-edge-alt-mrgbin` |
 | Acquire leases | Multi-process file leases + Go batch skip | `leases.py`; `test_acquire_leases` |
