@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~136 commits / soft-mode / COG geo)
+
+Continued: soft-mode inventory; synthetic COG geographic window tests;
+verify_native_cli write-alt smoke. Go **0.1.17** CI green. HEAD
+`8c1abef`. Still blocked: spool activate, LICENSE, production flags,
+1.3 rebuild (needs pilot 55432). Next: Canonical confirm; owner 1.3;
+PITR/TLS; GPU timing; admitted soft-mode source research.
+
 ## 2026-12-13 (Campaign 02 — ~131 commits / MRALT CAS / Go 0.1.17)
 
 Continued: **MRALT01** sidecar + CAS publish; Go **0.1.16** rate-table

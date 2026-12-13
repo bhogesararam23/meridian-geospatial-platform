@@ -2,12 +2,10 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main`.
+**Branch:** `main` = `origin/main` @ `8c1abef` (~136 commits since `ac03957`).
 
-**HEAD:** verify with `git rev-parse HEAD` (~133 commits since `ac03957`).
-
-**CI:** Native Go **0.1.17** success (`49120107881`). Native Geo success
-on MRALT01. Confirm latest HEAD. Do not re-audit.
+**CI:** Native Go **0.1.17** success. Native Geo success on MRALT01.
+Confirm latest HEAD. Do not re-audit.
 
 ## Do not repeat
 
@@ -22,44 +20,39 @@ on MRALT01. Confirm latest HEAD. Do not re-audit.
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
 - When recreating deploy tile, unset host `MERIDIAN_PG_DB`.
-- Terrain/…/corridor-aabb/overlaps-any Rust research-only; COG/snap stay GDAL/planar.
+- Terrain/… research-only; COG/snap stay GDAL/planar.
 - Do not silently unify search R vs routing R (ADR-0017 **proposed**).
 - Do not invent road directionality; `unknown` ≠ source-asserted `no`.
 - Do not map OSM into open product (evaluation_only).
-- HPMS Facility Type one-way ≠ geometry orientation — do not invent yes/reverse.
-- Do not invent accessibility/ADA or DEM grades — multipliers are caller-supplied only.
-- TLS/PITR: config files alone ≠ complete (need handshake / drill evidence).
-- Digraph CLI wall spawn-dominated; undirected grid: uni beats bi/ALT.
-- **DE mrgbin ALT (nodes):** settled **0.16×** uni; bi **0.95×**; table **~10.24 MiB** / 8 L.
-- **DE edge-fraction ALT + f-prune:** cost equal 8/8; query wall **~0.05×** Dijkstra.
-- No fake global graph coverage; DE border **0.078%**; stitch equal=10; MRGOVL01 local `7e405fef…`.
-- Lab registry native ALT entries must stay **optional** (no binary in Canonical CI).
-- meridian_test probe can hang — do not block campaign on unreachable PG.
-- 1.3 serving checklist dry only — current env port 5432 ≠ pilot 55432.
+- Do not invent accessibility/ADA/DEM/sidewalk attributes.
+- TLS/PITR: config files alone ≠ complete.
+- Lab registry native ALT entries must stay **optional**.
+- meridian_test probe can hang — do not block on unreachable PG.
+- 1.3 serving checklist dry only unless port=55432.
 
 ## Recently verified (this segment)
 
-- Edge ALT keep-alive + **MRALT01** sidecar + CAS publish helpers.
-- Go **0.1.16** rate-table; **0.1.17** `.incoming-` purge (Python+Go).
-- Accessibility / terrain / multimodal / map-match QC helpers.
-- Catalogue retire/pin/audit/`mralt`; coverage freshness + conflict Q&A.
-- Renderer TileCache + geometryFingerprint; GC protect for alt keys.
-- Native Geo CI **success** on MRALT01; renderer-quality **success**.
+- Edge ALT keep-alive + **MRALT01** + CAS publish + GC protect.
+- Go **0.1.16** rate-table; **0.1.17** `.incoming-` purge (CI green).
+- Accessibility / terrain / multimodal / map-match QC / soft-mode inventory.
+- Catalogue retire/pin/audit/`mralt`; coverage conflict+freshness Q&A.
+- Renderer TileCache + geometryFingerprint; synthetic COG geo window tests.
+- verify_native_cli smokes write-alt-mrgbin.
 
 ## Active next (15)
 
-1. Confirm Canonical + Native Go **0.1.17** green on latest HEAD.
+1. Confirm Canonical green on latest HEAD.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
-4. ADR-0018 owner acceptance; ADR-0017 review.
+4. ADR-0018 / ADR-0017 owner review.
 5. Actual PITR drill + TLS handshake evidence.
 6. GPU timing beyond draw-budget CPU estimate.
-7. Soft-mode inventory helper landed — still need admitted soft-mode source.
+7. Soft-mode admitted source research (not OSM product merge).
 8. Cross-host acquire leases / distributed rate counters.
-9. Visual regression harness using geometryFingerprint on real tiles.
-10. Windowed COG geographic correctness fixtures.
-11. Attach mralt locator into generation stats when DE ALT is published.
-12. Time-dependent / transit routing research only with admitted feeds.
+9. Visual regression harness on real MVT tiles.
+10. Attach mralt locator into generation stats when DE ALT published.
+11. Time-dependent / transit research only with admitted feeds.
+12. Parallel tile generation / interrupted tile-build recovery.
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
 15. Keep discovering integrated subsystems.
