@@ -4,7 +4,7 @@
 
 **Branch:** `main`.
 
-**HEAD:** `542ee81860f98ce60f6b1b8c48902fd71351eef2` on `origin/main` when this line was written. Prefer `git rev-parse HEAD` if they differ.
+**HEAD:** `15bf024f5611b1ab925788ca9eb275242692752e` on `origin/main` when this line was written. Prefer `git rev-parse HEAD` if they differ.
 
 **Working tree:** clean after the commit that updates this file, unless a later section says otherwise.
 

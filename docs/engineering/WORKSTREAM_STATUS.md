@@ -13,5 +13,7 @@
 | Spool tileset | Built, not activated | `benchmarks/results/tile_spool_candidate.json` |
 | Routing artifact | Published for active Delaware generation | `stats.package.key` → object store; edges still also in Postgres |
 | Language strategy / target architecture | PROPOSED docs on `main` | `docs/architecture/LANGUAGE_STRATEGY.md`, `TARGET_ARCHITECTURE.md` |
-| Rust/Go native kernels | Blocked on toolchain | Host lacked `rustc`/`go` when checked |
+| Rust `meridian-geo` | Haversine + Dijkstra parity + CI | Edge-fraction A* next |
+| Go `meridian-hash` | SHA-256 parity + CI | Acquire worker not started |
+| Rate-limit reserve | Implemented, default off | Single-process ~9× at reserve=8; need multi-worker |
 | PITR, TLS, second road source | Not started | No drill and no new admitted source |
