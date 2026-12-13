@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (~125 commits since `ac03957`).
+**HEAD:** verify with `git rev-parse HEAD` (~128 commits since `ac03957`).
 
 **CI:** Native Go **0.1.16** success. Native Geo success on MRALT01
 (`510fc34`). Confirm latest HEAD. Do not re-audit.
@@ -44,6 +44,7 @@
 - Catalogue retire / pin / audit; coverage freshness; match conflicts.
 - Renderer TileCache + geometryFingerprint; `.incoming-` put leftover purge.
 - Native Geo CI **success** on MRALT01 commit.
+- Coverage Q&A folds conflicts + freshness; catalogue `mralt` + GC protect.
 
 ## Active next (15)
 
@@ -53,12 +54,12 @@
 4. ADR-0018 owner acceptance; ADR-0017 review.
 5. Actual PITR drill + TLS handshake evidence.
 6. GPU timing beyond draw-budget CPU estimate.
-7. Catalogue/CAS publish of `.mralt` alongside mrgbin (optional).
+7. CAS publish helper for `.mralt` bytes (local only; no binary commits).
 8. Soft-mode attribute inventory (no OSM product merge).
 9. Cross-host acquire leases / distributed rate counters.
 10. Align Go `purge_tmp` with `.incoming-` if parity desired.
-11. Feed conflict summaries into coverage intel Q&A.
-12. Visual regression harness using geometryFingerprint on real tiles.
+11. Visual regression harness using geometryFingerprint on real tiles.
+12. Windowed COG geographic correctness fixtures.
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
 15. Keep discovering integrated subsystems.
