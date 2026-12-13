@@ -2,6 +2,7 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | `cargo build --release` + `dijkstra` bi/alt smoke | OK cost=3.0 both | release meridian-geo |
 | 2026-12-13 | Canonical CI `d25c29f` | **success** | edge-fraction engine + map-match jumps |
 | 2026-12-13 | Renderer CI `e418732` | **success** | prefetch covering plan |
 | 2026-12-13 | Native Geo CI `d25c29f` | **success** | engine route_edge_fraction |
