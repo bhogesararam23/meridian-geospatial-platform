@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `c8a8ea2` (~233 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `2ee59d6` (~236 commits since `ac03957`).
 
 **CI:** Native Geo **success** (CH). Native Go **0.1.19** **success**. Canonical **success** on `c0e1abf` / `752b0e7` (~223 pin); later HEADs often queued — confirm before claiming. Do not re-audit.
 
@@ -47,7 +47,7 @@
 
 ## Active next (15)
 
-1. Confirm Canonical green on `c8a8ea2`+.
+1. Confirm Canonical green on `2ee59d6`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
