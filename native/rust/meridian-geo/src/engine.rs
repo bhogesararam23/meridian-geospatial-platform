@@ -9,6 +9,7 @@ use crate::ch::{
     contract_order_by_edge_difference, contract_with_witnesses, query_up_down,
 };
 use crate::clip::Aabb;
+use crate::edge_route::{Edge, EdgeGraph, Objective, Oneway, RouteResult};
 use crate::{
     coords_aabb, corridor_aabb_geodesic, densify_geodesic, filter_points_in_aabb,
     filter_points_in_boxes, filter_points_in_radius_ex, haversine_m, overlaps_any,
@@ -126,6 +127,57 @@ pub fn route_nodes_ch_research(
     query_up_down(&up, &down, source, target)
 }
 
+/// Build an [`EdgeGraph`] from ``(id, from, to, length_m, oneway)`` rows.
+///
+/// ``oneway``: 0 = both, 1 = forward-only, 2 = reverse-only. Unknown
+/// directionality is not invented here — callers must map source semantics
+/// before encoding.
+pub fn edge_graph_from_rows(
+    node_count: usize,
+    rows: &[(u64, usize, usize, f64, u8)],
+) -> EdgeGraph {
+    let edges: Vec<Edge> = rows
+        .iter()
+        .map(|&(id, from, to, length_m, ow)| Edge {
+            id,
+            from,
+            to,
+            length_m,
+            oneway: match ow {
+                1 => Oneway::Forward,
+                2 => Oneway::Reverse,
+                _ => Oneway::No,
+            },
+            road_class: "S1400".into(),
+            maxspeed_kmh: None,
+        })
+        .collect();
+    EdgeGraph::from_edges(node_count, edges)
+}
+
+/// Edge-fraction shortest path (distance objective) via the integrated engine.
+pub fn route_edge_fraction(
+    g: &EdgeGraph,
+    start_edge: usize,
+    start_frac: f64,
+    goal_edge: usize,
+    goal_frac: f64,
+) -> Option<(f64, Vec<u64>)> {
+    g.route(start_edge, start_frac, goal_edge, goal_frac)
+}
+
+/// Edge-fraction path with objective and optional turn detail.
+pub fn route_edge_fraction_detailed(
+    g: &EdgeGraph,
+    start_edge: usize,
+    start_frac: f64,
+    goal_edge: usize,
+    goal_frac: f64,
+    objective: Objective,
+) -> Option<RouteResult> {
+    g.route_objective_detailed(start_edge, start_frac, goal_edge, goal_frac, objective)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -161,5 +213,31 @@ mod tests {
         let a = route_nodes(4, &edges, 0, 3).unwrap();
         let ch = route_nodes_ch_research(4, &edges, 0, 3).unwrap();
         assert!((a.0 - ch).abs() < 1e-9);
+    }
+
+    #[test]
+    fn route_edge_fraction_line() {
+        let g = edge_graph_from_rows(
+            3,
+            &[(1, 0, 1, 100.0, 0), (2, 1, 2, 100.0, 0)],
+        );
+        let (cost, path) = route_edge_fraction(&g, 0, 0.0, 1, 1.0).unwrap();
+        assert!((cost - 200.0).abs() < 1e-6);
+        assert_eq!(path, vec![1, 2]);
+        let detailed = route_edge_fraction_detailed(
+            &g, 0, 0.5, 1, 0.5, Objective::Shortest,
+        )
+        .unwrap();
+        assert!((detailed.cost - 100.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn route_edge_fraction_respects_forward_oneway() {
+        let g = edge_graph_from_rows(
+            2,
+            &[(1, 0, 1, 50.0, 1)], // forward-only
+        );
+        // Start/goal mid-edge traveling with the oneway should succeed.
+        assert!(route_edge_fraction(&g, 0, 0.0, 0, 1.0).is_some());
     }
 }
