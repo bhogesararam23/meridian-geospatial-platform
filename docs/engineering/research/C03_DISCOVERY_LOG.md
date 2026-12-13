@@ -1,0 +1,54 @@
+# Campaign 03 — research discovery log
+
+Hypothesis → experiment → baseline → result → decision → limitations → follow-up.
+
+Entries are durable; chat is not. Do not invent measurements.
+
+## 2026-12-13 — Geographic locality affinity (no bus)
+
+- **Hypothesis:** Assigning XYZ regions to workers by declared home footprint
+  reduces cross-region artifact fetches vs round-robin.
+- **Experiment:** `geo_compute.locality.plan_locality_assignments` +
+  `acquire.locality_bind` unit tests with synthetic homes.
+- **Baseline:** Unassigned regions require explicit fallback (documented).
+- **Result:** Deterministic affinity scores (home_regions=100, bbox=50);
+  unassigned list preserved.
+- **Decision:** Land planning helpers; do not add Kafka/NATS/gRPC.
+- **Limitations:** No live multi-region CAS traffic measured yet.
+- **Follow-up:** Measure fetch locality under multi-worker DE encode when
+  archive replicas exist.
+
+## 2026-12-13 — Search incremental + federation query plan
+
+- **Hypothesis:** Bounded upsert/delete batches and country/bbox federation
+  selection avoid loading a global search index into one process.
+- **Experiment:** `search.index_incremental`, `search.query_plan` unit tests.
+- **Baseline:** Full generation rebuild (existing `search.index`).
+- **Result:** Plans emit batches / selected generations; `executed=False`.
+- **Decision:** Land planners; do not wire auto-activate.
+- **Limitations:** No live PG incremental rebuild timed.
+- **Follow-up:** Run against DE regional generations when PG up.
+
+## 2026-12-13 — Client platform adoption gates
+
+- **Hypothesis:** Explicit measured-benefit gates prevent fashion-driven
+  WebGPU/WASM/Tauri rewrites of the working WebGL2 path.
+- **Experiment:** `client.platform_strategy.gate_adoption` unit tests.
+- **Baseline:** Existing WebGL2 renderer + decode benches.
+- **Result:** WebGL2 retain allowed without new evidence; WebGPU blocked
+  without evidence refs.
+- **Decision:** Keep inventory; no scaffold.
+- **Limitations:** No new WebGPU prototype run.
+- **Follow-up:** Only if decode/jank evidence shows WebGL2 deficit.
+
+## 2026-12-13 — Map-match algorithm bakeoff
+
+- **Hypothesis:** QC deltas across greedy vs Viterbi payloads can be
+  compared offline without crowning a production winner.
+- **Experiment:** `routing.map_match_algo_plan` with fixture summaries.
+- **Baseline:** Existing `map_match_qc.summarize_map_match`.
+- **Result:** `winner=None` always; deltas reported.
+- **Decision:** Land bakeoff planner; require regional evidence + owner
+  review before router switch.
+- **Limitations:** No DE GPS trace corpus in-repo.
+- **Follow-up:** Owner-supplied traces under evaluation_only rights.
