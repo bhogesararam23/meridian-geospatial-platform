@@ -113,10 +113,17 @@ def acquire(dataset_id: str, archive: ArchiveStore, *,
             }
             used_go = True
         elif url.startswith("https://"):
+            import os
+            partial = None
+            partial_dir = os.environ.get("MERIDIAN_ACQUIRE_PARTIAL_DIR", "").strip()
+            if partial_dir:
+                Path(partial_dir).mkdir(parents=True, exist_ok=True)
+                partial = str(Path(partial_dir) / f"{dataset_id}.partial")
             go_res = go_worker.publish_https(
                 dataset_id=dataset_id, url=url,
                 archive_root=str(archive.root),
-                max_bytes=max_bytes, timeout_s=timeout)
+                max_bytes=max_bytes, timeout_s=timeout,
+                partial_path=partial)
             archive.acknowledge_external_blob(
                 go_res["sha256"], size_bytes=go_res.get("size_bytes"),
                 source=url, meta={"dataset_id": dataset_id,

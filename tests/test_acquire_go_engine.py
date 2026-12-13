@@ -142,6 +142,30 @@ class GoEngineOptInTest(unittest.TestCase):
             self.assertEqual(result["manifest"]["fetcher"], "python")
             self.assertEqual(result["sha256"], sha256_hex(payload))
 
+    def test_https_passes_partial_path_when_dir_set(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            partial_dir = td / "partials"
+            os.environ["MERIDIAN_ACQUIRE_PARTIAL_DIR"] = str(partial_dir)
+            datasets = td / "ds"
+            datasets.mkdir()
+            card = _make_card("go-https-ds", "https://example.invalid/x.bin")
+            (datasets / "go-https-ds.json").write_text(json.dumps(card))
+            store = ArchiveStore(td / "archive")
+            with mock.patch("meridian.acquire.go_worker.publish_https") as pub:
+                pub.return_value = {
+                    "sha256": "b" * 64, "size_bytes": 3, "path": "/x",
+                    "fetcher": "go",
+                }
+                with mock.patch(
+                        "meridian.archive.store.ArchiveStore.acknowledge_external_blob"):
+                    acquire("go-https-ds", store, datasets_dir=datasets)
+                kwargs = pub.call_args.kwargs
+                self.assertEqual(
+                    kwargs.get("partial_path"),
+                    str(partial_dir / "go-https-ds.partial"))
+                self.assertTrue(partial_dir.is_dir())
+
 
 if __name__ == "__main__":
     unittest.main()
