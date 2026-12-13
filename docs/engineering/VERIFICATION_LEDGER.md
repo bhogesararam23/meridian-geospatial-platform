@@ -128,3 +128,5 @@
 | 2026-12-13 | `node --test renderer/test/tile_cache.test.mjs` | 2 pass | tile cache helpers |
 | 2026-12-13 | `node renderer/bench/draw_budget_bench.mjs` | DE viewports 24/18/6 tiles | draw_budget JSON |
 | 2026-12-13 | Canonical CI `53f8cc4` / `bde6c8c` | **success** | overlay + ADR-0018 |
+| 2026-12-13 | Canonical CI `0e6b9ed` | **success** | lab optional native ALT entries |
+| 2026-12-13 | Canonical CI `960f3bb`/`ff23a3a` | **failure** (lab missing meridian-geo) | fixed by optional flag |

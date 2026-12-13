@@ -4,11 +4,11 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `960f3bb` (~94 commits since `ac03957`) — verify with
+**HEAD:** `0e6b9ed` (~96 commits since `ac03957`) — verify with
 `git rev-parse HEAD`.
 
-**CI:** Native Geo **success** on f-prune edge ALT (`bf41ad2`) and landmark
-table est (`6534e8d`). Confirm Actions on latest HEAD. Do not re-audit.
+**CI:** Canonical **success** on `0e6b9ed` (lab optional fix). Native Geo
+green on f-prune/landmark work. Do not re-audit.
 
 ## Do not repeat
 
