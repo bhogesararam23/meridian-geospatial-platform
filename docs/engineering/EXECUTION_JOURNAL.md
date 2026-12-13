@@ -1,19 +1,20 @@
 # Execution journal
 
-## 2026-12-13 (continuation — ~71b6976+234 → +255+)
+## 2026-12-13 (continuation — ~71b6976+234 → +275+)
 
-Resumed from ENGINEERING_STATE (skip re-audit). Landed:
+Resumed from ENGINEERING_STATE (skip re-audit). Landed (~35 commits this segment):
 
-- Rust: destination, midpoint, PIP, analytic radius_bbox, polyline-length
-  (dual Earth R), cross-track/along-track, bilinear resample; 61 cargo tests.
-- Search: analytic `radius_bbox` → `_nearby_boxes` (polar-safe; NearbyBoxes green).
-- Go acquire **0.1.4** `verify_blob` + bridge; CLI smoke extended.
-- ADR-0017 **proposed** (dual Earth radii); snap planar vs sphere bench
-  (DE Δ≈6 m, lat65 Δ≈99 m → retain planar offline snap).
+- Rust: destination, midpoint, PIP (+winding, polygon holes), analytic
+  radius_bbox, polyline-length (dual Earth R), cross-track, bilinear resample,
+  grid-stats; **65** cargo tests.
+- Search: analytic `radius_bbox` → `_nearby_boxes` (polar-safe).
+- Go acquire **0.1.6**: `verify_blob`, `list_blobs`, `stat_blob`.
+- ADR-0017 **proposed**; snap planar vs sphere (DE Δ≈6 m, lat65 Δ≈99 m).
+- CURRENT/TARGET/DATA flows reconciled for native crates.
 
 Still blocked: spool activation, root LICENSE, production flags.
-Next: owner spool; reserve=8 trial; ops verify_blob; H3/PITR/TLS/second road;
-ADR-0017 owner review; high-lat snap product path if needed.
+Next: owner spool; reserve=8 trial; ops CAS tickets; H3/PITR/TLS/second road;
+ADR-0017 owner review.
 
 ## 2026-12-13 (continuation — ~71b6976+195 → +232)
 

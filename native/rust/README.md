@@ -15,7 +15,8 @@ Notable commands (release binary):
 - `destination` / `midpoint` / `radius-bbox` / `polyline-length` / `cross-track`
 - `point-in-ring` (planar even-odd PIP)
 - `geohash-encode` / `geohash-decode` / `split-bbox` (research; XYZ coverage retained)
-- `terrain-slope` / `terrain-aspect` / `terrain-hillshade` / `resample-bilinear` (research; COG stays GDAL/numpy)
+- `terrain-slope` / `terrain-aspect` / `terrain-hillshade` / `resample-bilinear` / `grid-stats` (research; COG stays GDAL/numpy)
+- `point-in-polygon` (exterior + holes; even-odd)
 
 Build:
 
