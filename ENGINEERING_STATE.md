@@ -4,10 +4,10 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (~131 commits since `ac03957`).
+**HEAD:** verify with `git rev-parse HEAD` (~133 commits since `ac03957`).
 
-**CI:** Native Go **0.1.16** success; Native Geo success on MRALT01.
-Go **0.1.17** pushed (incoming purge). Confirm latest HEAD. Do not re-audit.
+**CI:** Native Go **0.1.17** success (`49120107881`). Native Geo success
+on MRALT01. Confirm latest HEAD. Do not re-audit.
 
 ## Do not repeat
 
@@ -54,7 +54,7 @@ Go **0.1.17** pushed (incoming purge). Confirm latest HEAD. Do not re-audit.
 4. ADR-0018 owner acceptance; ADR-0017 review.
 5. Actual PITR drill + TLS handshake evidence.
 6. GPU timing beyond draw-budget CPU estimate.
-7. Soft-mode attribute inventory (no OSM product merge).
+7. Soft-mode inventory helper landed — still need admitted soft-mode source.
 8. Cross-host acquire leases / distributed rate counters.
 9. Visual regression harness using geometryFingerprint on real tiles.
 10. Windowed COG geographic correctness fixtures.
