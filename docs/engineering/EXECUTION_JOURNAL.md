@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~108 commits / Canonical green through CAS+landmark)
+
+HEAD `0d06437`. Canonical **success** on `935600f` CAS tile keys, landmark
+ALT gate, spatial index, failure drill, ~100 milestone, browser decode,
+QueryCache federation. New: TD plans, offline maps pack, artifact
+locality, quota enforce, developer ecosystem. Blocked: LICENSE, spool,
+1.3 live, PITR/TLS. Next: confirm Canonical on HEAD; keep discovering.
 ## 2026-12-13 (Campaign 03 — ~100 commits milestone)
 
 Crossed ~100 commits since `4bdfec5`. Latest: artifact_locality,
