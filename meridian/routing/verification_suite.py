@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Mapping, Sequence
 
+from . import alternatives_qc as AQ
 from . import disconnected_differential as DD
 from . import map_match_qc as MM
 from . import oneway_differential as OD
@@ -19,6 +20,7 @@ def compose(
         oneway_rows: Sequence[Mapping] | None = None,
         disconnected_rows: Sequence[Mapping] | None = None,
         map_match_results: Sequence[Mapping] | None = None,
+        alternatives_results: Sequence[Mapping] | None = None,
 ) -> dict:
     """Build a combined verification report from optional row batches."""
     sections = {}
@@ -52,12 +54,32 @@ def compose(
                 "jumps/breaks are matcher-output heuristics."
             ),
         }
+    if alternatives_results is not None:
+        alt_rows = []
+        for r in alternatives_results:
+            if not isinstance(r, Mapping):
+                continue
+            if "alternative_count" in r and "diversity_score" in r:
+                alt_rows.append(dict(r))
+            else:
+                alt_rows.append(AQ.summarize_alternatives(r))
+        sections["alternatives"] = {
+            "ok": all(bool(x.get("ok")) for x in alt_rows) if alt_rows else True,
+            "result_count": len(alt_rows),
+            "alternative_total": sum(
+                int(x.get("alternative_count") or 0) for x in alt_rows),
+            "summaries": alt_rows,
+            "note": (
+                "Penalty-method alternatives QC — not traffic-aware "
+                "optimality; unknown directions still apply."
+            ),
+        }
     ok = True
     for name, sec in sections.items():
         if name == "disconnected":
             if not sec.get("ok"):
                 ok = False
-        # turn/oneway/map_match summaries report effect counts, not pass/fail ok
+        # turn/oneway/map_match/alternatives report effect counts, not hard fail
     if "disconnected" not in sections and not sections:
         ok = False
     return {
@@ -101,6 +123,11 @@ def empty_plan() -> dict:
                 "id": "map_match",
                 "module": "meridian.routing.map_match_qc",
                 "purpose": "snap gaps, path jumps, edge-transition breaks",
+            },
+            {
+                "id": "alternatives",
+                "module": "meridian.routing.alternatives_qc",
+                "purpose": "penalty-method stretch/share/diversity QC",
             },
         ],
         "sparse_fixtures": sparse_catalogue(),
