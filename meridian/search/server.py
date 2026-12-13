@@ -139,9 +139,13 @@ def search(q: str = Query(..., max_length=MAX_Q),
            type: str | None = Query(None, description="comma-separated feature types"),
            category: str | None = None,
            limit: int = Query(10, ge=1, le=MAX_LIMIT),
-           bbox: str | None = None,
+           bbox: str | None = Query(
+               None,
+               description="min_lon,min_lat,max_lon,max_lat; "
+                           "min_lon>max_lon wraps the antimeridian"),
            proximity: str | None = None,
-           viewbox: str | None = None,
+           viewbox: str | None = Query(
+               None, description="alias of bbox"),
            region: str | None = Query(None, max_length=64)):
     return _run(
         lambda s: s.search(
@@ -159,7 +163,10 @@ def geocode_forward(q: str = Query(..., max_length=MAX_Q),
                     type: str | None = None,
                     category: str | None = None,
                     limit: int = Query(10, ge=1, le=MAX_LIMIT),
-                    bbox: str | None = None,
+                    bbox: str | None = Query(
+                        None,
+                        description="min_lon,min_lat,max_lon,max_lat; "
+                                    "min_lon>max_lon wraps the antimeridian"),
                     proximity: str | None = None,
                     region: str | None = Query(None, max_length=64)):
     return _run(
