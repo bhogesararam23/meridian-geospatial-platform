@@ -78,6 +78,27 @@ def protect_set_from_generation_stats(stats: Mapping | None) -> set[str]:
     return protect_set_from_records(records_from_generation_stats(stats))
 
 
+def protect_set_from_catalogue(path) -> set[str]:
+    """Load digests from a routing JSON artefact catalogue file."""
+    from pathlib import Path
+    import json
+    p = Path(path)
+    if not p.is_file():
+        return set()
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    arts = doc.get("artifacts") if isinstance(doc, dict) else None
+    if not isinstance(arts, list):
+        return set()
+    out: set[str] = set()
+    for a in arts:
+        if isinstance(a, dict) and a.get("retired"):
+            continue
+        out |= sha_from_record(a if isinstance(a, dict) else None)
+        if isinstance(a, dict) and isinstance(a.get("record"), dict):
+            out |= sha_from_record(a["record"])
+    return out
+
+
 def protect_set_from_active_routing(conn) -> set[str]:
     """Collect digests referenced by ACTIVE routing generations.
 

@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.archive.gc_protect import (  # noqa: E402
+    protect_set_from_catalogue,
     protect_set_from_generation_stats,
     protect_set_from_records,
     records_from_generation_stats,
@@ -50,6 +51,21 @@ class GcProtectTest(unittest.TestCase):
         recs = records_from_generation_stats(stats)
         self.assertEqual(len(recs), 2)
         self.assertEqual(protect_set_from_generation_stats(stats), {pkg, mrg})
+
+    def test_catalogue_protect(self):
+        import json
+        import tempfile
+        sha = "1" * 64
+        with tempfile.TemporaryDirectory() as td:
+            from pathlib import Path
+            p = Path(td) / "cat.json"
+            p.write_text(json.dumps({
+                "artifacts": [
+                    {"sha256": sha, "key": f"routing/mrgbin/{sha}.mrgbin"},
+                    {"sha256": "2" * 64, "retired": True},
+                ],
+            }), encoding="utf-8")
+            self.assertEqual(protect_set_from_catalogue(p), {sha})
 
 
 if __name__ == "__main__":

@@ -129,6 +129,9 @@ def cmd_archive_gc(args) -> int:
         from meridian.db import connect
         from .archive.gc_protect import protect_set_from_active_routing
         protect |= protect_set_from_active_routing(connect())
+    if getattr(args, "protect_catalogue", None):
+        from .archive.gc_protect import protect_set_from_catalogue
+        protect |= protect_set_from_catalogue(args.protect_catalogue)
     rep = store.gc_unreferenced(
         dry_run=not bool(args.execute),
         protect_sha256=protect,
@@ -902,6 +905,9 @@ def main(argv=None) -> int:
     pgc.add_argument(
         "--protect-active-routing", action="store_true",
         help="protect digests from ACTIVE routing_graph_generations.stats")
+    pgc.add_argument(
+        "--protect-catalogue", default=None,
+        help="JSON routing artefact catalogue whose digests to protect")
     pgc.add_argument(
         "--min-age-s", type=float, default=3600.0,
         help="grace period; skip blobs newer than this many seconds")
