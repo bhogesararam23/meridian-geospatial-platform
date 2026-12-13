@@ -2,7 +2,15 @@
 
 The map is the product. A person should be able to open Meridian, look around, find a place, read what is known about it, and ask for directions without learning the platform's internals.
 
-This is the state after GEO-0012's first product slice. It is not a claim that worldwide coverage exists.
+This is the state after GEO-0012's first product slice, extended by **Campaign 04 / GEO-0014**. It is not a claim that worldwide coverage exists.
+
+**Authoritative product specs (v1.0.0, 2026-12-14):**
+
+- [Capability matrix](CAPABILITY_MATRIX.md)
+- [MVP region (Delaware)](MVP_REGION.md)
+- [User journey](USER_JOURNEY.md)
+- [Limitations](PRODUCT_LIMITATIONS.md)
+- [Release acceptance](RELEASE_ACCEPTANCE.md)
 
 ## Priorities
 
