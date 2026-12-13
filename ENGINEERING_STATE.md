@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `f5293f1` (~255 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `6ada624` (~258 commits since `ac03957`).
 
-**CI:** Canonical **success** on `e92c61a`…`020452d` chain (and earlier). Confirm newer HEADs before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
+**CI:** Canonical **success** on `e92c61a`…`020452d` (and earlier). Confirm `6ada624`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
 
 ## Do not repeat
 
@@ -37,25 +37,26 @@
 - Never map `unknown` → asserted `no` (see `directionality.admission_rules`).
 - Acquire scheduler/worker-loop/scheduled_go never bypasses Python dataset authorization.
 - Renderer residencyReport is CPU byte hints — not RSS/GPU.
+- Soft-mode rights_review_checklist never auto-admits.
 
 ## Recently verified (this segment)
 
 - Acquire: scheduler, ticket-file loop, scheduled_go bridge.
 - CAS: retention-plan, S3 multipart stale abort, lifecycle `gc_protect_plan`.
 - Graph: NTD/NTAD quarantine, dangling/orphan QC, offline-nav QC fold.
-- Coverage subscription-match; tile-cache residency; raster `stats_plan`.
-- Map-match transition breaks + Python/TS SDK helpers.
+- Coverage subscription-match + soft-mode rights in intel Q&A.
+- Tile-cache residency; raster `stats_plan`; map-match transition breaks + SDKs.
 - Lab `ch_native_parity`; Canonical green through `020452d` / `a16da46`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `f5293f1`+.
+1. Confirm Canonical green on `6ada624`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
 5. Actual PITR drill + TLS handshake + pip-audit evidence files.
 6. GPU timing / real MVT fingerprint fixtures.
-7. Soft-mode municipal ADA GIS rights review (per jurisdiction).
+7. Soft-mode municipal ADA GIS rights review (per jurisdiction) — checklist ready.
 8. Cross-host acquire leases / distributed rate counters (measure first).
 9. Opt-in multi-process encode vs sequential (scratch only).
 10. DE ALT attach to generation when PG up.
