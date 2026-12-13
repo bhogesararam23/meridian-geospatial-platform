@@ -3063,6 +3063,7 @@ fn cmd_bench_edge_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode
     let mut equal = 0u64;
     let mut dijk_s_sum = 0.0;
     let mut alt_s_sum = 0.0;
+    let mut alt_settled_sum = 0u64;
     for i in 0..pairs {
         let se = (seed + i * stride) % n_edges;
         let ge = (seed + (i + 1) * stride) % n_edges;
@@ -3075,24 +3076,25 @@ fn cmd_bench_edge_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode
         let dijk = eg.route_objective_detailed(se, sf, ge, gf, Objective::Shortest);
         let dijk_s = t0.elapsed().as_secs_f64();
         let t1 = std::time::Instant::now();
-        let altr = eg.route_objective_alt(se, sf, ge, gf, &alt);
+        let altr = eg.route_objective_alt_stats(se, sf, ge, gf, &alt);
         let alt_s = t1.elapsed().as_secs_f64();
-        let (status, dc, ac) = match (&dijk, &altr) {
-            (Some(d), Some(a)) => {
+        let (status, dc, ac, alt_set) = match (&dijk, &altr) {
+            (Some(d), Some((a, settled))) => {
                 dijk_s_sum += dijk_s;
                 alt_s_sum += alt_s;
+                alt_settled_sum += *settled;
                 if (d.cost - a.cost).abs() <= 1e-6 * d.cost.max(1.0) && d.path == a.path {
                     equal += 1;
-                    ("equal", Some(d.cost), Some(a.cost))
+                    ("equal", Some(d.cost), Some(a.cost), Some(*settled))
                 } else if (d.cost - a.cost).abs() <= 1e-6 * d.cost.max(1.0) {
                     equal += 1;
-                    ("equal_cost_path_diff", Some(d.cost), Some(a.cost))
+                    ("equal_cost_path_diff", Some(d.cost), Some(a.cost), Some(*settled))
                 } else {
-                    ("cost_mismatch", Some(d.cost), Some(a.cost))
+                    ("cost_mismatch", Some(d.cost), Some(a.cost), Some(*settled))
                 }
             }
-            (None, None) => ("both_unreachable", None, None),
-            _ => ("reachability_mismatch", None, None),
+            (None, None) => ("both_unreachable", None, None, None),
+            _ => ("reachability_mismatch", None, None, None),
         };
         rows.push(serde_json::json!({
             "start_edge": se,
@@ -3100,6 +3102,7 @@ fn cmd_bench_edge_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode
             "status": status,
             "dijk_cost": dc,
             "alt_cost": ac,
+            "alt_settled": alt_set,
             "dijk_s": dijk_s,
             "alt_s": alt_s,
         }));
@@ -3120,8 +3123,9 @@ fn cmd_bench_edge_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode
         "cost_equal": equal,
         "dijk_query_s_sum": dijk_s_sum,
         "alt_query_s_sum": alt_s_sum,
+        "alt_settled_sum": alt_settled_sum,
         "rows": rows,
-        "note": "Edge-fraction Shortest: Dijkstra vs route_objective_alt. Research only.",
+        "note": "Edge-fraction Shortest: Dijkstra vs route_objective_alt (+ settled). Research only.",
     });
     println!("{out}");
     ExitCode::SUCCESS

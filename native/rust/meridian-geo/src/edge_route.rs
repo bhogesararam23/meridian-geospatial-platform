@@ -458,13 +458,27 @@ impl EdgeGraph {
         goal_frac: f64,
         alt: &crate::AltTable,
     ) -> Option<RouteResult> {
+        self.route_objective_alt_stats(start_edge, start_frac, goal_edge, goal_frac, alt)
+            .map(|(r, _)| r)
+    }
+
+    /// Like [`Self::route_objective_alt`] plus settled-node expansion count.
+    pub fn route_objective_alt_stats(
+        &self,
+        start_edge: usize,
+        start_frac: f64,
+        goal_edge: usize,
+        goal_frac: f64,
+        alt: &crate::AltTable,
+    ) -> Option<(RouteResult, u64)> {
         let objective = Objective::Shortest;
         let sf = start_frac.clamp(0.0, 1.0);
         let gf = goal_frac.clamp(0.0, 1.0);
         if start_edge == goal_edge {
-            return self.route_objective_detailed(
+            let r = self.route_objective_detailed(
                 start_edge, start_frac, goal_edge, goal_frac, objective,
-            );
+            )?;
+            return Some((r, 0));
         }
         let n = self.adj.len();
         let mut dist = vec![f64::INFINITY; n];
@@ -527,10 +541,12 @@ impl EdgeGraph {
         }
 
         let mut best: Option<(f64, usize, bool)> = None;
+        let mut settled: u64 = 0;
         while let Some(AStarState { f, g: cost, node }) = heap.pop() {
             if cost > dist[node] {
                 continue;
             }
+            settled += 1;
             // Admissible f-prune: no open node can beat the incumbent.
             if let Some((b, _, _)) = best {
                 if f >= b {
@@ -644,11 +660,14 @@ impl EdgeGraph {
             });
         }
         let path: Vec<u64> = segments.iter().map(|s| s.edge_id).collect();
-        Some(RouteResult {
-            cost: total,
-            path,
-            segments,
-        })
+        Some((
+            RouteResult {
+                cost: total,
+                path,
+                segments,
+            },
+            settled,
+        ))
     }
 }
 
@@ -900,7 +919,9 @@ mod tests {
         let dijk = g
             .route_objective_detailed(0, 0.25, 1, 0.75, Objective::Shortest)
             .unwrap();
-        let a = g.route_objective_alt(0, 0.25, 1, 0.75, &alt).unwrap();
+        let (a, settled) = g
+            .route_objective_alt_stats(0, 0.25, 1, 0.75, &alt)
+            .unwrap();
         assert!(
             (dijk.cost - a.cost).abs() < 1e-9,
             "dijk={} alt={}",
@@ -908,6 +929,7 @@ mod tests {
             a.cost
         );
         assert_eq!(dijk.path, a.path);
+        assert!(settled > 0);
     }
 
     #[test]

@@ -47,8 +47,9 @@ zero) heuristic inside edge-fraction search with ALT requires:
 - Unit test: line graph edge-fraction cost/path matches Dijkstra.
 - DE `bench-edge-alt-mrgbin` (8 landmarks, 8 pairs): **cost_equal=8/8**.
   After admissible **f-prune** (`f >= best` stop): query wall ALT
-  **0.028 s** vs Dijkstra **0.57 s** (~0.05×) — clear research win.
-  Preprocess ~0.25 s excluded from query sums.
+  **~0.03 s** vs Dijkstra **~0.58 s** (~0.05×) — clear research win.
+  `alt_settled_sum` ≈ 36k across 8 pairs (instrumented via
+  `route_objective_alt_stats`). Preprocess ~0.25 s excluded.
   JSON: `de_edge_alt_mrgbin_2026-12-13.json`.
 
 ## Next implementation slice
