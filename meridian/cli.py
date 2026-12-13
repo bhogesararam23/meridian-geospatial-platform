@@ -754,6 +754,11 @@ def cmd_apikey(args) -> int:
 
 def cmd_usage(args) -> int:
     from .gateway import ratelimit
+    if args.sub == "reserve-trial-summarize":
+        from .gateway.reserve_analysis import summarize_trial
+        trial = json.loads(Path(args.trial_json).read_text(encoding="utf-8"))
+        print(json.dumps(summarize_trial(trial), indent=2, sort_keys=True))
+        return 0
     if args.sub == "fairness":
         if getattr(args, "summary_json", None):
             doc = json.loads(Path(args.summary_json).read_text(encoding="utf-8"))
@@ -1282,6 +1287,12 @@ def main(argv=None) -> int:
                     help="optional usage_summary JSON (skips DB)")
     pf.add_argument("--dominant-share", type=float, default=0.8)
     pf.set_defaults(fn=cmd_usage)
+    prt = usub.add_parser(
+        "reserve-trial-summarize",
+        help="compare scratch reserve trial JSON to analytical model (no DB)")
+    prt.add_argument("--trial-json", required=True,
+                     help="JSON from ratelimit_reserve_workers / similar")
+    prt.set_defaults(fn=cmd_usage)
 
     p = sub.add_parser("freshness",
                        help="source freshness checks (GEO-0011 M9)")

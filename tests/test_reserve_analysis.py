@@ -75,6 +75,29 @@ class ReserveAnalysisTest(unittest.TestCase):
         self.assertEqual(s["worker_imbalance"], 80)
         self.assertTrue(s["production_default_unchanged"])
 
+    def test_cli_reserve_trial_summarize(self):
+        import json
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "trial.json"
+            path.write_text(json.dumps({
+                "workers": 2, "per_worker": 10, "limit": 10,
+                "reserve": 1, "allowed": 10, "denied": 10,
+            }) + "\n", encoding="utf-8")
+            out = subprocess.check_output(
+                [
+                    sys.executable, "-m", "meridian", "usage",
+                    "reserve-trial-summarize",
+                    "--trial-json", str(path),
+                ],
+                cwd=str(ROOT),
+                text=True,
+            )
+            doc = json.loads(out)
+            self.assertTrue(doc["ok"])
+            self.assertTrue(doc["production_default_unchanged"])
+
 
 if __name__ == "__main__":
     unittest.main()
