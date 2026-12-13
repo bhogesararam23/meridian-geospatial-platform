@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `871c016` — verify with `git rev-parse HEAD` (`71b6976` → **~250** commits).
+**HEAD:** `51928a1` — verify with `git rev-parse HEAD` (`71b6976` → **~255** commits).
 
 ## Do not repeat
 
@@ -20,15 +20,14 @@
 - Do not replace coverage XYZ cells with geohash.
 - When recreating deploy tile, unset host `MERIDIAN_PG_DB`.
 - Terrain/resample/cross-track Rust research-only; COG/snap paths stay GDAL/planar.
-- Do not silently unify search R=6371000 vs routing R=6371008.8 without ADR.
+- Do not silently unify search R=6371000 vs routing R=6371008.8 (see ADR-0017 proposed).
+- Do not replace offline planar snap with sphere XT based on mid-lat Δ alone (high-lat Δ≈99 m).
 
 ## Recently verified (this continuation)
 
-- Rust: destination, midpoint, PIP, radius_bbox, polyline-length (±`--routing`),
-  cross-track/along-track, bilinear resample; 61 cargo tests.
-- Search: analytic `radius_bbox` wired into `_nearby_boxes` (polar-safe).
-- Go acquire **0.1.4** `verify_blob` + Python bridge.
-- Dual Earth radii documented; unify needs ADR.
+- Rust sphere kernel suite + 61 cargo tests; Go verify_blob 0.1.4.
+- Analytic radius_bbox in reverse-geocode; ADR-0017 proposed.
+- snap_planar_vs_sphere: DE ~6 m, lat65 ~99 m → retain planar.
 
 ## Active next (15)
 
@@ -41,9 +40,9 @@
 7. PITR / TLS drills.
 8. Second road source admission.
 9. LICENSE blocked.
-10. ADR candidate: unify Earth radii (search vs routing).
+10. Owner review of ADR-0017 (Earth radii).
 11. Desktop/Tauri proposed-only.
-12. WASM geometry prep proposed-only (destination/PIP/radius_bbox candidates).
+12. WASM geometry prep proposed-only.
 13. After compaction: resume here — skip full re-audit.
 14. Do not activate spool / add root LICENSE / flip production flags.
-15. Keep discovering (CAS, routing snap sphere dual-run, more infra).
+15. Keep discovering (CAS, high-lat snap product path, more infra).

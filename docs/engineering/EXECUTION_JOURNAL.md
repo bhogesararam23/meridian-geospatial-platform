@@ -1,19 +1,19 @@
 # Execution journal
 
-## 2026-12-13 (continuation — ~71b6976+234 → +240+)
+## 2026-12-13 (continuation — ~71b6976+234 → +255+)
 
 Resumed from ENGINEERING_STATE (skip re-audit). Landed:
 
-- Rust spherical **destination** / **midpoint** + even-odd **point-in-ring**;
-  CLI parity tests; CI paths.
-- Search `bboxutil.radius_bbox` (cardinal destinations; wrapping form).
-- Go acquire **0.1.4** `verify_blob` CAS re-hash + Python bridge + tests.
-- Rust **resample_bilinear** research kernel (GDAL COG path retained).
-- LANGUAGE_STRATEGY inventory + geo-algos community timing note.
+- Rust: destination, midpoint, PIP, analytic radius_bbox, polyline-length
+  (dual Earth R), cross-track/along-track, bilinear resample; 61 cargo tests.
+- Search: analytic `radius_bbox` → `_nearby_boxes` (polar-safe; NearbyBoxes green).
+- Go acquire **0.1.4** `verify_blob` + bridge; CLI smoke extended.
+- ADR-0017 **proposed** (dual Earth radii); snap planar vs sphere bench
+  (DE Δ≈6 m, lat65 Δ≈99 m → retain planar offline snap).
 
 Still blocked: spool activation, root LICENSE, production flags.
-Next: owner spool; reserve=8 trial; wire radius_bbox into reverse prefilter;
-ops verify_blob after large acquires; H3/PITR/TLS/second road.
+Next: owner spool; reserve=8 trial; ops verify_blob; H3/PITR/TLS/second road;
+ADR-0017 owner review; high-lat snap product path if needed.
 
 ## 2026-12-13 (continuation — ~71b6976+195 → +232)
 
