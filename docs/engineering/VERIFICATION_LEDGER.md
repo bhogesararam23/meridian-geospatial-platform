@@ -109,3 +109,5 @@
 | 2026-12-13 | `cargo test --lib` meridian-geo | **103** passed | bi-Dijkstra + ALT + engine |
 | 2026-12-13 | `node renderer/bench/decode_bench.mjs` | mvt mean ~0.073 ms | renderer_decode_bench JSON |
 | 2026-12-13 | `python -m unittest tests.test_tile_spool_resume` | OK | interrupt resume |
+| 2026-12-13 | `meridian-geo dijkstra` modes bi/alt | cost 3 path parity | release binary |
+| 2026-12-13 | `python benchmarks/alt_vs_dijkstra_rust_cli.py` | side=40 cost_parity true; CLI wall ~10 ms | results JSON |
