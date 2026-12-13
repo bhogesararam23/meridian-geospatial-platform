@@ -38,3 +38,12 @@ The attribution query added `sum(GREATEST(st - sv, 0))` but still read staged an
 - Rust goal-edge turn penalty fix; DE same/two-edge local parity.
 - `MRGBIN01` + `edge-route-bin`; DE full-graph 6 OD shortest max delta 0 m (Python turn_penalty patched to 0).
 
+
+## 2026-12-13 (continued — post-compaction autonomous run)
+
+HEAD advanced from campaign mid-point through `c43949e` (~70 commits past `71b6976`).
+
+Landed this segment (non-exhaustive): MVT structural y-flip parity; Go acquire engine opt-in + SSRF + DNS-pinned dial; Rust goal-edge turn penalty; DE local + full-graph mrgbin corridor Δ0; Python shortest `_turn_penalty` fix; MRGBIN01 + edge-route-bin-server; warm router ~4.5× vs Python offline; `OfflineRoutingService` opt-in Rust search with Python assemble; package serve closes keep-alive; rate-limit redesign marked landed.
+
+Still blocked: root LICENSE, spool activation, production flag enablement without review.
+

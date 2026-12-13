@@ -1,42 +1,36 @@
-# Engineering state
+﻿# Engineering state
 
 **Updated:** 2026-12-13.
 
 **Branch:** `main`.
 
-**HEAD:** `8dc20a2` when written — prefer `git rev-parse HEAD`.
-
-**Campaign:** `71b6976` → **65 commits**.
+**HEAD:** prefer `git rev-parse HEAD` (campaign `71b6976` → ~70 commits).
 
 ## Do not repeat
 
-- No root `LICENSE` / no spool activation / no pilot truncate / no volume deletes.
-- Do not claim MVT **byte** parity (Rust y-down decided).
-- Do not enable production flags without review:
-  `MERIDIAN_ROUTING_FROM_PACKAGE`, `MERIDIAN_ACQUIRE_USE_GO`,
-  `MERIDIAN_RUST_ROUTER` + `MERIDIAN_MRGBIN`.
-- Do not commit `.mrgbin` blobs.
-- Do not re-do MVT “4 features” audit (FeatureCollection key-count bug).
+- No root LICENSE / no spool activation / no pilot truncate / no volume deletes.
+- No MVT byte-parity claims; no production flag enablement without review.
+- No `.mrgbin` commits; no re-audit of MVT “4 features” false alarm.
 
 ## Recently verified
 
-- OfflineRoutingService opt-in Rust search + Python assemble (`test_offline_rust_optin`).
-- Warm MrgbinRouter ~4.5×; DE corridor Δ=0; Go DNS pin; shortest turn_penalty fix.
+- Offline Rust opt-in wire + serve.py keep-alive close.
+- Warm mrgbin N=30 ~15.8 rps; DE corridor Δ0; Go DNS pin.
 
 ## Active next (15)
 
-1. Document router field on HTTP `/v1/routing/route` when package+rust opted in.
-2. Rate-limit reserve production review / default policy ADR.
-3. Coverage SQL-first (no Rust until measured).
-4. Larger-N warm server amortization bench.
-5. Turn-restriction encoding (DE has 0 today).
-6. Go acquire redirect-hop IP re-pin audit vs Python.
-7. MVT partition worker dual-run harness (Python vs Rust y-down).
-8. Search haversine FFI only if profiled hotspot.
+1. Run serve-path tests against `meridian_test` scratch DB.
+2. Dual-run MVT partition harness (Python vs Rust y-down).
+3. Coverage SQL-first measurements.
+4. Search hotspot profile before haversine FFI.
+5. Larger gateway load with reserve=8.
+6. Turn-restriction mrgbin encoding (when sources have them).
+7. PITR / TLS drills.
+8. Second road source admission.
 9. Spool remains inactive.
 10. LICENSE remains blocked.
-11. PITR / TLS drills.
-12. Second road source admission.
-13. Desktop/Tauri stays proposed-only.
-14. Update `docs/current/ENGINES.md` CURRENT for mrgbin opt-in.
+11. Desktop/Tauri proposed-only.
+12. WASM geometry prep proposed-only.
+13. Update COMPONENT_BOUNDARIES CURRENT for rust router.
+14. SBOM / REUSE inventory pass (no root licence invent).
 15. Continue discovering — skip full re-audit after compaction.
