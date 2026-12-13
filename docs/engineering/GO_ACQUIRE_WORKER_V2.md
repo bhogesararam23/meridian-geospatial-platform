@@ -1,12 +1,14 @@
 # Go acquire — persistent worker evolution (PROPOSED)
 
-**Status:** PROPOSED. Current `meridian-acquire` **0.1.10** remains a
-request/response ticket CLI. Do not rebuild existing ops.
+**Status:** PARTIAL — `worker` keep-alive landed in **0.1.11** (bounded
+concurrency + drain). Remaining items below stay PROPOSED.
 
 ## CURRENT
 
 - Single-shot stdin JSON tickets: publish, verify, has, purge_tmp, list,
   inventory, HTTPS GET with SSRF pins, Range resume, head_url.
+- **Worker mode** (`meridian-acquire worker -c N`): NDJSON tickets in,
+  NDJSON results out; concurrency default 4 (max 64).
 - Python policy / registry authorization remains authoritative.
 - Opt-in via `MERIDIAN_ACQUIRE_USE_GO`.
 

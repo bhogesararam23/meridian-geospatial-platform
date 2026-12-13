@@ -71,6 +71,9 @@ Either `source_path` or `url` (https only).
     missing is not an error). Parity with `ArchiveStore.has` / `archive has` CLI.
 13. `purge_tmp` (acquire ≥0.1.10): delete `.tmp-` crash leftovers under `blobs/`
     (`dry_run` lists only). Never touches completed CAS objects.
+14. `worker` mode (acquire ≥0.1.11): long-lived stdin line protocol with
+    bounded concurrency (`--concurrency` / `MERIDIAN_ACQUIRE_CONCURRENCY`);
+    ready banner; `quit` drains in-flight. Policy still Python.
 
 ## HTTPS safety (2026-12-13)
 

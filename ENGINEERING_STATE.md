@@ -14,7 +14,7 @@
 - No full repository re-audit after compaction — resume from this file.
 - Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3/C++/Tauri/WASM not scaffolded.
 - Do not activate 1.2/1.3 spool without owner steps.
-- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.10**).
+- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.11**).
 - Spool rebuild must pin pilot PostGIS **55432** (not deploy 55433) — and **restore** env after tests.
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.

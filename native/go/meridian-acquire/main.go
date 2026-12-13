@@ -22,9 +22,12 @@ func main() {
 					"publish", "check_url", "hash_file", "head_url",
 					"verify_blob", "verify_blobs", "stat_blob", "has_blob",
 					"purge_tmp", "list_blobs", "inventory_blobs",
+					"worker",
 				},
 			})
 			return
+		case "worker":
+			os.Exit(runWorker(parseConcurrency(os.Args[2:]), os.Stdin, os.Stdout))
 		}
 	}
 	var data []byte
