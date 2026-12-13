@@ -754,6 +754,14 @@ mod tests {
     }
 
     #[test]
+    fn nodes_sidecar_json_parses() {
+        let v = serde_json::json!({"nodes": [[-75.0, 39.0], [-74.9, 39.0]]});
+        let coords = parse_nodes_sidecar(&v).unwrap();
+        assert_eq!(coords.len(), 2);
+        assert!((coords[0].0 - -75.0).abs() < 1e-12);
+    }
+
+    #[test]
     fn absolute_restriction_blocks_transition() {
         // 0 --10-- 1 --11-- 2 with ban on (1, 10, 11) → no path
         // (no node coords → absolute ban)
