@@ -152,7 +152,7 @@ class GatewayEndpoint(Base):
         h = {"Authorization": f"Bearer {self.key}"}
         self.c.get("/v1/data/freshness", headers=h)                       # 200 (or 5xx) data
         self.c.get("/v1/data/freshness")                                  # 401 early reject
-        self.c.get("/v1/admin/keys", headers=h)                           # 403 admin w/o token
+        self.c.get("/v1/admin/keys", headers=h)                           # 401 admin w/o token
         r = self.c.get("/metrics", headers={"X-Admin-Token": "metrics-admin"})
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.headers["content-type"].startswith("text/plain; version=0.0.4"))
@@ -161,7 +161,7 @@ class GatewayEndpoint(Base):
         flat = " ".join(reqs)
         self.assertIn('family="data"', flat)
         self.assertTrue(any('family="data"' in k and 'status="401"' in k for k in reqs), reqs)
-        self.assertTrue(any('family="admin"' in k and 'status="403"' in k for k in reqs), reqs)
+        self.assertTrue(any('family="admin"' in k and 'status="401"' in k for k in reqs), reqs)
         self.assertIn("meridian_gateway_request_seconds_bucket", samples)
 
     def test_cardinality_is_bounded_by_family_not_path(self):
