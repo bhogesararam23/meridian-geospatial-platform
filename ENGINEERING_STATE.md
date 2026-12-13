@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ `d0d86e7` (~376 commits since `ac03957`). Prefer `git rev-parse HEAD`.
+**Branch:** `main` @ `8f7e577` (~377 commits since `ac03957`). Prefer `git rev-parse HEAD`.
 
-**CI:** Canonical **success** on `ab94224` / `b142601` / `4429446` (+ C03 wave). Native Go **0.1.22**. Confirm Canonical on `2d55fd3`/`d0d86e7` when runs finish. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** on `ab94224` / `b142601` / `4429446` (+ C03 wave). Native Go **0.1.22**. Confirm Canonical/Native Geo on `d0d86e7`/`8f7e577`. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -35,7 +35,7 @@
 - Spatial subscriptions / worker-registry / job-protocol are file records only — no Kafka/NATS/gRPC.
 - Full `tests.test_python_sdk` can hang on PG — use isolated smoke or CI.
 - HPMS / USGS NTD / BTS NTAD / second-source eval is **not_admitted**; USGS NTD HERE lineage quarantine.
-- Never map `unknown` → asserted `no` (see `directionality.admission_rules`).
+- Never map `unknown` → asserted `no` (see `directionality.admission_rules` / `access_inventory`).
 - Acquire scheduler/worker-loop/scheduled_go never bypasses Python dataset authorization.
 - Renderer residencyReport / tile window / fingerprintDecodedTile / prefetch plans are CPU hints — not RSS/GPU/screenshots.
 - Soft-mode rights_review_checklist never auto-admits.
@@ -51,30 +51,29 @@
 - Tile metadata_validate never activates tilesets (`activatable` always false).
 - Artifact replication_plan never copies blobs — digests must already exist in CAS.
 - Hierarchical route plan does not enable toy CH/ALT in production routers.
-- QueryCache is in-process only — not distributed coherence; ``MERIDIAN_SEARCH_QUERY_CACHE_TTL`` default **0** (off).
+- QueryCache is in-process only — not distributed coherence; `MERIDIAN_SEARCH_QUERY_CACHE_TTL` default **0** (off).
 - HTTP Range plans do not activate tilesets.
 - SDK fixtures are offline evaluation documents — not live API results.
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~33 commits from `4bdfec5`): global XYZ compute, distributed job protocol, native engine facade, search evals + opt-in autocomplete QueryCache, tile/CDN plans, raster shards, SDKs, multi-worker integration, access inventory→graph_qc.
-- Canonical **success** through `ab94224` / `b142601` / `4429446` and prior C03 wave.
-- Local: multi-worker integration OK; graph_qc access fold OK; QueryCache wire OK; go 0.1.22; engine:: 8 OK.
+- Campaign 03 (~35 commits from `4bdfec5`): partitioned geo compute, distributed job protocol (Python+Go 0.1.22+failure inject+multi-worker), native engine facade + engine-batch validate_ring/tile_xy, search evals + opt-in autocomplete QueryCache, tile CDN/range/meta, raster region jobs, CAS replication, hierarchical routing plan, access inventory→graph_qc, Python/TS SDK fixtures.
+- Canonical **success** through multi-worker / access inventory / state pins; confirm latest HEAD.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `d0d86e7`+.
+1. Confirm Canonical + Native Geo on `8f7e577`+.
 2. Extend opt-in QueryCache to `/v1/search` if measured latency benefit.
-3. Native engine batch CLI for validate_ring / filter / tile_xy.
-4. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
-5. Reserve=8 scratch when meridian_test reachable.
-6. ADR-0018 / ADR-0017 owner review.
-7. Actual PITR drill + TLS handshake + pip-audit + CAS integrity evidence files.
-8. Soft-mode municipal ADA GIS rights review (per jurisdiction).
-9. Time-dependent only with admitted GTFS/open feed.
-10. LICENSE blocked.
-11. Do not activate spool / LICENSE / production flags.
-12. Expand CH toward DE-scale only with measured evidence first.
-13. Pedestrian/cycling routing only with access_inventory readiness gates.
-14. Renderer/WebGPU research only with measured benefit vs WebGL2.
+3. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
+4. Reserve=8 scratch when meridian_test reachable.
+5. ADR-0018 / ADR-0017 owner review.
+6. Actual PITR drill + TLS handshake + pip-audit + CAS integrity evidence files.
+7. Soft-mode municipal ADA GIS rights review (per jurisdiction).
+8. Time-dependent only with admitted GTFS/open feed.
+9. LICENSE blocked.
+10. Do not activate spool / LICENSE / production flags.
+11. Expand CH toward DE-scale only with measured evidence first.
+12. Pedestrian/cycling routing only with access_inventory readiness gates.
+13. Renderer/WebGPU research only with measured benefit vs WebGL2.
+14. Artifact replication executor (plan exists; no silent copies).
 15. Keep discovering integrated global-compute / routing / client / ops units.
