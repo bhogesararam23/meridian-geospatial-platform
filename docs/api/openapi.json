@@ -146,6 +146,23 @@
         "summary": "Admin Revoke Key"
       }
     },
+    "/v1/admin/native": {
+      "get": {
+        "description": "Cached Go acquire worker probe. Never execs on this request.",
+        "operationId": "admin_native_v1_admin_native_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Native"
+      }
+    },
     "/v1/autocomplete": {
       "get": {
         "operationId": "autocomplete_proxy_v1_autocomplete_get",
@@ -956,7 +973,7 @@
     },
     "/v1/system/version": {
       "get": {
-        "description": "Gateway version plus optional native worker probes (best-effort).",
+        "description": "Public version: gateway + API only. Native probes are admin-gated.",
         "operationId": "version_v1_system_version_get",
         "responses": {
           "200": {

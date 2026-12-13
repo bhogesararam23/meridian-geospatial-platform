@@ -124,7 +124,9 @@ Gateway-owned:
   recording.
 - `GET /v1/styles`, `/v1/styles/{name}`
 - Admin: `POST /v1/admin/keys`, `POST /v1/admin/keys/{id}/revoke`,
-  `GET /v1/admin/keys`, `GET /v1/usage`
+  `GET /v1/admin/keys`, `GET /v1/admin/native` (cached Go worker
+  probe; not on the public `/v1/system/version` path), `GET /v1/usage`
+- `GET /v1/system/version` returns `{version, api}` only.
 
 Proxied (path-prefix forward, request-id propagated, upstream errors
 sanitized — no locators/stack traces):

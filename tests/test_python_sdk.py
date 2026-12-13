@@ -282,6 +282,7 @@ class Parity(unittest.TestCase):
         spec = json.loads((ROOT / "docs/api/openapi.json").read_text())
         excluded = {  # not client API: operator endpoints and wildcard proxies
             "/v1/admin/keys", "/v1/admin/keys/{key_id}/revoke",
+            "/v1/admin/native",
             "/v1/geocode/{rest}", "/v1/raster/{rest}", "/v1/routing/{rest}",
             "/v1/search/{rest}", "/v1/tiles/{rest}", "/v1/system/health",
             "/v1/system/version", "/v1/data/artifacts/{artifact_id}",  # via download_artifact
