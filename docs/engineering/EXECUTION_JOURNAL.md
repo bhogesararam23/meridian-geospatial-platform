@@ -1,5 +1,10 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~195 commits continuum)
+
+HEAD `9243e2d`. Migration rollback×DR; spatial rank eval; temporal pairs;
+~192 pin. Canonical greens on lease/WASM/offline/checkpoint. Blocked:
+LICENSE, spool, 1.3, live PITR/TLS. Keep discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — ~192 commits continuum)
 
 HEAD `ba59201`. Spatial rank eval; temporal pairs distributed; ~188 pin

@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; ~192+ since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; ~195+ since `4bdfec5`).
 
 **CI:** Canonical **success** through lease recovery / offline publish / WASM / ~184 pin / checkpoint×lease; confirm latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
@@ -85,6 +85,7 @@
 - lease_recovery never invents owners or auto-writes tickets.
 - temporal_catalogue never invents acquisition times or licences.
 - spatial_rank_eval does not invent place membership or live A/B.
+- migration_rollback never executes SQL or invents complete without evidence.
 - offline_package_publish never auto-admits soft-mode.
 - spatial_shard / hierarchical_index never replace XYZ with H3/S2.
 - dlq/backpressure/cancel plans never bypass authorization or auto-replay.
@@ -100,7 +101,7 @@
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~192+ from `4bdfec5`): spatial shards/hierarchy/vector-tile jobs; DLQ/backpressure/cancel; developer auth/rate-limit/API contracts; SDK auth+rate-limit (Py+TS); graph_qc mode/multimodal; reverse/autocomplete/entity federation; QueryCache metrics; CH/map-match publish gates; rollback+DR; vegetation/NDVI; native batch/parallel; integrity samples; tile multires+verify_chain; worker observability.
+- Campaign 03 (~195+ from `4bdfec5`): spatial shards/hierarchy/vector-tile jobs; DLQ/backpressure/cancel; developer auth/rate-limit/API contracts; SDK auth+rate-limit (Py+TS); graph_qc mode/multimodal; reverse/autocomplete/entity federation; QueryCache metrics; CH/map-match publish gates; rollback+DR; vegetation/NDVI; native batch/parallel; integrity samples; tile multires+verify_chain; worker observability.
 - Canonical **success** through backpressure×cancel (`6841b3c`), map-match gate, integrity sample, SDK rate-limit, ~170 pin; Native Geo **success** on `8f7e577`.
 
 ## Active next (15)
