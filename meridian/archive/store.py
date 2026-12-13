@@ -427,9 +427,12 @@ class ArchiveStore:
         sample_rep = None
         if sample:
             sample_rep = self.verify_blobs(sample)
+        stale = self.incoming_staleness_report(grace_s=3600.0)
         ok = (
             inv.get("missing_count", 0) == 0
             and inv.get("tmp_leftover_count", 0) == 0
+            and inv.get("incoming_leftover_count", 0) == 0
+            and stale.get("stale_count", 0) == 0
             and (sample_rep is None or sample_rep.get("ok"))
         )
         return {
@@ -438,9 +441,16 @@ class ArchiveStore:
                 "missing_count": inv.get("missing_count"),
                 "unreferenced_count": inv.get("unreferenced_count"),
                 "tmp_leftover_count": inv.get("tmp_leftover_count"),
+                "incoming_leftover_count": inv.get("incoming_leftover_count"),
                 "referenced_count": inv.get("referenced_count"),
                 "missing": inv.get("missing"),
                 "unreferenced": inv.get("unreferenced"),
+            },
+            "incoming_staleness": {
+                "grace_s": stale.get("grace_s"),
+                "candidate_count": stale.get("candidate_count"),
+                "stale_count": stale.get("stale_count"),
+                "fresh_count": stale.get("fresh_count"),
             },
             "sample_limit": sample_limit,
             "sample_verify": sample_rep,

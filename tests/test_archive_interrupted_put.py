@@ -26,6 +26,9 @@ class InterruptedPutTest(unittest.TestCase):
             self.assertFalse(audit["ok"])
             self.assertGreaterEqual(
                 audit["inventory"]["tmp_leftover_count"], 1)
+            self.assertIn("incoming_staleness", audit)
+            self.assertGreaterEqual(
+                audit["incoming_staleness"]["candidate_count"], 1)
 
 
 if __name__ == "__main__":

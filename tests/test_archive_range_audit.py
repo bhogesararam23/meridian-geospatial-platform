@@ -44,6 +44,7 @@ class ArchiveRangeAuditTest(unittest.TestCase):
         self.assertTrue(rep["ok"])
         self.assertEqual(rep["inventory"]["missing_count"], 0)
         self.assertTrue(rep["sample_verify"]["ok"])
+        self.assertEqual(rep["incoming_staleness"]["stale_count"], 0)
 
     def test_integrity_audit_detects_orphan(self):
         import hashlib
