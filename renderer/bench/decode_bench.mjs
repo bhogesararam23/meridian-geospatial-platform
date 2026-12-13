@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodeTile, featureCount, layerNames } from "../src/mvt.js";
 import { parseHeader } from "../src/pmtiles.js";
+import { fingerprintDecodedTile } from "../src/tile_cache.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..", "..");
@@ -28,7 +29,6 @@ const pmBuf = readFileSync(join(fixtures, "sample.pmtiles"));
 const mvt = timeit(() => decodeTile(mvtBuf), 200);
 const tile = mvt.last;
 const hdr = timeit(() => parseHeader(pmBuf), 200);
-const src = bufferSource(pmBuf);
 
 const doc = {
   ok: true,
@@ -40,6 +40,7 @@ const doc = {
     mean_ms: mvt.mean_ms,
     features: featureCount(tile),
     layers: layerNames(tile),
+    geometry_fingerprint: fingerprintDecodedTile(tile),
   },
   pmtiles_header: {
     bytes: pmBuf.length,
