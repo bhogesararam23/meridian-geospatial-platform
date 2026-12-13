@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `c3d9e13` (~229 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `da36263` (~231 commits since `ac03957`).
 
 **CI:** Native Geo **success** (CH). Native Go **0.1.19** **success**. Canonical **success** on `c0e1abf` / `349da4e`; later HEADs often still queued — confirm before claiming. Do not re-audit.
 
@@ -43,11 +43,12 @@
 - Go **0.1.19** zip list + extract_plan; gateway fairness + CLIs.
 - Catalogue↔CAS verify + stitch_readiness; alternatives QC + Python/TS SDK helpers.
 - Directionality admission rules folded into graph QC.
+- Turn-restriction differential cost helpers.
 - Canonical green on `c0e1abf`; Native Go green on `3e22a69`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `c3d9e13`+.
+1. Confirm Canonical green on `da36263`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
