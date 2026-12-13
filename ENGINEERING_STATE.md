@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~410+ commits since `ac03957`; ~100+ since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; ~110+ since `4bdfec5`).
 
-**CI:** Canonical **success** through developer/verify_chain/CH readiness/language ledger; confirm latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** through `935600f` CAS/landmark/spatial-index/failure-drill/~100 pin; confirm latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -48,33 +48,26 @@
 - Search relevance/autocomplete/reverse eval are fixture MRR/hit@k only — not live A/B.
 - geo_compute region plans cap `max_regions` — never materialize a planet tile list in one process.
 - Incremental recompute plans do not invent dirty regions beyond explicit ids / bbox expansion.
-- Tile metadata_validate / verify_chain / cdn_invalidate never activate tilesets (`activatable` false).
-- Artifact replication_plan / replication_verify never copy remote blobs — local CAS check only.
-- Hierarchical route plan does not enable toy CH/ALT in production routers.
-- QueryCache is in-process only — not distributed coherence; `MERIDIAN_SEARCH_QUERY_CACHE_TTL` default **0** (off).
+- Tile metadata_validate / verify_chain / cdn_invalidate / CAS tile keys / offline packs never activate tilesets.
+- Artifact replication_plan / replication_verify / artifact_locality never copy remote blobs.
+- Hierarchical / CH / ALT / TD / offline package gates never enable production routers without ADR.
+- QueryCache is in-process only; TTL default **0**; federated generation_ids optional.
 - HTTP Range plans do not activate tilesets.
-- SDK fixtures are offline evaluation documents — not live API results.
+- SDK fixtures / api_version negotiate do not invent live API results or endpoints.
 - Speed profile inventory does not invent default km/h tables.
-- Client artifact_cache_plan does not fetch/delete artifacts or activate tilesets.
-- Deploy plan / quota plan / DR plan are planning only — live evidence required for completion claims.
-- Search index_incremental / query_plan / entity_resolution / admin_hierarchy do not write generations or invent membership.
+- Client artifact_cache / decode_offload / platform_strategy / offline_maps never rewrite WebGL2 without evidence.
+- Deploy / quota / DR / observability / failure_drill plans need live evidence for completion.
+- Search planners do not invent membership/translations/coords; spatial_index rejects H3 without evidence.
 - `ops_readiness` DR gate never sets `dr_complete`; require_disaster_recovery is opt-in.
-- Tile incremental_rebuild / raster change_detect / pyramid plans do not encode or invent pixels.
-- Client platform_strategy never rewrites WebGL2 without measured evidence.
-- Map-match algo bakeoff winner stays null without regional evidence.
-- geo_compute locality does not move artifacts or start workers.
-- SDK api_version negotiate does not invent server endpoints.
-- Decode offload / platform_strategy never rewrite WebGL2 without measured speedup.
-- native_surface inventory does not invoke meridian-geo or claim SIMD.
-- Search spatial_rank / multilingual_plan do not invent coords or translations.
-- Tile cdn_invalidate_plan never calls a CDN or activates tilesets.
 - Developer public_catalogue never invents licence/admission; evaluation_only never product_publishable.
-- Ops observability_plan config alone ≠ complete.
-- geo_compute artifact_locality does not replicate CAS blobs.
-- Offline package gate / CH readiness never set production_ready/wired.
+- time_dependent_plan never invents GTFS; production_enabled stays false.
+- Map-match algo bakeoff winner stays null without regional evidence.
+- native_surface inventory does not invoke meridian-geo or claim SIMD/C++.
 
-## Recently verified (this segment)`n`n- Campaign 03 (~100+ commits from `4bdfec5`): locality+checkpoint; search incremental/query/entity/admin/multilingual/spatial; tile rebuild/CDN/verify_chain; raster change/pyramid; client platform/decode; SDK api_version (Py+TS); ops DR/observability; developer catalogue/local_env; native ENGINE_SURFACE; prior C03 stack.
-- Canonical **success** through spatial_rank + WORKSTREAM pin + multilingual + TS SDK; Native Geo **success** on `8f7e577`.
+## Recently verified (this segment)
+
+- Campaign 03 (~110+ commits from `4bdfec5`): locality/checkpoint/quotas; search federation/cache/spatial-index; tile verify/CDN/browser-decode/CAS keys; raster change/pyramid/reproject; client platform/offline packs; SDK api_version; ops DR/observability/failure drills; developer catalogue; routing CH/ALT/TD/offline gates; native ENGINE_SURFACE; prior C03 stack.
+- Canonical **success** through `935600f` CAS tile keys + landmark + spatial index + failure drill + ~100 pin; Native Geo **success** on `8f7e577`.
 
 ## Active next (15)
 
