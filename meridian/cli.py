@@ -988,6 +988,26 @@ def cmd_coverage(args) -> int:
             match_change_diff(subs, diff, event_bbox=event_bbox),
             indent=2, sort_keys=True, default=str))
         return 0
+    if args.sub == "structure-gap-match":
+        from .coverage_intel import package_structure_gap
+        from .spatial_subscriptions import match_structure_gap
+        raw = json.loads(Path(args.structure_json).read_text(encoding="utf-8"))
+        # Accept either verify_structure output or a package_structure_gap dict.
+        gap = raw if isinstance(raw, dict) and "known" in raw else (
+            package_structure_gap(raw))
+        subs_doc = json.loads(
+            Path(args.subscriptions_json).read_text(encoding="utf-8"))
+        subs = (subs_doc if isinstance(subs_doc, list)
+                else subs_doc.get("subscriptions") or [])
+        event_bbox = None
+        if args.event_bbox:
+            event_bbox = [float(x) for x in args.event_bbox.split(",")]
+        print(json.dumps(
+            match_structure_gap(
+                subs, gap, event_bbox=event_bbox,
+                layer=getattr(args, "layer", None) or "roads"),
+            indent=2, sort_keys=True, default=str))
+        return 0
     if args.sub == "soft-mode-rights":
         from .routing.soft_mode_sources import rights_review_checklist
         print(json.dumps(
@@ -1502,6 +1522,19 @@ def main(argv=None) -> int:
         "--event-bbox", default=None,
         help="optional west,south,east,north filter (comma-separated)")
     csm.set_defaults(fn=cmd_coverage)
+    csg = csub.add_parser(
+        "structure-gap-match",
+        help="match package structure QC gaps to spatial subscriptions (no bus)")
+    csg.add_argument("--structure-json", required=True,
+                     help="JSON from package.verify_structure or package_structure_gap")
+    csg.add_argument("--subscriptions-json", required=True,
+                     help="JSON list or {subscriptions:[...]} of interest records")
+    csg.add_argument(
+        "--event-bbox", default=None,
+        help="optional west,south,east,north filter (comma-separated)")
+    csg.add_argument("--layer", default="roads",
+                     help="layer key for synthetic structure_qc change (default roads)")
+    csg.set_defaults(fn=cmd_coverage)
     csr = csub.add_parser(
         "soft-mode-rights",
         help="fail-closed soft-mode rights review checklist (no admission)")
