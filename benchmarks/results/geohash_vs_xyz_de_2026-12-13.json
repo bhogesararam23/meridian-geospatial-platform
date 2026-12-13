@@ -1,0 +1,42 @@
+{
+  "bbox": [
+    -75.8,
+    38.4,
+    -75.0,
+    39.9
+  ],
+  "xyz": {
+    "7": 2,
+    "8": 2,
+    "9": 6,
+    "10": 18,
+    "11": 72
+  },
+  "geohash": {
+    "5": 665,
+    "6": 14673,
+    "7": 21507,
+    "8": 21507
+  },
+  "spot_checks": [
+    {
+      "lon": -75.5,
+      "lat": 39.0,
+      "p": 6,
+      "python": "dqfmcg",
+      "rust": "dqfmcg",
+      "match": true
+    },
+    {
+      "lon": 10.40744,
+      "lat": 57.64911,
+      "p": 11,
+      "python": "u4pruydqqvj",
+      "rust": "u4pruydqqvj",
+      "match": true
+    }
+  ],
+  "note": "Sampling-based cardinality; research comparison only. XYZ remains coverage index.",
+  "elapsed_s": 0.573,
+  "spot_ok": true
+}
