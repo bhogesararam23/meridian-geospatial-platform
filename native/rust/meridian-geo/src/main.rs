@@ -39,6 +39,7 @@ fn main() -> ExitCode {
         Some("clip-polyline") => cmd_clip_polyline(args),
         Some("bearing") => cmd_bearing(args),
         Some("destination") => cmd_destination(args),
+        Some("midpoint") => cmd_midpoint(args),
         Some("point-in-ring") => cmd_point_in_ring(args),
         Some("filter-bbox") => cmd_filter_bbox(args),
         Some("geohash-encode") => cmd_geohash_encode(args),
@@ -76,6 +77,7 @@ fn main() -> ExitCode {
                  clip-polyline --minx F --miny F --maxx F --maxy F < [[x,y],...]\n\
                  bearing --lon1 F --lat1 F --lon2 F --lat2 F\n\
                  destination --lon F --lat F --bearing F --distance-m F\n\
+                 midpoint --lon1 F --lat1 F --lon2 F --lat2 F\n\
                  point-in-ring --x F --y F < [[x,y],...]\n\
                  filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]\n\
                  geohash-encode --lon F --lat F --precision N\n\
@@ -446,6 +448,35 @@ fn cmd_destination(mut args: impl Iterator<Item = String>) -> ExitCode {
         return ExitCode::from(2);
     };
     let [olon, olat] = destination_point(lon, lat, bearing, distance_m);
+    println!("{}", serde_json::json!({"lon": olon, "lat": olat}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_midpoint(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::midpoint;
+
+    let mut lon1 = None;
+    let mut lat1 = None;
+    let mut lon2 = None;
+    let mut lat2 = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon1", Some(v)) => lon1 = v.parse().ok(),
+            ("--lat1", Some(v)) => lat1 = v.parse().ok(),
+            ("--lon2", Some(v)) => lon2 = v.parse().ok(),
+            ("--lat2", Some(v)) => lat2 = v.parse().ok(),
+            _ => {
+                eprintln!("usage: midpoint --lon1 F --lat1 F --lon2 F --lat2 F");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(lon1), Some(lat1), Some(lon2), Some(lat2)) = (lon1, lat1, lon2, lat2)
+    else {
+        eprintln!("usage: midpoint --lon1 F --lat1 F --lon2 F --lat2 F");
+        return ExitCode::from(2);
+    };
+    let [olon, olat] = midpoint(lon1, lat1, lon2, lat2);
     println!("{}", serde_json::json!({"lon": olon, "lat": olat}));
     ExitCode::SUCCESS
 }

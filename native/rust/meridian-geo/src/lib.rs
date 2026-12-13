@@ -12,6 +12,7 @@ mod bbox;
 mod clip;
 mod connectivity;
 mod destination;
+mod midpoint;
 mod geohash;
 mod terrain;
 mod edge_route;
@@ -26,6 +27,7 @@ pub use antimeridian::{normalize_lon, split_bbox as split_antimeridian_bbox};
 pub use bbox::{filter_points_in_aabb, point_in_aabb};
 pub use clip::{clip_polyline, clip_segment, Aabb};
 pub use destination::destination_point;
+pub use midpoint::midpoint;
 pub use geohash::{decode as geohash_decode, encode as geohash_encode};
 pub use terrain::{
     aspect_deg as terrain_aspect_deg, hillshade as terrain_hillshade,
