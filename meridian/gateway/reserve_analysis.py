@@ -44,3 +44,77 @@ def compare_reserves(allowed: int, reserves: list[int] | None = None) -> dict:
             "trial (ratelimit_reserve_workers.py). Production default stays 1."
         ),
     }
+
+
+def multi_worker_claim_model(
+        requests_per_worker: int,
+        *,
+        workers: int,
+        reserve: int,
+        limit: int,
+) -> dict:
+    """Estimate claim pressure when N workers share one limit.
+
+    Assumes each worker independently grants ``requests_per_worker``
+    successful permits until the shared limit is exhausted. Does not
+    simulate races — use scratch-DB trials for that.
+    """
+    w = max(1, int(workers))
+    rpw = max(0, int(requests_per_worker))
+    lim = max(0, int(limit))
+    total_demand = w * rpw
+    granted = min(total_demand, lim)
+    denied = total_demand - granted
+    claims = expected_db_claims(granted, reserve)
+    # Ideal fair share if the window grants evenly (research bound).
+    fair_each = granted // w
+    remainder = granted % w
+    return {
+        "workers": w,
+        "requests_per_worker": rpw,
+        "reserve": max(1, int(reserve)),
+        "limit": lim,
+        "total_demand": total_demand,
+        "granted": granted,
+        "denied": denied,
+        "db_claims": claims,
+        "write_amplification": (claims / granted) if granted else 0.0,
+        "fair_share_floor": fair_each,
+        "fair_share_remainder": remainder,
+        "max_local_burst_per_claim": max(1, int(reserve)),
+        "note": (
+            "Analytical bound only — fairness under concurrent upserts "
+            "requires scratch-DB trial. Production MERIDIAN_RATELIMIT_RESERVE "
+            "default stays 1."
+        ),
+    }
+
+
+def compare_worker_reserves(
+        *,
+        workers: int,
+        requests_per_worker: int,
+        limit: int,
+        reserves: list[int] | None = None,
+) -> dict:
+    """Compare reserve sizes under a fixed multi-worker demand pattern."""
+    reserves = reserves or [1, 4, 8, 16]
+    rows = [
+        multi_worker_claim_model(
+            requests_per_worker,
+            workers=workers,
+            reserve=r,
+            limit=limit,
+        )
+        for r in reserves
+    ]
+    return {
+        "workers": workers,
+        "requests_per_worker": requests_per_worker,
+        "limit": limit,
+        "rows": rows,
+        "note": (
+            "Compare write amplification across reserves; do not change "
+            "production default without scratch-DB evidence + owner approval."
+        ),
+    }

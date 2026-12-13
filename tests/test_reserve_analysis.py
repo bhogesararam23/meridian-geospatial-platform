@@ -9,7 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.gateway.reserve_analysis import (  # noqa: E402
-    compare_reserves, expected_db_claims, write_amplification,
+    compare_reserves,
+    compare_worker_reserves,
+    expected_db_claims,
+    multi_worker_claim_model,
+    write_amplification,
 )
 
 
@@ -28,6 +32,23 @@ class ReserveAnalysisTest(unittest.TestCase):
         self.assertEqual(len(doc["rows"]), 3)
         self.assertGreater(
             doc["rows"][0]["db_claims"], doc["rows"][-1]["db_claims"])
+
+    def test_multi_worker_model(self):
+        m = multi_worker_claim_model(
+            50, workers=4, reserve=8, limit=100)
+        self.assertEqual(m["total_demand"], 200)
+        self.assertEqual(m["granted"], 100)
+        self.assertEqual(m["denied"], 100)
+        self.assertEqual(m["db_claims"], 13)
+        self.assertEqual(m["fair_share_floor"], 25)
+
+    def test_compare_worker_reserves(self):
+        doc = compare_worker_reserves(
+            workers=4, requests_per_worker=50, limit=100,
+            reserves=[1, 8])
+        self.assertEqual(len(doc["rows"]), 2)
+        self.assertGreater(
+            doc["rows"][0]["db_claims"], doc["rows"][1]["db_claims"])
 
 
 if __name__ == "__main__":
