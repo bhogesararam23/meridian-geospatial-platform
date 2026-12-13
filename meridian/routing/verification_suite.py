@@ -66,6 +66,11 @@ def empty_plan() -> dict:
                 "module": "meridian.routing.disconnected_differential",
                 "purpose": "expected unreachability on sparse components",
             },
+            {
+                "id": "long_distance",
+                "module": "meridian.routing.disconnected_differential",
+                "purpose": "classify_long_distance threshold helper",
+            },
         ],
         "sparse_fixtures": sparse_catalogue(),
         "note": (

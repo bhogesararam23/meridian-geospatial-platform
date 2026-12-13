@@ -21,7 +21,9 @@ class CliRouteVerifyTest(unittest.TestCase):
         )
         doc = json.loads(out)
         ids = {s["id"] for s in doc["suites"]}
-        self.assertEqual(ids, {"turn", "oneway", "disconnected"})
+        self.assertEqual(
+            ids, {"turn", "oneway", "disconnected", "long_distance"})
+        self.assertIn("sparse_fixtures", doc)
 
     def test_compose(self):
         with tempfile.TemporaryDirectory() as td:

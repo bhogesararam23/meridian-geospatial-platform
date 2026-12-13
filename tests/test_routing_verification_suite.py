@@ -19,7 +19,9 @@ class RoutingVerificationSuiteTest(unittest.TestCase):
     def test_empty_plan(self):
         plan = VS.empty_plan()
         ids = {s["id"] for s in plan["suites"]}
-        self.assertEqual(ids, {"turn", "oneway", "disconnected"})
+        self.assertEqual(
+            ids, {"turn", "oneway", "disconnected", "long_distance"})
+        self.assertIn("sparse_fixtures", plan)
 
     def test_compose(self):
         turn = [TD.compare_route_costs({"cost": 1}, {"cost": 2})]
