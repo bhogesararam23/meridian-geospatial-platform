@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `330e092` — verify with `git rev-parse HEAD` (`71b6976` → **~260** commits).
+**HEAD:** `c7e3783` — verify with `git rev-parse HEAD` (`71b6976` → **~265** commits).
 
 ## Do not repeat
 
@@ -19,15 +19,16 @@
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
 - When recreating deploy tile, unset host `MERIDIAN_PG_DB`.
-- Terrain/resample/cross-track Rust research-only; COG/snap paths stay GDAL/planar.
-- Do not silently unify search R=6371000 vs routing R=6371008.8 (see ADR-0017 proposed).
+- Terrain/resample/cross-track/PIP Rust research-only; COG/snap paths stay GDAL/planar.
+- Do not silently unify search R=6371000 vs routing R=6371008.8 (ADR-0017 **proposed**).
 - Do not replace offline planar snap with sphere XT based on mid-lat Δ alone (high-lat Δ≈99 m).
 
 ## Recently verified (this continuation)
 
-- Rust sphere kernel suite + 61 cargo tests; Go verify_blob 0.1.4.
+- Rust sphere + PIP suite (63 cargo tests); Go verify_blob 0.1.4.
 - Analytic radius_bbox in reverse-geocode; ADR-0017 proposed.
-- snap_planar_vs_sphere: DE ~6 m, lat65 ~99 m → retain planar.
+- snap_planar_vs_sphere research; CURRENT architecture docs reconciled for native crates.
+- Point-in-polygon with holes CLI + parity.
 
 ## Active next (15)
 
@@ -36,7 +37,7 @@
 3. Gateway reserve=8 ops trial (default stays 1).
 4. Ops: `head_url` + `partial_path` + `verify_blob` on large HTTPS pulls.
 5. Optional H3 polyfill only after licence review.
-6. NDVI/terrain/resample/cross-track FFI only if profiled.
+6. NDVI/terrain/resample/cross-track/PIP FFI only if profiled.
 7. PITR / TLS drills.
 8. Second road source admission.
 9. LICENSE blocked.
@@ -46,4 +47,3 @@
 13. After compaction: resume here — skip full re-audit.
 14. Do not activate spool / add root LICENSE / flip production flags.
 15. Keep discovering (CAS, high-lat snap product path, more infra).
-
