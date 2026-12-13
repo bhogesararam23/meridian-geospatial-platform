@@ -561,12 +561,19 @@ class RoutingService:
         quality = ("good" if not unmatched and all(
             m and m["distance_m"] <= radius_m / 2 for m in matched)
             else "degraded" if matched else "poor")
-        return {"generation_id": gid, "profile": profile,
-                "method": method,
-                "points": len(points), "matched": sum(
-                    1 for m in matched if m),
-                "unmatched": unmatched, "quality": quality,
-                "geometry": {"type": "LineString", "coordinates": coords}}
+        from . import map_match_qc
+        match_payload = {
+            "generation_id": gid, "profile": profile,
+            "method": method,
+            "points": len(points),
+            # Count retained for API compatibility; detailed rows in matches.
+            "matched": sum(1 for m in matched if m),
+            "matches": matched,
+            "unmatched": unmatched, "quality": quality,
+            "geometry": {"type": "LineString", "coordinates": coords},
+        }
+        match_payload["qc"] = map_match_qc.summarize_map_match(match_payload)
+        return match_payload
 
 
 def _viterbi_segment(cands: list, g: "engine.RoutingGraph",
