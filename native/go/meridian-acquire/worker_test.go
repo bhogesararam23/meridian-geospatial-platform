@@ -47,7 +47,7 @@ func TestWorkerHasBlobConcurrent(t *testing.T) {
 	in.WriteString("quit\n")
 
 	var out bytes.Buffer
-	code := runWorker(4, &in, &out, "")
+	code := runWorker(4, &in, &out, "", 0)
 	if code != 0 {
 		t.Fatalf("worker exit %d out=%s", code, out.String())
 	}
@@ -105,7 +105,7 @@ func TestWorkerIdempotencyKey(t *testing.T) {
 
 	var out bytes.Buffer
 	// concurrency=1 so the second ticket sees the cached first result
-	if code := runWorker(1, &in, &out, ""); code != 0 {
+	if code := runWorker(1, &in, &out, "", 0); code != 0 {
 		t.Fatalf("exit %d", code)
 	}
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
@@ -151,7 +151,7 @@ func TestWorkerMetricsControl(t *testing.T) {
 	in.WriteString("quit\n")
 
 	var out bytes.Buffer
-	code := runWorker(2, &in, &out, "")
+	code := runWorker(2, &in, &out, "", 0)
 	if code != 0 {
 		t.Fatalf("exit %d out=%s", code, out.String())
 	}
@@ -198,7 +198,7 @@ func TestWorkerDurableIdempoFile(t *testing.T) {
 	in1.WriteByte('\n')
 	in1.WriteString("quit\n")
 	var out1 bytes.Buffer
-	if runWorker(1, &in1, &out1, idempo) != 0 {
+	if runWorker(1, &in1, &out1, idempo, 0) != 0 {
 		t.Fatalf("first worker: %s", out1.String())
 	}
 	if _, err := os.Stat(idempo); err != nil {
@@ -211,7 +211,7 @@ func TestWorkerDurableIdempoFile(t *testing.T) {
 	in2.WriteByte('\n')
 	in2.WriteString("quit\n")
 	var out2 bytes.Buffer
-	if runWorker(1, &in2, &out2, idempo) != 0 {
+	if runWorker(1, &in2, &out2, idempo, 0) != 0 {
 		t.Fatalf("second worker: %s", out2.String())
 	}
 	replay := false

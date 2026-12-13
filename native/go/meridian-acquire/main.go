@@ -27,7 +27,13 @@ func main() {
 			})
 			return
 		case "worker":
-			os.Exit(runWorker(parseConcurrency(os.Args[2:]), os.Stdin, os.Stdout, parseIdempoFile(os.Args[2:])))
+			os.Exit(runWorker(
+				parseConcurrency(os.Args[2:]),
+				os.Stdin,
+				os.Stdout,
+				parseIdempoFile(os.Args[2:]),
+				parseRatePerSec(os.Args[2:]),
+			))
 		}
 	}
 	var data []byte

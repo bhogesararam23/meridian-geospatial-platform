@@ -37,7 +37,7 @@ func (m *workerMetrics) snapshot(concurrency int) map[string]any {
 // concurrency, and writes one JSON result per line. Control lines:
 //   quit / exit — stop after draining in-flight work
 //   metrics / stats — emit a metrics snapshot (does not consume a slot)
-func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string) int {
+func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string, ratePerSec float64) int {
 	if concurrency < 1 {
 		concurrency = 1
 	}
@@ -55,6 +55,14 @@ func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string) int
 	if idempoPath != "" {
 		durable = openIdempoFile(idempoPath)
 	}
+	var limiter *tokenBucket
+	if ratePerSec > 0 {
+		burst := ratePerSec
+		if burst < 1 {
+			burst = 1
+		}
+		limiter = newTokenBucket(ratePerSec, burst)
+	}
 	enc := json.NewEncoder(w)
 	scanner := bufio.NewScanner(r)
 	// Large tickets (base64-ish metadata) — 16 MiB line cap.
@@ -62,14 +70,15 @@ func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string) int
 	scanner.Buffer(buf, 16<<20)
 
 	ready, _ := json.Marshal(map[string]any{
-		"ok":          true,
-		"service":     "meridian-acquire",
-		"mode":        "worker",
-		"version":     AcquireVersion,
-		"concurrency": concurrency,
-		"ready":       true,
+		"ok":           true,
+		"service":      "meridian-acquire",
+		"mode":         "worker",
+		"version":      AcquireVersion,
+		"concurrency":  concurrency,
+		"ready":        true,
 		"controls":     []string{"quit", "exit", "metrics", "stats"},
 		"idempo_file":  idempoPath != "",
+		"rate_per_sec": ratePerSec,
 	})
 	fmt.Fprintln(w, string(ready))
 
@@ -105,6 +114,26 @@ func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string) int
 			}()
 			var t Ticket
 			_ = json.Unmarshal(payload, &t)
+			if limiter != nil {
+				key := t.DatasetID
+				if key == "" {
+					key = t.URL
+				}
+				if key == "" {
+					key = t.SourcePath
+				}
+				if !limiter.allow(key) {
+					metrics.completedErr.Add(1)
+					mu.Lock()
+					_ = enc.Encode(Result{
+						OK:        false,
+						Error:     "rate_limited",
+						DatasetID: t.DatasetID,
+					})
+					mu.Unlock()
+					return
+				}
+			}
 			if t.IdempotencyKey != "" {
 				idempoMu.Lock()
 				cached, hit := idempo[t.IdempotencyKey]
@@ -191,4 +220,27 @@ func parseIdempoFile(args []string) string {
 		return env
 	}
 	return ""
+}
+
+func parseRatePerSec(args []string) float64 {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		raw := ""
+		if a == "--rate-per-sec" && i+1 < len(args) {
+			raw = args[i+1]
+		} else if strings.HasPrefix(a, "--rate-per-sec=") {
+			raw = strings.TrimPrefix(a, "--rate-per-sec=")
+		}
+		if raw != "" {
+			if v, err := strconv.ParseFloat(raw, 64); err == nil {
+				return v
+			}
+		}
+	}
+	if env := os.Getenv("MERIDIAN_ACQUIRE_RATE_PER_SEC"); env != "" {
+		if v, err := strconv.ParseFloat(env, 64); err == nil {
+			return v
+		}
+	}
+	return 0
 }
