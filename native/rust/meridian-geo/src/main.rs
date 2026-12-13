@@ -6,7 +6,7 @@
 //! ```
 
 use meridian_geo::{
-    haversine_batch_m, haversine_m, mrgbin, parse_restriction_sidecar,
+    degree_stats, haversine_batch_m, haversine_m, mrgbin, parse_restriction_sidecar,
     strongly_connected_components, undirected_components, Digraph, Edge, EdgeGraph, Objective,
     Oneway,
 };
@@ -30,6 +30,7 @@ fn main() -> ExitCode {
         Some("encode-mvt-demo") => cmd_encode_mvt_demo(args),
         Some("encode-mvt-layers") => cmd_encode_mvt_layers(),
         Some("graph-connectivity") => cmd_graph_connectivity(args),
+        Some("graph-degrees") => cmd_graph_degrees(args),
         Some("bench-ndvi") => cmd_bench_ndvi(args),
         Some("bench-simplify-rdp") => cmd_bench_simplify_rdp(args),
         Some("normalize-name") => cmd_normalize_name(args),
@@ -2078,6 +2079,57 @@ fn cmd_graph_connectivity(mut args: impl Iterator<Item = String>) -> ExitCode {
         "largest_ppm": s.largest_fraction,
         "isolated_nodes": s.isolated_nodes,
         "top_sizes": s.top_sizes,
+        "load_s": (load_s * 1000.0).round() / 1000.0,
+        "analyze_s": (analyze_s * 1000.0).round() / 1000.0,
+    });
+    println!("{out}");
+    ExitCode::SUCCESS
+}
+
+fn cmd_graph_degrees(mut args: impl Iterator<Item = String>) -> ExitCode {
+    let mut graph: Option<PathBuf> = None;
+    while let Some(a) = args.next() {
+        match a.as_str() {
+            "--graph" => {
+                if let Some(v) = args.next() {
+                    graph = Some(PathBuf::from(v));
+                } else {
+                    eprintln!("usage: graph-degrees --graph g.mrgbin");
+                    return ExitCode::from(2);
+                }
+            }
+            _ => {
+                eprintln!("usage: graph-degrees --graph g.mrgbin");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(path) = graph else {
+        eprintln!("usage: graph-degrees --graph g.mrgbin");
+        return ExitCode::from(2);
+    };
+    let t0 = std::time::Instant::now();
+    let g = match mrgbin::load_graph(&path) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("load: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    let load_s = t0.elapsed().as_secs_f64();
+    let t1 = std::time::Instant::now();
+    let d = degree_stats(&g);
+    let analyze_s = t1.elapsed().as_secs_f64();
+    let out = serde_json::json!({
+        "nodes": d.nodes,
+        "edges": g.edges.len(),
+        "directed_arcs": d.directed_arcs,
+        "max_out": d.max_out,
+        "max_in": d.max_in,
+        "sinks": d.sinks,
+        "sources": d.sources,
+        "isolates": d.isolates,
+        "through_nodes": d.through_nodes,
         "load_s": (load_s * 1000.0).round() / 1000.0,
         "analyze_s": (analyze_s * 1000.0).round() / 1000.0,
     });

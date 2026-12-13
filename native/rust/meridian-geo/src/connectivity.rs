@@ -15,6 +15,23 @@ pub struct ComponentStats {
     pub top_sizes: Vec<usize>,
 }
 
+/// Directed degree summary for road-graph QC.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DegreeStats {
+    pub nodes: usize,
+    pub directed_arcs: usize,
+    pub max_out: usize,
+    pub max_in: usize,
+    /// Nodes with out-degree 0 (cannot leave).
+    pub sinks: usize,
+    /// Nodes with in-degree 0 (cannot enter).
+    pub sources: usize,
+    /// Nodes with in=0 and out=0.
+    pub isolates: usize,
+    /// Nodes with out-degree 1 and in-degree 1 (simple through-nodes).
+    pub through_nodes: usize,
+}
+
 /// Union-find connectivity ignoring oneway (physical undirected graph).
 pub fn undirected_components(g: &EdgeGraph) -> ComponentStats {
     let n = g.adj.len();
@@ -173,6 +190,50 @@ pub fn strongly_connected_components(g: &EdgeGraph) -> ComponentStats {
     }
 }
 
+/// Directed in/out degree histogram summary (respects oneway via `adj`).
+pub fn degree_stats(g: &EdgeGraph) -> DegreeStats {
+    let n = g.adj.len();
+    let mut out_deg = vec![0usize; n];
+    let mut in_deg = vec![0usize; n];
+    let mut arcs = 0usize;
+    for (u, nbrs) in g.adj.iter().enumerate() {
+        out_deg[u] = nbrs.len();
+        arcs += nbrs.len();
+        for &(_ei, v, _) in nbrs {
+            if v < n {
+                in_deg[v] += 1;
+            }
+        }
+    }
+    let mut sinks = 0usize;
+    let mut sources = 0usize;
+    let mut isolates = 0usize;
+    let mut through_nodes = 0usize;
+    let mut max_out = 0usize;
+    let mut max_in = 0usize;
+    for i in 0..n {
+        max_out = max_out.max(out_deg[i]);
+        max_in = max_in.max(in_deg[i]);
+        match (in_deg[i], out_deg[i]) {
+            (0, 0) => isolates += 1,
+            (0, _) => sources += 1,
+            (_, 0) => sinks += 1,
+            (1, 1) => through_nodes += 1,
+            _ => {}
+        }
+    }
+    DegreeStats {
+        nodes: n,
+        directed_arcs: arcs,
+        max_out,
+        max_in,
+        sinks,
+        sources,
+        isolates,
+        through_nodes,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -279,5 +340,40 @@ mod tests {
         let s = strongly_connected_components(&g);
         assert_eq!(s.component_count, 1);
         assert_eq!(s.largest_nodes, 3);
+    }
+
+    #[test]
+    fn degree_oneway_chain() {
+        let g = EdgeGraph::from_edges(
+            3,
+            vec![
+                Edge {
+                    id: 1,
+                    from: 0,
+                    to: 1,
+                    length_m: 10.0,
+                    oneway: Oneway::Forward,
+                    road_class: "S1400".into(),
+                    maxspeed_kmh: None,
+                },
+                Edge {
+                    id: 2,
+                    from: 1,
+                    to: 2,
+                    length_m: 10.0,
+                    oneway: Oneway::Forward,
+                    road_class: "S1400".into(),
+                    maxspeed_kmh: None,
+                },
+            ],
+        );
+        let d = degree_stats(&g);
+        assert_eq!(d.directed_arcs, 2);
+        assert_eq!(d.sources, 1); // node 0
+        assert_eq!(d.sinks, 1); // node 2
+        assert_eq!(d.through_nodes, 1); // node 1
+        assert_eq!(d.isolates, 0);
+        assert_eq!(d.max_out, 1);
+        assert_eq!(d.max_in, 1);
     }
 }

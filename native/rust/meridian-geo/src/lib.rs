@@ -56,7 +56,8 @@ pub use terrain::{
     slope_deg as terrain_slope_deg, NODATA as TERRAIN_NODATA,
 };
 pub use connectivity::{
-    strongly_connected_components, undirected_components, ComponentStats,
+    degree_stats, strongly_connected_components, undirected_components, ComponentStats,
+    DegreeStats,
 };
 pub use edge_route::{
     bearing_deg, bearing_delta_deg, car_speed_kmh, final_bearing_deg,
