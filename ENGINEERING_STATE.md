@@ -6,8 +6,8 @@
 
 **HEAD:** verify with `git rev-parse HEAD` (~68 commits since `ac03957`).
 
-**CI:** Canonical/Native Geo green on digraph mode work; Native Go for
-**0.1.14** pending. Confirm latest. Do not re-audit.
+**CI:** Native Go **success** on **0.1.14** (`eb2cc17`). Canonical/Native
+Geo green on digraph work. Confirm latest HEAD. Do not re-audit.
 
 ## Do not repeat
 

@@ -114,3 +114,6 @@
 | 2026-12-13 | Canonical digraph smoke `eb5730c` | **success** | verify_native_cli modes |
 | 2026-12-13 | `python benchmarks/de_quadrant_partition.py` | border 262 / 0.078%; NE=76 | de_quadrant_partition JSON |
 | 2026-12-13 | `python benchmarks/de_partition_crosscut_routes.py` | load 0.29 s; same 97 m; cross 33.7 km | crosscut JSON |
+| 2026-12-13 | `bench-dijkstra --side 200 --repeats 20` modes | uni 3.0 ms; bi 7.7 ms; alt 3.8 ms | bench_dijkstra_modes JSON |
+| 2026-12-13 | Native Go CI `eb2cc17` (**0.1.14**) | **success** | durable idempo-file |
+| 2026-12-13 | `python -m unittest tests.test_routing_uncertainty` | OK | uncertainty states |
