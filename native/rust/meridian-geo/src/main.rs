@@ -734,8 +734,16 @@ fn cmd_point_in_ring(mut args: impl Iterator<Item = String>) -> ExitCode {
             pair[1].as_f64().unwrap_or(f64::NAN),
         ]);
     }
-    let inside = point_in_ring(x, y, &ring);
-    println!("{}", serde_json::json!({"inside": inside}));
+    let even_odd = point_in_ring(x, y, &ring);
+    let winding = meridian_geo::point_in_ring_winding(x, y, &ring);
+    println!(
+        "{}",
+        serde_json::json!({
+            "inside": even_odd,
+            "even_odd": even_odd,
+            "winding": winding
+        })
+    );
     ExitCode::SUCCESS
 }
 

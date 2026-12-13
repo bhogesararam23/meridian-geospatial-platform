@@ -70,8 +70,10 @@ class PointInRingParityTest(unittest.TestCase):
                     [str(bin_path), "point-in-ring", "--x", str(x), "--y", str(y)],
                     input=json.dumps(ring),
                     check=True, capture_output=True, text=True)
-                rust = json.loads(proc.stdout)["inside"]
-                self.assertEqual(py, rust)
+                rust = json.loads(proc.stdout)
+                self.assertEqual(py, rust["inside"])
+                self.assertEqual(rust["even_odd"], rust["winding"],
+                                 "simple ring: even-odd and winding must agree")
 
 
 if __name__ == "__main__":

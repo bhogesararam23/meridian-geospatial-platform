@@ -38,6 +38,43 @@ pub fn point_in_ring(x: f64, y: f64, ring: &[[f64; 2]]) -> bool {
     inside
 }
 
+/// Winding-number (non-zero) point-in-ring.
+///
+/// Agrees with [`point_in_ring`] on simple rings; differs on
+/// self-intersecting ones (e.g. pentagram centre). Planar coords only.
+pub fn point_in_ring_winding(x: f64, y: f64, ring: &[[f64; 2]]) -> bool {
+    if ring.len() < 3 {
+        return false;
+    }
+    let n = if ring.first() == ring.last() && ring.len() > 1 {
+        ring.len() - 1
+    } else {
+        ring.len()
+    };
+    if n < 3 {
+        return false;
+    }
+    let mut wn: i32 = 0;
+    let mut j = n - 1;
+    for i in 0..n {
+        let (xi, yi) = (ring[i][0], ring[i][1]);
+        let (xj, yj) = (ring[j][0], ring[j][1]);
+        if yi <= y {
+            if yj > y && is_left(xj, yj, xi, yi, x, y) > 0.0 {
+                wn += 1;
+            }
+        } else if yj <= y && is_left(xj, yj, xi, yi, x, y) < 0.0 {
+            wn -= 1;
+        }
+        j = i;
+    }
+    wn != 0
+}
+
+fn is_left(x0: f64, y0: f64, x1: f64, y1: f64, x: f64, y: f64) -> f64 {
+    (x1 - x0) * (y - y0) - (x - x0) * (y1 - y0)
+}
+
 /// Signed area via shoelace (positive = counter-clockwise for y-up).
 pub fn signed_area(ring: &[[f64; 2]]) -> f64 {
     if ring.len() < 3 {
@@ -77,6 +114,18 @@ mod tests {
         assert!(point_in_ring(0.5, 0.5, &ring));
         assert!(!point_in_ring(1.5, 0.5, &ring));
         assert!(!point_in_ring(-0.1, 0.5, &ring));
+    }
+
+    #[test]
+    fn winding_agrees_on_simple_square() {
+        let ring = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [0.0, 0.0]];
+        for (x, y) in [(0.5, 0.5), (1.5, 0.5), (-0.1, 0.5), (0.25, 0.75)] {
+            assert_eq!(
+                point_in_ring(x, y, &ring),
+                point_in_ring_winding(x, y, &ring),
+                "at ({x},{y})"
+            );
+        }
     }
 
     #[test]
