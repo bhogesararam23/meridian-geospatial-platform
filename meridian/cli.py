@@ -280,6 +280,27 @@ def cmd_archive_stream_verify(args) -> int:
     return 0 if rep.get("ok") else 1
 
 
+def cmd_archive_multipart_resume(args) -> int:
+    """Assess truncated multipart downloads for safe resume (never fetches)."""
+    from .archive.stream_verify import multipart_resume_status
+    try:
+        rep = multipart_resume_status(
+            args.path,
+            expected_size=int(args.expected_size),
+            expected_sha256=getattr(args, "expected_sha256", None) or None,
+            prefix_sha256=getattr(args, "prefix_sha256", None) or None,
+            prefix_length=(
+                int(args.prefix_length)
+                if getattr(args, "prefix_length", None) else None),
+            chunk=int(args.chunk),
+        )
+    except (OSError, ValueError) as e:
+        print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+        return 1
+    print(json.dumps(rep, indent=2, sort_keys=True, default=str))
+    return 0 if rep.get("ok") or rep.get("resumeable") else 1
+
+
 def cmd_archive_read_range(args) -> int:
     """Partial CAS blob read; writes bytes to --out or stdout.buffer."""
     import base64
@@ -1239,6 +1260,18 @@ def main(argv=None) -> int:
         "--prefix-length", type=int, default=None,
         help="verify only the first N bytes (truncated/multipart resume)")
     psv.set_defaults(fn=cmd_archive_stream_verify)
+    pmr = asub.add_parser(
+        "multipart-resume",
+        help="assess truncated multipart download for resume (never fetches)")
+    pmr.add_argument("path")
+    pmr.add_argument("--expected-size", type=int, required=True)
+    pmr.add_argument("--expected-sha256", default=None,
+                     help="full digest when local size already matches")
+    pmr.add_argument("--prefix-sha256", default=None,
+                     help="digest of the first prefix-length bytes")
+    pmr.add_argument("--prefix-length", type=int, default=None)
+    pmr.add_argument("--chunk", type=int, default=1024 * 1024)
+    pmr.set_defaults(fn=cmd_archive_multipart_resume)
     prr = asub.add_parser(
         "read-range", help="partial CAS blob read (local Range analogue)")
     prr.add_argument("sha256")

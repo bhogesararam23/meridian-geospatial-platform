@@ -48,6 +48,33 @@ class ArchiveStreamVerifyTest(unittest.TestCase):
             self.assertEqual(
                 digest, hashlib.sha256(data[10:60]).hexdigest())
 
+    def test_multipart_resume_status(self):
+        with tempfile.TemporaryDirectory() as td:
+            full = Path(td) / "full.bin"
+            data = b"abcdefghij" * 500
+            full.write_bytes(data)
+            expect = hashlib.sha256(data).hexdigest()
+            done = SV.multipart_resume_status(
+                full, expected_size=len(data), expected_sha256=expect)
+            self.assertTrue(done["complete"])
+            self.assertTrue(done["ok"])
+            self.assertFalse(done["resumeable"])
+
+            part = Path(td) / "part.bin"
+            part.write_bytes(data[:1200])
+            prefix = hashlib.sha256(data[:1200]).hexdigest()
+            mid = SV.multipart_resume_status(
+                part, expected_size=len(data),
+                prefix_sha256=prefix, prefix_length=1200)
+            self.assertTrue(mid["truncated"])
+            self.assertTrue(mid["resumeable"])
+            self.assertEqual(mid["bytes_remaining"], len(data) - 1200)
+
+            missing = SV.multipart_resume_status(
+                Path(td) / "nope.bin", expected_size=100)
+            self.assertFalse(missing["resumeable"])
+            self.assertEqual(missing["reason"], "missing_file")
+
 
 if __name__ == "__main__":
     unittest.main()

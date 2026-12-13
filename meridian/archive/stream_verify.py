@@ -118,3 +118,75 @@ def verify_prefix(
             "use verify_path for complete digests."
         ),
     }
+
+
+def multipart_resume_status(
+        path: str | Path,
+        *,
+        expected_size: int,
+        expected_sha256: str | None = None,
+        prefix_sha256: str | None = None,
+        prefix_length: int | None = None,
+        chunk: int = 1024 * 1024,
+) -> dict:
+    """Assess an interrupted multipart / truncated download for resume.
+
+    Does not modify the file. Reports whether the local object is complete,
+    truncated (resumeable), or mismatched. Optional prefix digest checks
+    the first ``prefix_length`` bytes when a full digest is not yet known.
+    """
+    if expected_size < 1:
+        raise ValueError("expected_size must be >= 1")
+    p = Path(path)
+    if not p.is_file():
+        return {
+            "ok": False,
+            "complete": False,
+            "resumeable": False,
+            "path": str(p),
+            "local_size": 0,
+            "expected_size": int(expected_size),
+            "reason": "missing_file",
+            "note": "Multipart resume assessment only — does not fetch or delete.",
+        }
+    local = p.stat().st_size
+    complete = local == int(expected_size)
+    truncated = local < int(expected_size)
+    oversized = local > int(expected_size)
+    prefix_rep = None
+    if prefix_sha256 is not None:
+        plen = int(prefix_length if prefix_length is not None else min(local, expected_size))
+        if plen < 1:
+            prefix_rep = {"ok": False, "reason": "empty_local"}
+        else:
+            prefix_rep = verify_prefix(
+                p, prefix_sha256, length=min(plen, local), chunk=chunk)
+    full_rep = None
+    if complete and expected_sha256 is not None:
+        full_rep = verify_path(p, expected_sha256, chunk=chunk)
+    ok = (
+        complete
+        and (full_rep is None or full_rep.get("ok"))
+        and (prefix_rep is None or prefix_rep.get("ok") or not truncated)
+    )
+    if truncated and prefix_rep is not None:
+        ok = bool(prefix_rep.get("ok"))
+    return {
+        "ok": bool(ok) if complete or truncated else False,
+        "complete": complete,
+        "truncated": truncated,
+        "oversized": oversized,
+        "resumeable": truncated and not oversized and (
+            prefix_rep is None or bool(prefix_rep.get("ok"))
+        ),
+        "path": str(p),
+        "local_size": int(local),
+        "expected_size": int(expected_size),
+        "bytes_remaining": max(0, int(expected_size) - int(local)),
+        "prefix_verify": prefix_rep,
+        "full_verify": full_rep,
+        "note": (
+            "Multipart resume assessment only — does not fetch, append, "
+            "or delete; use range GET + put_stream after verification."
+        ),
+    }
