@@ -93,7 +93,7 @@ func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string, rat
 		"version":       AcquireVersion,
 		"concurrency":   concurrency,
 		"ready":         true,
-		"controls":      []string{"quit", "exit", "metrics", "stats"},
+		"controls":      []string{"quit", "exit", "drain", "metrics", "stats"},
 		"idempo_file":   idempoPath != "",
 		"rate_per_sec":  ratePerSec,
 		"rate_table":    rateTablePath != "",
@@ -107,8 +107,16 @@ func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string, rat
 			continue
 		}
 		low := strings.ToLower(line)
-		if low == "quit" || low == "exit" {
+		if low == "quit" || low == "exit" || low == "drain" {
 			stopping.Store(true)
+			if low == "drain" {
+				// Observable drain: emit metrics then stop accepting tickets.
+				mu.Lock()
+				snap := metrics.snapshot(concurrency)
+				snap["draining"] = true
+				_ = enc.Encode(snap)
+				mu.Unlock()
+			}
 			break
 		}
 		if low == "metrics" || low == "stats" {

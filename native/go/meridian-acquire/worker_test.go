@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -176,6 +177,40 @@ func TestWorkerMetricsControl(t *testing.T) {
 	}
 	if accepted < 1 {
 		t.Fatalf("accepted=%v out=%s", accepted, out.String())
+	}
+}
+
+func TestWorkerDrainEmitsDrainingMetrics(t *testing.T) {
+	var in bytes.Buffer
+	in.WriteString("drain\n")
+	var out bytes.Buffer
+	code := runWorker(1, &in, &out, "", 0, "")
+	if code != 0 {
+		t.Fatalf("exit %d out=%s", code, out.String())
+	}
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	var sawDrain bool
+	for _, line := range lines {
+		var raw map[string]any
+		if err := json.Unmarshal([]byte(line), &raw); err != nil {
+			t.Fatal(err)
+		}
+		if raw["draining"] == true {
+			sawDrain = true
+			if raw["mode"] != "metrics" {
+				t.Fatalf("drain line mode=%v", raw["mode"])
+			}
+		}
+		if raw["ready"] == true {
+			controls, _ := raw["controls"].([]any)
+			joined := fmt.Sprint(controls)
+			if !strings.Contains(joined, "drain") {
+				t.Fatalf("controls missing drain: %v", controls)
+			}
+		}
+	}
+	if !sawDrain {
+		t.Fatalf("no draining metrics: %s", out.String())
 	}
 }
 
