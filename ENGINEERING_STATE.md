@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `f456547` (verify with `git rev-parse HEAD`; campaign continues on `main`; do not re-audit).
+**HEAD:** verify with `git rev-parse HEAD` (campaign continues on `main`; do not re-audit).
 
 ## Do not repeat
 
@@ -19,7 +19,7 @@
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
 - When recreating deploy tile, unset host `MERIDIAN_PG_DB`.
-- Terrain/resample/cross-track/PIP/grid-stats/aggregate-cells/rhumb/sphere-area/densify/tile-bounds/coords-aabb/expand-bbox/interpolate/filter-radius/densify-rhumb/final-bearing/midpoint/filter-boxes/normalize-lon/interpolate-rhumb Rust research-only; COG/snap stay GDAL/planar.
+- Terrain/resample/cross-track/PIP/grid-stats/aggregate-cells/rhumb/sphere-area/densify/tile-bounds/coords-aabb/expand-bbox/interpolate/filter-radius/densify-rhumb/final-bearing/midpoint/filter-boxes/normalize-lon/interpolate-rhumb/overlaps-any Rust research-only; COG/snap stay GDAL/planar.
 - Do not silently unify search R=6371000 vs routing R=6371008.8 (ADR-0017 **proposed**).
 - Do not replace offline planar snap with sphere XT based on mid-lat Δ alone (high-lat Δ≈99 m; polar75 Δ≈253 m; polar_diag Δ≈916 m).
 - grid-stats CLI: encode missing samples as JSON `null` (not NaN tokens).
@@ -36,15 +36,17 @@
 - Gateway: drop stale reservation buckets; reservation_snapshot in reserve bench.
 - densify geodesic vs rhumb bench; CI parity extended; verify_native_cli extended.
 - Polar snap: polar75 Δ≈253 m; polar_diag Δ≈916 m — planar offline retained.
-- Rust lib tests: **91**; 44-test Python regression OK.
-- CURRENT ENGINES.md / STORAGE.md native + CAS tables.
+- CAS ops smoke (`scripts/cas_ops_smoke.py`) put/has/stat/list/purge + optional Go has.
+- Rust `overlaps_any` + `Aabb::intersects` + CLI; filter AABB/boxes property tests.
+- Reserve trial ops checklist (`scripts/ratelimit_reserve_trial.py`); default reserve stays 1.
+- Rust lib tests: **92+**; CURRENT ENGINES.md / STORAGE.md native + CAS tables.
 
 ## Active next (15)
 
 1. Owner decision: activate spool (decoded swap) vs rebuild active under 1.3.
 2. Browser smoke vs spool13 once a tileset is listed.
-3. Gateway reserve=8 ops trial (default stays 1) — reservation_snapshot + metrics gauges.
-4. Ops: CAS verify/verify_blobs/stat/has/purge_tmp/list/inventory on large pulls.
+3. Gateway reserve=8 ops trial on scratch (default stays 1) — use `scripts/ratelimit_reserve_trial.py --run-bench`.
+4. Ops: CAS verify/has/purge/list/inventory on large pulls (`scripts/cas_ops_smoke.py`).
 5. Optional H3 polyfill only after licence review.
 6. Native FFI only if profiled.
 7. PITR / TLS drills.

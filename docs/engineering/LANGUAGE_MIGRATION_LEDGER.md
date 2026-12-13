@@ -54,6 +54,9 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Polyline length (search R) | inline / network | Rust + bboxutil | Dual-R CLI; search helper | test_polyline_length_parity | **parity** (CLI) | keep network.path_length_m | ADR-0017 dual R |
 | Point AABB / radius filters | inline tests | Rust + bboxutil | Inclusive AABB + haversine radius; optional bbox prefilter ~16× @50k | test_filter_*_parity | **research** | — | `prefilter=True`; PostGIS ST_DWithin remains product path |
 | Lon normalize | ad-hoc wrap | Rust + bboxutil `normalize_lon` | fmod parity (−180 preserved) | test_bboxutil | **parity** (CLI) | — | Do not use Python `%` |
+| Doc bbox overlap | Python `overlaps_any` | Rust `overlaps_any` + `Aabb::intersects` | Inclusive AABB–AABB; antimeridian via split boxes | test_overlaps_any_parity | **parity** (CLI) | keep Python | Search retrieve prefilter research |
+| CAS ops smoke | — | Python script (+ optional Go has) | put/has/stat/list/purge on temp archive | scripts/cas_ops_smoke.py | **done** (ops) | — | Does not touch production archives |
+| Rate-limit reserve trial | Python+PG | Python checklist + bench wrapper | Dry-check snapshot; optional test-DB workers | scripts/ratelimit_reserve_trial.py | **done** (ops) | reserve=1 | Production default unchanged |
 
 ## Rejected / blocked
 
