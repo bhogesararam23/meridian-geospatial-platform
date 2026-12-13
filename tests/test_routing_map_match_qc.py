@@ -71,6 +71,22 @@ class MapMatchQcTest(unittest.TestCase):
         s = qc.summarize_map_match(result)
         self.assertEqual(s["edge_transition_break_count"], 1)
 
+    def test_snap_path_jumps(self):
+        # ~1 km apart near equator → exceeds 500 m default threshold
+        result = {
+            "matches": [
+                {"edge_id": 1, "point": [0.0, 0.0], "distance_m": 1},
+                {"edge_id": 2, "point": [0.01, 0.0], "distance_m": 1},
+            ],
+        }
+        jumps = qc.snap_path_jumps(result, threshold_m=500.0)
+        self.assertEqual(len(jumps), 1)
+        self.assertGreater(jumps[0]["distance_m"], 500.0)
+        s = qc.summarize_map_match(result)
+        self.assertEqual(s["snap_path_jump_count"], 1)
+        none = qc.snap_path_jumps(result, threshold_m=5000.0)
+        self.assertEqual(len(none), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

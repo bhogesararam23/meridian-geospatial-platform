@@ -104,6 +104,79 @@ def edge_transition_breaks(result: Mapping[str, Any]) -> list[dict]:
     return breaks
 
 
+def _row_point_lonlat(row: Mapping[str, Any]) -> tuple[float, float] | None:
+    """Extract lon/lat from a match row ``point`` when present."""
+    pt = row.get("point")
+    if isinstance(pt, (list, tuple)) and len(pt) >= 2:
+        try:
+            lon, lat = float(pt[0]), float(pt[1])
+        except (TypeError, ValueError):
+            return None
+        if math.isfinite(lon) and math.isfinite(lat):
+            return lon, lat
+    if isinstance(pt, Mapping):
+        try:
+            lon = float(pt.get("lon", pt.get("x")))
+            lat = float(pt.get("lat", pt.get("y")))
+        except (TypeError, ValueError):
+            return None
+        if math.isfinite(lon) and math.isfinite(lat):
+            return lon, lat
+    return None
+
+
+def _haversine_m(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
+    """Great-circle metres (WGS84 mean radius)."""
+    r = 6371008.8
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = (math.sin(dphi / 2) ** 2
+         + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2)
+    return 2 * r * math.asin(min(1.0, math.sqrt(a)))
+
+
+def snap_path_jumps(
+        result: Mapping[str, Any],
+        *,
+        threshold_m: float = 500.0,
+) -> list[dict]:
+    """Consecutive matched snap points farther than ``threshold_m``.
+
+    Uses row ``point`` coordinates only — does not invent GPS accuracy.
+    Skips pairs lacking points. Threshold is a QC hint, not a ground truth.
+    """
+    if not (threshold_m > 0) or not math.isfinite(threshold_m):
+        raise ValueError("threshold_m must be a positive finite number")
+    rows = _matched_rows(result)
+    jumps: list[dict] = []
+    prev_idx = None
+    prev_ll = None
+    for i, row in enumerate(rows):
+        if not row:
+            prev_idx = None
+            prev_ll = None
+            continue
+        ll = _row_point_lonlat(row)
+        if ll is None:
+            prev_idx = None
+            prev_ll = None
+            continue
+        if prev_ll is not None and prev_idx is not None:
+            d = _haversine_m(prev_ll[0], prev_ll[1], ll[0], ll[1])
+            if d > threshold_m:
+                jumps.append({
+                    "from_index": prev_idx,
+                    "to_index": i,
+                    "distance_m": round(d, 3),
+                    "from_edge_id": rows[prev_idx].get("edge_id"),
+                    "to_edge_id": row.get("edge_id"),
+                })
+        prev_idx = i
+        prev_ll = ll
+    return jumps
+
+
 def summarize_map_match(result: Mapping[str, Any]) -> dict:
     """Aggregate QC metrics over a map_match response."""
     rows = _matched_rows(result)
@@ -112,6 +185,7 @@ def summarize_map_match(result: Mapping[str, Any]) -> dict:
     dists = snap_distances_m(result)
     gaps = gap_runs(result)
     breaks = edge_transition_breaks(result)
+    jumps = snap_path_jumps(result)
     median = None
     p95 = None
     if dists:
@@ -138,6 +212,8 @@ def summarize_map_match(result: Mapping[str, Any]) -> dict:
         "longest_gap": max((g["length"] for g in gaps), default=0),
         "edge_transition_breaks": breaks,
         "edge_transition_break_count": len(breaks),
+        "snap_path_jumps": jumps,
+        "snap_path_jump_count": len(jumps),
         "note": (
             "Statistics describe the matcher output only — they are not "
             "GPS accuracy or ground-truth correctness"
