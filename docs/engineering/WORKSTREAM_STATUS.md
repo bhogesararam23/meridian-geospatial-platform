@@ -38,7 +38,11 @@
 | Archive CAS ops | Python list/inventory/stat/has/purge_tmp + CLI + `cas_ops_smoke` | `test_archive_*`; `scripts/cas_ops_smoke.py` |
 | Earth radii | Dual R documented; ADR-0017 **proposed**; Vincenty evidence recorded | `ADR-0017-earth-radius-constants.md` |
 | Offline snap | Planar retained; sphere XT + polar stress | polar75 Δ≈253 m; polar_diag Δ≈916 m |
-| Gateway | Lifespan; native version; reservation_snapshot + /metrics gauges; stale bucket drop | `test_ratelimit_reservation_snapshot` |
+| Gateway | Lifespan drain + 503 middleware; budget gauges; reservation snapshot | `test_gateway_drain*`; `/metrics` |
+| Soft-mode / multimodal | Inventory + coverage/transfer helpers (no invented sidewalks) | `soft_mode_inventory.py`; `multimodal.py` |
+| MRALT01 | Sidecar encode/load + CAS publish + GC protect | `write-alt-mrgbin`; `mralt_publish.py` |
+| Supply-chain honesty | Probe refuses lockfile-only completeness | `supply_chain_probe.py` |
+| DB connection budget | Opt-in `MERIDIAN_PG_BUDGET` + gauges | `db_budget.py` |
 | Rate-limit reserve | Implemented; deny refunds aligned; gauges + trial script | Multi-worker allowed==limit; `ratelimit_reserve_trial.py` |
 | MVT research | Dual-run partition harness green | `MVT_DETERMINISTIC_PARITY.md` |
 | Rust offline router wire | Opt-in landed (Dijkstra + ALT); HTTP not switched | `RUST_OFFLINE_ROUTER_WIRE.md` |
