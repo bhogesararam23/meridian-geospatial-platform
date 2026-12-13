@@ -107,7 +107,11 @@ def cmd_archive_gc(args) -> int:
     store = _store(args.root)
     protect = set(args.protect or [])
     if args.protect_json:
-        from .archive.gc_protect import protect_set_from_records, sha_from_record
+        from .archive.gc_protect import (
+            protect_set_from_generation_stats,
+            protect_set_from_records,
+            sha_from_record,
+        )
         raw = Path(args.protect_json).read_text(encoding="utf-8")
         doc = json.loads(raw)
         if isinstance(doc, list):
@@ -115,8 +119,16 @@ def cmd_archive_gc(args) -> int:
         elif isinstance(doc, dict):
             if "records" in doc and isinstance(doc["records"], list):
                 protect |= protect_set_from_records(doc["records"])
+            elif "stats" in doc and isinstance(doc["stats"], dict):
+                protect |= protect_set_from_generation_stats(doc["stats"])
             else:
+                # generation-stats shape or single locator
+                protect |= protect_set_from_generation_stats(doc)
                 protect |= sha_from_record(doc)
+    if args.protect_active_routing:
+        from meridian.db import connect
+        from .archive.gc_protect import protect_set_from_active_routing
+        protect |= protect_set_from_active_routing(connect())
     rep = store.gc_unreferenced(
         dry_run=not bool(args.execute),
         protect_sha256=protect,
@@ -125,6 +137,45 @@ def cmd_archive_gc(args) -> int:
     rep["protect_count"] = len(protect)
     print(json.dumps(rep, indent=2, sort_keys=True))
     return 0 if rep.get("ok") else 1
+
+
+def cmd_archive_gc_protect_dump(args) -> int:
+    """Dump protect digests/records from ACTIVE routing generation stats."""
+    from meridian.db import connect
+    from .archive.gc_protect import (
+        protect_set_from_generation_stats,
+        records_from_generation_stats,
+    )
+    conn = connect()
+    rows = conn.execute(
+        "SELECT generation_id, stats FROM routing_graph_generations"
+        " WHERE status='active'"
+    ).fetchall()
+    records = []
+    protect: set[str] = set()
+    for gid, stats in rows:
+        if isinstance(stats, str):
+            try:
+                stats = json.loads(stats)
+            except json.JSONDecodeError:
+                continue
+        recs = records_from_generation_stats(stats)
+        for r in recs:
+            r = dict(r)
+            r["generation_id"] = gid
+            records.append(r)
+        protect |= protect_set_from_generation_stats(stats)
+    doc = {
+        "ok": True,
+        "active_generations": len(rows),
+        "protect": sorted(protect),
+        "records": records,
+    }
+    text = json.dumps(doc, indent=2, sort_keys=True)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+    return 0
 
 
 def cmd_archive_verify_blobs(args) -> int:
@@ -799,9 +850,17 @@ def main(argv=None) -> int:
         "--protect-json", default=None,
         help="JSON file of locator records (package/mrgbin) to protect")
     pgc.add_argument(
+        "--protect-active-routing", action="store_true",
+        help="protect digests from ACTIVE routing_graph_generations.stats")
+    pgc.add_argument(
         "--min-age-s", type=float, default=3600.0,
         help="grace period; skip blobs newer than this many seconds")
     pgc.set_defaults(fn=cmd_archive_gc)
+    pgd = asub.add_parser(
+        "gc-protect-dump",
+        help="dump ACTIVE routing package/mrgbin digests for archive gc")
+    pgd.add_argument("--out", default=None, help="optional output JSON path")
+    pgd.set_defaults(fn=cmd_archive_gc_protect_dump)
     pvb = asub.add_parser(
         "verify-blobs", help="batch re-hash CAS blobs (max 256)")
     pvb.add_argument("sha256", nargs="+")

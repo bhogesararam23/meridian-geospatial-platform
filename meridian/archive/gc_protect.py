@@ -49,3 +49,51 @@ def protect_set_from_records(records: Iterable[Mapping | None]) -> set[str]:
     for r in records:
         out |= sha_from_record(r)
     return out
+
+
+def records_from_generation_stats(stats: Mapping | None) -> list[dict]:
+    """Flatten ``routing_graph_generations.stats`` into locator records.
+
+    Recognises ``package``, ``mrgbin``, nested ``artifact``, and top-level
+    sha/key fields. Safe on None / non-dict.
+    """
+    if not isinstance(stats, dict):
+        return []
+    out: list[dict] = []
+    for key in ("package", "mrgbin", "artifact", "tileset", "archive"):
+        nested = stats.get(key)
+        if isinstance(nested, dict):
+            out.append({key: nested})
+        elif isinstance(nested, list):
+            for item in nested:
+                if isinstance(item, dict):
+                    out.append({key: item})
+    # Direct locator-shaped stats (rare)
+    if any(k in stats for k in ("sha256", "key", "locator")):
+        out.append(dict(stats))
+    return out
+
+
+def protect_set_from_generation_stats(stats: Mapping | None) -> set[str]:
+    return protect_set_from_records(records_from_generation_stats(stats))
+
+
+def protect_set_from_active_routing(conn) -> set[str]:
+    """Collect digests referenced by ACTIVE routing generations.
+
+    Uses ``stats.package`` / ``stats.mrgbin`` locators. Does not touch
+    the pilot destructive paths; read-only SELECT.
+    """
+    rows = conn.execute(
+        "SELECT stats FROM routing_graph_generations WHERE status='active'"
+    ).fetchall()
+    out: set[str] = set()
+    for (stats,) in rows:
+        if isinstance(stats, str):
+            import json
+            try:
+                stats = json.loads(stats)
+            except json.JSONDecodeError:
+                continue
+        out |= protect_set_from_generation_stats(stats)
+    return out

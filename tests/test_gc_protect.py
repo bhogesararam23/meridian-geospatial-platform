@@ -9,7 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.archive.gc_protect import (  # noqa: E402
-    protect_set_from_records, sha_from_record, sha_from_text,
+    protect_set_from_generation_stats,
+    protect_set_from_records,
+    records_from_generation_stats,
+    sha_from_record,
+    sha_from_text,
 )
 
 
@@ -34,6 +38,18 @@ class GcProtectTest(unittest.TestCase):
             {"mrgbin": {"key": f"routing/mrgbin/{b}.mrgbin"}},
         ])
         self.assertEqual(s, {a, b})
+
+    def test_generation_stats_package_and_mrgbin(self):
+        pkg, mrg = "e" * 64, "f" * 64
+        stats = {
+            "package": {"key": f"routing/graph/{pkg}.mrgpkg.json.gz",
+                        "sha256": pkg},
+            "mrgbin": {"key": f"routing/mrgbin/{mrg}.mrgbin",
+                       "sha256": mrg},
+        }
+        recs = records_from_generation_stats(stats)
+        self.assertEqual(len(recs), 2)
+        self.assertEqual(protect_set_from_generation_stats(stats), {pkg, mrg})
 
 
 if __name__ == "__main__":
