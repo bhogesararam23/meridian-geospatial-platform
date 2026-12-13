@@ -34,7 +34,9 @@ TILE_SCHEMA_VERSION = "meridian.tile/1.0"
 # They are never replaced by a centroid point. Partition reads are
 # spatial bins (see meridian.tile.spatial). The build version is part of
 # every partition idempotency key, so 1.1 parts are not replayed.
-BUILD_VERSION = "1.2"
+# 1.3: canonicalize MVT feature/property key order so TileSpool NDJSON
+# round-trips are byte-identical to direct encode (tag dictionary order).
+BUILD_VERSION = "1.3"
 
 # properties allowed into tiles, per entity_class layer. Everything else
 # stays out — internal ids, licence internals, raw attrs.
@@ -90,6 +92,27 @@ def _layer_name(entity_class: str) -> str:
     import re
     n = re.sub(r"[^A-Za-z0-9_-]", "_", entity_class or "feature")
     return n[:64] or "feature"
+
+
+def _canonical_mvt_feature(feat: dict) -> dict:
+    """Stable key order for MVT tag dictionaries.
+
+    TileSpool NDJSON uses ``sort_keys=True``, which reorders property
+    keys relative to in-memory feature dicts. ``mapbox_vector_tile``
+    packs tags in iteration order, so unsorted props yield different
+    protobuf bytes with identical decoded geometry/properties. Sorting
+    makes direct encode and spool round-trip byte-identical for the
+    same logical features (activation still requires archive-level
+    verification — do not auto-activate).
+    """
+    out = {}
+    for k in sorted(k for k in feat if not str(k).startswith("_")):
+        v = feat[k]
+        if k == "properties" and isinstance(v, dict):
+            out[k] = {pk: v[pk] for pk in sorted(v)}
+        else:
+            out[k] = v
+    return out
 
 
 class TileBuildError(Exception):
@@ -334,8 +357,7 @@ class TileBuildService:
             if cls not in layers:
                 layers[cls] = []
                 order.append(cls)
-            layers[cls].append({k: v for k, v in f.items()
-                                if not k.startswith("_")})
+            layers[cls].append(_canonical_mvt_feature(f))
         mvt_layers = []
         for cls in order:
             mvt_layers.append({

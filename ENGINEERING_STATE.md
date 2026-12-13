@@ -4,7 +4,7 @@
 
 **Branch:** `main`.
 
-**HEAD:** prefer `git rev-parse HEAD` (campaign `71b6976` → ~95+ commits).
+**HEAD:** prefer `git rev-parse HEAD` (campaign `71b6976` → **100+** commits).
 
 ## Do not repeat
 
@@ -12,30 +12,28 @@
 - No MVT byte-parity claims; no production flag enablement without review.
 - No `.mrgbin` commits; no inventing a root software licence.
 - No full repository re-audit after compaction — resume from this file.
-- Haversine FFI deferred (absolute ranking cost too small).
+- Haversine FFI / PyO3 NDVI deferred (absolute cost / packaging cost).
 
 ## Recently verified
 
-- MVT multi-layer dual-run structural parity; CI wired.
-- Rate-limit reserve=1 deny refunds; 8×200 benches.
-- Rust absolute turn restrictions + JSON sidecar; DE connectivity QC.
-- Go CGNAT 100.64/10 denial; native inventory registry URLs.
-- Rust NDVI kernel ~6× vs numpy on 1e6×20 synthetic (research only).
+- MVT dual-run + CI; rate-limit deny refunds; DE connectivity QC.
+- Turn-restriction sidecar (Rust+Python); Go CGNAT + health probe.
+- NDVI research ~6×; place-name normalize Rust↔Python parity.
 
 ## Active next (15)
 
-1. Wire NDVI FFI / Arrow buffers into COG block path if profiled hot.
-2. Bearing-aware restrictions when node coords enter artifacts.
-3. Go acquire more ticket types / ops health endpoint.
-4. Gateway reserve=8 ops trial (still default 1).
-5. PITR / TLS drills.
-6. Second road source admission.
-7. Spool inactive; LICENSE blocked.
-8. Desktop/Tauri proposed-only.
-9. WASM geometry prep proposed-only.
-10. Coverage incremental update profile.
-11. Keep discovering adjacent subsystems.
-12. After compaction: resume here — skip full re-audit.
-13. Do not re-enable production flags casually.
-14. Do not activate spool.
-15. Do not add root LICENSE.
+1. Spool deterministic byte-diff tooling (still do not activate).
+2. Bearing-aware restrictions when coords available.
+3. NDVI COG FFI only if block profile warrants PyO3.
+4. Go acquire more ticket types.
+5. Gateway reserve=8 ops trial (default stays 1).
+6. PITR / TLS drills.
+7. Second road source admission.
+8. Spool inactive; LICENSE blocked.
+9. Desktop/Tauri proposed-only.
+10. WASM geometry prep proposed-only.
+11. Coverage incremental update profile.
+12. Name-similarity (SequenceMatcher) Rust parity if match hot.
+13. After compaction: resume here — skip full re-audit.
+14. Do not re-enable production flags casually.
+15. Do not activate spool / add root LICENSE.

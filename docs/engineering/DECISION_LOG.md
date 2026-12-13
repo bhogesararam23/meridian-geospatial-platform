@@ -12,6 +12,16 @@ No root `LICENSE` exists. Choosing MIT, Apache-2.0, or another SPDX id would be 
 
 Decoded MVT matches the active archive on 459 tiles. Compressed protobuf bytes do not. Activation would retire `rel-m5-pilot-01-adr0016-webmerc`. That was not done.
 
+## 2026-12-13 — Spool MVT byte gap root cause + fix (still not activated)
+
+Probe showed identical JSON/decoded tiles with divergent protobuf because
+`TileSpool` writes `sort_keys=True` NDJSON while direct encode iterated
+unsorted property dicts; `mapbox_vector_tile` packs tags in iteration
+order. `_canonical_mvt_feature` + `BUILD_VERSION=1.3` make direct and
+spool encodes byte-identical on fixtures. **Do not activate** the old
+`rel-m5-pilot-01-spool-webmerc` candidate — rebuild under 1.3 and
+compare archives before any activation decision.
+
 ## 2026-12-13 — Routing package locator is a store key
 
 `routing_graph_generations.stats.package` records content-addressed `key` + digests + counts. It must not embed the graph payload or treat a developer absolute path as the contract. Resolution uses `ObjectStore.get_key`.

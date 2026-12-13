@@ -1,0 +1,10 @@
+{
+  "direct_bytes": 160,
+  "spool_bytes": 160,
+  "bytes_equal": true,
+  "json_features_equal": true,
+  "decoded_equal": true,
+  "first_diff_offset": null,
+  "note": "If decoded_equal and not bytes_equal, activation gate should remain structural (as with Rust MVT dual-run). If json differs, NDJSON float/type coercion is the root cause.",
+  "activation": "not performed"
+}
