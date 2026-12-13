@@ -20,8 +20,9 @@ import { decodeTerrarium, hillshade, hillshadeKey,
 import { textProfile } from "./text.js";
 import { placeLabels, labelKey } from "./labels.js";
 import { makeGlyphChecker } from "./fontcheck.js";
+import { TILE_CACHE_MAX_DEFAULT } from "./tile_cache.js";
 
-const TILE_CACHE_MAX = 300;
+const TILE_CACHE_MAX = TILE_CACHE_MAX_DEFAULT;
 
 const VS_SOLID = `#version 300 es
 precision highp float;
@@ -334,13 +335,16 @@ export class Renderer {
           this._inflight.delete(ck));
       }
     }
-    // LRU evict
-    if (this.tiles.size > TILE_CACHE_MAX) {
-      const byAge = [...this.tiles.entries()]
-        .sort((a, b) => a[1].lastUsed - b[1].lastUsed);
-      for (const [k] of byAge.slice(0, this.tiles.size - TILE_CACHE_MAX))
-        this._dropTile(k);
-    }
+    // LRU evict — drop GL resources via _dropTile (not Map.delete alone).
+    this._evictTilesIfNeeded();
+  }
+
+  _evictTilesIfNeeded() {
+    if (this.tiles.size <= TILE_CACHE_MAX) return;
+    const byAge = [...this.tiles.entries()]
+      .sort((a, b) => a[1].lastUsed - b[1].lastUsed);
+    for (const [k] of byAge.slice(0, this.tiles.size - TILE_CACHE_MAX))
+      this._dropTile(k);
   }
 
   // remove a tile entry and release any GL resources it holds

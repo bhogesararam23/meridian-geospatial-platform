@@ -69,6 +69,19 @@ class ArchiveGcTest(unittest.TestCase):
         self.assertTrue(self.store.blob_path(orphan).is_file())
         self.assertTrue(self.store.blob_path(young).is_file())
 
+    def test_gc_does_not_delete_blob_published_during_dry_run_window(self):
+        """Simultaneous publication: new ledger entry must not be GC'd."""
+        orphan = self._plant_orphan(b"old-orphan")
+        # Dry-run snapshot would list the orphan; then a concurrent put
+        # lands a new referenced blob. Execute GC must keep the put.
+        dry = self.store.gc_unreferenced(dry_run=True, min_age_s=0)
+        self.assertIn(orphan, {c["sha256"] for c in dry["candidates"]})
+        put = self.store.put_stream(__import__("io").BytesIO(b"concurrent-put"))
+        rep = self.store.gc_unreferenced(dry_run=False, min_age_s=0)
+        self.assertTrue(self.store.has(put["sha256"]))
+        self.assertNotIn(put["sha256"], rep.get("deleted") or [])
+        self.assertFalse(self.store.blob_path(orphan).is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,83 @@
+{
+  "ok": true,
+  "created": "2026-12-13T08:08:20.400Z",
+  "layers": {
+    "fillLayers": 3,
+    "lineLayers": 2,
+    "circleLayers": 1,
+    "symbolLayers": 2,
+    "textRuns": 4
+  },
+  "rows": [
+    {
+      "name": "de_overview",
+      "lon": -75.5,
+      "lat": 39.1,
+      "zoom": 8,
+      "w": 1280,
+      "h": 720,
+      "tz": 8,
+      "tile_count": 24,
+      "cover_ms": 0.07350000000000279,
+      "budget": {
+        "tiles": 24,
+        "geometry_layers": 6,
+        "symbol_layers": 2,
+        "solid_buffer_uploads": 1,
+        "solid_draw_calls": 1,
+        "text_draw_calls": 4,
+        "tile_uploads_pressure": 24,
+        "estimated_feature_passes": 192
+      },
+      "evict_dropped": 50,
+      "evict_ms": 0.18189999999999884
+    },
+    {
+      "name": "de_city",
+      "lon": -75.55,
+      "lat": 39.74,
+      "zoom": 12,
+      "w": 1280,
+      "h": 720,
+      "tz": 12,
+      "tile_count": 18,
+      "cover_ms": 0.030299999999996885,
+      "budget": {
+        "tiles": 18,
+        "geometry_layers": 6,
+        "symbol_layers": 2,
+        "solid_buffer_uploads": 1,
+        "solid_draw_calls": 1,
+        "text_draw_calls": 4,
+        "tile_uploads_pressure": 18,
+        "estimated_feature_passes": 144
+      },
+      "evict_dropped": 50,
+      "evict_ms": 0.09909999999999997
+    },
+    {
+      "name": "de_street",
+      "lon": -75.55,
+      "lat": 39.74,
+      "zoom": 15,
+      "w": 1280,
+      "h": 720,
+      "tz": 14,
+      "tile_count": 6,
+      "cover_ms": 0.010699999999999932,
+      "budget": {
+        "tiles": 6,
+        "geometry_layers": 6,
+        "symbol_layers": 2,
+        "solid_buffer_uploads": 1,
+        "solid_draw_calls": 1,
+        "text_draw_calls": 4,
+        "tile_uploads_pressure": 6,
+        "estimated_feature_passes": 48
+      },
+      "evict_dropped": 50,
+      "evict_ms": 0.09440000000000026
+    }
+  ],
+  "note": "CPU coveringTiles + draw-budget estimate only; not GPU timing. Engine still uses one solid drawArrays per frame when geometry exists."
+}
