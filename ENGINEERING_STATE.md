@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `85dc36e` — verify with `git rev-parse HEAD` (`71b6976` → **~315** commits this campaign).
+**HEAD:** `f5a8645` — verify with `git rev-parse HEAD` (`71b6976` → **~308** commits this campaign).
 
 ## Do not repeat
 
@@ -27,11 +27,11 @@
 
 ## Recently verified (this continuation)
 
-- Rust kernels through densify/tile-bounds/coords-aabb (**82** cargo lib tests); Go acquire **0.1.8** (`inventory_blobs`, `verify_blobs`).
+- Rust kernels through densify/tile-bounds/coords-aabb (**82** cargo lib tests); Go acquire **0.1.8** (`inventory_blobs`, `verify_blobs` + unit tests).
 - Gateway: reservation_snapshot + /metrics gauges for reserve trials.
 - CAS list/inventory/stat/verify_blobs + CLI + Go parity.
 - CI native-geo-quality extended.
-- Polar snap Δ≈253 m @75° — planar offline retained.
+- Polar snap: polar75 Δ≈253 m; polar_diag Δ≈916 m — planar offline retained.
 
 ## Active next (15)
 
@@ -50,5 +50,3 @@
 13. After compaction: resume here — skip full re-audit.
 14. Do not activate spool / add root LICENSE / flip production flags.
 15. Keep discovering (more kernels, infra, verification).
-
-
