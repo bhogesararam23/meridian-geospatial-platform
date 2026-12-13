@@ -132,6 +132,20 @@ error is profiled as material. Search `radius_bbox` uses analytic
 alone — those under-cover near poles). Reverse-geocode `_nearby_boxes`
 now calls `radius_bbox` + `split_lonlat_bbox`.
 
+## 2026-12-13 — Signed along-track (atan2), not acos-only
+
+Research `along_track_m` used an acos formula that is always non-negative,
+so `closest_on_segment` clamped points behind the start to the far endpoint.
+Switched to atan2 (Wikipedia δ_at) in Rust + Python; behind-start now clamps
+to the start. Production offline snap remains planar equirectangular.
+
+## 2026-12-13 — Vincenty research reinforces ADR-0017 option D deferral
+
+Self-contained WGS84 Vincenty vs mean-sphere haversine
+(`benchmarks/haversine_vs_vincenty.py`): regional relative error ~0.1–0.4%;
+transatlantic abs Δ≈15 km. Ranking stays haversine until a profiled product
+need exists.
+
 ## Rejected
 
 - Caching the Postgres rate-limit counter in process. ADR-0015 keeps the counter in Postgres so workers share one count. A local cache would under-count across processes. Not implemented.
