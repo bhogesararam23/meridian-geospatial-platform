@@ -96,6 +96,18 @@ class GraphQcTest(unittest.TestCase):
         self.assertGreaterEqual(v["short_geom"], 1)
         self.assertGreaterEqual(v["duplicate_undirected_keys"], 1)
 
+    def test_validate_detects_bad_coordinates(self):
+        edges = [
+            {"edge_id": 1, "from_node": 0, "to_node": 1, "oneway": "no",
+             "coords": [(0.0, 0.0), (float("nan"), 1.0)], "length_m": 1.0},
+            {"edge_id": 2, "from_node": 1, "to_node": 2, "oneway": "no",
+             "coords": [(200.0, 0.0), (201.0, 1.0)], "length_m": 1.0},
+        ]
+        v = validate_edge_records(edges)
+        self.assertFalse(v["ok"])
+        self.assertGreaterEqual(v["nonfinite_coords"], 1)
+        self.assertGreaterEqual(v["out_of_range_coords"], 1)
+
     def test_mrgbin_optional_native(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "g.mrgbin"

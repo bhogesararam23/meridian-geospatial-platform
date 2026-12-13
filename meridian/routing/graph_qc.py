@@ -51,11 +51,14 @@ def validate_edge_records(edges: Sequence[Mapping]) -> dict:
     empty_geom = 0
     short_geom = 0
     nonfinite_len = 0
+    nonfinite_coords = 0
+    out_of_range_coords = 0
     bad_oneway = 0
     duplicate_keys = 0
     seen: dict[tuple, int] = {}
     samples: dict[str, list] = {
         "empty_geom": [], "short_geom": [], "nonfinite_len": [],
+        "nonfinite_coords": [], "out_of_range_coords": [],
         "bad_oneway": [], "duplicate": [],
     }
 
@@ -76,6 +79,14 @@ def validate_edge_records(edges: Sequence[Mapping]) -> dict:
         elif not isinstance(coords, (list, tuple)) or len(coords) < 2:
             short_geom += 1
             _sample("short_geom", eid)
+        else:
+            geom_issues = _coord_issues(coords)
+            if geom_issues.get("nonfinite"):
+                nonfinite_coords += 1
+                _sample("nonfinite_coords", eid)
+            if geom_issues.get("out_of_range"):
+                out_of_range_coords += 1
+                _sample("out_of_range_coords", eid)
         length = e.get("length_m", e.get("length"))
         if length is not None:
             try:
@@ -103,7 +114,8 @@ def validate_edge_records(edges: Sequence[Mapping]) -> dict:
                 seen[key] = eid
 
     issues = (
-        empty_geom + short_geom + nonfinite_len + bad_oneway + duplicate_keys
+        empty_geom + short_geom + nonfinite_len + nonfinite_coords
+        + out_of_range_coords + bad_oneway + duplicate_keys
     )
     return {
         "ok": issues == 0,
@@ -111,11 +123,40 @@ def validate_edge_records(edges: Sequence[Mapping]) -> dict:
         "empty_geom": empty_geom,
         "short_geom": short_geom,
         "nonfinite_length": nonfinite_len,
+        "nonfinite_coords": nonfinite_coords,
+        "out_of_range_coords": out_of_range_coords,
         "bad_oneway": bad_oneway,
         "duplicate_undirected_keys": duplicate_keys,
         "issue_count": issues,
         "samples": samples,
+        "note": (
+            "WGS84 lon/lat expected in coords; out_of_range is |lon|>180 "
+            "or |lat|>90 — does not invent repaired geometry."
+        ),
     }
+
+
+def _coord_issues(coords) -> dict:
+    """Flag non-finite or out-of-range lon/lat vertices (WGS84 assumption)."""
+    nonfinite = False
+    out_of_range = False
+    for pt in coords:
+        if not isinstance(pt, (list, tuple)) or len(pt) < 2:
+            nonfinite = True
+            continue
+        try:
+            lon = float(pt[0])
+            lat = float(pt[1])
+        except (TypeError, ValueError):
+            nonfinite = True
+            continue
+        if lon != lon or lat != lat:  # NaN
+            nonfinite = True
+        elif abs(lon) == float("inf") or abs(lat) == float("inf"):
+            nonfinite = True
+        if abs(lon) > 180.0 or abs(lat) > 90.0:
+            out_of_range = True
+    return {"nonfinite": nonfinite, "out_of_range": out_of_range}
 
 
 def dangling_endpoint_report(
