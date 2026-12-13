@@ -43,6 +43,24 @@ pub fn filter_points_in_radius(
         .collect()
 }
 
+/// Indices of points inside any AABB in `boxes` (inclusive edges).
+///
+/// Order-preserving, de-duplicated. Intended for post-`split_antimeridian_bbox`
+/// unions. Empty `boxes` → empty result.
+pub fn filter_points_in_boxes(points: &[(f64, f64)], boxes: &[Aabb]) -> Vec<usize> {
+    let mut seen = vec![false; points.len()];
+    let mut out = Vec::new();
+    for bb in boxes {
+        for (i, p) in points.iter().enumerate() {
+            if !seen[i] && bb.contains(p.0, p.1) {
+                seen[i] = true;
+                out.push(i);
+            }
+        }
+    }
+    out
+}
+
 /// Axis-aligned bounding box of a coordinate list (inclusive edges).
 ///
 /// Returns `None` for an empty list. Does not unwrap antimeridian —
@@ -88,6 +106,16 @@ mod tests {
         // 0.01° ≈ 1.1 km at equator
         let hit = filter_points_in_radius(&pts, 0.0, 0.0, 2_000.0);
         assert_eq!(hit, vec![0, 2]);
+    }
+
+    #[test]
+    fn boxes_union_across_antimeridian() {
+        let pts = [(175.0, 0.0), (-175.0, 0.0), (0.0, 0.0)];
+        let boxes = [
+            Aabb::new(170.0, -10.0, 180.0, 10.0),
+            Aabb::new(-180.0, -10.0, -170.0, 10.0),
+        ];
+        assert_eq!(filter_points_in_boxes(&pts, &boxes), vec![0, 1]);
     }
 
     #[test]

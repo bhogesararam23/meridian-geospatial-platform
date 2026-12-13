@@ -66,6 +66,16 @@ byte-identical. Candidates remain `built`. Details:
 
 `meridian/raster/` registers COGs, serves tiles, and can compute indices. A Sentinel-2 scale and offset review against the official product metadata was not completed in this documentation pass. Do not treat a published layer list as global terrain. The local coverage text in the renderer reports the layers the catalogue actually returns.
 
+## Native research compute (opt-in)
+
+| Binary | Role | Production default |
+| --- | --- | --- |
+| `native/rust/meridian-geo` | Sphere kernels (haversine, bearings, densify, track, webmerc, PIP, terrain, mrgbin route, …); **89** lib tests | Off — research / CLI / opt-in router |
+| `native/go/meridian-acquire` **0.1.10** | CAS publish + SSRF-safe HTTPS + verify/stat/has/purge_tmp/list/inventory | Off — `MERIDIAN_ACQUIRE_USE_GO` |
+| `native/go/meridian-hash` | Streaming SHA-256 | Used by acquire; Python hashlib retained |
+
+Evidence and migration status: `docs/engineering/LANGUAGE_MIGRATION_LEDGER.md`, `ENGINEERING_STATE.md`. Do not enable production flags without owner review.
+
 ## Renderer
 
 `renderer/src/main.js` is WebGL2. It loads PMTiles from the gateway. Search, saved places, and directions do not require a successful tile decode. Share URLs do not include an API key (`renderer/src/session.js`).
