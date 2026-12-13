@@ -19,6 +19,7 @@ def plan_offline_maps_pack(
         max_bytes: int,
         sample_digests: Sequence[str] | None = None,
         sample_xyz: Sequence[str] | None = None,
+        include_multires: bool = True,
 ) -> dict:
     """Plan an offline pack under a byte budget with verify checklist."""
     residency = plan_cache_residency(artifacts, max_bytes=max_bytes)
@@ -30,6 +31,7 @@ def plan_offline_maps_pack(
             if isinstance(a, Mapping) and a.get("digest")
         ],
         sample_xyz=sample_xyz,
+        include_multires=include_multires,
     )
     return {
         "ok": True,
@@ -37,6 +39,7 @@ def plan_offline_maps_pack(
         "tileset_id": str(tileset_id),
         "residency": residency,
         "verify_chain": chain,
+        "include_multires": bool(include_multires),
         "pack_bytes": residency.get("used_bytes"),
         "activatable": False,
         "executed": False,
