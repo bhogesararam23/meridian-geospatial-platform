@@ -33,6 +33,20 @@ class DensifyGeodesicParityTest(unittest.TestCase):
         for a, b in zip(out, out[1:]):
             self.assertLessEqual(_haversine_m(a[0], a[1], b[0], b[1]), 20_001.0)
 
+    def test_property_many_steps(self):
+        import random
+        rng = random.Random(11)
+        step = 35_000.0
+        for _ in range(20):
+            lon0 = rng.uniform(-170, 170)
+            lat0 = rng.uniform(-60, 60)
+            lon1 = lon0 + rng.uniform(-3, 3)
+            lat1 = max(-85.0, min(85.0, lat0 + rng.uniform(-1, 1)))
+            out = densify_geodesic([[lon0, lat0], [lon1, lat1]], step)
+            for a, b in zip(out, out[1:]):
+                self.assertLessEqual(
+                    _haversine_m(a[0], a[1], b[0], b[1]), step + 1.0)
+
     def test_cli_matches_python_count(self):
         bin_path = _geo_bin()
         if bin_path is None:
