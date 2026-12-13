@@ -37,6 +37,7 @@ class GraphQcTest(unittest.TestCase):
         self.assertFalse(rep["soft_mode_gate"]["any_production_ready"])
         self.assertFalse(rep["mode_profiles"]["soft_mode_production_ready"])
         self.assertGreaterEqual(rep["mode_profiles"]["profile_count"], 1)
+        self.assertFalse(rep["multimodal_gate"]["production_ready"])
         self.assertEqual(rep["uncertainty"]["edge_count"], 10)
         self.assertTrue(rep["admission"]["ok"])
         self.assertIn("preserve_unknown", {
