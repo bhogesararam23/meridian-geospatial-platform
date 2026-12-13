@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ `2d55fd3` (~374 commits since `ac03957`). Prefer `git rev-parse HEAD`.
+**Branch:** `main` @ `d0d86e7` (~376 commits since `ac03957`). Prefer `git rev-parse HEAD`.
 
-**CI:** Canonical **success** on `ab94224`, `b142601`, `4429446`, failure_inject, query_cache, http_range, reverse_eval (+ earlier C03). Native Go **0.1.22**. Confirm Canonical on `2d55fd3` when runs finish. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** on `ab94224` / `b142601` / `4429446` (+ C03 wave). Native Go **0.1.22**. Confirm Canonical on `2d55fd3`/`d0d86e7` when runs finish. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -51,20 +51,20 @@
 - Tile metadata_validate never activates tilesets (`activatable` always false).
 - Artifact replication_plan never copies blobs — digests must already exist in CAS.
 - Hierarchical route plan does not enable toy CH/ALT in production routers.
-- QueryCache is in-process only — not distributed coherence.
+- QueryCache is in-process only — not distributed coherence; ``MERIDIAN_SEARCH_QUERY_CACHE_TTL`` default **0** (off).
 - HTTP Range plans do not activate tilesets.
 - SDK fixtures are offline evaluation documents — not live API results.
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~31 commits from `4bdfec5`): global XYZ compute, distributed job protocol, native engine facade, search evals, tile/CDN plans, raster shards, SDKs, multi-worker integration, access inventory→graph_qc.
+- Campaign 03 (~33 commits from `4bdfec5`): global XYZ compute, distributed job protocol, native engine facade, search evals + opt-in autocomplete QueryCache, tile/CDN plans, raster shards, SDKs, multi-worker integration, access inventory→graph_qc.
 - Canonical **success** through `ab94224` / `b142601` / `4429446` and prior C03 wave.
-- Local: multi-worker integration OK; graph_qc access fold OK; go 0.1.22; engine:: 8 OK.
+- Local: multi-worker integration OK; graph_qc access fold OK; QueryCache wire OK; go 0.1.22; engine:: 8 OK.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `2d55fd3`+.
-2. Opt-in gateway QueryCache wire (env-gated TTL).
+1. Confirm Canonical green on `d0d86e7`+.
+2. Extend opt-in QueryCache to `/v1/search` if measured latency benefit.
 3. Native engine batch CLI for validate_ring / filter / tile_xy.
 4. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 5. Reserve=8 scratch when meridian_test reachable.
