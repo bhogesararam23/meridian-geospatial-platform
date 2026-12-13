@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **250** since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **255+** since `4bdfec5`).
 
-**CI:** Canonical **success** through discovery-log (`f519e5a`) / HTTP Range (`acc6ca6`) continuum; confirm latest HEAD (`206fd70`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** through discovery-log (`f519e5a`) / HTTP Range (`acc6ca6`) continuum; confirm latest HEAD (`a3cdb04`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -102,11 +102,14 @@
 - desktop_adoption_gate / graceful_deploy never scaffold or complete without live evidence.
 - idempotency_store never invents completions.
 - windowed_pipeline never invents elevations or activates products.
+- mobile_adoption_gate never scaffolds native apps.
+- retry_budget_compose never invents infinite retries or auto-replays DLQ.
+- native_spatial_filter_plan never invents hits or adopts SIMD/C++.
 
 ## Recently verified (this segment)
 
-- Campaign 03 **250 commits** from `4bdfec5`: global compute (shards/hierarchy/replication/locality/cross-region query); distributed acquire (schedule/parallel/checkpoint/worker recovery/idempotency); routing gates (soft-mode/turn/partition/landmark/bakeoff/road_class); search federation/eval/cache; native geom+coord; tiles (Range/deterministic/incremental-regional); ops drills+observability; developer fixtures/SDK/local env; raster windowed+COG; C03 discovery log; prior 200-stack intact.
-- Canonical **success** through `f519e5a` / `acc6ca6` continuum; confirm HEAD `206fd70`+.
+- Campaign 03 **255+ commits** from `4bdfec5`: global compute (shards/hierarchy/replication/locality/cross-region query); distributed acquire (schedule/parallel/checkpoint/retry-budget/worker recovery/idempotency); routing gates (soft-mode/turn/partition/landmark/bakeoff/road_class); search federation/eval/cache; native geom+coord+spatial filters; tiles (Range/deterministic/incremental-regional); ops drills+observability; developer fixtures/SDK/local env; client mobile gate; raster windowed+COG; C03 discovery log; prior 200-stack intact.
+- Canonical **success** through `f519e5a` / `acc6ca6` continuum; confirm HEAD `a3cdb04`+.
 
 ## Active next (15)
 

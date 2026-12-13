@@ -1,5 +1,11 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **255 commits** since `4bdfec5`)
+
+HEAD `a3cdb04`. Post-250: mobile adoption; retry-budget compose; native
+spatial filters; discovery log. Canonical greens through `f519e5a`/
+`acc6ca6`+; confirm HEAD. Blocked: LICENSE, spool, 1.3, live PITR/TLS.
+Keep discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — **250 commits** since `4bdfec5`)
 
 HEAD `206fd70`. **250-commit milestone.** Cross-region query+aggregate;
