@@ -13,6 +13,7 @@ pub mod mrgbin;
 mod ndvi;
 mod normalize;
 mod ring;
+mod webmerc;
 
 pub use connectivity::{undirected_components, ComponentStats};
 pub use edge_route::{
@@ -23,6 +24,7 @@ pub use edge_route::{
 pub use ndvi::{normalised_difference as ndvi_normalised_difference, NODATA as NDVI_NODATA};
 pub use normalize::normalize_name;
 pub use ring::{flip_y, signed_area};
+pub use webmerc::{tile_xy as webmerc_tile_xy, MAX_LAT as WEBMERC_MAX_LAT};
 
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
