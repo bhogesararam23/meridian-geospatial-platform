@@ -292,6 +292,53 @@ class AcquireScheduler:
         }
 
 
+def summarize_run_metrics(run_result: Mapping[str, Any]) -> dict[str, Any]:
+    """Machine-readable metrics from an ``AcquireScheduler.run`` result.
+
+    Safe for structured logs / ops dashboards. Does not invent distributed
+    counters — single-process file-lease scheduler only.
+    """
+    results = list(run_result.get("results") or [])
+    by_status: dict[str, int] = {}
+    by_dataset: dict[str, int] = {}
+    renewals = 0
+    spacing = 0.0
+    for r in results:
+        st = str(r.get("status") or "unknown")
+        by_status[st] = by_status.get(st, 0) + 1
+        ds = str(r.get("dataset_id") or "")
+        if ds:
+            by_dataset[ds] = by_dataset.get(ds, 0) + 1
+        try:
+            renewals += int(r.get("renewals") or 0)
+        except (TypeError, ValueError):
+            pass
+        try:
+            spacing += float(r.get("spacing_wait_s") or 0.0)
+        except (TypeError, ValueError):
+            pass
+    plan = run_result.get("plan") or {}
+    return {
+        "ok": bool(run_result.get("ok")),
+        "status": run_result.get("status"),
+        "completed": int(run_result.get("completed") or 0),
+        "failed": int(run_result.get("failed") or 0),
+        "cancelled": int(run_result.get("cancelled") or 0),
+        "elapsed_s": run_result.get("elapsed_s"),
+        "max_inflight": run_result.get("max_inflight") or plan.get("max_inflight"),
+        "runnable_count": plan.get("runnable_count"),
+        "skipped_idempo_count": plan.get("skipped_idempo_count"),
+        "by_status": dict(sorted(by_status.items())),
+        "by_dataset": dict(sorted(by_dataset.items())),
+        "lease_renewals_total": renewals,
+        "spacing_wait_s_total": round(spacing, 6),
+        "note": (
+            "Single-host scheduler metrics — not a distributed rate counter; "
+            "authorization remains in Python acquire policy."
+        ),
+    }
+
+
 def _summarize_result(result: Any) -> Any:
     if result is None:
         return None

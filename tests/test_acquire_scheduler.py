@@ -13,7 +13,11 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 
 from meridian.acquire.leases import FileLeaseManager
-from meridian.acquire.scheduler import AcquireScheduler, spacing_s_for_dataset
+from meridian.acquire.scheduler import (
+    AcquireScheduler,
+    spacing_s_for_dataset,
+    summarize_run_metrics,
+)
 
 
 class AcquireSchedulerTest(unittest.TestCase):
@@ -129,6 +133,29 @@ class AcquireSchedulerTest(unittest.TestCase):
             )
             self.assertEqual(rep["failed"], 1)
             self.assertEqual(rep["results"][0]["status"], "lease_busy")
+
+    def test_summarize_run_metrics(self):
+        metrics = summarize_run_metrics({
+            "ok": False,
+            "status": "drained",
+            "completed": 1,
+            "failed": 0,
+            "cancelled": 1,
+            "elapsed_s": 0.5,
+            "max_inflight": 2,
+            "plan": {"runnable_count": 2, "skipped_idempo_count": 0},
+            "results": [
+                {"status": "completed", "dataset_id": "a",
+                 "renewals": 2, "spacing_wait_s": 0.1},
+                {"status": "cancelled", "dataset_id": "b",
+                 "renewals": 0, "spacing_wait_s": 0.0},
+            ],
+        })
+        self.assertEqual(metrics["completed"], 1)
+        self.assertEqual(metrics["cancelled"], 1)
+        self.assertEqual(metrics["by_status"]["completed"], 1)
+        self.assertEqual(metrics["lease_renewals_total"], 2)
+        self.assertAlmostEqual(metrics["spacing_wait_s_total"], 0.1)
 
     def test_cli_plan(self):
         with TemporaryDirectory() as td:
