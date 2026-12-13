@@ -49,6 +49,13 @@ Confirmed / remaining:
 Rust tile path: **y-down** (native MVT). See DECISION_LOG 2026-12-13.
 Python workers remain unchanged until a migration explicitly dual-runs.
 
+## Related: Python spool path
+
+Within Python, TileSpool NDJSON used to reshuffle property key order and
+change protobuf bytes without changing decoded tiles. Fixed in BUILD 1.3 —
+see `SPOOL_BYTE_IDENTITY.md`. Cross-language (Python vs Rust) bytes remain
+non-identical by design.
+
 ## Non-goal
 
 Replacing production tile encode in this research slice. Partition workers stay

@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13. Prefer `git rev-parse HEAD` (~97 commits past `71b6976`).
+**Updated:** 2026-12-13. Prefer `git rev-parse HEAD` (~129 commits past `71b6976`).
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
