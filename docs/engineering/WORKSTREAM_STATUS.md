@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13 (Campaign 03; ~440+ since ac03957; **300** since `4bdfec5`). Prefer `git rev-parse HEAD`.
+**Updated:** 2026-12-14 (Campaign 04 / GEO-0014 started @ `74180af`). Prefer `git rev-parse HEAD`.
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |

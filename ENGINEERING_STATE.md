@@ -1,17 +1,32 @@
 # Engineering state
 
-**Updated:** 2026-12-13 (Campaign 03).
+**Updated:** 2026-12-14 (Campaign 04 start).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~440+ commits since `ac03957`; **300** since `4bdfec5`).
+**Branch:** `main` @ `74180af98e1441572ada1120e3212d1bc719bff0` (matches `origin/main`).
 
-**CI:** Canonical **success** majority through `4a6437e`…`0ef197b` continuum (`f519e5a`/`acc6ca6` earlier); fixture fixes `ca859e2`/`575f6d5`; confirm latest HEAD (`5318f53`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI at HEAD:** `canonical-quality`, `provider-quality`, `registry-quality`, `documentation-quality` all **success** on `74180af` (runs starting 2026-12-13T20:18:30Z).
+
+**Working tree:** clean at Campaign 04 start (no uncommitted product work). Local leftover branches `fix/10-*`…`fix/59-*` exist from LANE_A; remotes for those were deleted. Stale remotes remain: `fix/5`, `fix/27`, `fix/41`, `fix/65`, `fix/68`, task/docs branches (CLEANUP / later hygiene).
+
+**Active campaign:** **GEO-0014 / Campaign 04** — productization, consolidation, real-stack validation. Packet: `tasks/active/GEO-0014/`.
+
+**Open high-priority residuals from Campaign 03 / QA:**
+- #10 gateway pool / off-loop DB (PR #84 closed after 2 CI attempts; not on main).
+- #61 unreachable modules (recalculate — do not trust “200 / 16k”).
+- #63 native promote/sunset.
+- #52 independent search/geocode/ER eval.
+- #55 tile rejection aggregation.
+- #56/#57 admission + SSRF index fetch.
+- #17–#20 / #23 packaging + deploy + integration CI.
+- #64 commit/task hygiene.
+- #66 SECURITY.md vs private reporting (owner setting).
 
 ## Do not repeat
 
 - No root LICENSE / no spool activation / no pilot truncate / no volume deletes.
 - No MVT cross-lang byte-parity claims; no production flag enablement without review.
 - No `.mrgbin` / `.mralt` binary commits; no inventing a root software licence.
-- No full repository re-audit after compaction — resume from this file.
+- No full repository re-audit after compaction — resume from this file + GEO-0014.
 - Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3/C++/Tauri/WASM/WebGPU not scaffolded.
 - Do not activate 1.2/1.3 spool without owner steps.
 - Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.22**).
@@ -57,26 +72,26 @@
 - native_* plans never adopt SIMD/C++/PROJ or invent op results.
 - vegetation / cog / terrain mosaic / reproject benchmark never invent pixels/licences/speedups; prefer GDAL.
 - developer auth/rate_limit never invent keys or raise reserve.
+- Campaign 04: do not create more `executed: false` plan modules; consolidate or dispose (#61).
+- Never touch pilot DB `meridian` on port **55432** from agent test automation; use `*_test` DBs only.
 
-## Recently verified (this segment)
+## Recently verified (checkpoint)
 
-- Campaign 03 **300 commits** from `4bdfec5` (**300-commit milestone**): partitioned geo_compute (shard balance, incremental cross-region); distributed acquire (parallel extract recovery); routing (traffic/map-match/offline/CH compose); search (reverse+autocomplete, incremental federation); native accel compose; tiles (multires verify, CAS+multires); ops DR evidence; developer example smoke; client WASM+offline; raster terrain windows + vegetation/temporal; C03 discovery log.
-- Canonical **success** majority through post-230 continuum; confirm HEAD `5318f53`+.
+- LANE_A gateway QA (2026-12-13): #6 #7 #8 #9 #11 #12 #13 #14 #59 #67 merged; #10 left OPEN (PR #84 closed).
+- `meridian/*.py` inventory at start of C04: **356** modules, **~52.6k** LOC (recount for #61; not “dead code”).
+- Docs `docs/current/README.md` last verified against older commit `1528af6` — treat as stale relative to `74180af`.
 
-## Active next (15)
+## Active next (Campaign 04)
 
-1. Confirm Canonical green on latest HEAD.
-2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
-3. Reserve=8 scratch when meridian_test reachable.
-4. ADR-0018 / ADR-0017 owner review.
-5. Actual PITR drill + TLS handshake + pip-audit + CAS integrity evidence files.
-6. Soft-mode municipal ADA GIS rights review (per jurisdiction).
-7. Time-dependent only with admitted GTFS/open feed.
-8. LICENSE blocked.
-9. Do not activate spool / LICENSE / production flags.
-10. Expand CH toward DE-scale only with measured evidence first.
-11. Pedestrian/cycling routing only behind soft_mode_gate + rights review.
-12. Renderer/WebGPU research only with measured benefit vs WebGL2.
-13. Measure QueryCache hit rates under real DE search load when PG up.
-14. Pair deploy_plan with live drain probes when gateway up.
-15. Keep discovering integrated global-compute / routing / client / ops units.
+1. GEO-0014 Phase 01 product specs (capability matrix, MVP region, journey, acceptance).
+2. Real-stack integration compose + tiny fixture + CI (Phase 02) — highest product priority.
+3. Recalculate reachability (#61) before mass deletion.
+4. Finish gateway pool (#10) with non-mock pool unit stub.
+5. Independent search eval (#52) — separate from circular golden.
+6. Native promote/sunset ADR (#63).
+7. Packaging wheel smoke (#17) + container hardening (#18–#20).
+8. Tile rejection aggregation (#55).
+9. Admission evidence timestamps (#56) + SSRF index fetch (#57).
+10. PITR + TLS live drills (evidence files, not plans).
+11. Release manifest + verify CLI.
+12. Keep discovering integration gaps from the running journey — not new plan stubs.

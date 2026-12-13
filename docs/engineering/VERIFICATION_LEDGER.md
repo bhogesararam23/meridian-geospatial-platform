@@ -2,6 +2,7 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-14 | Campaign 04 start checkpoint: `git rev-parse HEAD` == `origin/main` == `74180af`; CI canonical/provider/registry/docs **success** on that SHA; `meridian/**/*.py` count 356 / ~52.6k LOC | OK | GEO-0014 Phase 00 |
 | 2026-12-13 | Campaign 03 **300-commit** milestone; shard/multires/traffic/CH/search/native/ops/tile/raster compose units | OK | `5318f53` / `4bdfec5..HEAD` |
 | 2026-12-13 | Campaign 03 **280-commit** milestone; reproject_benchmark / webgpu_eval / access_completeness | OK | `e246f7b` / `4bdfec5..HEAD` |
 | 2026-12-13 | Campaign 03 **270-commit** milestone; locality schedule / directionality / fingerprint / TLS+PITR drills | OK | `b6c5714` / `4bdfec5..HEAD` |
