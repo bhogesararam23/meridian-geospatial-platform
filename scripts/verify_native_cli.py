@@ -149,6 +149,21 @@ def main() -> int:
             "dijkstra_modes": mode_costs, "ok": modes_ok})
         if not modes_ok:
             report["ok"] = False
+        # Usage smoke for edge-fraction ALT bench (no graph → exit 2).
+        bad = subprocess.run(
+            [str(geo), "bench-edge-alt-mrgbin"],
+            capture_output=True, text=True,
+        )
+        edge_alt_ok = (
+            bad.returncode == 2
+            and "bench-edge-alt-mrgbin" in (bad.stderr + bad.stdout)
+        )
+        report["checks"].append({
+            "bench_edge_alt_usage": {"returncode": bad.returncode},
+            "ok": edge_alt_ok,
+        })
+        if not edge_alt_ok:
+            report["ok"] = False
     else:
         report["checks"].append({"bin": "meridian-geo", "skipped": True})
 
