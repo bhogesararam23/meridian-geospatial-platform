@@ -1,5 +1,14 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~80 commits continuum)
+
+Additional: acquire checkpoint+locality_bind; SDK TS/Python api_version;
+tile CDN invalidate; search multilingual+spatial_rank; client decode
+offload; native ENGINE_SURFACE inventory; C03 discovery log;
+WORKSTREAM_STATUS refresh. HEAD git rev-parse. Canonical green through
+multilingual + TS SDK. Blocked: LICENSE, spool, 1.3 live, PITR/TLS.
+Next: confirm Canonical on HEAD; keep discovering.
+
 ## 2026-12-13 (Campaign 03 — search/tile/raster/client/locality continuum)
 
 Landed: search index_incremental + query_plan + entity_resolution +

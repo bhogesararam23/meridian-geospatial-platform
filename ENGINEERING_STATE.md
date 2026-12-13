@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~400+ commits since `ac03957`; ~68 since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~410+ commits since `ac03957`; ~80+ since `4bdfec5`).
 
 **CI:** Canonical **success** on client platform_strategy / search admin hierarchy; confirm on latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
@@ -64,10 +64,14 @@
 - Map-match algo bakeoff winner stays null without regional evidence.
 - geo_compute locality does not move artifacts or start workers.
 - SDK api_version negotiate does not invent server endpoints.
+- Decode offload / platform_strategy never rewrite WebGL2 without measured speedup.
+- native_surface inventory does not invoke meridian-geo or claim SIMD.
+- Search spatial_rank / multilingual_plan do not invent coords or translations.
+- Tile cdn_invalidate_plan never calls a CDN or activates tilesets.
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~68 commits from `4bdfec5`): geo_compute locality; search incremental/query/entity/admin; tile incremental rebuild; raster change/pyramid; client platform gates; SDK api_version; map-match bakeoff; ops DR wire; prior C03 stack (job_protocol 0.1.22, engine-batch, QueryCache, CAS, hierarchical routing, soft_mode_gate).
+- Campaign 03 (~80+ commits from `4bdfec5`): geo_compute locality; search incremental/query/entity/admin; tile incremental rebuild; raster change/pyramid; client platform gates; SDK api_version; map-match bakeoff; multilingual/spatial rank; decode offload; native surface; CDN invalidate; checkpoint/locality bind; ops DR wire; prior C03 stack (job_protocol 0.1.22, engine-batch, QueryCache, CAS, hierarchical routing, soft_mode_gate).
 - Canonical **success** on client platform_strategy + search admin hierarchy; Native Geo **success** on `8f7e577`.
 
 ## Active next (15)
