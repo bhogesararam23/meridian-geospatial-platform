@@ -1,5 +1,15 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ops probes / catalogue / QC / reserve analytics)
+
+Canonical green through catalogue + TLS/PITR probes. Landed:
+
+- Honest TLS/PITR probes; routing JSON catalogue + export `--catalogue`.
+- Graph Python connectivity QC; edge-fraction design status refresh.
+- Gateway reserve write-amplification analytics (default stays 1).
+- ~43 commits since recovery `ac03957`. Next: DE ALT scale; HPMS extract;
+  reserve=8 scratch; 1.3 tile rebuild; renderer GPU profile.
+
 ## 2026-12-13 (Campaign 02 — artifacts / lab / Go 0.1.13 / engine routes)
 
 Continued (no re-audit). Landed this slice:
