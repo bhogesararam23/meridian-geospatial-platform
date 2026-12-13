@@ -21,7 +21,8 @@
 | Renderer | Presentation | Geographic truth | TileJSON + style |
 | Coverage index | Measured Web-Mercator cells + attribution; `append_points` deltas | Fabricating coverage; canonical geometry truth | SQL `coverage_cells` / `coverage_builds` |
 | `meridian-geo` (Rust, opt-in) | Pure compute: distance, edge-fraction route, bearing restrictions, MVT research encode, connectivity, NDVI, normalize | Policy, Postgres, production serve defaults | CLI / keep-alive JSON; env-gated Python bridge; optional `.nodes.json` |
-| `meridian-acquire` (Go, opt-in) | Local/HTTPS blob publish + SSRF-safe dial; `check_url` / `hash_file` ops | Licence admission decisions | Ticket JSON stdin; `MERIDIAN_ACQUIRE_USE_GO` |
+| `meridian-acquire` (Go, opt-in) | Local/HTTPS blob publish + SSRF-safe dial; `check_url` / `hash_file` / `head_url`; Range `partial_path` | Licence admission decisions | Ticket JSON stdin; `MERIDIAN_ACQUIRE_USE_GO` |
+| Search viewbox | Lon/lat filters; antimeridian wrap (`min_lon>max_lon`) split | Fabricating coverage | `bboxutil` + retrieve/rank OR |
 
 ## Cross-language boundary (CURRENT opt-in + TARGET)
 

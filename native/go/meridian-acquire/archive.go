@@ -53,6 +53,7 @@ type Result struct {
 	AcceptRanges  string `json:"accept_ranges,omitempty"`
 	StatusCode    int    `json:"status_code,omitempty"`
 	ContentType   string `json:"content_type,omitempty"`
+	ETag          string `json:"etag,omitempty"`
 }
 
 func blobPath(root, sha string) string {
@@ -122,6 +123,7 @@ func headURLTicket(t Ticket, fetcher string) Result {
 		ContentLength: resp.ContentLength,
 		AcceptRanges:  resp.Header.Get("Accept-Ranges"),
 		ContentType:   resp.Header.Get("Content-Type"),
+		ETag:          resp.Header.Get("ETag"),
 	}
 }
 
