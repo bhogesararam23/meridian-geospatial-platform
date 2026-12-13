@@ -170,6 +170,63 @@ def rhumb_bearing_deg(lon_a: float, lat_a: float,
     return (math.degrees(theta) + 360.0) % 360.0
 
 
+def expand_lonlat_bbox(min_lon: float, min_lat: float,
+                       max_lon: float, max_lat: float,
+                       meters: float) -> list[tuple[float, float, float, float]]:
+    """Expand a lon/lat AABB by ``meters`` using spherical radius boxes.
+
+    Takes the union of ``radius_bbox`` at the four corners (and box centre)
+    then ``split_lonlat_bbox``. Wrapping boxes are supported. Research /
+    search-buffer helper — not a substitute for geography ST_Buffer.
+    """
+    if meters < 0 or not math.isfinite(meters):
+        raise ValueError("meters must be finite >= 0")
+    if meters == 0:
+        return split_lonlat_bbox(min_lon, min_lat, max_lon, max_lat)
+    # For wrapping inputs, expand each non-wrapping part separately.
+    parts = split_lonlat_bbox(min_lon, min_lat, max_lon, max_lat)
+    out: list[tuple[float, float, float, float]] = []
+    for mnx, mny, mxx, mxy in parts:
+        samples = [
+            (mnx, mny), (mxx, mny), (mnx, mxy), (mxx, mxy),
+            ((mnx + mxx) / 2.0, (mny + mxy) / 2.0),
+        ]
+        west = east = None
+        south = 90.0
+        north = -90.0
+        wrapping = False
+        for lon, lat in samples:
+            w, s, e, n = radius_bbox(lon, lat, meters)
+            south = min(south, s)
+            north = max(north, n)
+            if w > e:
+                wrapping = True
+            if west is None:
+                west, east = w, e
+            else:
+                # Merge in lon space; if either side wraps, force wrap merge.
+                if wrapping or w > e or west > east:
+                    wrapping = True
+                    # Expand wrapping envelope: take min of wests, max of easts
+                    # in wrapping form is awkward — fall back to full lon.
+                    west, east = -180.0, 180.0
+                else:
+                    west = min(west, w)
+                    east = max(east, e)
+        if wrapping or (west is not None and west > east):
+            out.extend(split_lonlat_bbox(-180.0, south, 180.0, north))
+        else:
+            out.extend(split_lonlat_bbox(west, south, east, north))
+    # Deduplicate identical boxes.
+    seen = set()
+    uniq = []
+    for b in out:
+        if b not in seen:
+            seen.add(b)
+            uniq.append(b)
+    return uniq
+
+
 def densify_geodesic(coords: list, max_step_m: float) -> list[tuple[float, float]]:
     """Insert GC points so consecutive vertices are ≤ ``max_step_m``.
 

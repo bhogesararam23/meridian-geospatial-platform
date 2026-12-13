@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.search.bboxutil import (  # noqa: E402
-    destination_point, overlaps_any, radius_bbox, split_lonlat_bbox,
+    destination_point, expand_lonlat_bbox, overlaps_any, radius_bbox,
+    split_lonlat_bbox,
 )
 
 
@@ -79,6 +80,20 @@ class BboxUtilTest(unittest.TestCase):
             lon, lat = destination_point(lon0, lat0, float(brg), r * 0.99)
             self.assertLessEqual(_haversine_m(lon0, lat0, lon, lat), r)
             self.assertTrue(inside(lon, lat), (brg, lon, lat, boxes))
+
+    def test_expand_lonlat_bbox_contains_original(self):
+        boxes = expand_lonlat_bbox(-1.0, 0.0, 1.0, 1.0, 5_000.0)
+        self.assertEqual(len(boxes), 1)
+        w, s, e, n = boxes[0]
+        self.assertLessEqual(w, -1.0)
+        self.assertLessEqual(s, 0.0)
+        self.assertGreaterEqual(e, 1.0)
+        self.assertGreaterEqual(n, 1.0)
+
+    def test_expand_zero_is_identity_split(self):
+        self.assertEqual(
+            expand_lonlat_bbox(-10, 0, 10, 5, 0),
+            [(-10.0, 0.0, 10.0, 5.0)])
 
 
 if __name__ == "__main__":
