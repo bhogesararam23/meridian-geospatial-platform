@@ -53,6 +53,7 @@ fn main() -> ExitCode {
         Some("terrain-aspect") => cmd_terrain_aspect(args),
         Some("terrain-hillshade") => cmd_terrain_hillshade(args),
         Some("resample-bilinear") => cmd_resample_bilinear(args),
+        Some("grid-stats") => cmd_grid_stats(),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -95,7 +96,8 @@ fn main() -> ExitCode {
                  terrain-slope --h N --w N --csx F --csy F < [e00,e01,...]\n\
                  terrain-aspect --h N --w N --csx F --csy F < [e00,e01,...]\n\
                  terrain-hillshade --h N --w N --csx F --csy F [--azimuth F --altitude F] < [..]\n\
-                 resample-bilinear --h N --w N --out-h N --out-w N < [e00,...]"
+                 resample-bilinear --h N --w N --out-h N --out-w N < [e00,...]\n\
+                 grid-stats < [v0,v1,...]"
             );
             ExitCode::from(2)
         }
@@ -234,6 +236,46 @@ fn cmd_terrain_hillshade(mut args: impl Iterator<Item = String>) -> ExitCode {
         })
     );
     ExitCode::SUCCESS
+}
+
+fn cmd_grid_stats() -> ExitCode {
+    use meridian_geo::finite_minmax_mean;
+
+    let mut buf = String::new();
+    if io::stdin().read_to_string(&mut buf).is_err() {
+        eprintln!("failed to read stdin");
+        return ExitCode::from(2);
+    }
+    let raw: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let arr = match raw.as_array() {
+        Some(a) => a,
+        None => {
+            eprintln!("expected flat number array");
+            return ExitCode::from(2);
+        }
+    };
+    let vals: Vec<f64> = arr.iter().map(|x| x.as_f64().unwrap_or(f64::NAN)).collect();
+    match finite_minmax_mean(&vals) {
+        Some((mn, mx, mean, n)) => {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "min": mn, "max": mx, "mean": mean, "count": n
+                })
+            );
+            ExitCode::SUCCESS
+        }
+        None => {
+            println!("{}", serde_json::json!({"count": 0}));
+            ExitCode::SUCCESS
+        }
+    }
 }
 
 fn cmd_resample_bilinear(mut args: impl Iterator<Item = String>) -> ExitCode {

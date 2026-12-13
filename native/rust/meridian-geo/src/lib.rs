@@ -16,6 +16,7 @@ mod midpoint;
 mod radius_bbox;
 mod length;
 mod track;
+mod stats;
 mod geohash;
 mod terrain;
 mod edge_route;
@@ -35,6 +36,7 @@ pub use midpoint::midpoint;
 pub use radius_bbox::radius_bbox;
 pub use length::{polyline_length_m, polyline_length_m_r, polyline_length_routing_m};
 pub use track::{along_track_m, closest_on_segment, cross_track_m};
+pub use stats::finite_minmax_mean;
 pub use geohash::{decode as geohash_decode, encode as geohash_encode};
 pub use terrain::{
     aspect_deg as terrain_aspect_deg, hillshade as terrain_hillshade,
