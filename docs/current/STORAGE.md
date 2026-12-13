@@ -28,6 +28,8 @@ Transactions: the gateway commits the rate-limit update before it calls upstream
 
 Source snapshots live in the archive store (`meridian/archive/store.py`). Release GeoJSON, manifests, tile parts, and PMTiles live in the object store. The release row stores a locator and a sha256. The tileset row stores `pmtiles_locator` and `pmtiles_sha256`.
 
+CAS operator surface (Python CLI + optional Go acquire **0.1.10**): `archive list|inventory|stat|has|verify|verify-blobs|purge-tmp`. `purge_tmp` removes only `.tmp-` crash leftovers under `blobs/`; completed objects and the ledger are never touched.
+
 Routing edges for the Delaware graph remain rows in Postgres for the online service. The active generation also has a content-addressed package recorded at `stats.package.key` (`routing/graph/<sha256>.mrgpkg.json.gz` in the object store). `package.publish` writes that locator; `OfflineRoutingService.from_generation` loads it. Online serving still reads edge rows unless a later change opts into the package path.
 
 ## Backup
