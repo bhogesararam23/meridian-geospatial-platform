@@ -65,6 +65,7 @@ def checklist(*,
               structure_ok: bool | None = None,
               published: bool = False,
               verified: bool = False,
+              content_rehash_ok: bool | None = None,
               registered: bool = False,
               loaded: bool = False,
               retired: bool = False) -> dict:
@@ -98,7 +99,16 @@ def checklist(*,
         "manifest_generation": (
             published or registered or has_overlay or has_mralt
         ),
-        "integrity_verification": verified,
+        "integrity_verification": (
+            {
+                "ok": bool(verified) and (
+                    content_rehash_ok is not False),
+                "digest_ok": bool(verified),
+                "content_rehash_ok": content_rehash_ok,
+            }
+            if content_rehash_ok is not None
+            else verified
+        ),
         "catalogue_registration": registered,
         "version_management": registered or retired,
         "loading": loaded,

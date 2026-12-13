@@ -53,6 +53,14 @@ class ArtifactLifecycleTest(unittest.TestCase):
         self.assertTrue(c["content_hashing"])
         self.assertFalse(c["mrgbin02"])
 
+    def test_integrity_folds_content_rehash(self):
+        ok = checklist(verified=True, content_rehash_ok=True)
+        self.assertTrue(ok["integrity_verification"]["ok"])
+        self.assertTrue(ok["integrity_verification"]["content_rehash_ok"])
+        bad = checklist(verified=True, content_rehash_ok=False)
+        self.assertFalse(bad["integrity_verification"]["ok"])
+        self.assertFalse(advance_ready(bad, "catalogue_registration"))
+
     def test_advance_blocked_by_false(self):
         c = checklist(structure_ok=False, has_mrgbin=False)
         self.assertFalse(advance_ready(c, "binary_encoding"))
