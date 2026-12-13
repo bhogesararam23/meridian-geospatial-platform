@@ -5,6 +5,7 @@ Usage:
     python -m meridian archive verify [--root DIR]
     python -m meridian archive list [--root DIR]
     python -m meridian archive inventory [--root DIR]
+    python -m meridian archive stat <sha256> [--root DIR]
     python -m meridian archive put <file> [--root DIR]
     python -m meridian acquire <dataset-id> [--root DIR] [--allow-http]
                                  [--max-bytes N] [--opener urllib|file]
@@ -66,6 +67,18 @@ def cmd_archive_inventory(args) -> int:
     rep = store.inventory()
     print(json.dumps(rep, indent=2, sort_keys=True))
     return 0 if rep.get("ok") else 1
+
+
+def cmd_archive_stat(args) -> int:
+    """Stat a single CAS blob by sha256 (no re-hash)."""
+    store = _store(args.root)
+    try:
+        rep = store.stat(args.sha256)
+    except ArchiveError as e:
+        print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+        return 1
+    print(json.dumps(rep, indent=2, sort_keys=True))
+    return 0
 
 
 def cmd_archive_put(args) -> int:
@@ -701,6 +714,10 @@ def main(argv=None) -> int:
         help="fast ledger↔disk inventory (no content re-hash)")
     pi.add_argument("--root", default=str(DEFAULT_ROOT))
     pi.set_defaults(fn=cmd_archive_inventory)
+    ps = asub.add_parser("stat", help="stat one CAS blob (no re-hash)")
+    ps.add_argument("sha256")
+    ps.add_argument("--root", default=str(DEFAULT_ROOT))
+    ps.set_defaults(fn=cmd_archive_stat)
     pp = asub.add_parser("put")
     pp.add_argument("file")
     pp.add_argument("--root", default=str(DEFAULT_ROOT))

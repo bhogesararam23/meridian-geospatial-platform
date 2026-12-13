@@ -257,6 +257,26 @@ class ArchiveStore:
     def has(self, sha256: str) -> bool:
         return self.blob_path(sha256).exists()
 
+    def stat(self, sha256: str) -> dict:
+        """Return size/path for an on-disk blob without re-hashing.
+
+        Layout parity with Go ``stat_blob`` (acquire ≥0.1.6). Raises
+        ``ArchiveError`` when the blob path is absent. Use ``get()`` /
+        ``verify()`` when content integrity must be confirmed.
+        """
+        if not isinstance(sha256, str) or len(sha256) != 64 or any(
+                c not in "0123456789abcdef" for c in sha256):
+            raise ArchiveError(f"invalid sha256: {sha256!r}")
+        p = self.blob_path(sha256)
+        if not p.exists():
+            raise ArchiveError(f"blob not found: {sha256}")
+        return {
+            "ok": True,
+            "sha256": sha256,
+            "size_bytes": p.stat().st_size,
+            "path": str(p),
+        }
+
     def list_blobs(self) -> dict:
         """Enumerate on-disk CAS blobs (no re-hash).
 
