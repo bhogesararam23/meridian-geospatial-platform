@@ -150,35 +150,41 @@ def append_points(conn, *, layer: str, dataset_id: str, snapshot_sha256: str,
     touched: set[tuple[int, int, str]] = set()
     import json
     import math
+    from collections import Counter
     prev = conn.execute(
         "SELECT features_seen, features_binned, features_out_of_range"
         " FROM coverage_builds WHERE layer=%s AND dataset_id=%s"
         " AND snapshot_sha256=%s ORDER BY build_id DESC LIMIT 1",
         (layer, dataset_id, snapshot_sha256)).fetchone()
+    # Aggregate in-process so N points touching the same cell become one upsert.
+    cell_delta: Counter[tuple[int, int, str]] = Counter()
+    for lon, lat, cc in points:
+        if lon is None or lat is None:
+            continue
+        if not (-180 <= lon <= 180 and -MAX_LAT <= lat <= MAX_LAT):
+            oor += 1
+            continue
+        z = n
+        tx = int(min(z - 1, max(0, math.floor((lon + 180.0) / 360.0 * z))))
+        r = math.radians(lat)
+        ty = int(min(z - 1, max(0, math.floor(
+            (1.0 - math.log(math.tan(r) + 1.0 / math.cos(r)) / math.pi)
+            / 2.0 * z))))
+        cc_s = cc or ""
+        cell_delta[(tx, ty, cc_s)] += 1
+        appended += 1
     with conn.transaction():
-        for lon, lat, cc in points:
-            if lon is None or lat is None:
-                continue
-            if not (-180 <= lon <= 180 and -MAX_LAT <= lat <= MAX_LAT):
-                oor += 1
-                continue
-            z = n
-            tx = int(min(z - 1, max(0, math.floor((lon + 180.0) / 360.0 * z))))
-            r = math.radians(lat)
-            ty = int(min(z - 1, max(0, math.floor(
-                (1.0 - math.log(math.tan(r) + 1.0 / math.cos(r)) / math.pi)
-                / 2.0 * z))))
-            cc_s = cc or ""
+        for (tx, ty, cc_s), cnt in cell_delta.items():
             conn.execute(
                 "INSERT INTO coverage_cells (layer, dataset_id,"
                 " snapshot_sha256, zoom, x, y, country_code, feature_count)"
-                " VALUES (%s,%s,%s,%s,%s,%s,%s,1)"
+                " VALUES (%s,%s,%s,%s,%s,%s,%s,%s)"
                 " ON CONFLICT (layer, dataset_id, snapshot_sha256, zoom, x, y,"
                 " country_code) DO UPDATE SET"
-                " feature_count = coverage_cells.feature_count + 1",
-                (layer, dataset_id, snapshot_sha256, base_zoom, tx, ty, cc_s))
+                " feature_count = coverage_cells.feature_count + EXCLUDED.feature_count",
+                (layer, dataset_id, snapshot_sha256, base_zoom, tx, ty, cc_s,
+                 cnt))
             touched.add((tx, ty, cc_s))
-            appended += 1
         # Rebuild coarser zooms from the updated base (delete then re-agg).
         conn.execute(
             "DELETE FROM coverage_cells WHERE layer=%s AND dataset_id=%s"
