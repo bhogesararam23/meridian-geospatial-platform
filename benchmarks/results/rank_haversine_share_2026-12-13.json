@@ -1,0 +1,7 @@
+{
+  "candidates": 5000,
+  "haversine_loop_s": 0.0029,
+  "text_score_sort_s": 0.0006,
+  "haversine_share_vs_sort": 0.826,
+  "note": "Synthetic; not a full rank() call. If haversine_share is high on real rankings, consider Rust FFI; otherwise retain Python."
+}
