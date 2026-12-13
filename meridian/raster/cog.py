@@ -20,9 +20,12 @@ def open_dataset(path: str, **kwargs):
 
 def inspect(path: str) -> dict:
     """Read structural metadata from a GeoTIFF/COG. Bounded: header only,
-    no pixel data."""
+    no pixel data.
+
+    Includes ``band_scale_offset`` (header tags) so callers can run
+    ``metadata_qc.validate_inspect_doc`` without a second open.
+    """
     import rasterio
-    from rasterio.crs import CRS
     with rasterio.open(path) as ds:
         t = ds.transform
         res = ds.res
@@ -32,6 +35,27 @@ def inspect(path: str) -> dict:
         overviews = {b: list(ds.overviews(b))
                      for b in range(1, ds.count + 1)}
         tags = ds.tags()
+        bands = []
+        for b in range(1, ds.count + 1):
+            btags = ds.tags(b) or {}
+            scale = btags.get("SCALE") or btags.get("scale") or ds.scales[b - 1]
+            offset = btags.get("OFFSET") or btags.get("offset") or ds.offsets[b - 1]
+            try:
+                scale_f = float(scale) if scale is not None else 1.0
+            except (TypeError, ValueError):
+                scale_f = 1.0
+            try:
+                offset_f = float(offset) if offset is not None else 0.0
+            except (TypeError, ValueError):
+                offset_f = 0.0
+            nd = ds.nodatavals[b - 1] if ds.nodatavals else ds.nodata
+            bands.append({
+                "band": b,
+                "scale": scale_f,
+                "offset": offset_f,
+                "nodata": nd,
+                "dtype": str(ds.dtypes[b - 1]),
+            })
         return {
             "width": ds.width, "height": ds.height,
             "band_count": ds.count,
@@ -55,7 +79,17 @@ def inspect(path: str) -> dict:
                       for b in range(1, ds.count + 1)},
             "descriptions": [ds.descriptions[i] or f"band_{i+1}"
                              for i in range(ds.count)],
+            "band_scale_offset": bands,
+            "bands": bands,
         }
+
+
+def inspect_with_qc(path: str) -> dict:
+    """``inspect`` plus ``metadata_qc.validate_inspect_doc`` (header only)."""
+    from meridian.raster import metadata_qc as mq
+    doc = inspect(path)
+    qc = mq.validate_inspect_doc(doc)
+    return {**doc, "metadata_qc": qc, "metadata_qc_ok": bool(qc.get("ok"))}
 
 
 def _tiff_compression(path: str) -> str | None:
@@ -109,6 +143,23 @@ def validate_cog(path: str) -> dict:
             checks.append({"name": "size", "ok":
                            ds.width * ds.height <= 2**31,
                            "detail": f"{ds.width}x{ds.height}"})
+        # Header scale/offset QC via inspect + metadata_qc (separate open).
+        try:
+            from meridian.raster import metadata_qc as mq
+            doc = inspect(path)
+            mqc = mq.validate_inspect_doc(doc)
+            checks.append({
+                "name": "metadata_qc",
+                "ok": bool(mqc.get("ok")),
+                "detail": (
+                    f"issues={mqc.get('issue_count', 0)}"
+                    if not mqc.get("ok")
+                    else "scale/offset/crs/dimensions ok"
+                ),
+            })
+        except Exception as mexc:  # noqa: BLE001
+            checks.append({"name": "metadata_qc", "ok": False,
+                           "detail": str(mexc)})
     except Exception as exc:  # noqa: BLE001 — malformed input is data
         checks.append({"name": "openable", "ok": False,
                        "detail": str(exc)})

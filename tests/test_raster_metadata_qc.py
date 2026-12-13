@@ -38,6 +38,32 @@ class RasterMetadataQcTest(unittest.TestCase):
         })
         self.assertFalse(bad["ok"])
 
+    def test_inspect_carries_bands_and_qc(self):
+        import tempfile
+        from pathlib import Path
+        import numpy as np
+        import rasterio
+        from rasterio.transform import from_bounds
+        from meridian.raster import cog as rcog
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "t.tif"
+            transform = from_bounds(-1, -1, 1, 1, 32, 32)
+            with rasterio.open(
+                p, "w", driver="GTiff", height=32, width=32, count=1,
+                dtype="float32", crs="EPSG:4326", transform=transform,
+                tiled=True, blockxsize=16, blockysize=16,
+            ) as ds:
+                ds.write(np.zeros((32, 32), dtype="float32"), 1)
+            info = rcog.inspect(str(p))
+            self.assertIn("band_scale_offset", info)
+            self.assertEqual(info["band_scale_offset"][0]["scale"], 1.0)
+            qc_doc = rcog.inspect_with_qc(str(p))
+            self.assertTrue(qc_doc["metadata_qc_ok"])
+            rep = rcog.validate_cog(str(p))
+            names = [c["name"] for c in rep["checks"]]
+            self.assertIn("metadata_qc", names)
+
 
 if __name__ == "__main__":
     unittest.main()
