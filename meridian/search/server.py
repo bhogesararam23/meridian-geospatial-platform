@@ -189,9 +189,14 @@ def search(q: str = Query(..., max_length=MAX_Q),
            viewbox: str | None = Query(
                None, description="alias of bbox"),
            region: str | None = Query(None, max_length=64)):
-    return _run(
+    qq = _q(q)
+    return _run_cached(
+        "search",
+        {"q": qq, "lang": lang, "country": country, "region": region,
+         "type": type, "category": category, "limit": _limit(limit),
+         "bbox": bbox, "viewbox": viewbox, "proximity": proximity},
         lambda s: s.search(
-            _q(q), lang=lang, country=country, region=region,
+            qq, lang=lang, country=country, region=region,
             feature_types=_feature_types(type), category=category,
             limit=_limit(limit),
             viewbox=_bbox(bbox) or _bbox(viewbox),
