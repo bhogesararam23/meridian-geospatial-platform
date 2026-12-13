@@ -29,6 +29,10 @@ class GraphQcTest(unittest.TestCase):
         self.assertIsNone(rep["native"])
         self.assertEqual(rep["soft_mode"]["edge_count"], 10)
         self.assertEqual(rep["uncertainty"]["edge_count"], 10)
+        self.assertTrue(rep["admission"]["ok"])
+        self.assertIn("preserve_unknown", {
+            r["id"] for r in rep["admission"]["policy"]["rules"]
+        })
 
     def test_partition_fold_into_report(self):
         nodes = [

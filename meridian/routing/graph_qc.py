@@ -210,7 +210,13 @@ def report_from_edges(edges: Sequence[Mapping], *,
     if include_uncertainty:
         from .uncertainty import summarize_uncertainty
         unc = summarize_uncertainty(edges)
-    ok = bool(v.get("ok")) and (t is None or bool(t.get("ok")))
+    from .directionality import admission_rules, assert_admission_safe
+    admission = assert_admission_safe(edges, source=source)
+    ok = (
+        bool(v.get("ok"))
+        and (t is None or bool(t.get("ok")))
+        and bool(admission.get("ok"))
+    )
     return {
         "ok": ok,
         "directionality": d,
@@ -220,6 +226,10 @@ def report_from_edges(edges: Sequence[Mapping], *,
         "partition": part,
         "soft_mode": soft,
         "uncertainty": unc,
+        "admission": {
+            **admission,
+            "policy": admission_rules(),
+        },
         "native": None,
     }
 
