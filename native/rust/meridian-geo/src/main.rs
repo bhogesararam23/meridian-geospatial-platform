@@ -547,13 +547,22 @@ fn cmd_filter_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
 }
 
 fn cmd_filter_radius(mut args: impl Iterator<Item = String>) -> ExitCode {
-    use meridian_geo::filter_points_in_radius;
+    use meridian_geo::filter_points_in_radius_ex;
 
     let mut lon = None;
     let mut lat = None;
     let mut radius_m = None;
-    let usage = "usage: filter-radius --lon F --lat F --radius-m F < [[lon,lat],...]";
+    let mut prefilter = false;
+    let usage =
+        "usage: filter-radius --lon F --lat F --radius-m F [--prefilter] < [[lon,lat],...]";
     while let Some(a) = args.next() {
+        match a.as_str() {
+            "--prefilter" => {
+                prefilter = true;
+                continue;
+            }
+            _ => {}
+        }
         match (a.as_str(), args.next()) {
             ("--lon", Some(v)) => lon = v.parse().ok(),
             ("--lat", Some(v)) => lat = v.parse().ok(),
@@ -598,9 +607,10 @@ fn cmd_filter_radius(mut args: impl Iterator<Item = String>) -> ExitCode {
         };
         pts.push((p[0].as_f64().unwrap_or(f64::NAN), p[1].as_f64().unwrap_or(f64::NAN)));
     }
-    let idx = filter_points_in_radius(&pts, lon, lat, radius_m);
+    let idx = filter_points_in_radius_ex(&pts, lon, lat, radius_m, prefilter);
     println!("{}", serde_json::json!({
-        "indices": idx, "count": idx.len(), "radius_m": radius_m
+        "indices": idx, "count": idx.len(), "radius_m": radius_m,
+        "prefilter": prefilter,
     }));
     ExitCode::SUCCESS
 }
