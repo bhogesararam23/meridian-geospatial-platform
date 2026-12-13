@@ -8,6 +8,10 @@ on:
       - "tests/test_edge_route_parity.py"
       - "tests/test_mrgbin_roundtrip.py"
       - "tests/test_rust_router_bridge.py"
+      - "tests/test_graph_connectivity_parity.py"
+      - "tests/test_mvt_partition_dual_run.py"
+      - "benchmarks/graph_connectivity_parity.py"
+      - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
       - ".github/workflows/native-geo-quality.yml"
   pull_request:
@@ -17,6 +21,10 @@ on:
       - "tests/test_edge_route_parity.py"
       - "tests/test_mrgbin_roundtrip.py"
       - "tests/test_rust_router_bridge.py"
+      - "tests/test_graph_connectivity_parity.py"
+      - "tests/test_mvt_partition_dual_run.py"
+      - "benchmarks/graph_connectivity_parity.py"
+      - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
       - ".github/workflows/native-geo-quality.yml"
 
@@ -43,4 +51,6 @@ jobs:
           tests.test_edge_route_parity
           tests.test_mrgbin_roundtrip
           tests.test_rust_router_bridge
+          tests.test_graph_connectivity_parity
+          tests.test_mvt_partition_dual_run
           -v
