@@ -178,6 +178,14 @@ ENTRIES = [
         "note": "Toy undirected CH with witnesses — not production CH/CRP",
     },
     {
+        "id": "ch_native_parity",
+        "subsystem": "routing",
+        "script": "benchmarks/ch_native_parity.py",
+        "metrics": ["ok", "cross_lang_equal", "python.wall_s", "rust.wall_s"],
+        "results_glob": "ch_native_parity_*.json",
+        "note": "Python↔Rust CH CLI parity — research only; skips Rust when binary absent",
+    },
+    {
         "id": "parallel_encode_makespan",
         "subsystem": "tiles",
         "script": "benchmarks/parallel_encode_makespan.py",

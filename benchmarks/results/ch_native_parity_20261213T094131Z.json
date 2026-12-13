@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "python": {
+    "equal": 4,
+    "wall_s": 8.5e-05
+  },
+  "rust": {
+    "equal": 4,
+    "wall_s": 0.025179,
+    "bin": "native/rust/meridian-geo/target/release/meridian-geo.exe"
+  },
+  "cross_lang_equal": true,
+  "note": "Toy undirected CH \u2014 research only; not production CH/CRP and not wired into the router.",
+  "ts": "2026-12-13T09:41:31.544490+00:00"
+}
