@@ -158,3 +158,106 @@ def summarize_audit(rows: list[dict]) -> dict:
             if oriented else None
         ),
     }
+
+
+# Candidate attribute names that *might* encode travel direction vs
+# digitization or LRS measure direction. Presence is inventoried only —
+# values are never interpreted as yes/reverse here.
+ORIENTATION_CANDIDATE_FIELDS = (
+    "travel_dir",
+    "traveldir",
+    "travel_direction",
+    "dir_travel",
+    "direction_of_travel",
+    "flow_dir",
+    "flowdir",
+    "oneway_dir",
+    "from_to",
+    "ft_dir",
+    "trafdir",
+    "traf_dir",
+    "dir",
+    "route_dir",
+    "routedir",
+    "lrs_dir",
+    "lrsdir",
+    "meas_dir",
+    "measure_dir",
+    "beg_measure",
+    "end_measure",
+    "f_system",
+)
+
+LRS_MEASURE_FIELDS = (
+    "beg_measure",
+    "end_measure",
+    "begin_msr",
+    "end_msr",
+    "from_meas",
+    "to_meas",
+    "start_mp",
+    "end_mp",
+)
+
+
+def inventory_orientation_fields(attrs: Mapping[str, Any] | None) -> dict:
+    """Inventory orientation/LRS candidate fields without interpreting them.
+
+    Returns which candidate names are present and whether any LRS measure
+    pair exists. Never maps values to Meridian ``yes``/``reverse``.
+    """
+    if not isinstance(attrs, Mapping):
+        return {
+            "orientation_candidates_present": [],
+            "lrs_measure_fields_present": [],
+            "has_orientation_candidate": False,
+            "has_lrs_measures": False,
+            "geometry_direction": "unknown",
+            "interpretable_yes_reverse": False,
+            "note": "no attrs; orientation remains unknown",
+            "source": SOURCE_ID,
+            "admission": ADMISSION_STATUS,
+        }
+    folded = {str(k).lower().replace(" ", "_"): k for k, v in attrs.items()}
+    orient = [
+        folded[name] for name in ORIENTATION_CANDIDATE_FIELDS if name in folded
+    ]
+    lrs = [folded[name] for name in LRS_MEASURE_FIELDS if name in folded]
+    return {
+        "orientation_candidates_present": orient,
+        "lrs_measure_fields_present": lrs,
+        "has_orientation_candidate": bool(orient),
+        "has_lrs_measures": len(lrs) >= 2,
+        "geometry_direction": "unknown",
+        "interpretable_yes_reverse": False,
+        "note": (
+            "Candidates listed for human/schema review only; do not invent "
+            "yes/reverse from Facility Type or LRS measures alone"
+        ),
+        "source": SOURCE_ID,
+        "admission": ADMISSION_STATUS,
+    }
+
+
+def summarize_orientation_inventory(rows: list[dict]) -> dict:
+    """Aggregate ``inventory_orientation_fields`` rows."""
+    with_orient = sum(1 for r in rows if r.get("has_orientation_candidate"))
+    with_lrs = sum(1 for r in rows if r.get("has_lrs_measures"))
+    field_hits: dict[str, int] = {}
+    for r in rows:
+        for name in r.get("orientation_candidates_present") or []:
+            field_hits[str(name)] = field_hits.get(str(name), 0) + 1
+    return {
+        "source": SOURCE_ID,
+        "admission": ADMISSION_STATUS,
+        "evaluation_only": EVALUATION_ONLY,
+        "count": len(rows),
+        "with_orientation_candidate": with_orient,
+        "with_lrs_measure_pair": with_lrs,
+        "orientation_field_hits": field_hits,
+        "interpretable_yes_reverse_count": 0,
+        "blocker": (
+            "No safe yes/reverse mapping without verified digitization-"
+            "relative travel-direction semantics"
+        ),
+    }
