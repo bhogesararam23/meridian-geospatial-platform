@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"net/http"
+	"testing"
+	"time"
+)
 
 func TestRejectNonPublicHost(t *testing.T) {
 	cases := []struct {
@@ -32,5 +36,19 @@ func TestResolvePublicIPLiteral(t *testing.T) {
 	}
 	if ip.String() != "93.184.216.34" {
 		t.Fatalf("got %v", ip)
+	}
+}
+
+func TestPinnedClientRejectsPrivateRedirect(t *testing.T) {
+	client := pinnedHTTPSClient(5 * time.Second)
+	// Exercise CheckRedirect directly with a crafted via chain.
+	req, err := http.NewRequest(http.MethodGet, "https://127.0.0.1/private", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	via := []*http.Request{req}
+	err = client.CheckRedirect(req, via)
+	if err == nil {
+		t.Fatal("expected private redirect rejection")
 	}
 }
