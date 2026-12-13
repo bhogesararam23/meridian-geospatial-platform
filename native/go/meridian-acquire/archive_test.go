@@ -236,6 +236,70 @@ func TestVerifyBlobTicket(t *testing.T) {
 	}
 }
 
+func TestVerifyBlobsTicket(t *testing.T) {
+	root := t.TempDir()
+	src := filepath.Join(root, "src.bin")
+	if err := osWrite(src, []byte("meridian-verify-blobs-batch")); err != nil {
+		t.Fatal(err)
+	}
+	pub := publishLocalFile(Ticket{
+		TicketVersion: 1, Op: "publish", DatasetID: "t",
+		SourcePath: src, ArchiveRoot: root,
+	})
+	if !pub.OK {
+		t.Fatalf("publish: %+v", pub)
+	}
+	missing := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	out := verifyBlobsTicket(Ticket{
+		TicketVersion: 1, Op: "verify_blobs", ArchiveRoot: root,
+		ExpectedSHAs: []string{pub.SHA256, missing},
+	}, "test")
+	if out.OK {
+		t.Fatal("expected overall failure when one sha missing")
+	}
+	if out.VerifiedCount == nil || *out.VerifiedCount != 1 {
+		t.Fatalf("verified: %+v", out)
+	}
+	if out.FailedCount == nil || *out.FailedCount != 1 {
+		t.Fatalf("failed: %+v", out)
+	}
+	if len(out.VerifyResults) != 2 {
+		t.Fatalf("results: %+v", out.VerifyResults)
+	}
+}
+
+func TestInventoryBlobsTicketClean(t *testing.T) {
+	root := t.TempDir()
+	src := filepath.Join(root, "src.bin")
+	if err := osWrite(src, []byte("meridian-inventory-clean")); err != nil {
+		t.Fatal(err)
+	}
+	pub := publishLocalFile(Ticket{
+		TicketVersion: 1, Op: "publish", DatasetID: "t",
+		SourcePath: src, ArchiveRoot: root,
+	})
+	if !pub.OK {
+		t.Fatalf("publish: %+v", pub)
+	}
+	// Go publish does not write ledger.jsonl — inventory sees on-disk blob
+	// as unreferenced unless a ledger entry exists. Write a minimal ledger.
+	ledger := filepath.Join(root, "ledger.jsonl")
+	line := `{"op":"put","sha256":"` + pub.SHA256 + `","prev_hash":"` +
+		strings.Repeat("0", 64) + `","entry_hash":"` + strings.Repeat("1", 64) + `"}` + "\n"
+	if err := os.WriteFile(ledger, []byte(line), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	inv := inventoryBlobsTicket(Ticket{
+		TicketVersion: 1, Op: "inventory_blobs", ArchiveRoot: root,
+	}, "test")
+	if !inv.OK {
+		t.Fatalf("inventory: %+v", inv)
+	}
+	if inv.LedgerBlobCount == nil || *inv.LedgerBlobCount != 1 {
+		t.Fatalf("ledger count: %+v", inv)
+	}
+}
+
 func osWrite(path string, data []byte) error {
 	return os.WriteFile(path, data, 0o644)
 }
