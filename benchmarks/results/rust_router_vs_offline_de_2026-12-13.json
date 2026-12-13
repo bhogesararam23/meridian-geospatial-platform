@@ -1,0 +1,27 @@
+{
+  "pairs": 6,
+  "py_load_s": 16.245,
+  "rust_server_ready_s": 0.155,
+  "py_route_mean_s": 0.3439,
+  "rust_route_mean_s": 0.0756,
+  "py_route_total_s": 2.0636,
+  "rust_route_total_s": 0.4536,
+  "max_delta_m": 0.0,
+  "parity_ok": true,
+  "py_times_s": [
+    0.7008,
+    0.6631,
+    0.0209,
+    0.2839,
+    0.345,
+    0.05
+  ],
+  "rust_times_s": [
+    0.1739,
+    0.0411,
+    0.0425,
+    0.0463,
+    0.1035,
+    0.0461
+  ]
+}
