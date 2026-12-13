@@ -1,0 +1,63 @@
+"""Routing artifact lifecycle checklist."""
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from meridian.routing.artifact_lifecycle import (  # noqa: E402
+    STAGES, advance_ready, checklist, run_hooks, stage_index,
+)
+
+
+class ArtifactLifecycleTest(unittest.TestCase):
+    def test_fifteen_stages(self):
+        self.assertEqual(len(STAGES), 15)
+        self.assertEqual(STAGES[0], "source_generation")
+        self.assertEqual(STAGES[-1], "retirement")
+
+    def test_all_unknown_flagged(self):
+        c = checklist(
+            has_mrgbin=True,
+            directionality_summary={"total": 10, "unknown": 10},
+            structure_ok=True,
+            published=True,
+            verified=True,
+        )
+        self.assertTrue(c["directionality_verification"]["all_unknown"])
+        self.assertIn("note", c["directionality_verification"])
+        self.assertFalse(c["mrgbin02"])
+
+    def test_advance_blocked_by_false(self):
+        c = checklist(structure_ok=False, has_mrgbin=False)
+        self.assertFalse(advance_ready(c, "binary_encoding"))
+
+    def test_hooks_stop_on_fail(self):
+        calls = []
+
+        def ok():
+            calls.append("a")
+            return {"ok": True}
+
+        def bad():
+            calls.append("b")
+            return {"ok": False}
+
+        def never():
+            calls.append("c")
+            return {"ok": True}
+
+        rep = run_hooks({
+            "normalization": ok,
+            "validation": bad,
+            "binary_encoding": never,
+        })
+        self.assertFalse(rep["ok"])
+        self.assertEqual(calls, ["a", "b"])
+
+
+if __name__ == "__main__":
+    unittest.main()

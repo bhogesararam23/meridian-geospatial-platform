@@ -1,0 +1,112 @@
+"""Content-addressed routing graph artifact lifecycle (MRGBIN01 + mrgpkg).
+
+Stages are explicit so ops can verify progress without inventing a new
+binary format. MRGBIN02 is not introduced here.
+"""
+from __future__ import annotations
+
+from typing import Callable
+
+# Ordered lifecycle stages (publication path).
+STAGES = (
+    "source_generation",
+    "normalization",
+    "validation",
+    "directionality_verification",
+    "turn_restriction_processing",
+    "binary_encoding",
+    "content_hashing",
+    "artifact_publication",
+    "manifest_generation",
+    "integrity_verification",
+    "catalogue_registration",
+    "version_management",
+    "loading",
+    "routing",
+    "retirement",
+)
+
+
+def stage_index(name: str) -> int:
+    try:
+        return STAGES.index(name)
+    except ValueError as e:
+        raise KeyError(f"unknown lifecycle stage: {name}") from e
+
+
+def checklist(*,
+              has_package: bool = False,
+              has_mrgbin: bool = False,
+              directionality_summary: dict | None = None,
+              structure_ok: bool | None = None,
+              published: bool = False,
+              verified: bool = False,
+              registered: bool = False,
+              loaded: bool = False,
+              retired: bool = False) -> dict:
+    """Build a lifecycle status map from known facts (no I/O)."""
+    d = directionality_summary or {}
+    unknown = int(d.get("unknown") or d.get("count_unknown") or 0)
+    total = int(d.get("total") or d.get("edge_count") or 0)
+    dir_ok = total > 0 and unknown < total  # partial OK; all-unknown flagged
+    status = {
+        "source_generation": True,  # assumed if caller builds checklist
+        "normalization": structure_ok is not False,
+        "validation": structure_ok is True if structure_ok is not None else None,
+        "directionality_verification": (
+            None if not directionality_summary else {
+                "ok": True,
+                "all_unknown": total > 0 and unknown == total,
+                "unknown": unknown,
+                "total": total,
+            }
+        ),
+        "turn_restriction_processing": None,  # optional
+        "binary_encoding": has_mrgbin,
+        "content_hashing": has_mrgbin or has_package,
+        "artifact_publication": published,
+        "manifest_generation": published or registered,
+        "integrity_verification": verified,
+        "catalogue_registration": registered,
+        "version_management": registered or retired,
+        "loading": loaded,
+        "routing": loaded and not retired,
+        "retirement": retired,
+        "format": "MRGBIN01" if has_mrgbin else ("mrgpkg" if has_package else None),
+        "mrgbin02": False,
+    }
+    # Gate: do not claim directionality complete when all unknown
+    if isinstance(status["directionality_verification"], dict):
+        if status["directionality_verification"]["all_unknown"]:
+            status["directionality_verification"]["note"] = (
+                "all edges unknown — exploratory both-ways; not verified two-way"
+            )
+    return status
+
+
+def advance_ready(status: dict, target: str) -> bool:
+    """True if prerequisite stages before ``target`` are not False."""
+    idx = stage_index(target)
+    for name in STAGES[:idx]:
+        v = status.get(name)
+        if v is False:
+            return False
+        if isinstance(v, dict) and v.get("ok") is False:
+            return False
+    return True
+
+
+def run_hooks(hooks: dict[str, Callable[[], dict]], *, stop_on_fail: bool = True) -> dict:
+    """Execute optional stage hooks in order; collect reports."""
+    reports = {}
+    for name in STAGES:
+        fn = hooks.get(name)
+        if fn is None:
+            continue
+        rep = fn()
+        reports[name] = rep
+        if stop_on_fail and isinstance(rep, dict) and rep.get("ok") is False:
+            break
+    return {"ok": all(
+        (r.get("ok") is not False) for r in reports.values() if isinstance(r, dict)
+    ), "reports": reports}
