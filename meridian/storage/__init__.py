@@ -377,6 +377,120 @@ class S3Store:
             except Exception:
                 pass
 
+    def inventory_incomplete_uploads(
+            self, *, prefix: str | None = None) -> dict:
+        """List in-progress multipart uploads under the store prefix.
+
+        Read-only. Used for recovery planning after interrupted large puts.
+        """
+        pref = self._key(prefix) if prefix else (
+            f"{self.prefix}/" if self.prefix else "")
+        uploads: list[dict] = []
+        token = None
+        while True:
+            kwargs = {"Bucket": self.bucket}
+            if pref:
+                kwargs["Prefix"] = pref
+            if token:
+                kwargs["KeyMarker"] = token.get("KeyMarker")
+                kwargs["UploadIdMarker"] = token.get("UploadIdMarker")
+            resp = self._s3.list_multipart_uploads(**kwargs)
+            for u in resp.get("Uploads") or []:
+                uploads.append({
+                    "key": u.get("Key"),
+                    "upload_id": u.get("UploadId"),
+                    "initiated": str(u.get("Initiated") or ""),
+                    "storage_class": u.get("StorageClass"),
+                })
+            if not resp.get("IsTruncated"):
+                break
+            token = {
+                "KeyMarker": resp.get("NextKeyMarker"),
+                "UploadIdMarker": resp.get("NextUploadIdMarker"),
+            }
+            if not token["KeyMarker"]:
+                break
+        return {
+            "ok": True,
+            "backend": "s3",
+            "bucket": self.bucket,
+            "prefix": pref,
+            "incomplete_count": len(uploads),
+            "uploads": uploads,
+            "note": (
+                "Inventory only — use abort_stale_incomplete_uploads to "
+                "cancel uploads older than a grace window."
+            ),
+        }
+
+    def abort_stale_incomplete_uploads(
+            self,
+            *,
+            max_age_s: float = 3600.0,
+            prefix: str | None = None,
+            dry_run: bool = True,
+            now=None,
+    ) -> dict:
+        """Abort multipart uploads older than ``max_age_s`` (UTC).
+
+        Default is dry-run. Never deletes completed objects — only
+        abandons incomplete multipart sessions.
+        """
+        from datetime import datetime, timezone
+
+        inv = self.inventory_incomplete_uploads(prefix=prefix)
+        now_dt = now if now is not None else datetime.now(timezone.utc)
+        if getattr(now_dt, "tzinfo", None) is None:
+            now_dt = now_dt.replace(tzinfo=timezone.utc)
+        stale = []
+        kept = []
+        for row in inv["uploads"]:
+            initiated = row.get("initiated") or ""
+            age_s = None
+            try:
+                # boto3 may return datetime already; str() path for mocks.
+                if hasattr(initiated, "timestamp"):
+                    initiated_dt = initiated
+                    if initiated_dt.tzinfo is None:
+                        initiated_dt = initiated_dt.replace(tzinfo=timezone.utc)
+                else:
+                    initiated_dt = datetime.fromisoformat(
+                        str(initiated).replace("Z", "+00:00"))
+                age_s = (now_dt - initiated_dt).total_seconds()
+            except (TypeError, ValueError):
+                age_s = None
+            entry = {**row, "age_s": age_s}
+            if age_s is None or age_s < float(max_age_s):
+                kept.append(entry)
+                continue
+            stale.append(entry)
+            if not dry_run:
+                try:
+                    self._s3.abort_multipart_upload(
+                        Bucket=self.bucket,
+                        Key=row["key"],
+                        UploadId=row["upload_id"],
+                    )
+                    entry["aborted"] = True
+                except Exception as exc:  # noqa: BLE001
+                    entry["aborted"] = False
+                    entry["error"] = str(exc)
+            else:
+                entry["aborted"] = False
+        return {
+            "ok": True,
+            "dry_run": bool(dry_run),
+            "max_age_s": float(max_age_s),
+            "stale_count": len(stale),
+            "kept_count": len(kept),
+            "stale": stale,
+            "kept": kept,
+            "note": (
+                "Aborts incomplete multipart sessions only — completed "
+                "CAS objects and referenced artifacts are untouched."
+            ),
+        }
+
     def _delete_quiet(self, full: str) -> None:
         try:
             self._s3.delete_object(Bucket=self.bucket, Key=full)
