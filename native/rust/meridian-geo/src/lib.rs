@@ -3,8 +3,13 @@
 //! Surfaces:
 //! - great-circle distance matching `meridian.search.rank._haversine_m`
 //! - node-to-node Dijkstra on a directed weighted CSR graph
+//! - edge-fraction shortest path (first slice; see `edge_route`)
 //!
 //! This crate is not yet wired into production services.
+
+mod edge_route;
+
+pub use edge_route::{Edge, EdgeGraph};
 
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
