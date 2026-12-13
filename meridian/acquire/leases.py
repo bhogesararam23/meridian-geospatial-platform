@@ -1,0 +1,168 @@
+"""Multi-process file leases for acquire workers (no message bus).
+
+Single-process ``--idempo-file`` caches completed ticket results. This
+module coordinates **in-progress** work across processes via one lease
+file per key under a directory, using ``O_CREAT|O_EXCL`` for exclusive
+create and TTL expiry for crash recovery.
+
+Not a distributed consensus system. Suitable for co-located workers
+sharing a filesystem. Does not bypass dataset authorization policy.
+"""
+from __future__ import annotations
+
+import json
+import os
+import time
+from pathlib import Path
+from typing import Any
+
+
+class LeaseError(RuntimeError):
+    """Lease acquire/renew/release failure."""
+
+
+def _safe_name(key: str) -> str:
+    # Keep keys filesystem-safe without inventing collision-prone hashes
+    # for short keys; long keys get a truncated hex digest prefix.
+    cleaned = "".join(c if c.isalnum() or c in "-._" else "_" for c in key)
+    if len(cleaned) > 120:
+        import hashlib
+        digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
+        cleaned = f"{cleaned[:80]}_{digest}"
+    return cleaned or "empty"
+
+
+class FileLeaseManager:
+    """Directory of ``*.lease`` JSON files with exclusive create + TTL."""
+
+    def __init__(self, root: str | Path, *, default_ttl_s: float = 300.0):
+        self.root = Path(root)
+        self.default_ttl_s = float(default_ttl_s)
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def _path(self, key: str) -> Path:
+        return self.root / f"{_safe_name(key)}.lease"
+
+    def _read(self, path: Path) -> dict[str, Any] | None:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+        if not isinstance(data, dict):
+            return None
+        return data
+
+    def _expired(self, doc: dict[str, Any], *, now: float | None = None) -> bool:
+        now = time.time() if now is None else now
+        try:
+            return float(doc.get("expires_at", 0)) <= now
+        except (TypeError, ValueError):
+            return True
+
+    def try_acquire(
+            self,
+            key: str,
+            owner: str,
+            *,
+            ttl_s: float | None = None,
+    ) -> dict[str, Any]:
+        """Attempt exclusive lease. Returns status dict (never raises on busy)."""
+        ttl = self.default_ttl_s if ttl_s is None else float(ttl_s)
+        now = time.time()
+        path = self._path(key)
+        doc = {
+            "key": key,
+            "owner": owner,
+            "acquired_at": now,
+            "expires_at": now + ttl,
+            "ttl_s": ttl,
+        }
+        payload = (json.dumps(doc, sort_keys=True) + "\n").encode("utf-8")
+        flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
+        try:
+            fd = os.open(str(path), flags, 0o644)
+        except FileExistsError:
+            existing = self._read(path)
+            if existing is not None and self._expired(existing, now=now):
+                # Crash recovery: remove expired and retry once.
+                try:
+                    path.unlink()
+                except OSError:
+                    return {"ok": False, "status": "busy", "holder": existing}
+                try:
+                    fd = os.open(str(path), flags, 0o644)
+                except FileExistsError:
+                    again = self._read(path)
+                    return {
+                        "ok": False,
+                        "status": "busy",
+                        "holder": again,
+                    }
+            else:
+                return {
+                    "ok": False,
+                    "status": "busy",
+                    "holder": existing,
+                }
+        try:
+            os.write(fd, payload)
+        finally:
+            os.close(fd)
+        return {"ok": True, "status": "acquired", "lease": doc}
+
+    def renew(
+            self,
+            key: str,
+            owner: str,
+            *,
+            ttl_s: float | None = None,
+    ) -> dict[str, Any]:
+        path = self._path(key)
+        doc = self._read(path)
+        if doc is None:
+            return {"ok": False, "status": "missing"}
+        if doc.get("owner") != owner:
+            return {"ok": False, "status": "not_owner", "holder": doc}
+        if self._expired(doc):
+            return {"ok": False, "status": "expired", "holder": doc}
+        ttl = self.default_ttl_s if ttl_s is None else float(ttl_s)
+        now = time.time()
+        doc["expires_at"] = now + ttl
+        doc["ttl_s"] = ttl
+        doc["renewed_at"] = now
+        path.write_text(json.dumps(doc, sort_keys=True) + "\n", encoding="utf-8")
+        return {"ok": True, "status": "renewed", "lease": doc}
+
+    def release(self, key: str, owner: str) -> dict[str, Any]:
+        path = self._path(key)
+        doc = self._read(path)
+        if doc is None:
+            return {"ok": True, "status": "absent"}
+        if doc.get("owner") != owner:
+            return {"ok": False, "status": "not_owner", "holder": doc}
+        try:
+            path.unlink()
+        except OSError as exc:
+            return {"ok": False, "status": "unlink_failed", "error": str(exc)}
+        return {"ok": True, "status": "released", "lease": doc}
+
+    def cleanup_expired(self) -> dict[str, Any]:
+        now = time.time()
+        removed: list[str] = []
+        kept = 0
+        for path in sorted(self.root.glob("*.lease")):
+            doc = self._read(path)
+            if doc is None or self._expired(doc, now=now):
+                try:
+                    path.unlink()
+                    removed.append(path.name)
+                except OSError:
+                    pass
+            else:
+                kept += 1
+        return {
+            "ok": True,
+            "removed": removed,
+            "removed_count": len(removed),
+            "kept": kept,
+        }
