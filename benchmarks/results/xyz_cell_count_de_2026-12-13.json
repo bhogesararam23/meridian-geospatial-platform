@@ -1,0 +1,155 @@
+{
+  "bbox": [
+    -75.8,
+    38.45,
+    -75.05,
+    39.85
+  ],
+  "note": "Inclusive XYZ tile count for DE bbox; baseline before H3 experiment",
+  "by_zoom": [
+    {
+      "zoom": 0,
+      "x_range": [
+        0,
+        0
+      ],
+      "y_range": [
+        0,
+        0
+      ],
+      "cell_count": 1
+    },
+    {
+      "zoom": 1,
+      "x_range": [
+        0,
+        0
+      ],
+      "y_range": [
+        0,
+        0
+      ],
+      "cell_count": 1
+    },
+    {
+      "zoom": 2,
+      "x_range": [
+        1,
+        1
+      ],
+      "y_range": [
+        1,
+        1
+      ],
+      "cell_count": 1
+    },
+    {
+      "zoom": 3,
+      "x_range": [
+        2,
+        2
+      ],
+      "y_range": [
+        3,
+        3
+      ],
+      "cell_count": 1
+    },
+    {
+      "zoom": 4,
+      "x_range": [
+        4,
+        4
+      ],
+      "y_range": [
+        6,
+        6
+      ],
+      "cell_count": 1
+    },
+    {
+      "zoom": 5,
+      "x_range": [
+        9,
+        9
+      ],
+      "y_range": [
+        12,
+        12
+      ],
+      "cell_count": 1
+    },
+    {
+      "zoom": 6,
+      "x_range": [
+        18,
+        18
+      ],
+      "y_range": [
+        24,
+        24
+      ],
+      "cell_count": 1
+    },
+    {
+      "zoom": 7,
+      "x_range": [
+        37,
+        37
+      ],
+      "y_range": [
+        48,
+        49
+      ],
+      "cell_count": 2
+    },
+    {
+      "zoom": 8,
+      "x_range": [
+        74,
+        74
+      ],
+      "y_range": [
+        97,
+        98
+      ],
+      "cell_count": 2
+    },
+    {
+      "zoom": 9,
+      "x_range": [
+        148,
+        149
+      ],
+      "y_range": [
+        194,
+        196
+      ],
+      "cell_count": 6
+    },
+    {
+      "zoom": 10,
+      "x_range": [
+        296,
+        298
+      ],
+      "y_range": [
+        388,
+        393
+      ],
+      "cell_count": 18
+    },
+    {
+      "zoom": 11,
+      "x_range": [
+        592,
+        597
+      ],
+      "y_range": [
+        776,
+        786
+      ],
+      "cell_count": 66
+    }
+  ]
+}
