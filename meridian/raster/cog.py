@@ -206,3 +206,88 @@ def window_for_bounds(path: str, west: float, south: float,
                 "band_count": len(idx),
                 "crs": ds.crs.to_string(),
                 "resampling": resampling}
+
+
+def band_scale_offset(path: str) -> list[dict]:
+    """Per-band scale/offset/nodata from GeoTIFF tags (header only).
+
+    Returns a list of ``{band, scale, offset, nodata}``. Missing scale
+    defaults to 1.0; missing offset to 0.0. Does not invent physical units.
+    """
+    import rasterio
+    out = []
+    with rasterio.open(path) as ds:
+        for b in range(1, ds.count + 1):
+            tags = ds.tags(b) or {}
+            scale = tags.get("SCALE") or tags.get("scale") or ds.scales[b - 1]
+            offset = tags.get("OFFSET") or tags.get("offset") or ds.offsets[b - 1]
+            try:
+                scale_f = float(scale) if scale is not None else 1.0
+            except (TypeError, ValueError):
+                scale_f = 1.0
+            try:
+                offset_f = float(offset) if offset is not None else 0.0
+            except (TypeError, ValueError):
+                offset_f = 0.0
+            nd = ds.nodatavals[b - 1] if ds.nodatavals else ds.nodata
+            out.append({
+                "band": b,
+                "scale": scale_f,
+                "offset": offset_f,
+                "nodata": nd,
+                "dtype": str(ds.dtypes[b - 1]),
+            })
+    return out
+
+
+def apply_scale_offset(data, scale: float = 1.0, offset: float = 0.0,
+                       nodata=None):
+    """Apply ``value * scale + offset`` with nodata preserved as NaN.
+
+    ``data`` is array-like (numpy). Nodata pixels become ``nan`` so
+    downstream stats skip them. Pure numerical helper — no GDAL I/O.
+    """
+    import numpy as np
+    arr = np.asarray(data, dtype=np.float64)
+    out = arr * float(scale) + float(offset)
+    if nodata is not None:
+        try:
+            nd = float(nodata)
+            mask = arr == nd
+            out = out.copy()
+            out[mask] = np.nan
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
+def window_stats(path: str, west: float, south: float,
+                 east: float, north: float, out_size: int = 64,
+                 band: int = 1, resampling: str = "nearest") -> dict:
+    """Windowed read + scale/offset + finite min/max/mean (bounded memory)."""
+    import numpy as np
+    win = window_for_bounds(
+        path, west, south, east, north, out_size=out_size,
+        indexes=band, resampling=resampling)
+    if win.get("empty") or win.get("data") is None:
+        return {"ok": False, "empty": True, "path": path}
+    meta = band_scale_offset(path)
+    m = next((x for x in meta if x["band"] == band), meta[0])
+    scaled = apply_scale_offset(
+        win["data"], scale=m["scale"], offset=m["offset"], nodata=m["nodata"])
+    finite = scaled[np.isfinite(scaled)]
+    if finite.size == 0:
+        return {"ok": True, "empty": True, "band": band, "path": path}
+    return {
+        "ok": True,
+        "empty": False,
+        "band": band,
+        "count": int(finite.size),
+        "min": float(finite.min()),
+        "max": float(finite.max()),
+        "mean": float(finite.mean()),
+        "scale": m["scale"],
+        "offset": m["offset"],
+        "nodata": m["nodata"],
+        "path": path,
+    }
