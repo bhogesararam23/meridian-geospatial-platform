@@ -861,6 +861,21 @@ def cmd_coverage(args) -> int:
             diff_layer_snapshots(brows, arows),
             indent=2, sort_keys=True, default=str))
         return 0
+    if args.sub == "subscription-match":
+        from .spatial_subscriptions import match_change_diff
+        diff = json.loads(Path(args.change_json).read_text(encoding="utf-8"))
+        subs_doc = json.loads(
+            Path(args.subscriptions_json).read_text(encoding="utf-8"))
+        subs = (subs_doc if isinstance(subs_doc, list)
+                else subs_doc.get("subscriptions") or [])
+        event_bbox = None
+        if args.event_bbox:
+            parts = [float(x) for x in args.event_bbox.split(",")]
+            event_bbox = parts
+        print(json.dumps(
+            match_change_diff(subs, diff, event_bbox=event_bbox),
+            indent=2, sort_keys=True, default=str))
+        return 0
     conn = _pg()
     try:
         if args.sub == "build-staged":
@@ -1316,6 +1331,17 @@ def main(argv=None) -> int:
     ccd.add_argument("--before-json", required=True)
     ccd.add_argument("--after-json", required=True)
     ccd.set_defaults(fn=cmd_coverage)
+    csm = csub.add_parser(
+        "subscription-match",
+        help="match change-diff keys to spatial interest subscriptions (no bus)")
+    csm.add_argument("--change-json", required=True,
+                     help="JSON from coverage change-diff")
+    csm.add_argument("--subscriptions-json", required=True,
+                     help="JSON list or {subscriptions:[...]} of interest records")
+    csm.add_argument(
+        "--event-bbox", default=None,
+        help="optional west,south,east,north filter (comma-separated)")
+    csm.set_defaults(fn=cmd_coverage)
 
     p = sub.add_parser("search", help="search index operations")
     ssub = p.add_subparsers(dest="sub", required=True)

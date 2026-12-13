@@ -76,3 +76,80 @@ def overlap_report(subs: Sequence[Mapping]) -> dict:
         "subscriptions": norms,
         "note": "Planning overlap only — not a live notification graph",
     }
+
+
+def _layer_from_change_key(key: str) -> str:
+    # coverage_change keys are ``layer:scope``
+    if ":" in key:
+        return key.split(":", 1)[0]
+    return key
+
+
+def subscription_matches_layers(
+        sub: Mapping,
+        layer_ids: Sequence[str],
+) -> bool:
+    """True when sub watches any of the layers (empty layers = all)."""
+    norm = normalize_subscription(sub) if "area_deg2" not in sub else dict(sub)
+    watched = list(norm.get("layers") or [])
+    if not watched:
+        return True
+    wanted = {str(x) for x in layer_ids if str(x).strip()}
+    return bool(wanted & set(watched))
+
+
+def match_change_diff(
+        subs: Sequence[Mapping],
+        change_diff: Mapping,
+        *,
+        event_bbox: Sequence[float] | None = None,
+) -> dict:
+    """Map inventory change-diff keys onto overlapping subscriptions.
+
+    When ``event_bbox`` is provided, only geographically overlapping
+    subscriptions are considered. Without it, matching is layer-only —
+    never invents coordinates or a push bus.
+    """
+    if not isinstance(change_diff, Mapping):
+        raise ValueError("change_diff must be a mapping")
+    keys: list[str] = []
+    for field in ("added", "removed"):
+        for k in change_diff.get(field) or []:
+            keys.append(str(k))
+    for row in change_diff.get("changed") or []:
+        if isinstance(row, Mapping) and row.get("key"):
+            keys.append(str(row["key"]))
+    layers = sorted({_layer_from_change_key(k) for k in keys})
+    hits = []
+    skipped_geo = 0
+    for raw in subs:
+        norm = normalize_subscription(raw)
+        if event_bbox is not None and not bboxes_overlap(norm["bbox"], event_bbox):
+            skipped_geo += 1
+            continue
+        if not subscription_matches_layers(norm, layers):
+            continue
+        matched_keys = [
+            k for k in keys
+            if subscription_matches_layers(norm, [_layer_from_change_key(k)])
+        ]
+        hits.append({
+            "subscription_id": norm["id"],
+            "matched_keys": matched_keys,
+            "matched_layers": sorted({
+                _layer_from_change_key(k) for k in matched_keys
+            }),
+        })
+    return {
+        "ok": True,
+        "change_key_count": len(keys),
+        "layers": layers,
+        "hit_count": len(hits),
+        "hits": hits,
+        "skipped_non_overlapping_bbox": skipped_geo,
+        "event_bbox": list(event_bbox) if event_bbox is not None else None,
+        "note": (
+            "Interest match against inventory diffs only — not a live "
+            "spatial event bus and not geometry change detection."
+        ),
+    }
