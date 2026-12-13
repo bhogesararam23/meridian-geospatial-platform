@@ -35,6 +35,28 @@ class RasterStatsPlanTest(unittest.TestCase):
         plan = SP.build_stats_plan(0, 0, 1, 1, bands=())
         self.assertFalse(plan["ok"])
 
+    def test_require_metadata_qc(self):
+        bad_doc = {
+            "width": 0, "height": 10, "crs": None,
+            "bands": [{"band": 1, "scale": 0.0, "offset": 0.0}],
+        }
+        plan = SP.build_stats_plan(
+            0, 0, 1, 1, bands=(1,),
+            inspect_doc=bad_doc, require_metadata_qc=True,
+        )
+        self.assertFalse(plan["ok"])
+        self.assertEqual(plan["error"], "metadata_qc_failed")
+        ok_doc = {
+            "width": 10, "height": 10, "crs": "EPSG:4326",
+            "bands": [{"band": 1, "scale": 1.0, "offset": 0.0}],
+        }
+        plan2 = SP.build_stats_plan(
+            0, 0, 0.5, 0.5, tile_deg=0.25, bands=(1,),
+            inspect_doc=ok_doc, require_metadata_qc=True,
+        )
+        self.assertTrue(plan2["ok"])
+        self.assertTrue(plan2["metadata_qc"]["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

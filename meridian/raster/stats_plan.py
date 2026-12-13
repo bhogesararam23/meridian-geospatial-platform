@@ -24,12 +24,29 @@ def build_stats_plan(
         metrics: Sequence[str] = DEFAULT_METRICS,
         out_size: int = 64,
         resampling: str = "nearest",
+        inspect_doc: Mapping[str, Any] | None = None,
+        require_metadata_qc: bool = False,
 ) -> dict:
     """Plan windowed stats reads for one or more bands.
 
     Does not open datasets or invent nodata/scale/offset. Each job is
     suitable for ``cog.window_stats`` once ``path`` is attached.
+
+    Optional ``inspect_doc`` (from ``cog.inspect``) runs header metadata
+    QC; when ``require_metadata_qc`` is True, failing QC rejects the plan.
     """
+    metadata_qc = None
+    if inspect_doc is not None:
+        from . import metadata_qc as mq
+        metadata_qc = mq.validate_inspect_doc(inspect_doc)
+        if require_metadata_qc and not metadata_qc.get("ok"):
+            return {
+                "ok": False,
+                "error": "metadata_qc_failed",
+                "metadata_qc": metadata_qc,
+                "jobs": [],
+                "job_count": 0,
+            }
     band_list = [int(b) for b in bands]
     if not band_list:
         return {
@@ -37,6 +54,7 @@ def build_stats_plan(
             "error": "bands required",
             "jobs": [],
             "job_count": 0,
+            "metadata_qc": metadata_qc,
         }
     metric_list = [str(m) for m in metrics if str(m).strip()]
     if not metric_list:
@@ -57,6 +75,7 @@ def build_stats_plan(
             "jobs": [],
             "job_count": 0,
             "mosaic": base,
+            "metadata_qc": metadata_qc,
         }
 
     jobs = []
@@ -80,6 +99,7 @@ def build_stats_plan(
         "tile_deg": float(tile_deg),
         "bounds": base.get("bounds"),
         "window_count": base.get("job_count"),
+        "metadata_qc": metadata_qc,
         "note": (
             "Sequential windowed stats plan only — execute via "
             "cog.window_stats; prefer GDAL for production COG mosaics/"
