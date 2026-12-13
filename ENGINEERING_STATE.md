@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **273+** since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **276+** since `4bdfec5`).
 
-**CI:** Canonical **success** majority through `4a6437e`…`0ef197b` continuum (`f519e5a`/`acc6ca6` earlier); fixture fixes `ca859e2`/`575f6d5`; confirm latest HEAD (`1fb6b5a`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** majority through `4a6437e`…`0ef197b` continuum (`f519e5a`/`acc6ca6` earlier); fixture fixes `ca859e2`/`575f6d5`; confirm latest HEAD (`5009c70`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -115,6 +115,8 @@
 - artifact_locality_schedule never copies blobs or opens a bus.
 - cdn_range_compose never activates tilesets or invents CDN purges.
 - query_latency_compose never invents timings or changes TTL default 0.
+- native_graph_qc_plan never invents connectivity or production-wires.
+- connection_pool_drill never enables MERIDIAN_PG_BUDGET.
 
 ## Recently verified (this segment)
 
