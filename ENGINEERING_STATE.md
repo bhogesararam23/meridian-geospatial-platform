@@ -4,10 +4,10 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (~107 commits since `ac03957`).
+**HEAD:** verify with `git rev-parse HEAD` (~109 commits since `ac03957`).
 
-**CI:** Native Go **success** on **0.1.15**. Canonical **success** on lab
-optional fix. Confirm latest HEAD. Do not re-audit.
+**CI:** Canonical **success** on `8188f88`. Native Go **success** on
+**0.1.15**. Confirm latest HEAD. Do not re-audit.
 
 ## Do not repeat
 
