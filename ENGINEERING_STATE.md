@@ -4,10 +4,10 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (~58 commits since `ac03957`).
+**HEAD:** verify with `git rev-parse HEAD` (~62 commits since `ac03957`).
 
-**CI:** Canonical **success** on digraph CLI smoke (`eb5730c`); Native Geo
-**success** on digraph modes (`324d74e`). Confirm latest. Do not re-audit.
+**CI:** Canonical **success** on digraph smoke + catalogue GC; Native Geo
+**success** on digraph modes. Confirm latest HEAD. Do not re-audit.
 
 ## Do not repeat
 
@@ -29,15 +29,15 @@
 - HPMS Facility Type one-way ≠ geometry orientation — do not invent yes/reverse.
 - TLS/PITR: config files alone ≠ complete (need handshake / drill evidence).
 - Digraph CLI wall on small grids is spawn-dominated — warm in-process for claims.
-- No fake global graph coverage; partition helper is research-only.
+- No fake global graph coverage; DE quadrant border fraction **0.078%** measured.
 
 ## Recently verified (Campaign 02)
 
 - CI gate; directionality; GC; mrgbin CAS; engine uni/bi/ALT; **103** cargo tests.
-- Go **0.1.13** metrics + idempotency; digraph CLI modes + verify_native_cli.
+- Go **0.1.13**; digraph CLI modes + verify_native_cli; DE quadrant partition.
 - Coverage intel Q&A; perf lab; renderer decode; COG scale/offset.
 - Artifact lifecycle + catalogue GC protect; TLS/PITR probes; TileSpool resume.
-- Turn QC; reserve analytics; geographic quadrant partition report.
+- Turn QC; reserve analytics; partition folded into graph_qc.
 
 ## Active next (15)
 
@@ -45,7 +45,7 @@
 2. Owner spool vs 1.3 serving rebuild (no activate).
 3. Reserve=8 scratch trial on meridian_test.
 4. HPMS sample + orientation/LRS inventory (not admit).
-5. DE-scale ALT preprocess in-process; DE quadrant border measurement on real nodes.
+5. DE-scale ALT preprocess in-process; cross-cut OD detours vs full graph.
 6. Go durable leases across restarts.
 7. Actual PITR drill + TLS handshake evidence.
 8. Tile serving rebuild under 1.3 (safe env).
