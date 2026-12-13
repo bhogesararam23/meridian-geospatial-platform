@@ -29,6 +29,7 @@ class MatchConflictsTest(unittest.TestCase):
         self.assertTrue(r["cross_licence_domain"])
         self.assertEqual(r["worst_severity"], "high")
         self.assertEqual(r["field_severities"]["name"], "low")
+        self.assertIsNotNone(r.get("hierarchy"))
 
     def test_geometry_conflict_is_high_severity(self):
         sources = [

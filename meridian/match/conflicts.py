@@ -108,6 +108,8 @@ def summarize_entity_bundle(
         entity_id: str,
         sources: Sequence[Mapping[str, Any]],
         fields: Sequence[str],
+        *,
+        include_hierarchy: bool = True,
 ) -> dict:
     """Bundle-level conflict summary for one entity id."""
     cmp = compare_assertions(sources, fields)
@@ -123,6 +125,10 @@ def summarize_entity_bundle(
         if isinstance(s, Mapping) and s.get("licence_domain")
     })
     cross_licence = len(licence_domains) > 1
+    hierarchy = None
+    if include_hierarchy:
+        from . import hierarchy as H
+        hierarchy = H.level_agreement(sources)
     return {
         "entity_id": entity_id,
         **cmp,
@@ -132,6 +138,7 @@ def summarize_entity_bundle(
         "field_severities": {
             f["field"]: conflict_severity(f) for f in cmp.get("fields") or []
         },
+        "hierarchy": hierarchy,
         "note": (
             cmp.get("note")
             + "; severity guides review priority — never auto-merge"
