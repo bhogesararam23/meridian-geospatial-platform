@@ -3097,19 +3097,49 @@ fn cmd_dijkstra() -> ExitCode {
         let w = arr[2].as_f64().unwrap_or(f64::NAN);
         edges.push((u, vtx, w));
     }
+    let mode = v
+        .get("mode")
+        .and_then(|x| x.as_str())
+        .unwrap_or("uni");
+    let landmarks = v
+        .get("landmarks")
+        .and_then(|x| x.as_u64())
+        .unwrap_or(4) as usize;
+    let seed = v
+        .get("seed")
+        .and_then(|x| x.as_u64())
+        .unwrap_or(0) as usize;
     let g = Digraph::from_edges(nodes, &edges);
-    match g.shortest_path(source, target) {
+    let t0 = std::time::Instant::now();
+    let result = match mode {
+        "bi" | "bidirectional" => g.shortest_path_bidirectional(source, target),
+        "alt" => {
+            let alt = meridian_geo::AltTable::build(&g, landmarks, seed);
+            meridian_geo::shortest_path_alt(&g, &alt, source, target)
+        }
+        _ => g.shortest_path(source, target),
+    };
+    let elapsed_s = t0.elapsed().as_secs_f64();
+    match result {
         Some((cost, path)) => {
             let out = serde_json::json!({
                 "ok": true,
+                "mode": mode,
                 "cost": cost,
                 "path": path,
+                "elapsed_s": elapsed_s,
             });
             println!("{out}");
             ExitCode::SUCCESS
         }
         None => {
-            println!("{{\"ok\":false,\"error\":\"unreachable\"}}");
+            let out = serde_json::json!({
+                "ok": false,
+                "mode": mode,
+                "error": "unreachable",
+                "elapsed_s": elapsed_s,
+            });
+            println!("{out}");
             ExitCode::SUCCESS
         }
     }
