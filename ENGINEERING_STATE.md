@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `f12df74` — verify with `git rev-parse HEAD` (`71b6976` → **190** commits).
+**HEAD:** `b61ad0f` — verify with `git rev-parse HEAD` (`71b6976` → **193** commits).
 
 ## Do not repeat
 
@@ -20,8 +20,9 @@
 ## Recently verified
 
 - spool13/spool13r `b33c8ed0…`; Range smoke; deploy tile port; CURRENT roadmap.
-- Rust bearing + nodes; DE corridor Δ0; opt-in offline loads nodes sidecar.
-- Go acquire ops; coverage append_points + CLI; check_docs 0 errors.
+- Rust bearing + nodes; DE corridor Δ0; opt-in offline loads nodes.
+- Go acquire ops; coverage append_points (+CLI, parse, OOR-only skip rebuild).
+- `scripts/check_docs.py` → 0 errors.
 
 ## Active next (15)
 
