@@ -71,3 +71,13 @@ Hypothesis → experiment → baseline → result → decision → limitations �
 - **Decision:** Continue file-lease distributed model; evidence-gated ops.
 - **Limitations:** CI queue deep; live PITR/TLS/1.3/reserve still NOT RUN.
 - **Follow-up:** Confirm Canonical on HEAD; feed DE timings into hierarchical bakeoff.
+
+## 2026-12-13 — Ops evidence drills + locality schedule
+
+- **Hypothesis:** TLS/PITR drill planners plus locality-aware scheduling close reliability/locality gaps without claiming live completion.
+- **Experiment:** `tls_handshake_drill`, `pitr_drill`, `artifact_locality_schedule`, `directionality_completeness`, `region_fingerprint_store`.
+- **Baseline:** tls_plan / backup_plan / locality / admission_rules.
+- **Result:** drill_complete false without evidence files; unknown≠no; fingerprints caller-supplied.
+- **Decision:** Evidence-gated ops remain mandatory; no config-alone claims.
+- **Limitations:** Live handshake/PITR drills still NOT RUN.
+- **Follow-up:** Owner runs evidence files when pilot PG/TLS available.
