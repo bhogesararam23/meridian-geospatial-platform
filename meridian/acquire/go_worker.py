@@ -49,10 +49,17 @@ def _run_ticket(ticket: dict) -> dict:
     bin_path = acquire_bin()
     if not bin_path:
         raise RuntimeError("MERIDIAN_ACQUIRE_BIN not set or missing")
-    out = subprocess.check_output(
+    # meridian-acquire exits 1 on ticket failure but still emits JSON on stdout.
+    proc = subprocess.run(
         [bin_path], input=json.dumps(ticket).encode(),
-        stderr=subprocess.PIPE)
-    res = json.loads(out)
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if not proc.stdout:
+        err = (proc.stderr or b"").decode("utf-8", "replace")[:500]
+        raise RuntimeError(err or f"go acquire exited {proc.returncode} with empty stdout")
+    try:
+        res = json.loads(proc.stdout)
+    except json.JSONDecodeError as e:
+        raise RuntimeError(f"go acquire returned non-JSON: {e}") from e
     if not res.get("ok"):
         raise RuntimeError(res.get("error") or "go acquire failed")
     return res

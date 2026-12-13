@@ -30,7 +30,13 @@ ZOOMS = list(range(0, 8))
 REQUIRED_BUILD_VERSION = "1.3"
 
 
-def _ensure_password() -> None:
+def _ensure_pilot_db() -> None:
+    """Pin env to the pilot PostGIS on 55432 (not meridian-deploy:55433)."""
+    # Force host/port/db even when a shell already exports MERIDIAN_PG_*.
+    os.environ["MERIDIAN_PG_HOST"] = "127.0.0.1"
+    os.environ["MERIDIAN_PG_PORT"] = "55432"
+    os.environ["MERIDIAN_PG_USER"] = "meridian"
+    os.environ["MERIDIAN_PG_DB"] = "meridian"
     if os.environ.get("MERIDIAN_PG_PASSWORD"):
         return
     raw = subprocess.check_output(
@@ -38,10 +44,6 @@ def _ensure_password() -> None:
          "printenv", "POSTGRES_PASSWORD"],
         text=True)
     os.environ["MERIDIAN_PG_PASSWORD"] = raw.strip()
-    os.environ.setdefault("MERIDIAN_PG_HOST", "127.0.0.1")
-    os.environ.setdefault("MERIDIAN_PG_PORT", "55432")
-    os.environ.setdefault("MERIDIAN_PG_USER", "meridian")
-    os.environ.setdefault("MERIDIAN_PG_DB", "meridian")
 
 
 def _rss_mb() -> float:
@@ -84,7 +86,7 @@ def main() -> int:
     ap.add_argument("--idempotency-key",
                     default="tile-spool13-candidate-m5-z0-7-bv1.3")
     args = ap.parse_args()
-    _ensure_password()
+    _ensure_pilot_db()
     os.environ.setdefault(
         "MERIDIAN_STORE",
         "local://D:/meridian-geospatial-platform/data/artifacts")
