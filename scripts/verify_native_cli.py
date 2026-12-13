@@ -110,6 +110,21 @@ def main() -> int:
         report["checks"].append({"overlaps_any": ov, "ok": ov_ok})
         if not ov_ok:
             report["ok"] = False
+        eb = json.loads(subprocess.check_output(
+            [str(geo), "engine-batch"],
+            input=json.dumps({
+                "ops": [
+                    {"op": "distances", "pairs": [[0, 0, 0, 0]]},
+                    {"op": "overlaps", "doc": [0, 0, 1, 1],
+                     "boxes": [[0.5, 0.5, 2, 2]]},
+                ],
+            }),
+            text=True,
+        ))
+        eb_ok = eb.get("count") == 2 and eb["results"][0]["distances_m"] == [0.0]
+        report["checks"].append({"engine_batch": eb, "ok": eb_ok})
+        if not eb_ok:
+            report["ok"] = False
     else:
         report["checks"].append({"bin": "meridian-geo", "skipped": True})
 

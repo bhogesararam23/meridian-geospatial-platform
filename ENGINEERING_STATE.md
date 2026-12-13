@@ -4,10 +4,11 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `d8c40fe` (verify with `git rev-parse HEAD`; do not re-audit).
+**HEAD:** verify with `git rev-parse HEAD` (campaign on `main`; do not re-audit).
 
 **CI (Campaign 02):** Canonical / Registry / Docs / Native Geo / Native Go
-green through `e071b88` / `3ca4053` (worker). Keep discovering.
+green through `e071b88` / `3ca4053` (worker). Later: engine-batch CLI,
+gc_protect, Go worker Python bridge. Keep discovering.
 
 ## Do not repeat
 
