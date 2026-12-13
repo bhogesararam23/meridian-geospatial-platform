@@ -724,10 +724,17 @@ export {
   reverseCase,
   searchRelevanceCase,
   suiteDocument,
-} from "./fixtures";
+} from "./fixtures.js";
 export type {
   AutocompleteCase,
   RelevanceCase,
   ReverseCase,
-} from "./fixtures";
+} from "./fixtures.js";
+export {
+  acceptHeaders,
+  DEFAULT_MAJOR,
+  negotiate,
+  parseServerVersions,
+  SUPPORTED_MAJORS,
+} from "./apiVersion.js";
 
