@@ -137,6 +137,37 @@ func TestHashFileTicket(t *testing.T) {
 	}
 }
 
+func TestListBlobsTicket(t *testing.T) {
+	root := t.TempDir()
+	src := filepath.Join(root, "src.bin")
+	if err := osWrite(src, []byte("meridian-list-blobs")); err != nil {
+		t.Fatal(err)
+	}
+	pub := publishLocalFile(Ticket{
+		TicketVersion: 1, Op: "publish", DatasetID: "t",
+		SourcePath: src, ArchiveRoot: root,
+	})
+	if !pub.OK {
+		t.Fatalf("publish: %+v", pub)
+	}
+	list := listBlobsTicket(Ticket{
+		TicketVersion: 1, Op: "list_blobs", ArchiveRoot: root,
+	}, "test")
+	if !list.OK || list.BlobCount != 1 || list.SizeBytes != pub.SizeBytes {
+		t.Fatalf("list: %+v", list)
+	}
+	if len(list.Listing) != 1 || list.Listing[0].SHA256 != pub.SHA256 {
+		t.Fatalf("listing: %+v", list.Listing)
+	}
+	empty := listBlobsTicket(Ticket{
+		TicketVersion: 1, Op: "list_blobs",
+		ArchiveRoot: filepath.Join(root, "empty-archive"),
+	}, "test")
+	if !empty.OK || empty.BlobCount != 0 {
+		t.Fatalf("empty: %+v", empty)
+	}
+}
+
 func TestVerifyBlobTicket(t *testing.T) {
 	root := t.TempDir()
 	payload := []byte("meridian-verify-blob-op")

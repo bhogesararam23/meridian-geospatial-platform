@@ -158,6 +158,18 @@ def verify_blob(*, archive_root: str, expected_sha: str,
     })
 
 
+def list_blobs(*, archive_root: str, dataset_id: str = "",
+               fetcher: str = "meridian/acquire/go_worker") -> dict:
+    """Enumerate CAS blobs under archive_root (meridian-acquire ≥ 0.1.5)."""
+    return _run_ticket({
+        "ticket_version": 1,
+        "op": "list_blobs",
+        "dataset_id": dataset_id,
+        "archive_root": archive_root,
+        "fetcher": fetcher,
+    })
+
+
 def file_url_to_path(url: str) -> str:
     """Convert a validated file:// URL to a filesystem path."""
     parsed = urlparse(url)

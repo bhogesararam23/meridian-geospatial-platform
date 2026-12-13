@@ -102,7 +102,8 @@ def main() -> int:
             data = json.loads(out)
             ops = data.get("ops") or []
             ops_ok = all(op in ops for op in (
-                "publish", "check_url", "hash_file", "head_url", "verify_blob"))
+                "publish", "check_url", "hash_file", "head_url",
+                "verify_blob", "list_blobs"))
             report["checks"].append({
                 "bin": str(acquire.relative_to(ROOT)),
                 "ok": data.get("ok") is True and ops_ok,

@@ -59,6 +59,8 @@ Either `source_path` or `url` (https only).
 7. `verify_blob` (acquire ≥0.1.4): re-hash `blobs/sha256/<hh>/<rest>` and
    confirm the digest matches the path-derived SHA (worker integrity without
    a full ledger walk).
+8. `list_blobs` (acquire ≥0.1.5): walk `blobs/sha256/` and return sha/size/path
+   listing (inventory without ledger parse).
 
 ## HTTPS safety (2026-12-13)
 

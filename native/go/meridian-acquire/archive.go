@@ -18,7 +18,7 @@ import (
 )
 
 // AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
-const AcquireVersion = "0.1.4"
+const AcquireVersion = "0.1.5"
 
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
@@ -57,6 +57,16 @@ type Result struct {
 	StatusCode    int    `json:"status_code,omitempty"`
 	ContentType   string `json:"content_type,omitempty"`
 	ETag          string `json:"etag,omitempty"`
+	// BlobCount / Listing are set by list_blobs.
+	BlobCount int              `json:"blob_count,omitempty"`
+	Listing   []BlobListEntry  `json:"listing,omitempty"`
+}
+
+// BlobListEntry is one CAS blob discovered under archive_root.
+type BlobListEntry struct {
+	SHA256    string `json:"sha256"`
+	SizeBytes int64  `json:"size_bytes"`
+	Path      string `json:"path"`
 }
 
 func blobPath(root, sha string) string {
@@ -144,6 +154,56 @@ func hashFileTicket(t Ticket, fetcher string) Result {
 	}
 }
 
+func listBlobsTicket(t Ticket, fetcher string) Result {
+	if t.ArchiveRoot == "" {
+		return Result{OK: false, Error: "archive_root required for list_blobs"}
+	}
+	root := filepath.Join(t.ArchiveRoot, "blobs", "sha256")
+	entries := make([]BlobListEntry, 0)
+	var total int64
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			if os.IsNotExist(err) && path == root {
+				return nil
+			}
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+		name := d.Name()
+		// Skip temp files from atomic publish.
+		if strings.Contains(name, ".tmp-") {
+			return nil
+		}
+		parent := filepath.Base(filepath.Dir(path))
+		if len(parent) != 2 {
+			return nil
+		}
+		sha := parent + name
+		if len(sha) != 64 {
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		entries = append(entries, BlobListEntry{
+			SHA256: sha, SizeBytes: info.Size(), Path: path,
+		})
+		total += info.Size()
+		return nil
+	})
+	if err != nil {
+		return Result{OK: false, Error: err.Error()}
+	}
+	return Result{
+		OK: true, SizeBytes: total, BlobCount: len(entries),
+		Listing: entries, Fetcher: fetcher, DatasetID: t.DatasetID,
+		Path: root,
+	}
+}
+
 func verifyBlobTicket(t Ticket, fetcher string) Result {
 	if t.ArchiveRoot == "" {
 		return Result{OK: false, Error: "archive_root required for verify_blob"}
@@ -196,6 +256,8 @@ func publishLocalFile(t Ticket) Result {
 		return hashFileTicket(t, fetcher)
 	case "verify_blob":
 		return verifyBlobTicket(t, fetcher)
+	case "list_blobs":
+		return listBlobsTicket(t, fetcher)
 	case "publish":
 		// fall through
 	default:
