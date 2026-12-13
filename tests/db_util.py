@@ -10,13 +10,23 @@ import os
 import unittest
 
 
-def pg_available() -> tuple[bool, str]:
+def pg_available(*, connect_timeout_s: int = 2) -> tuple[bool, str]:
+    """Probe PostGIS with a short connect timeout (default 2s).
+
+    Must not hang for tens of seconds when ports are closed — that blocked
+    local unittest discovery for modules that import ``requires_pg``.
+    """
     try:
-        from meridian.db import connect, migrate
-        conn = connect()
-        migrate(conn)
-        conn.commit()
-        conn.close()
+        import psycopg
+        from meridian.db import dsn_from_env, migrate
+        timeout = max(1, int(connect_timeout_s))
+        dsn = f"{dsn_from_env()} connect_timeout={timeout}"
+        conn = psycopg.connect(dsn, autocommit=False)
+        try:
+            migrate(conn)
+            conn.commit()
+        finally:
+            conn.close()
         return True, ""
     except Exception as exc:  # noqa: BLE001
         return False, str(exc)
