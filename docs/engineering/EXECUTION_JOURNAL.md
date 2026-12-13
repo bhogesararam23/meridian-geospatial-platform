@@ -1,5 +1,14 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **217 commits** since `4bdfec5`)
+
+HEAD `440d0f2`. Post-200 wave: distributed schedule + multi-worker
+integration; soft-mode / turn-restriction / graph partition gates;
+artifact replication; admin federation; idempotency store; native geom
+validate + coord transform; search index generation; desktop adoption;
+HTTP Range verify; ops release rehearsal. Canonical greens through
+usage/cross-region/`f34f337`+; confirm HEAD. Blocked: LICENSE, spool,
+1.3, live PITR/TLS. Keep discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — **200 commits** since `4bdfec5`)
 
 HEAD `1783dc5`. **200-commit milestone.** Layered tile cache invalidation;

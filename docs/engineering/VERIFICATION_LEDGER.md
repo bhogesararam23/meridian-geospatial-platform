@@ -2,6 +2,8 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Unit: distributed_schedule (+integration) / soft_mode_publish / turn_restriction / graph_partition / geom_validate / coord_transform / index_generation / desktop_adoption / http_range_verify / admin_federation / artifact_replication | OK | Campaign 03 ~217 `440d0f2` |
+| 2026-12-13 | Canonical CI usage dashboard / cross-region / migration-rollback×DR continuum | **success** | `f34f337`+ (confirm HEAD) |
 | 2026-12-13 | Campaign 03 **200-commit** milestone pin; Canonical greens lease/WASM/offline/checkpoint | **success** continuum | \1783dc5\ / \4bdfec5..HEAD\ |
 
 | 2026-12-13 | Canonical CI lease recovery / offline publish / WASM / ~184 pin / checkpoint×lease; unit temporal_catalogue | **success** / OK | Campaign 03 ~188 |

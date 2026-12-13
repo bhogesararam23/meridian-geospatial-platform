@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **200+** since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **217+** since `4bdfec5`).
 
-**CI:** Canonical **success** through lease recovery / offline publish / WASM / checkpoint×lease / ~184–188 pins; confirm latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** through usage dashboard / cross-region aggregate / migration-rollback×DR / ~192–200 pins (`f34f337`+); confirm latest HEAD (`440d0f2`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -49,23 +49,23 @@
 - geo_compute region plans cap `max_regions` — never materialize a planet tile list in one process.
 - Incremental recompute plans do not invent dirty regions beyond explicit ids / bbox expansion.
 - Tile metadata_validate / verify_chain / cdn_invalidate / CAS tile keys / offline packs never activate tilesets.
-- Artifact replication_plan / replication_verify / artifact_locality never copy remote blobs.
+- Artifact replication_plan / replication_verify / artifact_locality / artifact_replication never copy remote blobs.
 - Hierarchical / CH / ALT / TD / offline package gates never enable production routers without ADR.
 - QueryCache is in-process only; TTL default **0**; federated generation_ids optional.
-- HTTP Range plans do not activate tilesets.
+- HTTP Range plans / http_range_verify do not activate tilesets.
 - SDK fixtures / api_version negotiate do not invent live API results or endpoints.
 - Speed profile inventory does not invent default km/h tables.
-- Client artifact_cache / decode_offload / platform_strategy / offline_maps never rewrite WebGL2 without evidence.
-- Deploy / quota / DR / observability / failure_drill plans need live evidence for completion.
+- Client artifact_cache / decode_offload / platform_strategy / offline_maps / desktop_adoption never rewrite WebGL2 without evidence.
+- Deploy / quota / DR / observability / failure_drill / graceful_deploy plans need live evidence for completion.
 - Search planners do not invent membership/translations/coords; spatial_index rejects H3 without evidence.
 - `ops_readiness` DR gate never sets `dr_complete`; require_disaster_recovery is opt-in.
 - Developer public_catalogue never invents licence/admission; evaluation_only never product_publishable.
 - time_dependent_plan never invents GTFS; production_enabled stays false.
 - traffic_boundary refuses OSM/evaluation_only and invents no speeds.
 - Map-match algo bakeoff winner stays null without regional evidence.
-- native_surface / native_simd_eval never adopt SIMD/C++ without measured refs.
+- native_surface / native_simd_eval / native_geom_validate / native_coord_transform never adopt SIMD/C++/PROJ without measured refs.
 - search.latency_eval does not invent live A/B timings.
-- mode_profile_inventory never sets soft_mode production_ready.
+- mode_profile_inventory / soft_mode_publish_gate never set soft_mode production_ready.
 - connection_pool_plan never enables MERIDIAN_PG_BUDGET.
 - SDK auth helpers never mint credentials.
 - tile.multires_plan never activates tilesets.
@@ -79,7 +79,7 @@
 - worker_observability invents no scrape targets or message buses.
 - ch_publish_gate never sets production_wired or publishable.
 - native_parallel_plan never adopts SIMD/C++ or invents speedups.
-- entity_federation never invents membership or merges.
+- entity_federation / admin_federation never invent membership or merges.
 - wasm_eval never scaffolds crates; WebGL2 retained.
 - regional_publication never activates tilesets.
 - lease_recovery never invents owners or auto-writes tickets.
@@ -91,21 +91,24 @@
 - cache_invalidation never activates tilesets or invents CDN purges.
 - offline_package_publish never auto-admits soft-mode.
 - spatial_shard / hierarchical_index never replace XYZ with H3/S2.
-- dlq/backpressure/cancel plans never bypass authorization or auto-replay.
+- dlq/backpressure/cancel/distributed_schedule plans never bypass authorization or auto-replay; no Kafka/NATS/gRPC.
 - native_batch_plan never adopts SIMD/C++ or invents op results.
 - autocomplete_plan does not invent translations or completions.
-- backpressure/cancel plans do not drop tickets or bypass authorization.
 - hierarchical_index never replaces XYZ with H3/S2.
 - reverse_plan does not invent place membership or query PostGIS.
 - multimodal_gate never sets production_ready or invents transfers/GTFS.
 - developer auth/rate_limit plans never invent keys or raise reserve.
 - dlq_plan never auto-replays; retry budgets gate further attempts.
 - spatial_shard never replaces XYZ with H3/S2 or materializes planet lists.
+- turn_restriction_gate / graph_partition never invent rows/cuts or production-wire.
+- index_generation never invents documents or translations.
+- desktop_adoption_gate never scaffolds Tauri/Electron; adopt stays false.
+- idempotency_store never invents completions.
 
 ## Recently verified (this segment)
 
-- Campaign 03 **200+ commits** from `4bdfec5`: spatial shards/hierarchy/vector-tile/cross-region aggregate; DLQ/backpressure/cancel/lease recovery; developer auth/rate-limit/API contracts/usage gate; SDK auth+rate-limit; search federation/cache metrics/spatial rank; routing mode/multimodal/CH/map-match/offline publish gates; ops rollback/migration-rollback/DR/worker obs; raster vegetation/NDVI/temporal; tile multires/regional publication/cache invalidation; native batch/parallel; client WASM; prior C03 stack.
-- Canonical **success** through lease recovery / offline publish / WASM / checkpoint×lease / ~184–188 pins; Native Geo **success** on `8f7e577`.
+- Campaign 03 **217+ commits** from `4bdfec5`: post-200 wave — artifact replication; admin federation; idempotency store; distributed schedule (+ multi-worker integration); turn-restriction / soft-mode publish / graph partition gates; native geom validate + coord transform; search index generation; desktop adoption gate; HTTP Range verify; ops release rehearsal; geo_compute exports; prior 200-stack intact.
+- Canonical **success** through `f34f337` (usage gate) and earlier lease/WASM/offline/checkpoint continuum; confirm HEAD `440d0f2`+.
 
 ## Active next (15)
 

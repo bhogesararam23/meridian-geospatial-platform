@@ -160,3 +160,16 @@
 | Usage dashboard gate | Never publishes without samples+refs | `developer/usage_observe.gate_usage_dashboard` |
 | Spatial rank eval | Fixture MRR/hit@k; not live A/B | `search/spatial_rank_eval.py` |
 | Migration rollback | Down-migration checklist + DR fold | `ops/migration_rollback.py` |
+| Artifact replication | Prefer non-source replica regions; no health invent | `geo_compute/artifact_replication.py` |
+| Admin federation | ISO country select; no membership invent | `search/admin_federation.py` |
+| Idempotency store | File-backed completed keys; no bus | `acquire/idempotency_store.py` |
+| Distributed schedule | Idempotency+quota+backpressure→workers | `acquire/distributed_schedule.py` |
+| Turn-restriction gate | Completeness score; unknown stays unknown | `routing/turn_restriction_gate.py` |
+| Graph partition plan | Caller partitions; no invented cuts | `routing/graph_partition.py` |
+| Soft-mode publish gate | Compose inventory+soft_mode; never ready | `routing/soft_mode_publish_gate.py` |
+| Native geom validate | validate_ring batch plans; no invent | `native_geom_validate.py` |
+| Native coord transform | XYZ/WebMercator inventory; no PROJ/H3 | `native_coord_transform.py` |
+| Search index generation | Regional/incremental; no doc invent | `search/index_generation.py` |
+| Desktop adoption gate | Tauri/Electron unscaffolded | `client/desktop_adoption_gate.py` |
+| HTTP Range verify | 206 plans; activation forbidden | `tile/http_range_verify.py` |
+| Release rehearsal | Deploy+rollback compose; incomplete | `ops/graceful_deploy.py` |
