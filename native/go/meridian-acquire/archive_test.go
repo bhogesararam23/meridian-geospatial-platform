@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -58,6 +59,36 @@ func TestContentLengthExceedsMaxPredicate(t *testing.T) {
 	if cl > 0 && cl > maxBytes {
 		t.Fatal("zero content-length must not trip precheck")
 	}
+}
+
+func TestCheckURLTicketRefusesLoopback(t *testing.T) {
+	r := checkURLTicket(Ticket{
+		TicketVersion: 1,
+		Op:            "check_url",
+		URL:           "https://127.0.0.1/secret",
+	}, "test")
+	if r.OK {
+		t.Fatal("expected loopback refusal")
+	}
+	if !strings.Contains(r.Error, "url safety") {
+		t.Fatalf("error=%q", r.Error)
+	}
+}
+
+func TestHashFileTicket(t *testing.T) {
+	dir := t.TempDir()
+	p := dir + "/f.bin"
+	if err := osWrite(p, []byte("meridian-hash-file-op")); err != nil {
+		t.Fatal(err)
+	}
+	r := hashFileTicket(Ticket{TicketVersion: 1, Op: "hash_file", SourcePath: p}, "test")
+	if !r.OK || r.SHA256 == "" || r.SizeBytes == 0 {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func osWrite(path string, data []byte) error {
+	return os.WriteFile(path, data, 0o644)
 }
 
 func TestRefuseHTMLContentType(t *testing.T) {

@@ -18,12 +18,15 @@ import (
 )
 
 // AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
-const AcquireVersion = "0.1.0"
+const AcquireVersion = "0.1.1"
 
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
+// Op selects the ticket kind: ""/"publish" (default), "check_url" (SSRF
+// resolve-only, no download), "hash_file" (digest local file, no publish).
 type Ticket struct {
 	TicketVersion int    `json:"ticket_version"`
+	Op            string `json:"op"`
 	DatasetID     string `json:"dataset_id"`
 	// SourcePath is a local file to ingest.
 	SourcePath string `json:"source_path"`
@@ -49,6 +52,39 @@ func blobPath(root, sha string) string {
 	return filepath.Join(root, "blobs", "sha256", sha[:2], sha[2:])
 }
 
+func checkURLTicket(t Ticket, fetcher string) Result {
+	if t.URL == "" {
+		return Result{OK: false, Error: "url required for check_url"}
+	}
+	if !strings.HasPrefix(t.URL, "https://") {
+		return Result{OK: false, Error: "only https URLs allowed"}
+	}
+	host, pinned, err := resolvePublicIP(t.URL)
+	if err != nil {
+		return Result{OK: false, Error: "url safety: " + err.Error()}
+	}
+	return Result{
+		OK:        true,
+		Fetcher:   fetcher,
+		DatasetID: t.DatasetID,
+		Path:      host + "/" + pinned.String(),
+	}
+}
+
+func hashFileTicket(t Ticket, fetcher string) Result {
+	if t.SourcePath == "" {
+		return Result{OK: false, Error: "source_path required for hash_file"}
+	}
+	sha, size, err := meridianhash.HexOfFile(t.SourcePath)
+	if err != nil {
+		return Result{OK: false, Error: err.Error()}
+	}
+	return Result{
+		OK: true, SHA256: sha, SizeBytes: size, Path: t.SourcePath,
+		Fetcher: fetcher, DatasetID: t.DatasetID,
+	}
+}
+
 func publishLocalFile(t Ticket) Result {
 	fetcher := t.Fetcher
 	if fetcher == "" {
@@ -56,6 +92,20 @@ func publishLocalFile(t Ticket) Result {
 	}
 	if t.TicketVersion != 1 {
 		return Result{OK: false, Error: "unsupported ticket_version"}
+	}
+	op := strings.TrimSpace(strings.ToLower(t.Op))
+	if op == "" {
+		op = "publish"
+	}
+	switch op {
+	case "check_url":
+		return checkURLTicket(t, fetcher)
+	case "hash_file":
+		return hashFileTicket(t, fetcher)
+	case "publish":
+		// fall through
+	default:
+		return Result{OK: false, Error: "unsupported op"}
 	}
 	if t.ArchiveRoot == "" {
 		return Result{OK: false, Error: "archive_root required"}
