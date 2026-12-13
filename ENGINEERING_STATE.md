@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; ~198+ since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **200+** since `4bdfec5`).
 
-**CI:** Canonical **success** through lease recovery / offline publish / WASM / ~184 pin / checkpoint×lease; confirm latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** through lease recovery / offline publish / WASM / checkpoint×lease / ~184–188 pins; confirm latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -88,6 +88,7 @@
 - migration_rollback never executes SQL or invents complete without evidence.
 - gate_usage_dashboard never publishes without samples+refs; published stays false.
 - cross_region_aggregate never loads global payloads into RAM.
+- cache_invalidation never activates tilesets or invents CDN purges.
 - offline_package_publish never auto-admits soft-mode.
 - spatial_shard / hierarchical_index never replace XYZ with H3/S2.
 - dlq/backpressure/cancel plans never bypass authorization or auto-replay.
@@ -103,8 +104,8 @@
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~198+ from `4bdfec5`): spatial shards/hierarchy/vector-tile jobs; DLQ/backpressure/cancel; developer auth/rate-limit/API contracts; SDK auth+rate-limit (Py+TS); graph_qc mode/multimodal; reverse/autocomplete/entity federation; QueryCache metrics; CH/map-match publish gates; rollback+DR; vegetation/NDVI; native batch/parallel; integrity samples; tile multires+verify_chain; worker observability.
-- Canonical **success** through backpressure×cancel (`6841b3c`), map-match gate, integrity sample, SDK rate-limit, ~170 pin; Native Geo **success** on `8f7e577`.
+- Campaign 03 **200+ commits** from `4bdfec5`: spatial shards/hierarchy/vector-tile/cross-region aggregate; DLQ/backpressure/cancel/lease recovery; developer auth/rate-limit/API contracts/usage gate; SDK auth+rate-limit; search federation/cache metrics/spatial rank; routing mode/multimodal/CH/map-match/offline publish gates; ops rollback/migration-rollback/DR/worker obs; raster vegetation/NDVI/temporal; tile multires/regional publication/cache invalidation; native batch/parallel; client WASM; prior C03 stack.
+- Canonical **success** through lease recovery / offline publish / WASM / checkpoint×lease / ~184–188 pins; Native Geo **success** on `8f7e577`.
 
 ## Active next (15)
 
