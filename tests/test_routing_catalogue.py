@@ -36,6 +36,12 @@ class RoutingCatalogueTest(unittest.TestCase):
             self.assertEqual(len(doc["artifacts"]), 1)
             self.assertEqual(doc["artifacts"][0]["size_bytes"], 2)
 
+    def test_rejects_bad_sha(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "cat.json"
+            with self.assertRaises(ValueError):
+                C.register(path, {"sha256": "short"})
+
 
 if __name__ == "__main__":
     unittest.main()
