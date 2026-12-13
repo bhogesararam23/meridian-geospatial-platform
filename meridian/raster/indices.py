@@ -42,7 +42,12 @@ NODATA = -9999.0
 class OffsetInconsistent(ValueError):
     """Declared scale/offset contradicts the pixel statistics."""
 # index -> (positive-term band, negative-term band): (a - b) / (a + b)
-INDICES = {"ndvi": ("nir", "red"), "ndwi": ("green", "nir")}
+# nbr = Normalized Burn Ratio (NIR, SWIR) — same (a-b)/(a+b) family.
+INDICES = {
+    "ndvi": ("nir", "red"),
+    "ndwi": ("green", "nir"),
+    "nbr": ("nir", "swir"),
+}
 # Sentinel-2 SCL classes usable for land-surface indices:
 # 4 vegetation, 5 not-vegetated, 6 water, 7 unclassified.
 # Excluded: 0 nodata, 1 saturated/defective, 2 dark/topographic shadow,
