@@ -33,8 +33,11 @@ def route(conn, coordinates, *, profile: str = "car",
         if pkg and pkg.get("key"):
             offline = OfflineRoutingService.from_generation(
                 conn, gid, store=store)
-            out = offline.route(coordinates, profile=profile,
-                                objective=objective, **kwargs)
+            try:
+                out = offline.route(coordinates, profile=profile,
+                                    objective=objective, **kwargs)
+            finally:
+                offline.close()
             out.setdefault("serve_path", "package")
             return out
     online = RoutingService(conn)
