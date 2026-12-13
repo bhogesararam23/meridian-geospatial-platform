@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `333e375` — verify with `git rev-parse HEAD` (`71b6976` → **~224** commits).
+**HEAD:** `cc2aaef` — verify with `git rev-parse HEAD` (`71b6976` → **~227** commits).
 
 ## Do not repeat
 
@@ -22,7 +22,7 @@
 
 ## Recently verified
 
-- Gateway `/v1/system/version` optional `native.acquire` probe.
+- Gateway lifespan (no deprecated `on_event`); `/v1/system/version` native acquire probe.
 - Search antimeridian-wrapping viewboxes; Rust `split-bbox` + `bboxutil`.
 - Go acquire **0.1.3** (`head_url` + ETag + Range `partial_path`).
 - Rust kernels + geohash property roundtrip; deploy tile :8787 health.
