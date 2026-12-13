@@ -46,6 +46,13 @@
 | Tile parallel encode | Makespan research bench (production sequential) | `parallel_encode_bench.py` |
 | Acquire leases | Inventory live/expired without delete | `leases.inventory` |
 | Map-match API | `matches` rows + `qc` summary on responses | `service.map_match` |
+| Go acquire | **0.1.18** drain control + Python `end_control` | Native Go CI green |
+| CH research | Toy witness CH + lab parity harness | not production |
+| Spatial subscriptions | Bbox interest overlap (no bus) | `spatial_subscriptions.py` |
+| Offline nav readiness | mrgbin+mrgpkg checklist | `offline_nav.py` |
+| SDKs | Python/TS health drain + map-match QC helpers | `sdks/` |
+| Rate-limit hygiene | Stale reservation purge + metrics gauge | `purge_stale_reservations` |
+| Stream verify | Chunked SHA-256 CLI | `archive stream-verify` |
 | Supply-chain honesty | Probe refuses lockfile-only completeness | `supply_chain_probe.py` |
 | DB connection budget | Opt-in `MERIDIAN_PG_BUDGET` + gauges | `db_budget.py` |
 | Rate-limit reserve | Implemented; deny refunds aligned; gauges + trial script | Multi-worker allowed==limit; `ratelimit_reserve_trial.py` |
