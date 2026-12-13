@@ -69,11 +69,11 @@ Evidence notes (not Meridian benchmarks):
 
 | Priority | Component | From | To (proposed) | Why |
 | --- | --- | --- | --- | --- |
-| P1 | Offline graph package load + shortest-path hot loop | Python | Rust library + FFI/gRPC | Large graphs (Delaware ~335k edges) stress Python RSS/CPU |
-| P1 | MVT clip/simplify/encode partition workers | Python | Rust | Tile build CPU bound; deterministic bytes matter |
-| P2 | Coverage cell aggregation | Python/SQL hybrid | Rust or SQL-only tuning first | Measure before leaving SQL |
-| P2 | Dataset acquisition / archive workers | Python | Go | Process model, concurrency, deployable workers |
-| P3 | Gateway rate-limit counter path | Python+Postgres | Design TBD (Redis/Go sidecar vs SQL) | Correctness across workers > language |
+| P1 | Offline graph package load + shortest-path hot loop | Python | Rust mrgbin + keep-alive (opt-in bridge landed) | DE warm ~4.5x route; Δ 0 m; serve wire still PROPOSED |
+| P1 | MVT clip/simplify/encode partition workers | Python | Rust (y-down convention) | Throughput ~227x research; structural parity; bytes differ |
+| P2 | Coverage cell aggregation | Python/SQL hybrid | SQL-only first | Postgres-bound; measure before leaving SQL |
+| P2 | Dataset acquisition / archive workers | Python | Go (opt-in engine + DNS pin) | Policy remains Python; `MERIDIAN_ACQUIRE_USE_GO` |
+| P3 | Gateway rate-limit counter path | Python+Postgres | Postgres reserve batches (landed, default off) | `MERIDIAN_RATELIMIT_RESERVE`; ADR-0015 shared counter |
 | P3 | Browser geometry prep | TS | Rust WASM (optional) | Only after profiling |
 
 ## Explicit non-goals

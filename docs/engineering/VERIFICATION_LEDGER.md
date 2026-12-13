@@ -28,4 +28,5 @@
 | 2026-12-13 | DE edge_route local + corridor | same 40/40; two-edge 25/25; corridor 6/6 delta 0 | edge_route_parity_de*.json |
 | 2026-12-13 | `python -m unittest tests.test_routing` (incl. shortest turn_penalty) | 14 OK | engine `_turn_penalty` |
 | 2026-12-13 | mrgbin server bench (3 OD) | cold 0.52 s; warm 0.28 s; ~1.9x | mrgbin_server_bench_2026-12-13.json |
-| 2026-12-13 | `go test` meridian-acquire (SSRF + pin) | OK | DNS-pinned dial
+| 2026-12-13 | `go test` meridian-acquire (SSRF + pin) | OK | DNS-pinned dial |
+| 2026-12-13 | Warm MrgbinRouter vs Python offline DE (6 OD) | mean 0.076 vs 0.344 s; Δ 0 m | `rust_router_vs_offline_de_2026-12-13.json` |
