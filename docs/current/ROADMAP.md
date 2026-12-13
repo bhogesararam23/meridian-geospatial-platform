@@ -14,7 +14,7 @@ Identifiers below are the existing task ids. No new GEO id is opened here.
 | SQL licence gate before payload load | `meridian/release/engine.py`, `tests/test_release_bounded.py` (run 2026-12-08, 3 tests OK, plus the stream test) |
 | Content-addressed local and S3-compatible stores | `meridian/storage/__init__.py`. Live s3mock 9 MiB multipart passed on 2026-12-08. Not AWS S3. |
 | ADR-0016 tile bins and a measured active archive | Active tileset `rel-m5-pilot-01-adr0016-webmerc`, 459 tiles |
-| Disk spool candidate, decoded equal to the active archive, not activated | `benchmarks/results/tile_spool_candidate.json` |
+| Disk spool candidates (1.2 + BUILD 1.3 `spool13`/`spool13r`), decoded equal to active, not activated | `docs/engineering/SPOOL_BYTE_IDENTITY.md` |
 | Search harness on the 51,246-entity pilot | `benchmarks/results/load_m9_geo0013.json`, `benchmarks/results/load_m9_geo0013_after.json` |
 | Gateway closes its database connection before the upstream call | `017ee81`, second harness file |
 | Served coverage is not `LEAST(staged, served)` | `meridian/coverage.py`. Unit check `tests/test_coverage_attribution.py`. Database fixture not run. |
@@ -35,10 +35,10 @@ Identifiers below are the existing task ids. No new GEO id is opened here.
 | Item | What is missing |
 | --- | --- |
 | GEO-0013 release memory | Parquet and GeoPackage still materialise a table. They are refused above 2,000 entities instead of streamed. |
-| Tile publication | The spool candidate is `built`. It was not activated, because protobuf bytes differ even though decoded tiles match. |
-| Search performance | Gateway concurrency 8 improved against the previous sample. The rate-limit counter still updates on every request. Search SQL was not rewritten. |
-| Coverage attribution | Cell aggregates no longer clip served counts. They still do not list source records separately from canonical entities. |
-| Routing generations | Schema and activate/rollback stages exist. Serving still loads edge rows, not an immutable artifact. |
+| Tile publication | `spool13` is `built` (sha `b33c8ed0…`); twin confirms stability. Not activated — vs active still compressed-byte diverge / decode match. |
+| Search performance | Gateway concurrency 8 improved. Rate-limit reserve batches exist (`MERIDIAN_RATELIMIT_RESERVE`, default 1). Search SQL was not rewritten. |
+| Coverage attribution | Cell aggregates no longer clip served counts; `append_points` can upsert deltas. Still does not list source records separately from canonical entities. |
+| Routing generations | Schema + package publish + opt-in Rust mrgbin. Online serving still loads edge rows by default. |
 
 ## 4. Designed, not implemented as a serving path
 
@@ -57,7 +57,7 @@ A second lawful road source. OSM stays quarantined until ADR-0008's legal gate i
 
 | Item | Why |
 | --- | --- |
-| Activate `rel-m5-pilot-01-spool-webmerc` | Decoded tiles match. Archive bytes do not. The active archive stays the serving copy until a byte-level or explicit product decision says otherwise. |
+| Activate spool (`spool-webmerc` or `spool13-webmerc`) | Decoded tiles match. Compressed bytes differ vs active. Owner approval or 1.3 serving rebuild required. |
 | Run truncating tests on the pilot | `tests/db_util.py` truncates canonical tables. |
 | Treat 114,631 entities or 13.5 million GeoNames rows as the local pilot | Those counts are a different database, recorded in `benchmarks/RESULTS_M9.md`. |
 
