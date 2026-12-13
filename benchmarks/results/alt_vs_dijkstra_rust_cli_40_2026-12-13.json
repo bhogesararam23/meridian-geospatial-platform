@@ -1,0 +1,14 @@
+{
+  "binary_error": "Command '['D:\\\\meridian-geospatial-platform\\\\native\\\\rust\\\\meridian-geo\\\\target\\\\release\\\\meridian-geo.exe', '--help']' returned non-zero exit status 2.",
+  "binary_help_ok": false,
+  "edges": 3120,
+  "meridian_geo_bin": "D:\\meridian-geospatial-platform\\native\\rust\\meridian-geo\\target\\release\\meridian-geo.exe",
+  "nodes": 1600,
+  "note": "Rust engine::route_nodes_* are library APIs; CLI OD timing deferred until a digraph-route subcommand exists. Binary presence recorded for ops.",
+  "ok": true,
+  "python_cost": 78.0,
+  "python_dijkstra_s": 0.0010794999998324784,
+  "rust_cli_timed": false,
+  "side": 40,
+  "skipped": false
+}

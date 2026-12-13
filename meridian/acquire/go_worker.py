@@ -267,11 +267,14 @@ def file_url_to_path(url: str) -> str:
 
 
 def run_worker_batch(tickets: list[dict], *, concurrency: int = 4,
-                     timeout_s: float = 120.0) -> list[dict]:
-    """Run tickets through ``meridian-acquire worker`` (NDJSON; ≥ 0.1.11).
+                     timeout_s: float = 120.0,
+                     include_metrics: bool = False) -> list[dict]:
+    """Run tickets through ``meridian-acquire worker`` (NDJSON; ≥ 0.1.13).
 
-    Returns result objects in completion order (not input order). Raises if
-    the binary is unset or the worker exits non-zero without results.
+    Tickets may include ``idempotency_key`` (worker process cache). Returns
+    result objects in completion order (not input order). Metrics/control
+    lines are omitted unless ``include_metrics``. Raises if the binary is
+    unset or the worker exits without a ready banner.
     """
     bin_path = acquire_bin()
     if not bin_path:
@@ -295,6 +298,9 @@ def run_worker_batch(tickets: list[dict], *, concurrency: int = 4,
         raise RuntimeError(f"unexpected worker banner: {ready}")
     results = []
     for ln in lines[1:]:
-        results.append(json.loads(ln))
+        obj = json.loads(ln)
+        if obj.get("mode") == "metrics" and not include_metrics:
+            continue
+        results.append(obj)
     return results
 
