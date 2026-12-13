@@ -162,6 +162,23 @@ class CoverageCellsTest(unittest.TestCase):
             " layer='staged' AND zoom=8").fetchone()[0]
         self.assertEqual(int(after), int(before) + 1)
 
+    def test_append_points_oor_only_touches_no_cells(self):
+        self._staged(feature_classes=["P"])
+        before = self.conn.execute(
+            "SELECT sum(feature_count) FROM coverage_cells WHERE"
+            " layer='staged' AND zoom=8").fetchone()[0]
+        delta = self.cov.append_points(
+            self.conn, layer="staged", dataset_id=DS,
+            snapshot_sha256=self.fsha,
+            points=[(0.0, 86.0, "XX"), (200.0, 0.0, "YY")])
+        self.assertEqual(delta["appended"], 0)
+        self.assertEqual(delta["out_of_range"], 2)
+        self.assertEqual(delta["cells_touched"], 0)
+        after = self.conn.execute(
+            "SELECT sum(feature_count) FROM coverage_cells WHERE"
+            " layer='staged' AND zoom=8").fetchone()[0]
+        self.assertEqual(int(after), int(before))
+
     def test_attribution_against_real_regional_generation(self):
         from meridian.canonical.service import CanonicalService
         from meridian.search.service import SearchService
