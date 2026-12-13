@@ -185,3 +185,7 @@
 | Hierarchical bakeoff | CH/ALT timing score; winner gated | `routing/hierarchical_bakeoff.py` |
 | Parallel extract schedule | Extract slots → distributed workers | `acquire/parallel_schedule.py` |
 | Offline cache compose | Offline pack + residency; no WebGL2 rewrite | `client/offline_cache_compose.py` |
+| Multilingual search eval | Fixture MRR/hit@k; no translation invent | `search/multilingual_eval.py` |
+| Deterministic tile publish | Manifest + regional CAS; no activate | `tile/deterministic_publish.py` |
+| Failure injection drill | Ops drill + inject framing; incomplete | `ops/failure_injection_drill.py` |
+| SDK smoke matrix | Py+TS fixture rows; reserve unchanged | `developer/sdk_smoke_matrix.py` |

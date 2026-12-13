@@ -2,6 +2,8 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Unit: multilingual_eval / deterministic_publish / failure_injection_drill / sdk_smoke_matrix | OK | Campaign 03 ~237 `2c37549` |
+| 2026-12-13 | Canonical CI discovery-log / continuum | **success** | `f519e5a`+ (confirm HEAD; `446f469` fixture fixed in `ca859e2`) |
 | 2026-12-13 | Campaign 03 **230-commit** milestone; hierarchical_bakeoff / parallel_schedule / offline_cache_compose | OK | `17e6ad3` / `4bdfec5..HEAD` |
 | 2026-12-13 | Canonical CI HTTP Range verify continuum | **success** | `acc6ca6`+ (confirm HEAD) |
 | 2026-12-13 | Unit: worker_recovery / landmark_route / geographic_query / query_cache_federation / windowed_pipeline / fixture_pack / storage_recovery_drill / incremental_locality | OK | Campaign 03 ~227 `4e7344a` |

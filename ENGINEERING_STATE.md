@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **230+** since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **237+** since `4bdfec5`).
 
-**CI:** Canonical **success** through HTTP Range verify (`acc6ca6`) and earlier desktop/native/search continuum (`89707a7`+); confirm latest HEAD (`17e6ad3`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** through HTTP Range verify (`acc6ca6`) and earlier desktop/native/search continuum (`89707a7`+); confirm latest HEAD (`2c37549`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -112,11 +112,15 @@
 - storage_recovery_drill never claims PITR/drill_complete from config.
 - incremental_locality never invents dirty regions or copies blobs.
 - desktop_adoption_gate / graceful_deploy never scaffold or complete without live evidence.
+- multilingual_eval never invents translations or live A/B.
+- deterministic_publish never activates tilesets or invents digests.
+- failure_injection_drill never invents live outages.
+- sdk_smoke_matrix never invents API results or raises reserve.
 
 ## Recently verified (this segment)
 
-- Campaign 03 **230+ commits** from `4bdfec5`: post-200 wave through distributed/parallel schedule, worker recovery, soft-mode/turn-restriction/graph-partition/landmark/hierarchical-bakeoff gates, artifact replication, admin+geographic+QueryCache federation, index generation, native geom validate + coord transform, desktop adoption + offline cache compose, HTTP Range verify, ops release rehearsal + storage recovery drill, developer fixture packs, raster windowed pipeline, incremental locality, C03 discovery log; prior 200-stack intact.
-- Canonical **success** through `acc6ca6` / `89707a7` continuum; confirm HEAD `17e6ad3`+.
+- Campaign 03 **237+ commits** from `4bdfec5`: post-200 through distributed/parallel schedule, worker recovery, routing gates (soft-mode/turn/partition/landmark/bakeoff), search federation/eval/cache, native geom+coord, desktop/offline compose, tiles (Range/deterministic publish), ops drills (release/storage/failure-inject), developer fixtures+SDK smoke, raster windowed pipeline, incremental locality, C03 discovery log; prior 200-stack intact.
+- Canonical **success** through `acc6ca6` / `89707a7` continuum; confirm HEAD `2c37549`+.
 
 ## Active next (15)
 

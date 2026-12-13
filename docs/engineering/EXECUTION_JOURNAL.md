@@ -1,5 +1,11 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **237 commits** since `4bdfec5`)
+
+HEAD `2c37549`. Post-230: multilingual eval; deterministic tile publish;
+failure injection drill (+fixture fix); SDK smoke matrix. Canonical
+greens through `acc6ca6`+; confirm HEAD. Blocked: LICENSE, spool, 1.3,
+live PITR/TLS. Keep discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — **230 commits** since `4bdfec5`)
 
 HEAD `17e6ad3`. **230-commit milestone.** Hierarchical bakeoff; parallel
