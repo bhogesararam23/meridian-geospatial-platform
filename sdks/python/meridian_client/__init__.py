@@ -1,6 +1,7 @@
 from .api_version import accept_headers, negotiate, parse_server_versions
 from .auth import apply_auth_headers, auth_mode_inventory, bearer_header
 from .client import MeridianClient
+from .rate_limit import inventory_client_budgets, plan_sdk_rate_limits
 from .errors import MeridianChecksumError, MeridianError, MeridianTimeoutError
 from .fixtures import (
     autocomplete_case,
@@ -24,5 +25,7 @@ __all__ = [
     "bearer_header",
     "auth_mode_inventory",
     "apply_auth_headers",
+    "inventory_client_budgets",
+    "plan_sdk_rate_limits",
 ]
 __version__ = "0.1.0"
