@@ -478,6 +478,24 @@ export class MeridianClient {
     return this.post("/v1/routing/map-match", req, signal);
   }
 
+  /** Extract ``qc`` from a map-match response when the gateway provides it. */
+  static mapMatchQc(result: unknown): Record<string, unknown> | null {
+    if (!result || typeof result !== "object") return null;
+    const qc = (result as { qc?: unknown }).qc;
+    if (!qc || typeof qc !== "object") return null;
+    return qc as Record<string, unknown>;
+  }
+
+  /** True when a failed request indicates gateway drain (503). */
+  static isGatewayDraining(err: unknown): boolean {
+    if (!(err instanceof MeridianError)) return false;
+    if (err.status !== 503) return false;
+    const code = (err.code || "").toLowerCase();
+    const msg = (err.message || "").toLowerCase();
+    return code.includes("drain") || msg.includes("drain")
+      || code === "service_unavailable" || code === "gateway_draining";
+  }
+
   // ---------------- tiles / raster / styles ----------------
 
   tilesets(signal?: AbortSignal): Promise<{ tilesets: TilesetInfo[] }> {

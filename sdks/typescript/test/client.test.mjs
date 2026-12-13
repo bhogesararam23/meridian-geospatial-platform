@@ -253,3 +253,13 @@ test("region package methods hit the right paths", async () => {
     ["/v1/data/regions", "/v1/data/regions/ch%20alps"]);
   assert.equal(mc.regionPackagePath("ch"), "/v1/data/regions/ch/package");
 });
+
+test("mapMatchQc and isGatewayDraining helpers", () => {
+  assert.equal(MeridianClient.mapMatchQc({ qc: { match_fraction: 1 } })
+    .match_fraction, 1);
+  assert.equal(MeridianClient.mapMatchQc({ matched: 2 }), null);
+  assert.equal(MeridianClient.isGatewayDraining(
+    new MeridianError(503, "gateway_draining", "draining")), true);
+  assert.equal(MeridianClient.isGatewayDraining(
+    new MeridianError(500, "boom", "x")), false);
+});
