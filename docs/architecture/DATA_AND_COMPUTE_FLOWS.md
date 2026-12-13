@@ -28,8 +28,9 @@ pinned release GeoJSON artifact
 
 TARGET: partition encode workers may move to Rust (dual-run structural
 parity harness exists); assemble/activate stay orchestration. Spool
-candidate remains **built, not activated** until a 1.3 rebuild matches
-a fresh direct archive (`docs/engineering/SPOOL_BYTE_IDENTITY.md`).
+candidates `spool13`/`spool13r` (BUILD 1.3) are **built, not activated**;
+tile payloads match the 1.2 spool candidate and decode-match the active
+archive (`docs/engineering/SPOOL_BYTE_IDENTITY.md`).
 
 ## Routing flow (CURRENT + package publish)
 
@@ -64,5 +65,15 @@ canonical entities → search index build → search generation activate → /v1
 | Acquisition fan-out | URLs | archive blobs | Go opt-in; Python default |
 | Ranking | docs | hits | Python retained (haversine absolute cost low) |
 | Graph connectivity QC | mrgbin | component stats | Rust CLI (`graph-connectivity`) |
-| Restrictions (absolute) | JSON sidecar | blocked turns | Rust opt-in; bearing-aware deferred |
+| Restrictions | JSON sidecar (+ optional nodes lon/lat) | blocked turns | Rust opt-in (bearing-aware when coords present) |
+| Coverage cells | staged/search points | cell counts | SQL + `append_points` incremental |
 | Map render | tiles | pixels | TypeScript WebGL2 |
+
+## Coverage flow (CURRENT)
+
+```
+staged source points OR active search documents
+  → coverage.build_staged / build_search_layers (full snapshot)
+  → optional coverage.append_points (delta upsert + coarser rebuild)
+  → cell_grid / attribution queries → gateway /v1 coverage
+```
