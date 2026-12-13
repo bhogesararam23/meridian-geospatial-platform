@@ -190,6 +190,7 @@ class GatewayEndpoint(Base):
 
         self.assertIn("meridian_ratelimit_units_held", r.text)
         self.assertIn("meridian_ratelimit_bucket_count", r.text)
+        self.assertIn("meridian_ratelimit_stale_purged", r.text)
 
 
 if __name__ == "__main__":

@@ -323,6 +323,7 @@ def metrics(request: Request):
                             "version": GATEWAY_VERSION})
     # Process-local rate-limit reservation gauges (ADR-0015 reserve batches).
     from . import ratelimit
+    purged = ratelimit.purge_stale_reservations()
     snap = ratelimit.reservation_snapshot()
     body += (
         "# HELP meridian_ratelimit_reserve_size Configured claim size.\n"
@@ -334,6 +335,9 @@ def metrics(request: Request):
         "# HELP meridian_ratelimit_bucket_count Local reservation buckets.\n"
         "# TYPE meridian_ratelimit_bucket_count gauge\n"
         f"meridian_ratelimit_bucket_count {snap['bucket_count']}\n"
+        "# HELP meridian_ratelimit_stale_purged Buckets dropped this scrape.\n"
+        "# TYPE meridian_ratelimit_stale_purged gauge\n"
+        f"meridian_ratelimit_stale_purged {purged.get('removed', 0)}\n"
     )
     from meridian import db_budget
     bud = db_budget.DEFAULT_BUDGET.snapshot()
