@@ -28,6 +28,25 @@ class GraphQcTest(unittest.TestCase):
         self.assertTrue(rep["structure"]["ok"])
         self.assertIsNone(rep["native"])
 
+    def test_restrictions_fold_into_report(self):
+        edges = [
+            {"edge_id": 10, "from_node": 0, "to_node": 1, "oneway": "no",
+             "coords": [(0, 0), (1, 0)], "length_m": 1},
+            {"edge_id": 11, "from_node": 1, "to_node": 2, "oneway": "no",
+             "coords": [(1, 0), (2, 0)], "length_m": 1},
+        ]
+        ok = report_from_edges(edges, restrictions=[
+            {"via_node": 1, "in_edge_id": 10, "out_edge_id": 11,
+             "kind": "no_left_turn"},
+        ])
+        self.assertTrue(ok["ok"])
+        self.assertTrue(ok["turn_restrictions"]["ok"])
+        bad = report_from_edges(edges, restrictions=[
+            {"via_node": 1, "in_edge_id": 10, "out_edge_id": 99,
+             "kind": "no_left_turn"},
+        ])
+        self.assertFalse(bad["ok"])
+
     def test_connectivity_two_components(self):
         edges = [
             {"from_node": 0, "to_node": 1, "oneway": "unknown",
