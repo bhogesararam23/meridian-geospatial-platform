@@ -223,7 +223,7 @@ async function waitDecodeIdle(page) {
   check("no unhandled app errors", errs.length === 0,
         errs.slice(0, 2).join(" | "));
 
-  await page.screenshot({ path: `${OUT}desktop.png`, fullPage: false });
+  await page.screenshot({ path: join(OUT, "desktop.png"), fullPage: false });
   await page.close();
 }
 
@@ -237,7 +237,7 @@ async function waitDecodeIdle(page) {
   await zoomToSwiss(page);
   const diag = await waitTiles(page);
   check("vector renders when raster API fails", /tiles [1-9]/.test(diag), diag);
-  await page.screenshot({ path: `${OUT}raster-down.png` });
+  await page.screenshot({ path: join(OUT, "raster-down.png") });
   await page.close();
 }
 
@@ -249,7 +249,7 @@ async function waitDecodeIdle(page) {
   await zoomToSwiss(page);
   const diag = await waitTiles(page);
   check("mobile viewport renders", /tiles [1-9]/.test(diag), diag);
-  await page.screenshot({ path: `${OUT}mobile.png` });
+  await page.screenshot({ path: join(OUT, "mobile.png") });
   await page.close();
 }
 
