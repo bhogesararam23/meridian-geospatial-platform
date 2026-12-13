@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~140 commits continuum)
+
+HEAD `04ab4ee`. Landed: XYZ spatial shards + CLI; DLQ/retry-budget plans +
+CLI; developer auth + SDK rate-limit plans; graph_qc mode/multimodal gates;
+distributed graph shard packing; ops rollback + DR fold; federated reverse
+geocode plan; Python/TS SDK auth helpers. Unit tests green locally.
+Canonical confirming on recent SHAs. Blocked: LICENSE, spool, 1.3, live
+PITR/TLS. Next: keep discovering; confirm Canonical on HEAD.
 ## 2026-12-13 (Campaign 03 — ~130 commits continuum)
 
 HEAD `220d9bb`. Recent: mode_profile_inventory, artifact_publish,

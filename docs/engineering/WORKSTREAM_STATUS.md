@@ -129,3 +129,9 @@
 | Deterministic tile archives | Stable manifest SHA-256 | `tile/deterministic_archive.py` |
 | Search latency eval | User-facing p50/p95 samples | `search/latency_eval.py` |
 | Native SIMD/C++ gates | Reject without measured refs | `native_simd_eval.py` |
+| Spatial shard plans | XYZ pack + hierarchy; CLI plan-shards | `geo_compute/spatial_shard.py` |
+| Acquire DLQ plans | Inventory/quarantine/retry-budget; CLI | `acquire/dlq_plan.py` |
+| Developer auth / rate limits | Plans + SDK Bearer helpers | `developer/auth_plan.py`; SDK auth |
+| Ops rollback | Checklist + DR fold | `ops/rollback_plan.py` |
+| Multimodal gate | Never production_ready; graph_qc fold | `routing/multimodal_gate.py` |
+| Reverse federation | Offline region select for lon/lat | `search/reverse_plan.py` |

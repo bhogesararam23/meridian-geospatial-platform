@@ -2,6 +2,8 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Unit: spatial_shard / dlq_plan / auth / rollback / multimodal / reverse_plan / SDK auth; node --test 23 | OK | Campaign 03 ~140 |
+
 | 2026-12-13 | Canonical CI TLS / backup / deterministic archives / traffic / ~124 journal | **success** | Campaign 03 ~128 |
 | 2026-12-13 | Canonical CI `935600f` CAS tile keys / landmark / spatial index / failure drill / ~100 pin | **success** | Campaign 03 ~106+ |
 | 2026-12-13 | Canonical CI multilingual / TS apiVersion / research log / state pins | **success** | Campaign 03 continuum (~80) |

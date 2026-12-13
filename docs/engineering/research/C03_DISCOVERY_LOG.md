@@ -100,3 +100,38 @@ Entries are durable; chat is not. Do not invent measurements.
 - **Limitations:** No DE gateway sample capture in this segment.
 - **Follow-up:** Capture samples when PG/gateway up; pair with QueryCache
   hit-rate measurement.
+
+## 2026-12-13 — Spatial shards without planet RAM
+
+- **Hypothesis:** Packing XYZ regions into memory-bounded shards keeps peak
+  RAM proportional to max_regions_per_shard.
+- **Experiment:** `geo_compute.spatial_shard` + distributed_graph shard wire
+  + CLI `geo-compute plan-shards`.
+- **Baseline:** Flat region enumeration (`plan_xyz_regions`).
+- **Result:** Parent hierarchy links + shard packs; H3/S2 not used.
+- **Decision:** Land planners; production encode stays sequential.
+- **Limitations:** No multi-worker wall-clock on DE AOI.
+- **Follow-up:** Pair shard plans with locality + CAS placement.
+
+## 2026-12-13 — DLQ inventory vs infinite retry
+
+- **Hypothesis:** Explicit quarantine/replay plans prevent silent infinite
+  retries on meridian-job-v1 tickets.
+- **Experiment:** `acquire.dlq_plan` + CLI `job-protocol dlq-plan`.
+- **Baseline:** Protocol dead_letter status + checkpoint classification.
+- **Result:** Exhausted/cancel stay quarantined; replay never auto-runs.
+- **Decision:** Keep file/HTTP tickets; no Kafka/NATS/gRPC.
+- **Limitations:** No live multi-worker DLQ drain measured.
+- **Follow-up:** Operator runbook with owner-ack replay evidence.
+
+## 2026-12-13 — SDK auth without minting keys
+
+- **Hypothesis:** Documented Bearer helpers reduce misuse without inventing
+  credentials or hosting an IdP.
+- **Experiment:** `developer.auth_plan` + Python/TS SDK auth helpers + tests.
+- **Baseline:** Gateway Bearer already required; fixtures offline.
+- **Result:** Inventory + header merge; credentials_invented=false.
+- **Decision:** Land helpers; keys stay out-of-band.
+- **Limitations:** No live TLS handshake evidence in this segment.
+- **Follow-up:** Pair with ops TLS score when endpoint up.
+
