@@ -4,7 +4,9 @@
 
 **Branch:** `main`.
 
-**HEAD:** prefer `git rev-parse HEAD` (campaign past `71b6976`, 50+ commits).
+**HEAD:** `c723c79c575a43079bb7fcb388d1130a3dd65685` when written — prefer `git rev-parse HEAD`.
+
+**Campaign:** `71b6976` → **54 commits**.
 
 ## Do not repeat
 
@@ -12,20 +14,20 @@
 - Do not claim MVT **byte** parity (structural y-flip parity is true).
 - Do not enable `MERIDIAN_ROUTING_FROM_PACKAGE` or `MERIDIAN_ACQUIRE_USE_GO` in production without review.
 - Do not move licence/policy into Go acquire.
-- Do not commit `.mrgbin` blobs (derived under `data/artifacts/`).
+- Do not commit `.mrgbin` blobs.
 
 ## Recently verified
 
-- MVT structural y-flip parity; Go acquire opt-in + SSRF host guard.
-- MRGBIN01 + edge-route-bin; DE 6 OD corridor Δ=0; Python shortest turn_penalty fixed.
-- `edge-route-bin-server` multi-query keep-alive (tests green). DE restrictions count = 0.
+- MVT structural y-flip; Go acquire opt-in + SSRF + **DNS-pinned dial**.
+- MRGBIN01 + edge-route-bin + **server**; DE corridor Δ=0; warm ~1.9× vs cold (n=3).
+- Python shortest `_turn_penalty` fix.
 
 ## Active next
 
-1. Warm-server DE corridor microbench (load once vs per-query).
-2. Go DNS-pinning TOCTOU parity.
-3. MVT production y-convention decision.
-4. Optional rate-limit reserve production review.
+1. Amortization bench with larger N on warm server.
+2. Optional Python bridge to edge-route-bin-server for offline package routes.
+3. MVT y-convention production decision.
+4. Rate-limit reserve production review.
 5. Coverage measure-then-Rust.
 6. Leave spool/LICENSE blocked.
 7. Continue after compaction — skip full re-audit.

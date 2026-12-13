@@ -23,3 +23,9 @@
 | 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_routing_serve_path` | 2 tests OK | package serve path opt-in |
 | 2026-12-13 | Snap PostGIS vs package on 5 DE points | 4 same-edge matches; max distance_delta_m 0.734; 1 both-null | `benchmarks/results/snap_postgis_vs_package_de_2026-12-13.json` |
 | 2026-12-13 | Route parity matrix 6 DE OD pairs | max Δ 19.8 m; offline faster warm | `benchmarks/results/route_parity_matrix_de_2026-12-13.json` |
+| 2026-12-13 | MVT golden structural compare | feature_count 5; rings_match_after_y_flip true; bytes_equal false | mvt_golden_compare |
+| 2026-12-13 | `python -m unittest tests.test_acquire_go_engine tests.test_acquire_go_worker` | OK | Go engine opt-in |
+| 2026-12-13 | DE edge_route local + corridor | same 40/40; two-edge 25/25; corridor 6/6 delta 0 | edge_route_parity_de*.json |
+| 2026-12-13 | `python -m unittest tests.test_routing` (incl. shortest turn_penalty) | 14 OK | engine `_turn_penalty` |
+| 2026-12-13 | mrgbin server bench (3 OD) | cold 0.52 s; warm 0.28 s; ~1.9x | mrgbin_server_bench_2026-12-13.json |
+| 2026-12-13 | `go test` meridian-acquire (SSRF + pin) | OK | DNS-pinned dial
