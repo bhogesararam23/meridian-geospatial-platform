@@ -5,6 +5,7 @@ from .cross_region import (
     regions_for_bbox,
     regions_for_point,
 )
+from .incremental import fingerprint_region_inputs, plan_incremental
 from .region_plan import (
     assign_points_to_regions,
     plan_xyz_regions,
@@ -18,4 +19,6 @@ __all__ = [
     "regions_for_bbox",
     "regions_for_point",
     "merge_region_hits",
+    "plan_incremental",
+    "fingerprint_region_inputs",
 ]
