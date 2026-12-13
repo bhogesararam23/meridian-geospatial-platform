@@ -2,17 +2,19 @@
 
 ## 2026-12-13 (continuation — post-compaction)
 
-Resumed from ENGINEERING_STATE (skip re-audit). Landed (~20 commits this segment):
+Resumed from ENGINEERING_STATE (skip re-audit). Landed **~36 commits** this segment:
 
 - Research: haversine vs Vincenty bench → ADR-0017 evidence (reject D for now).
 - Rust/Python: signed along-track (atan2); closest_on_segment; interpolate_geodesic;
-  densify_rhumb; filter_points_in_radius/aabb/boxes; final_bearing; geodesic_midpoint;
-  coords_aabb; polyline_length_m; CLI + parity tests (**90** cargo lib tests).
+  densify_rhumb; filter_points_in_radius/aabb/boxes (prefilter **~16×** @50k);
+  final_bearing; geodesic_midpoint; coords_aabb; polyline_length_m; normalize_lon;
+  haversine_batch_m; CLI + parity tests (**90** cargo lib tests).
 - Go acquire **0.1.10** `has_blob` + `purge_tmp` + Python bridges + archive CLIs.
 - Gateway: drop stale rate-limit reservation buckets across windows.
 - CI: native-geo/go workflows cover new parity tests; verify_native_cli extended.
-- densify geodesic vs rhumb bench (equal vertex counts @25 km samples).
-- Docs: ENGINEERING_STATE, ENGINES.md native table, LANGUAGE_STRATEGY, ledgers.
+- densify geodesic vs rhumb bench; filter_radius prefilter bench.
+- Docs: ENGINEERING_STATE, ENGINES.md, STORAGE.md, LANGUAGE_STRATEGY, ledgers,
+  DECISION_LOG (signed AT + Vincenty).
 
 Still blocked: spool activation, root LICENSE, production flags.
 Next: owner spool; reserve=8 trial; ops CAS; H3/PITR/TLS; ADR-0017 review.

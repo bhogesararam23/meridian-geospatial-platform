@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `55e482c` (verify with `git rev-parse HEAD`; campaign continues on `main`; do not re-audit).
+**HEAD:** `75ba993` (verify with `git rev-parse HEAD`; campaign continues on `main`; do not re-audit).
 
 ## Do not repeat
 
@@ -32,7 +32,7 @@
 - Haversine vs Vincenty bench (ADR-0017 evidence; ranking unchanged).
 - Signed along-track + closest_on_segment + interpolate_geodesic (+ CLI/parity).
 - Go acquire **0.1.10** `has_blob` + `purge_tmp` + Python bridges + archive CLIs.
-- densify_rhumb + filter_points_in_radius (optional bbox prefilter **~16×** @50k) /aabb/boxes + final_bearing + geodesic_midpoint + coords_aabb + polyline_length_m + normalize_lon.
+- densify_rhumb + filter_points_in_radius (optional bbox prefilter **~16×** @50k; Rust `*_ex` + CLI `--prefilter`) /aabb/boxes + final_bearing + geodesic_midpoint + coords_aabb + polyline_length_m + normalize_lon + haversine_batch_m.
 - Gateway: drop stale reservation buckets; reservation_snapshot in reserve bench.
 - densify geodesic vs rhumb bench; CI parity extended; verify_native_cli extended.
 - Polar snap: polar75 Δ≈253 m; polar_diag Δ≈916 m — planar offline retained.
