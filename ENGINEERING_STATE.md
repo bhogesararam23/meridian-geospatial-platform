@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `c73a231` (~263 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `e2ab90a` (~266 commits since `ac03957`).
 
-**CI:** Canonical **success** on `e92c61a`…`020452d` (and earlier). Confirm `c73a231`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
+**CI:** Canonical **success** on `e92c61a`…`020452d` (and earlier). Confirm `e2ab90a`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
 
 ## Do not repeat
 
@@ -49,11 +49,12 @@
 - Tile-cache residency; raster `stats_plan`; map-match transition breaks + SDKs.
 - Gateway `summarize_trial` for reserve scratch evidence (default unchanged).
 - Time-dependent known feed formats + multimodal coupling guard.
+- Catalogue `store_orphans_vs_catalogue` for GC planning.
 - Lab `ch_native_parity`; Canonical green through `020452d` / `a16da46`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `c73a231`+.
+1. Confirm Canonical green on `e2ab90a`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable (`usage reserve-trial-summarize` ready).
 4. ADR-0018 / ADR-0017 owner review.
