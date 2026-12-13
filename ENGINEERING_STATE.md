@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `6db8c2b` (verify with `git rev-parse HEAD`; campaign continues on `main`; do not re-audit).
+**HEAD:** `55e482c` (verify with `git rev-parse HEAD`; campaign continues on `main`; do not re-audit).
 
 ## Do not repeat
 
@@ -19,24 +19,25 @@
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
 - When recreating deploy tile, unset host `MERIDIAN_PG_DB`.
-- Terrain/resample/cross-track/PIP/grid-stats/aggregate-cells/rhumb/sphere-area/densify/tile-bounds/coords-aabb/expand-bbox/interpolate/filter-radius/densify-rhumb/final-bearing/midpoint/filter-boxes Rust research-only; COG/snap stay GDAL/planar.
+- Terrain/resample/cross-track/PIP/grid-stats/aggregate-cells/rhumb/sphere-area/densify/tile-bounds/coords-aabb/expand-bbox/interpolate/filter-radius/densify-rhumb/final-bearing/midpoint/filter-boxes/normalize-lon Rust research-only; COG/snap stay GDAL/planar.
 - Do not silently unify search R=6371000 vs routing R=6371008.8 (ADR-0017 **proposed**).
 - Do not replace offline planar snap with sphere XT based on mid-lat Δ alone (high-lat Δ≈99 m; polar75 Δ≈253 m; polar_diag Δ≈916 m).
 - grid-stats CLI: encode missing samples as JSON `null` (not NaN tokens).
 - Coverage aggregate-cells: retain SQL/`append_points` (Python in-process beats Rust CLI spawn @50k).
 - Along-track uses **signed atan2** (acos-only form broke behind-start clamp).
+- `normalize_lon` uses `math.fmod` (Rust float-mod); do not use Python `%` (flips −180→+180).
 
 ## Recently verified (this continuation)
 
 - Haversine vs Vincenty bench (ADR-0017 evidence; ranking unchanged).
 - Signed along-track + closest_on_segment + interpolate_geodesic (+ CLI/parity).
 - Go acquire **0.1.10** `has_blob` + `purge_tmp` + Python bridges + archive CLIs.
-- densify_rhumb + filter_points_in_radius/aabb/boxes + final_bearing + geodesic_midpoint + coords_aabb + polyline_length_m.
-- Gateway: drop stale reservation buckets; reservation_snapshot + /metrics gauges.
+- densify_rhumb + filter_points_in_radius (optional bbox prefilter **~16×** @50k) /aabb/boxes + final_bearing + geodesic_midpoint + coords_aabb + polyline_length_m + normalize_lon.
+- Gateway: drop stale reservation buckets; reservation_snapshot in reserve bench.
 - densify geodesic vs rhumb bench; CI parity extended; verify_native_cli extended.
 - Polar snap: polar75 Δ≈253 m; polar_diag Δ≈916 m — planar offline retained.
-- Rust lib tests: **90** (incl. filter_points_in_boxes).
-- CURRENT `docs/current/ENGINES.md` native compute table.
+- Rust lib tests: **90**; 44-test Python regression OK.
+- CURRENT ENGINES.md / STORAGE.md native + CAS tables.
 
 ## Active next (15)
 
