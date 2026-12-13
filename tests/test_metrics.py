@@ -185,6 +185,9 @@ class GatewayEndpoint(Base):
         r = self.c.get("/metrics", headers={"X-Admin-Token": "metrics-admin"})
         self.assertEqual(r.status_code, 200)
         self.assertIn("meridian_ratelimit_reserve_size", r.text)
+        self.assertIn("meridian_pg_budget_limit", r.text)
+        self.assertIn("meridian_pg_budget_open", r.text)
+
         self.assertIn("meridian_ratelimit_units_held", r.text)
         self.assertIn("meridian_ratelimit_bucket_count", r.text)
 

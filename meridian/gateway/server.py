@@ -313,6 +313,19 @@ def metrics(request: Request):
         "# TYPE meridian_ratelimit_bucket_count gauge\n"
         f"meridian_ratelimit_bucket_count {snap['bucket_count']}\n"
     )
+    from meridian import db_budget
+    bud = db_budget.DEFAULT_BUDGET.snapshot()
+    body += (
+        "# HELP meridian_pg_budget_limit Process-local client connection budget.\n"
+        "# TYPE meridian_pg_budget_limit gauge\n"
+        f"meridian_pg_budget_limit {bud['limit']}\n"
+        "# HELP meridian_pg_budget_open Open client connections in budget.\n"
+        "# TYPE meridian_pg_budget_open gauge\n"
+        f"meridian_pg_budget_open {bud['open']}\n"
+        "# HELP meridian_pg_budget_rejected Refused connects under budget.\n"
+        "# TYPE meridian_pg_budget_rejected counter\n"
+        f"meridian_pg_budget_rejected {bud['rejected']}\n"
+    )
     return Response(content=body,
                     media_type="text/plain; version=0.0.4; charset=utf-8")
 
