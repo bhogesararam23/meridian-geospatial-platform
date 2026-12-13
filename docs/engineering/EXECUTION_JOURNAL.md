@@ -1,5 +1,21 @@
 # Execution journal
 
+## 2026-12-13 (continuation — ~71b6976+195 → +210)
+
+Resumed from ENGINEERING_STATE after compaction (skip re-audit). Landed:
+
+- Rust `tile-xy` CLI + coverage parity; `simplify-rdp` (Shapely faster — **retain GEOS**);
+  `clip-polyline` AABB; `bearing` CLI; `filter-bbox` prefilter.
+- `refresh_snapshot` opt-in `coverage` stage (`build_staged` / `append_points`).
+- Go acquire **0.1.2** HTTPS Range resume (`partial_path`); Python bridge +
+  `MERIDIAN_ACQUIRE_PARTIAL_DIR` engine wiring.
+- Deploy tile host `:8787` recreated (unset host `MERIDIAN_PG_DB`); smoke script;
+  deploy DB tilesets empty (no activation).
+
+Still blocked: spool activation, root LICENSE, production flags.
+Next: owner spool decision; browser smoke with a listed tileset; reserve=8 trial;
+wire large-download resume in ops; H3/PITR/TLS/second road source.
+
 ## 2026-12-13 (continuation — ~71b6976+147 → +188)
 
 Resumed mid-`probe_health` / ENGINEERING_STATE pin. Landed through ~`ef8f9a6`:

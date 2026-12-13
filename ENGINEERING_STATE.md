@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (`71b6976` → **~200** commits).
+**HEAD:** verify with `git rev-parse HEAD` (`71b6976` → **~210** commits).
 
 ## Do not repeat
 
@@ -21,26 +21,26 @@
 
 ## Recently verified
 
-- spool13/spool13r `b33c8ed0…`; local Range smoke; deploy tile **host :8787** health OK (tilesets=[] on deploy DB).
-- Rust bearing + nodes; DE corridor Δ0; opt-in offline loads nodes.
-- Go acquire **0.1.2** Range resume (`partial_path`); coverage refresh opt-in stage.
-- Rust `tile-xy`, `simplify-rdp` (retain Shapely), `clip-polyline` AABB (Shapely parity).
-- `scripts/smoke_tile_host_port.py`; `verify_native_cli` includes tile-xy/simplify.
+- Deploy tile **host :8787** health OK; `smoke_tile_host_port.py`; tilesets=[] on deploy DB.
+- Rust: tile-xy, simplify-rdp (retain Shapely), clip-polyline, bearing, filter-bbox.
+- Go acquire **0.1.2** Range resume; `MERIDIAN_ACQUIRE_PARTIAL_DIR` → `partial_path`.
+- refresh_snapshot coverage stage opt-in; append_points path retained.
+- spool13 local Range smoke still OK; not activated.
 
 ## Active next (15)
 
 1. Owner decision: activate spool (decoded swap) vs rebuild active under 1.3.
-2. Browser smoke vs spool13 once a tileset is listed on the host-mapped tile service (deploy DB currently empty).
+2. Browser smoke vs spool13 once a tileset is listed on host-mapped tile service.
 3. Gateway reserve=8 ops trial (default stays 1).
-4. Wire Python acquire bridge to pass `partial_path` for large HTTPS resumes.
+4. Ops docs for `MERIDIAN_ACQUIRE_PARTIAL_DIR` on large HTTPS pulls.
 5. Optional H3 polyfill only after licence review.
 6. NDVI COG FFI only if profiled.
 7. PITR / TLS drills.
 8. Second road source admission.
 9. LICENSE blocked.
 10. Desktop/Tauri proposed-only.
-11. WASM geometry prep proposed-only (clip/RDP useful without GEOS).
+11. WASM geometry prep proposed-only (clip/RDP/filter useful without GEOS).
 12. After compaction: resume here — skip full re-audit.
 13. Do not re-enable production flags casually.
 14. Do not activate spool / add root LICENSE.
-15. Keep discovering (search, CAS, Go acquire bridge wiring).
+15. Keep discovering (search prefilter wiring, CAS, CI native command coverage).

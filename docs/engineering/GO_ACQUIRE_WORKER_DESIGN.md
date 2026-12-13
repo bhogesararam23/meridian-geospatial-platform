@@ -52,6 +52,8 @@ Either `source_path` or `url` (https only).
    re-check on redirects (≤5). Dial pins to a validated public IP (TLS SNI keeps
    the hostname) — same TOCTOU class as Python `_open_pinned`.
 4. Python opt-in: `MERIDIAN_ACQUIRE_BIN` + `MERIDIAN_ACQUIRE_USE_GO=1` in `engine.acquire`.
+5. Optional resume: ticket `partial_path` (acquire ≥0.1.2) or env
+   `MERIDIAN_ACQUIRE_PARTIAL_DIR` → `{dir}/{dataset_id}.partial` for HTTPS Range.
 
 ## HTTPS safety (2026-12-13)
 

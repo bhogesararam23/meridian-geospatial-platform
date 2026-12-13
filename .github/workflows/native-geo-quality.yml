@@ -14,7 +14,12 @@ on:
       - "tests/test_ring_area_parity.py"
       - "tests/test_flip_y_parity.py"
       - "tests/test_bearing_parity.py"
+      - "tests/test_bearing_cli_parity.py"
       - "tests/test_turn_kind_table.py"
+      - "tests/test_webmerc_tile_parity.py"
+      - "tests/test_simplify_rdp_parity.py"
+      - "tests/test_clip_polyline_parity.py"
+      - "tests/test_filter_bbox_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -33,7 +38,12 @@ on:
       - "tests/test_ring_area_parity.py"
       - "tests/test_flip_y_parity.py"
       - "tests/test_bearing_parity.py"
+      - "tests/test_bearing_cli_parity.py"
       - "tests/test_turn_kind_table.py"
+      - "tests/test_webmerc_tile_parity.py"
+      - "tests/test_simplify_rdp_parity.py"
+      - "tests/test_clip_polyline_parity.py"
+      - "tests/test_filter_bbox_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -53,6 +63,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install shapely for geometry parity
+        run: pip install shapely
       - name: Python haversine/dijkstra/edge-route parity
         env:
           MERIDIAN_GEO_BIN: native/rust/meridian-geo/target/release/meridian-geo
@@ -69,5 +81,10 @@ jobs:
           tests.test_ring_area_parity
           tests.test_flip_y_parity
           tests.test_bearing_parity
+          tests.test_bearing_cli_parity
           tests.test_turn_kind_table
+          tests.test_webmerc_tile_parity
+          tests.test_simplify_rdp_parity
+          tests.test_clip_polyline_parity
+          tests.test_filter_bbox_parity
           -v
