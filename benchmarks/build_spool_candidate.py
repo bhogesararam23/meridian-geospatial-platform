@@ -30,20 +30,42 @@ ZOOMS = list(range(0, 8))
 REQUIRED_BUILD_VERSION = "1.3"
 
 
-def _ensure_pilot_db() -> None:
-    """Pin env to the pilot PostGIS on 55432 (not meridian-deploy:55433)."""
+def _ensure_pilot_db() -> dict[str, str | None]:
+    """Pin env to the pilot PostGIS on 55432 (not meridian-deploy:55433).
+
+    Mutates ``os.environ``. Returns the previous values for keys it
+    touches so callers/tests can restore (required for unittest discover
+    isolation — do not leave CI on 55432).
+    """
+    keys = (
+        "MERIDIAN_PG_HOST",
+        "MERIDIAN_PG_PORT",
+        "MERIDIAN_PG_USER",
+        "MERIDIAN_PG_DB",
+        "MERIDIAN_PG_PASSWORD",
+    )
+    previous = {k: os.environ.get(k) for k in keys}
     # Force host/port/db even when a shell already exports MERIDIAN_PG_*.
     os.environ["MERIDIAN_PG_HOST"] = "127.0.0.1"
     os.environ["MERIDIAN_PG_PORT"] = "55432"
     os.environ["MERIDIAN_PG_USER"] = "meridian"
     os.environ["MERIDIAN_PG_DB"] = "meridian"
-    if os.environ.get("MERIDIAN_PG_PASSWORD"):
-        return
-    raw = subprocess.check_output(
-        ["docker", "exec", "meridian-geospatial-platform-postgis-1",
-         "printenv", "POSTGRES_PASSWORD"],
-        text=True)
-    os.environ["MERIDIAN_PG_PASSWORD"] = raw.strip()
+    if not os.environ.get("MERIDIAN_PG_PASSWORD"):
+        raw = subprocess.check_output(
+            ["docker", "exec", "meridian-geospatial-platform-postgis-1",
+             "printenv", "POSTGRES_PASSWORD"],
+            text=True)
+        os.environ["MERIDIAN_PG_PASSWORD"] = raw.strip()
+    return previous
+
+
+def _restore_pg_env(previous: dict[str, str | None]) -> None:
+    """Undo :func:`_ensure_pilot_db` mutations."""
+    for k, v in previous.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
 
 
 def _rss_mb() -> float:
