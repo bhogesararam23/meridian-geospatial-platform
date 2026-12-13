@@ -4,21 +4,28 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	meridianhash "github.com/bhogesararam23/meridian-geospatial-platform/native/go/meridian-hash"
 )
 
-// Ticket is the first-slice acquire job (local file only).
+// Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
+// when URL is set (policy still decided by Python before ticketing).
 type Ticket struct {
 	TicketVersion int    `json:"ticket_version"`
 	DatasetID     string `json:"dataset_id"`
-	// SourcePath is a local file to ingest (file:// tickets only in v1).
-	SourcePath  string `json:"source_path"`
+	// SourcePath is a local file to ingest.
+	SourcePath string `json:"source_path"`
+	// URL is an https URL to download when SourcePath is empty.
+	URL         string `json:"url"`
 	ArchiveRoot string `json:"archive_root"`
 	Fetcher     string `json:"fetcher"`
+	MaxBytes    int64  `json:"max_bytes"`
+	TimeoutS    float64 `json:"timeout_s"`
 }
 
 type Result struct {
@@ -43,10 +50,31 @@ func publishLocalFile(t Ticket) Result {
 	if t.TicketVersion != 1 {
 		return Result{OK: false, Error: "unsupported ticket_version"}
 	}
-	if t.SourcePath == "" || t.ArchiveRoot == "" {
-		return Result{OK: false, Error: "source_path and archive_root required"}
+	if t.ArchiveRoot == "" {
+		return Result{OK: false, Error: "archive_root required"}
 	}
-	sha, size, err := meridianhash.HexOfFile(t.SourcePath)
+	src := t.SourcePath
+	cleanup := ""
+	if src == "" && t.URL != "" {
+		if !strings.HasPrefix(t.URL, "https://") {
+			return Result{OK: false, Error: "only https URLs allowed"}
+		}
+		tmpDL, err := downloadHTTPS(t)
+		if err != nil {
+			return Result{OK: false, Error: err.Error()}
+		}
+		src = tmpDL
+		cleanup = tmpDL
+	}
+	if src == "" {
+		return Result{OK: false, Error: "source_path or url required"}
+	}
+	defer func() {
+		if cleanup != "" {
+			_ = os.Remove(cleanup)
+		}
+	}()
+	sha, size, err := meridianhash.HexOfFile(src)
 	if err != nil {
 		return Result{OK: false, Error: err.Error()}
 	}
@@ -64,7 +92,7 @@ func publishLocalFile(t Ticket) Result {
 		return Result{OK: false, Error: "blob exists with different content"}
 	}
 	tmp := dest + fmt.Sprintf(".tmp-%d", time.Now().UnixNano())
-	if err := copyFile(t.SourcePath, tmp); err != nil {
+	if err := copyFile(src, tmp); err != nil {
 		_ = os.Remove(tmp)
 		return Result{OK: false, Error: err.Error()}
 	}
@@ -80,6 +108,46 @@ func publishLocalFile(t Ticket) Result {
 	}
 	return Result{OK: true, SHA256: sha, SizeBytes: size, Path: dest,
 		Fetcher: fetcher, DatasetID: t.DatasetID}
+}
+
+func downloadHTTPS(t Ticket) (string, error) {
+	timeout := 120 * time.Second
+	if t.TimeoutS > 0 {
+		timeout = time.Duration(t.TimeoutS * float64(time.Second))
+	}
+	client := &http.Client{Timeout: timeout}
+	req, err := http.NewRequest(http.MethodGet, t.URL, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("User-Agent", "meridian-acquire-go/0.1")
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("http status %d", resp.StatusCode)
+	}
+	tmp, err := os.CreateTemp("", "meridian-acquire-*")
+	if err != nil {
+		return "", err
+	}
+	defer tmp.Close()
+	var reader io.Reader = resp.Body
+	if t.MaxBytes > 0 {
+		reader = io.LimitReader(resp.Body, t.MaxBytes+1)
+	}
+	n, err := io.Copy(tmp, reader)
+	if err != nil {
+		_ = os.Remove(tmp.Name())
+		return "", err
+	}
+	if t.MaxBytes > 0 && n > t.MaxBytes {
+		_ = os.Remove(tmp.Name())
+		return "", fmt.Errorf("response exceeds max_bytes")
+	}
+	return tmp.Name(), nil
 }
 
 func copyFile(src, dst string) error {
