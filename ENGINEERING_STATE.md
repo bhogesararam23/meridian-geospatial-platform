@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `f067b76` (~143 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `e882f6a` (~145 commits since `ac03957`).
 
 **CI:** Native Go **0.1.17** success. Native Geo success on MRALT01.
 Confirm latest HEAD Canonical. Do not re-audit.
@@ -22,10 +22,9 @@ Confirm latest HEAD Canonical. Do not re-audit.
 - When recreating deploy tile, unset host `MERIDIAN_PG_DB`.
 - Terrain/… research-only; COG/snap stay GDAL/planar.
 - Do not silently unify search R vs routing R (ADR-0017 **proposed**).
-- Do not invent road directionality; `unknown` ≠ source-asserted `no`.
+- Do not invent road directionality / accessibility / DEM / sidewalks.
 - Do not map OSM into open product (evaluation_only).
-- Do not invent accessibility/ADA/DEM/sidewalk attributes.
-- TLS/PITR: config files alone ≠ complete.
+- TLS/PITR/supply-chain: config/lockfiles alone ≠ complete.
 - Lab registry native ALT entries must stay **optional**.
 - meridian_test probe can hang — do not block on unreachable PG.
 - 1.3 serving checklist dry only unless port=55432.
@@ -33,14 +32,13 @@ Confirm latest HEAD Canonical. Do not re-audit.
 
 ## Recently verified (this segment)
 
-- Edge ALT keep-alive + **MRALT01** + CAS publish + generation `stats.mralt`.
+- Edge ALT + **MRALT01** + CAS + `stats.mralt` + GC protect.
 - Go **0.1.16** rate-table; **0.1.17** `.incoming-` purge (CI green).
 - Accessibility / terrain / multimodal / map-match QC / soft-mode inventory.
-- Catalogue retire/pin/audit/`mralt`; coverage conflict+freshness Q&A.
-- Renderer TileCache + geometryFingerprint; synthetic COG geo window tests.
-- Tile spool recovery_report + deterministic shard_plan.
-- GC protect for mralt from catalogue + generation stats.
-- Lab **20** entries incl. `renderer_visual_fingerprint` (CPU only).
+- Catalogue retire/pin/audit; coverage conflict+freshness Q&A.
+- Renderer TileCache + visual fingerprint lab entry (20).
+- Tile spool recovery_report + shard_plan; COG geo window tests.
+- `supply_chain_probe.py` honesty gate (exit 2 without real audit).
 
 ## Active next (15)
 
@@ -49,13 +47,13 @@ Confirm latest HEAD Canonical. Do not re-audit.
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
 5. Actual PITR drill + TLS handshake evidence.
-6. GPU timing / real MVT tile fingerprint fixtures.
-7. Soft-mode admitted source research (not OSM product merge).
-8. Cross-host acquire leases / distributed rate counters.
-9. Opt-in multi-process encode bench vs sequential (scratch only).
-10. Time-dependent / transit research only with admitted feeds.
-11. DE ALT publish end-to-end with mralt attach (local CAS only).
-12. Dependency supply-chain audit drill (evidence, not file presence).
+6. `pip-audit --run` when tool installed; record evidence.
+7. GPU timing / real MVT fingerprint fixtures.
+8. Soft-mode admitted source research (not OSM product merge).
+9. Cross-host acquire leases / distributed rate counters.
+10. Opt-in multi-process encode bench vs sequential (scratch only).
+11. Time-dependent / transit research only with admitted feeds.
+12. DE ALT publish end-to-end with mralt attach (local CAS only).
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
 15. Keep discovering integrated subsystems.

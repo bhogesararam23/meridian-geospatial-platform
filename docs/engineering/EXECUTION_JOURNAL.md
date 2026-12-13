@@ -1,5 +1,14 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~145 commits / visual FP / supply-chain)
+
+Continued: renderer visual fingerprint lab entry; supply-chain probe
+(honesty gate); tile shards; mralt stats/GC; soft-mode; COG geo.
+Go **0.1.17** CI green. HEAD `e882f6a`. Still blocked: spool activate,
+LICENSE, production flags, 1.3 rebuild (needs pilot 55432). Next:
+Canonical confirm; owner 1.3; PITR/TLS handshake; GPU; parallel encode
+bench; pip-audit when installed.
+
 ## 2026-12-13 (Campaign 02 — ~141 commits / shards / mralt stats)
 
 Continued: tile shard_plan + spool recovery_report; soft-mode inventory;
