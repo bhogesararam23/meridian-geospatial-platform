@@ -39,7 +39,7 @@
 | Earth radii | Dual R documented; ADR-0017 **proposed**; Vincenty evidence recorded | `ADR-0017-earth-radius-constants.md` |
 | Offline snap | Planar retained; sphere XT + polar stress | polar75 Δ≈253 m; polar_diag Δ≈916 m |
 | Gateway | Lifespan drain + 503 middleware; budget gauges; reservation snapshot | `test_gateway_drain*`; `/metrics` |
-| Soft-mode / multimodal | Inventory + source research catalogue + coverage Q&A gaps | `soft_mode_sources.py`; OSM blocked |
+| Soft-mode / multimodal | Inventory + rights checklist + NTD quarantine + coverage Q&A | `rights_review_checklist`; OSM blocked |
 | MRALT01 | Sidecar + CAS + catalogue lookup + graph `.mralt` autodiscover | local DE cost parity evidence |
 | Time-dependent routing | Feed admission guard only (no invented GTFS) | `time_dependent.py` |
 | Archive GC reports | Human-readable dry-run/delete text + `--text-report` | `gc_report.py` |
@@ -55,7 +55,7 @@
 | Stream verify | Chunked SHA-256 CLI | `archive stream-verify` |
 | Supply-chain honesty | Probe refuses lockfile-only completeness | `supply_chain_probe.py` |
 | DB connection budget | Opt-in `MERIDIAN_PG_BUDGET` + gauges | `db_budget.py` |
-| Rate-limit reserve | Implemented; deny refunds aligned; gauges + trial script | Multi-worker allowed==limit; `ratelimit_reserve_trial.py` |
+| Rate-limit reserve | Implemented; deny refunds aligned; gauges + trial + summarize_trial | Multi-worker allowed==limit; default reserve=1 |
 | MVT research | Dual-run partition harness green | `MVT_DETERMINISTIC_PARITY.md` |
 | Rust offline router wire | Opt-in landed (Dijkstra + ALT); HTTP not switched | `RUST_OFFLINE_ROUTER_WIRE.md` |
 | Accessibility / terrain / multimodal | Research multipliers + soft-mode coverage (no invented attrs) | `accessibility.py`; `terrain.py`; `multimodal.py` |

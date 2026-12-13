@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `6ada624` (~258 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `d97b221` (~260 commits since `ac03957`).
 
-**CI:** Canonical **success** on `e92c61a`…`020452d` (and earlier). Confirm `6ada624`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
+**CI:** Canonical **success** on `e92c61a`…`020452d` (and earlier). Confirm `d97b221`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
 
 ## Do not repeat
 
@@ -38,6 +38,7 @@
 - Acquire scheduler/worker-loop/scheduled_go never bypasses Python dataset authorization.
 - Renderer residencyReport is CPU byte hints — not RSS/GPU.
 - Soft-mode rights_review_checklist never auto-admits.
+- Production `MERIDIAN_RATELIMIT_RESERVE` default stays **1**.
 
 ## Recently verified (this segment)
 
@@ -46,13 +47,14 @@
 - Graph: NTD/NTAD quarantine, dangling/orphan QC, offline-nav QC fold.
 - Coverage subscription-match + soft-mode rights in intel Q&A.
 - Tile-cache residency; raster `stats_plan`; map-match transition breaks + SDKs.
+- Gateway `summarize_trial` for reserve scratch evidence (default unchanged).
 - Lab `ch_native_parity`; Canonical green through `020452d` / `a16da46`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `6ada624`+.
+1. Confirm Canonical green on `d97b221`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
-3. Reserve=8 scratch when meridian_test reachable.
+3. Reserve=8 scratch when meridian_test reachable (summarize_trial ready).
 4. ADR-0018 / ADR-0017 owner review.
 5. Actual PITR drill + TLS handshake + pip-audit evidence files.
 6. GPU timing / real MVT fingerprint fixtures.
