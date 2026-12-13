@@ -19,8 +19,9 @@
 | Raster engine | Derived rasters / COGs | Source rights decisions | Raster products catalogue |
 | Gateway | Auth, rate limits, proxy | Engine internals | `/v1/*` |
 | Renderer | Presentation | Geographic truth | TileJSON + style |
-| `meridian-geo` (Rust, opt-in) | Pure compute: distance, graph route, MVT demo encode, connectivity, NDVI kernel, name normalize | Policy, Postgres, production serve defaults | CLI / keep-alive JSON; env-gated Python bridge |
-| `meridian-acquire` (Go, opt-in) | Local/HTTPS blob publish + SSRF-safe dial | Licence admission decisions | Ticket JSON stdin; `MERIDIAN_ACQUIRE_USE_GO` |
+| Coverage index | Measured Web-Mercator cells + attribution; `append_points` deltas | Fabricating coverage; canonical geometry truth | SQL `coverage_cells` / `coverage_builds` |
+| `meridian-geo` (Rust, opt-in) | Pure compute: distance, edge-fraction route, bearing restrictions, MVT research encode, connectivity, NDVI, normalize | Policy, Postgres, production serve defaults | CLI / keep-alive JSON; env-gated Python bridge; optional `.nodes.json` |
+| `meridian-acquire` (Go, opt-in) | Local/HTTPS blob publish + SSRF-safe dial; `check_url` / `hash_file` ops | Licence admission decisions | Ticket JSON stdin; `MERIDIAN_ACQUIRE_USE_GO` |
 
 ## Cross-language boundary (CURRENT opt-in + TARGET)
 

@@ -1,5 +1,22 @@
 # Execution journal
 
+## 2026-12-13 (continuation — ~71b6976+147 → +169)
+
+Resumed mid-`probe_health` / ENGINEERING_STATE pin. Landed:
+
+- Go acquire health probe + `check_url` / `hash_file` (v0.1.1) + Python bridge.
+- PMTiles compare harness; spool12 vs active baseline; BUILD **1.3** spool13
+  candidate `b33c8ed0…` + twin spool13r (identical sha); spool12↔spool13 tile
+  payloads identical; local HTTP Range 206 smoke. **Not activated.**
+- Spool rebuild pinned to pilot PostGIS 55432 (not deploy 55433).
+- Rust bearing-aware restrictions + `.nodes.json` sidecar; turn_kind side
+  convention aligned with Python; DE export emits nodes; bridge tests.
+- `coverage.append_points` incremental upsert + tests on `meridian_test`.
+
+Still blocked: spool activation, root LICENSE, production flag flips.
+Still open: owner activation decision, browser smoke via published tile port,
+DE differential route with nodes, H3 licence review, PITR/TLS, second road source.
+
 ## 2026-12-13 (continuation after compaction — ~71b6976+90 → +125)
 
 Resumed from `ENGINEERING_STATE` without full re-audit. Landed:
