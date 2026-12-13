@@ -19,7 +19,7 @@ import (
 )
 
 // AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
-const AcquireVersion = "0.1.8"
+const AcquireVersion = "0.1.9"
 
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
@@ -82,6 +82,8 @@ type Result struct {
 	VerifyResults []BlobVerifyEntry `json:"verify_results,omitempty"`
 	VerifiedCount *int              `json:"verified_count,omitempty"`
 	FailedCount   *int              `json:"failed_count,omitempty"`
+	// has_blob (≥0.1.9) — pointer so false is still emitted.
+	Exists *bool `json:"exists,omitempty"`
 }
 
 // BlobListEntry is one CAS blob discovered under archive_root.
@@ -339,6 +341,27 @@ func statBlobTicket(t Ticket, fetcher string) Result {
 	}
 }
 
+func hasBlobTicket(t Ticket, fetcher string) Result {
+	// Existence only — no re-hash. Parity with ArchiveStore.has.
+	if t.ArchiveRoot == "" {
+		return Result{OK: false, Error: "archive_root required for has_blob"}
+	}
+	sha, err := parseExpectedSHA(t.ExpectedSHA)
+	if err != nil {
+		return Result{OK: false, Error: err.Error()}
+	}
+	path := blobPath(t.ArchiveRoot, sha)
+	info, err := os.Stat(path)
+	exists := false
+	if err == nil && info != nil && !info.IsDir() {
+		exists = true
+	}
+	return Result{
+		OK: true, SHA256: sha, Path: path, Exists: &exists,
+		Fetcher: fetcher, DatasetID: t.DatasetID,
+	}
+}
+
 func inventoryBlobsTicket(t Ticket, fetcher string) Result {
 	if t.ArchiveRoot == "" {
 		return Result{OK: false, Error: "archive_root required for inventory_blobs"}
@@ -446,6 +469,8 @@ func publishLocalFile(t Ticket) Result {
 		return verifyBlobsTicket(t, fetcher)
 	case "stat_blob":
 		return statBlobTicket(t, fetcher)
+	case "has_blob":
+		return hasBlobTicket(t, fetcher)
 	case "list_blobs":
 		return listBlobsTicket(t, fetcher)
 	case "inventory_blobs":

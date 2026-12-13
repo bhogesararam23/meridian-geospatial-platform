@@ -167,6 +167,36 @@ func TestStatBlobTicket(t *testing.T) {
 	}
 }
 
+func TestHasBlobTicket(t *testing.T) {
+	root := t.TempDir()
+	src := filepath.Join(root, "src.bin")
+	payload := []byte("meridian-has-blob")
+	if err := osWrite(src, payload); err != nil {
+		t.Fatal(err)
+	}
+	pub := publishLocalFile(Ticket{
+		TicketVersion: 1, Op: "publish", DatasetID: "t",
+		SourcePath: src, ArchiveRoot: root,
+	})
+	if !pub.OK {
+		t.Fatalf("publish: %+v", pub)
+	}
+	hit := hasBlobTicket(Ticket{
+		TicketVersion: 1, Op: "has_blob", ArchiveRoot: root,
+		ExpectedSHA: pub.SHA256,
+	}, "test")
+	if !hit.OK || hit.Exists == nil || !*hit.Exists {
+		t.Fatalf("has present: %+v", hit)
+	}
+	miss := hasBlobTicket(Ticket{
+		TicketVersion: 1, Op: "has_blob", ArchiveRoot: root,
+		ExpectedSHA: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+	}, "test")
+	if !miss.OK || miss.Exists == nil || *miss.Exists {
+		t.Fatalf("has missing: %+v", miss)
+	}
+}
+
 func TestListBlobsTicket(t *testing.T) {
 	root := t.TempDir()
 	src := filepath.Join(root, "src.bin")

@@ -204,6 +204,23 @@ def verify_blobs(*, archive_root: str, expected_shas: list[str],
     return res
 
 
+def has_blob(*, archive_root: str, expected_sha: str,
+             dataset_id: str = "",
+             fetcher: str = "meridian/acquire/go_worker") -> dict:
+    """Existence check without re-hash (meridian-acquire ≥ 0.1.9).
+
+    Returns ``ok`` true with ``exists`` bool — missing blobs are not errors.
+    """
+    return _run_ticket({
+        "ticket_version": 1,
+        "op": "has_blob",
+        "dataset_id": dataset_id,
+        "archive_root": archive_root,
+        "expected_sha": expected_sha,
+        "fetcher": fetcher,
+    })
+
+
 def inventory_blobs(*, archive_root: str, dataset_id: str = "",
                     fetcher: str = "meridian/acquire/go_worker") -> dict:
     """Fast ledger↔disk inventory without re-hash (meridian-acquire ≥ 0.1.7).
