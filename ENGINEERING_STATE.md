@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `2ab87b7` (~304 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `03f1f99` (~307 commits since `ac03957`).
 
-**CI:** Native Go **success** on `aaa2245` (**0.1.20**). Docs **success** on `fbe4398` / `9059dd6`. Renderer **success** on `9a49bb5` / `b456ffd`. Canonical **success** through `f00deee` / `8953b81`; confirm `2ab87b7`+ when runs finish. Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
+**CI:** Canonical **success** on `03f1f99` (HEAD). Native Go **success** on `aaa2245` (**0.1.20**). Docs/renderer green on recent SHAs. Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
 
 ## Do not repeat
 
@@ -48,15 +48,15 @@
 
 - Raster metadata_qc→COG/stats; catalogue `--rehash`; lifecycle content_rehash.
 - Graph/package structure QC; coverage structure gap; offline-nav opt-in.
-- Routing verification suite + sparse fixtures + offline differential tests.
+- Routing verification suite + sparse fixtures + offline differential tests + long_distance.
 - Acquire metrics + extract resume/batch; Go **0.1.20** CI green.
 - Renderer XYZ window + fingerprintDecodedTile + lab visual/decode benches.
 - CAS stream-verify `--prefix-length`; lab registry sparse entry.
-- Docs CI green through `fbe4398`; Canonical through `f00deee`/`8953b81`.
+- **Canonical green on HEAD `03f1f99`.**
 
 ## Active next (15)
 
-1. Confirm Canonical on `2ab87b7`+.
+1. Keep discovering integrated units (Canonical currently green on HEAD).
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.

@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.ops.recovery_evidence import (  # noqa: E402
+    evaluate_artifact_integrity_evidence,
     evaluate_pitr_evidence,
     evaluate_supply_chain_evidence,
     evaluate_tls_evidence,
@@ -71,6 +72,34 @@ class OpsRecoveryEvidenceTest(unittest.TestCase):
                 "outcome": "failed",
             }), encoding="utf-8")
             self.assertFalse(evaluate_pitr_evidence(pitr)["complete"])
+
+    def test_artifact_integrity_evidence(self):
+        self.assertFalse(evaluate_artifact_integrity_evidence(None)["complete"])
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "cas.json"
+            path.write_text(json.dumps({
+                "probed_at": "2026-12-13T00:00:00Z",
+                "store_root": "/tmp/archive",
+                "sample_limit": 32,
+                "sample_ok": True,
+                "outcome": "passed",
+            }), encoding="utf-8")
+            self.assertTrue(evaluate_artifact_integrity_evidence(path)["complete"])
+            bad = Path(td) / "bad.json"
+            bad.write_text(json.dumps({
+                "probed_at": "x",
+                "store_root": "/tmp",
+                "sample_limit": 8,
+                "sample_ok": False,
+                "outcome": "passed",
+            }), encoding="utf-8")
+            self.assertFalse(evaluate_artifact_integrity_evidence(bad)["complete"])
+            r = ops_readiness(
+                artifact_integrity_evidence=path,
+                require_artifact_integrity=True,
+            )
+            self.assertFalse(r["complete"])  # PITR/TLS/supply still missing
+            self.assertTrue(r["artifact_integrity"]["complete"])
 
 
 if __name__ == "__main__":

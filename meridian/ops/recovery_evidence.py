@@ -24,6 +24,14 @@ REQUIRED_TLS_FIELDS = (
     "outcome",
 )
 
+REQUIRED_ARTIFACT_INTEGRITY_FIELDS = (
+    "probed_at",
+    "store_root",
+    "sample_limit",
+    "sample_ok",
+    "outcome",
+)
+
 
 def _load_mapping(path: Path) -> Mapping[str, Any] | None:
     if not path.is_file():
@@ -160,27 +168,93 @@ def evaluate_supply_chain_evidence(path: str | Path | None) -> dict:
     }
 
 
+def evaluate_artifact_integrity_evidence(path: str | Path | None) -> dict:
+    """Judge a CAS integrity-audit evidence file.
+
+    Inventory/config alone never suffice. Requires ``sample_ok`` true and
+    ``outcome=passed`` from an executed ``integrity-audit`` / catalogue
+    rehash sample — never invents digests.
+    """
+    if path is None:
+        return {
+            "complete": False,
+            "reason": "no evidence path",
+            "required_fields": list(REQUIRED_ARTIFACT_INTEGRITY_FIELDS),
+        }
+    p = Path(path)
+    data = _load_mapping(p)
+    if data is None:
+        return {
+            "complete": False,
+            "reason": "missing or invalid evidence file",
+            "path": str(p),
+            "required_fields": list(REQUIRED_ARTIFACT_INTEGRITY_FIELDS),
+        }
+    missing = [
+        f for f in REQUIRED_ARTIFACT_INTEGRITY_FIELDS
+        if f not in data or data.get(f) in (None, "")
+    ]
+    outcome = str(data.get("outcome") or "")
+    sample_ok = data.get("sample_ok") is True
+    complete = not missing and outcome == "passed" and sample_ok
+    return {
+        "complete": complete,
+        "path": str(p),
+        "missing_fields": missing,
+        "outcome": outcome or None,
+        "sample_ok": data.get("sample_ok"),
+        "sample_limit": data.get("sample_limit"),
+        "reason": (
+            None if complete else
+            ("missing fields: " + ",".join(missing) if missing else
+             (f"outcome={outcome!r} (need 'passed')"
+              if outcome != "passed" else
+              "sample_ok must be true"))
+        ),
+        "note": (
+            "CAS inventory alone ≠ integrity audit complete; require "
+            "executed digest sample / catalogue rehash evidence."
+        ),
+    }
+
+
 def ops_readiness(
         *,
         pitr_evidence: str | Path | None = None,
         tls_evidence: str | Path | None = None,
         supply_chain_evidence: str | Path | None = None,
+        artifact_integrity_evidence: str | Path | None = None,
+        require_artifact_integrity: bool = False,
 ) -> dict:
-    """Combined ops readiness — gates must pass independently."""
+    """Combined ops readiness — gates must pass independently.
+
+    ``artifact_integrity_evidence`` is reported always; it gates
+    ``complete`` only when ``require_artifact_integrity`` is True so
+    existing PITR/TLS/supply drills remain independently usable.
+    """
     pitr = evaluate_pitr_evidence(pitr_evidence)
     tls = evaluate_tls_evidence(tls_evidence)
     supply = evaluate_supply_chain_evidence(supply_chain_evidence)
+    artifacts = evaluate_artifact_integrity_evidence(artifact_integrity_evidence)
+    core = (
+        pitr.get("complete")
+        and tls.get("complete")
+        and supply.get("complete")
+    )
+    complete = bool(core and (
+        artifacts.get("complete") if require_artifact_integrity else True
+    ))
     return {
         "pitr": pitr,
         "tls": tls,
         "supply_chain": supply,
-        "complete": bool(
-            pitr.get("complete")
-            and tls.get("complete")
-            and supply.get("complete")
-        ),
+        "artifact_integrity": artifacts,
+        "require_artifact_integrity": bool(require_artifact_integrity),
+        "complete": complete,
         "note": (
             "PITR drill, TLS handshake, and dependency-audit evidence with "
-            "outcome=passed are required; config/lockfiles are insufficient."
+            "outcome=passed are required; config/lockfiles are insufficient. "
+            "CAS integrity sample evidence is optional unless "
+            "require_artifact_integrity=True."
         ),
     }
