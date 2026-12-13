@@ -73,6 +73,37 @@ def compare_assertions(
     }
 
 
+# Fields whose conflicts block product merge more strongly.
+HIGH_SEVERITY_FIELDS = frozenset({
+    "licence_domain",
+    "geometry",
+    "lon",
+    "lat",
+    "geom",
+    "oneway",
+    "admission_status",
+})
+MEDIUM_SEVERITY_FIELDS = frozenset({
+    "population",
+    "admin1",
+    "admin2",
+    "country",
+    "road_class",
+})
+
+
+def conflict_severity(field_report: Mapping[str, Any]) -> str:
+    """Classify one field conflict: high | medium | low | none."""
+    if not field_report.get("conflict"):
+        return "none"
+    field = str(field_report.get("field") or "")
+    if field in HIGH_SEVERITY_FIELDS:
+        return "high"
+    if field in MEDIUM_SEVERITY_FIELDS:
+        return "medium"
+    return "low"
+
+
 def summarize_entity_bundle(
         entity_id: str,
         sources: Sequence[Mapping[str, Any]],
@@ -80,12 +111,29 @@ def summarize_entity_bundle(
 ) -> dict:
     """Bundle-level conflict summary for one entity id."""
     cmp = compare_assertions(sources, fields)
+    severities = [conflict_severity(f) for f in cmp.get("fields") or []]
+    worst = "none"
+    for level in ("high", "medium", "low"):
+        if level in severities:
+            worst = level
+            break
+    licence_domains = sorted({
+        str(s.get("licence_domain"))
+        for s in sources
+        if isinstance(s, Mapping) and s.get("licence_domain")
+    })
+    cross_licence = len(licence_domains) > 1
     return {
         "entity_id": entity_id,
         **cmp,
-        "licence_domains": sorted({
-            str(s.get("licence_domain"))
-            for s in sources
-            if isinstance(s, Mapping) and s.get("licence_domain")
-        }),
+        "licence_domains": licence_domains,
+        "cross_licence_domain": cross_licence,
+        "worst_severity": "high" if cross_licence and worst != "high" else worst,
+        "field_severities": {
+            f["field"]: conflict_severity(f) for f in cmp.get("fields") or []
+        },
+        "note": (
+            cmp.get("note")
+            + "; severity guides review priority — never auto-merge"
+        ),
     }

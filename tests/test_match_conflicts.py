@@ -26,6 +26,18 @@ class MatchConflictsTest(unittest.TestCase):
         self.assertFalse(by_field["population"]["conflict"])
         self.assertTrue(by_field["population"]["agreement"])
         self.assertEqual(sorted(r["licence_domains"]), ["open", "us_gov"])
+        self.assertTrue(r["cross_licence_domain"])
+        self.assertEqual(r["worst_severity"], "high")
+        self.assertEqual(r["field_severities"]["name"], "low")
+
+    def test_geometry_conflict_is_high_severity(self):
+        sources = [
+            {"source_dataset_id": "a", "lat": 39.1, "licence_domain": "us_gov"},
+            {"source_dataset_id": "b", "lat": 39.2, "licence_domain": "us_gov"},
+        ]
+        r = C.summarize_entity_bundle("e2", sources, ["lat"])
+        self.assertEqual(r["worst_severity"], "high")
+        self.assertEqual(r["field_severities"]["lat"], "high")
 
     def test_missing_not_conflict(self):
         sources = [
