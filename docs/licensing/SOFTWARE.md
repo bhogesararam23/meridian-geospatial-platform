@@ -23,6 +23,11 @@ Pinned Python dependencies in `pyproject.toml`: `jsonschema==4.23.0`, `psycopg[b
 
 The renderer depends on `earcut`. Confirm that package's licence in `renderer/node_modules` or on its registry page before shipping a build. `node_modules` is not the source of truth in Git.
 
+Machine-readable inventory of in-tree Rust/Go/npm/requirements pins:
+`NATIVE_DEPENDENCY_INVENTORY.json` (regenerate with
+`python scripts/native_dependency_inventory.py`). Includes crates `serde_json`
+and `mvt` under `native/rust/meridian-geo`. Still not a Meridian root licence.
+
 ## What a missing licence means
 
 Without a `LICENSE` file, people outside the copyright holders do not have an explicit grant to copy, modify, or redistribute the software. Publishing the GitHub repository does not by itself choose an open-source licence.
