@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `547be1e` (~250 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `157d61f` (~252 commits since `ac03957`).
 
-**CI:** Canonical **success** on `e92c61a` / `e7392a9` / `3d61523` / `a16da46` (and earlier `d5cea67`). Newer HEADs may still be in_progress — confirm before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
+**CI:** Canonical **success** on `e92c61a` / `e7392a9` / `3d61523` / `a16da46` / `eaf8bb2` / `020452d`. Newer HEADs may still be in_progress — confirm before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
 
 ## Do not repeat
 
@@ -40,15 +40,15 @@
 
 ## Recently verified (this segment)
 
-- Lab `ch_native_parity`; bounded acquire scheduler + ticket-file loop + scheduled_go.
+- Lab `ch_native_parity`; acquire scheduler + ticket-file loop + scheduled_go.
 - USGS NTD + BTS NTAD quarantine; CAS retention-plan; S3 multipart stale abort.
-- Coverage subscription-match; graph dangling/orphan QC; tile-cache residency.
-- Multi-band raster `stats_plan` (no GDAL open).
-- Canonical green through `a16da46`; Native Go green on `e92c61a` / `a16da46`.
+- Coverage subscription-match; graph dangling/orphan QC; offline-nav QC fold.
+- Tile-cache residency; multi-band raster `stats_plan`; map-match transition breaks + SDKs.
+- Canonical green through `020452d` / `a16da46`; Native Go green on `e92c61a` / `a16da46`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `547be1e`+.
+1. Confirm Canonical green on `157d61f`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.

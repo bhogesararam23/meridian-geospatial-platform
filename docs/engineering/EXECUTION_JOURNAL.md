@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~252 commits / stats_plan + map-match SDK)
+
+Raster multi-band stats_plan; map-match edge-transition breaks + SDK
+helpers; offline-nav graph QC fold; Canonical green through `020452d` /
+`a16da46`. Still blocked: spool activate, LICENSE, 1.3 rebuild (55432),
+live PITR/TLS/pip-audit. Next: CI on HEAD; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~248 commits / multipart + dangling + residency)
 
 S3 multipart stale abort; graph dangling/orphan QC; tile-cache residency;
