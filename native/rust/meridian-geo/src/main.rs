@@ -58,6 +58,7 @@ fn main() -> ExitCode {
         Some("point-in-polygon") => cmd_point_in_polygon(args),
         Some("point-on-edge") => cmd_point_on_edge(args),
         Some("filter-bbox") => cmd_filter_bbox(args),
+        Some("filter-radius") => cmd_filter_radius(args),
         Some("coords-aabb") => cmd_coords_aabb(),
         Some("geohash-encode") => cmd_geohash_encode(args),
         Some("geohash-decode") => cmd_geohash_decode(args),
@@ -104,6 +105,7 @@ fn main() -> ExitCode {
                  point-in-ring --x F --y F < [[x,y],...]\n\
                  point-in-polygon --x F --y F < {{\"exterior\":[[x,y],...],\"holes\":[[[x,y],...],...]}}\n\
                  filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]\n\
+                 filter-radius --lon F --lat F --radius-m F < [[lon,lat],...]\n\
                  geohash-encode --lon F --lat F --precision N\n\
                  geohash-decode --hash STR\n\
                  split-bbox --minx F --miny F --maxx F --maxy F\n\
@@ -516,6 +518,65 @@ fn cmd_filter_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
     }
     let idx = filter_points_in_aabb(&pts, Aabb::new(minx, miny, maxx, maxy));
     println!("{}", serde_json::json!({"indices": idx, "count": idx.len()}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_filter_radius(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::filter_points_in_radius;
+
+    let mut lon = None;
+    let mut lat = None;
+    let mut radius_m = None;
+    let usage = "usage: filter-radius --lon F --lat F --radius-m F < [[lon,lat],...]";
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon", Some(v)) => lon = v.parse().ok(),
+            ("--lat", Some(v)) => lat = v.parse().ok(),
+            ("--radius-m", Some(v)) => radius_m = v.parse().ok(),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(lon), Some(lat), Some(radius_m)) = (lon, lat, radius_m) else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let arr = match v.as_array() {
+        Some(a) => a,
+        None => {
+            eprintln!("expected [[lon,lat],...]");
+            return ExitCode::from(2);
+        }
+    };
+    let mut pts = Vec::with_capacity(arr.len());
+    for pt in arr {
+        let p = match pt.as_array() {
+            Some(a) if a.len() >= 2 => a,
+            _ => {
+                eprintln!("bad point");
+                return ExitCode::from(2);
+            }
+        };
+        pts.push((p[0].as_f64().unwrap_or(f64::NAN), p[1].as_f64().unwrap_or(f64::NAN)));
+    }
+    let idx = filter_points_in_radius(&pts, lon, lat, radius_m);
+    println!("{}", serde_json::json!({
+        "indices": idx, "count": idx.len(), "radius_m": radius_m
+    }));
     ExitCode::SUCCESS
 }
 

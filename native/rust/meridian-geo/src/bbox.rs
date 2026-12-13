@@ -1,9 +1,12 @@
-//! Axis-aligned point-in-bbox filters (planar lon/lat degrees).
+//! Axis-aligned point-in-bbox filters (planar lon/lat degrees) and
+//! haversine radius filters.
 //!
 //! Used for cheap prefilters before heavier spatial predicates.
-//! Does not handle antimeridian wrap — callers must normalize or split.
+//! AABB helpers do not handle antimeridian wrap — callers must normalize
+//! or split. Radius filter uses mean-sphere haversine (`EARTH_RADIUS_M`).
 
 use crate::clip::Aabb;
+use crate::haversine_m;
 
 /// True when `(lon, lat)` lies inside `bb` (inclusive edges).
 pub fn point_in_aabb(lon: f64, lat: f64, bb: Aabb) -> bool {
@@ -16,6 +19,26 @@ pub fn filter_points_in_aabb(points: &[(f64, f64)], bb: Aabb) -> Vec<usize> {
         .iter()
         .enumerate()
         .filter(|(_, p)| bb.contains(p.0, p.1))
+        .map(|(i, _)| i)
+        .collect()
+}
+
+/// Indices of points within `radius_m` of `(lon, lat)` (inclusive).
+///
+/// Uses mean-sphere haversine. Invalid / non-finite radius returns empty.
+pub fn filter_points_in_radius(
+    points: &[(f64, f64)],
+    lon: f64,
+    lat: f64,
+    radius_m: f64,
+) -> Vec<usize> {
+    if !radius_m.is_finite() || radius_m < 0.0 {
+        return Vec::new();
+    }
+    points
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| haversine_m(lon, lat, p.0, p.1) <= radius_m)
         .map(|(i, _)| i)
         .collect()
 }
@@ -57,6 +80,14 @@ mod tests {
         let bb = Aabb::new(0.0, 0.0, 1.0, 1.0);
         let pts = [(0.5, 0.5), (2.0, 2.0), (0.1, 0.9)];
         assert_eq!(filter_points_in_aabb(&pts, bb), vec![0, 2]);
+    }
+
+    #[test]
+    fn radius_filter_equator() {
+        let pts = [(0.0, 0.0), (1.0, 0.0), (0.01, 0.0)];
+        // 0.01° ≈ 1.1 km at equator
+        let hit = filter_points_in_radius(&pts, 0.0, 0.0, 2_000.0);
+        assert_eq!(hit, vec![0, 2]);
     }
 
     #[test]
