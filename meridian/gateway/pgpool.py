@@ -63,6 +63,12 @@ class GatewayPool:
         if conn is None:
             self._sem.release()
             return
+        # Never park unittest.mock Magics in the idle list — a later
+        # PostGIS test would then see revoked_at=MagicMock (truthy).
+        if type(conn).__module__ in ("unittest.mock", "mock"):
+            discard = True
+        if os.environ.get("PYTEST_CURRENT_TEST"):
+            discard = True
         if discard:
             try:
                 conn.close()

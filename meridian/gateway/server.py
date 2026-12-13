@@ -324,6 +324,7 @@ def _sync_auth(raw: str | None, family: str, needs_admin: bool,
         if auth.should_touch(key["key_id"]):
             auth.touch_key(conn, key["key_id"])
         conn.commit()
+        # Do not hold this connection while upstream work runs.
         return ("ok", key, rl_used)
     except auth.AuthError as exc:
         return ("auth", exc)
