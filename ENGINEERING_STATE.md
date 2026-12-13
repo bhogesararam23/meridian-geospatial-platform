@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `cf2e7d9` (**300** commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `2ab87b7` (~304 commits since `ac03957`).
 
-**CI:** Native Go **success** on `aaa2245` (**0.1.20**). Canonical **success** through `f00deee` / `8953b81` / `afc47d4` / `8e2d89a`; confirm `cf2e7d9`+ when runs finish. Renderer **success** on `9a49bb5` / `b456ffd`. Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
+**CI:** Native Go **success** on `aaa2245` (**0.1.20**). Docs **success** on `fbe4398` / `9059dd6`. Renderer **success** on `9a49bb5` / `b456ffd`. Canonical **success** through `f00deee` / `8953b81`; confirm `2ab87b7`+ when runs finish. Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
 
 ## Do not repeat
 
@@ -47,21 +47,21 @@
 ## Recently verified (this segment)
 
 - Raster metadata_qc→COG/stats; catalogue `--rehash`; lifecycle content_rehash.
-- Graph coord QC; `package.verify_structure`; offline-nav opt-in; coverage structure gap.
-- Oneway + disconnected differentials; `route-verify` CLI; sparse fixtures + offline routes.
-- Acquire metrics + extract resume/batch; Go **0.1.20** CI green `aaa2245`.
-- Renderer XYZ window + `fingerprintDecodedTile` + decode bench.
-- CAS `stream-verify --prefix-length`.
-- Canonical green through `f00deee` / `8953b81`.
+- Graph/package structure QC; coverage structure gap; offline-nav opt-in.
+- Routing verification suite + sparse fixtures + offline differential tests.
+- Acquire metrics + extract resume/batch; Go **0.1.20** CI green.
+- Renderer XYZ window + fingerprintDecodedTile + lab visual/decode benches.
+- CAS stream-verify `--prefix-length`; lab registry sparse entry.
+- Docs CI green through `fbe4398`; Canonical through `f00deee`/`8953b81`.
 
 ## Active next (15)
 
-1. Confirm Canonical on `cf2e7d9`+.
+1. Confirm Canonical on `2ab87b7`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
 5. Actual PITR drill + TLS handshake + pip-audit evidence files.
-6. GPU timing / real MVT fingerprint fixtures beyond sample.mvt.
+6. GPU timing / real archive MVT fingerprints.
 7. Soft-mode municipal ADA GIS rights review (per jurisdiction).
 8. Cross-host acquire leases / distributed rate counters (measure first).
 9. Opt-in multi-process encode vs sequential (scratch only).

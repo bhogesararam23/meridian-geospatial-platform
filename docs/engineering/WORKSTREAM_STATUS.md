@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13 (~286 commits since ac03957). Prefer `git rev-parse HEAD`.
+**Updated:** 2026-12-13 (~304 commits since ac03957). Prefer `git rev-parse HEAD`.
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
@@ -46,12 +46,14 @@
 | Tile parallel encode | Makespan research bench (production sequential) | `parallel_encode_bench.py` |
 | Acquire leases | Inventory live/expired without delete | `leases.inventory` |
 | Map-match API | `matches` rows + `qc` summary on responses | `service.map_match` |
-| Go acquire | **0.1.20** drain reject + cancelled metrics | confirm Native Go on HEAD |
+| Go acquire | **0.1.20** drain reject + cancelled metrics | Native Go green `aaa2245` |
 | Raster metadata QC | inspect/validate + stats_plan gate | `metadata_qc.py`; `inspect_with_qc` |
 | Package structure QC | integrity + edge/turn/directionality | `package.verify_structure` |
 | Catalogue content rehash | `--rehash` sample via verify_blobs | `verify_catalogue_content` |
-| Oneway differential | exploratory vs asserted-only costs | `oneway_differential.py` |
-| Renderer tile window | XYZ invalidateOutsideTileWindow | `tile_cache.js` |
+| Routing verification | turn/oneway/disconnected + sparse fixtures | `route-verify`; `sparse_fixtures` |
+| Extract planning | resume_plan + bounded batch | `extract_plan.py` |
+| CAS prefix verify | truncated upload detection | `stream-verify --prefix-length` |
+| Renderer visual FP | fingerprintDecodedTile + lab bench | `tile_cache.js`; decode/visual benches |
 | CH research | Python+Rust parity + engine-batch; not router-wired | `ch.rs`; `test_ch_native_parity` |
 | Spatial subscriptions | Bbox interest overlap (no bus) | `spatial_subscriptions.py` |
 | Offline nav readiness | mrgbin+mrgpkg checklist | `offline_nav.py` |
