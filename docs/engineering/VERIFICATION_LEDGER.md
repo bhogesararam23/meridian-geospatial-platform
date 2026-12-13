@@ -95,3 +95,7 @@
 | 2026-12-13 | python -m unittest tests.test_directionality tests.test_archive_gc tests.test_mrgbin_publish tests.test_graph_qc tests.test_pg_env_isolation | OK | Campaign 02 |
 | 2026-12-13 | go test ./... meridian-acquire 0.1.11 + worker | OK | TestWorkerHasBlobConcurrent |
 | 2026-12-13 | cargo test engine meridian-geo | 2 OK | engine facade |
+| 2026-12-13 | `python -m unittest tests.test_gc_protect tests.test_hpms_schema` | 10 OK | GC protect + HPMS audit |
+| 2026-12-13 | `cargo test bidirectional --lib` | 2 OK | bi-Dijkstra parity |
+| 2026-12-13 | `cargo test alt --lib` | ALT tests OK | landmarks research |
+| 2026-12-13 | `go test ./...` meridian-acquire **0.1.12** | OK | TestWorkerMetricsControl |

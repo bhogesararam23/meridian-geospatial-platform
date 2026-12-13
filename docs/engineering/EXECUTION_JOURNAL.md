@@ -1,5 +1,20 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — GC protect / HPMS / bi-Dijkstra / ALT / Go metrics)
+
+Continued from ENGINEERING_STATE (no re-audit). Landed:
+
+- `archive gc --protect-json` / `--protect-active-routing` + `gc-protect-dump`.
+- HPMS Facility Type schema audit (`sources.hpms_schema`) — **not admitted**;
+  one-way codes do not invent geometry orientation.
+- Rust `shortest_path_bidirectional` + ALT landmark preprocessor / A*.
+- Go acquire **0.1.12** worker `metrics`/`stats` control + drained snapshot.
+- Docs: `ALT_LANDMARKS.md`; ROAD_SOURCE / GO worker / ledgers refreshed.
+
+HEAD at journal write: see ENGINEERING_STATE. Still blocked: spool, LICENSE,
+production flags. Next: Actions green on latest; DE ALT bench; reserve=8;
+orientation field hunt on sample HPMS extract.
+
 ## 2026-12-13 (Campaign 02 — recovery + CI + systems)
 
 Interrupted-session recovery: local == origin at `ac03957`; no lost work.

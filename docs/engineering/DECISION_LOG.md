@@ -29,6 +29,15 @@ yes/reverse/no from unknown. Package export records completeness.
 `unknown` remains exploratory both-ways — not equivalent to `no`.
 Second source not admitted (see ROAD_SOURCE_DIRECTIONALITY.md).
 
+## 2026-12-13 — HPMS Facility Type is incomplete for admission
+
+FHWA Facility Type codes 1/2/3 assert one-way vs two-way but do **not**
+encode travel direction relative to digitization. Schema audit maps
+code 2 → asserted `no`; codes 1/3 → `unknown` with
+`geometry_direction=unknown`. HPMS/ARNOLD remains **not admitted** until
+an orientation/LRS direction field is inventoried on a real extract and
+licence carded (`meridian.routing.sources.hpms_schema`).
+
 ## 2026-12-13 — DE mrgbin oneway bytes are all bidirectional (expected)
 
 `graph-degrees` on `de_active.mrgbin` reports `directed_arcs == 2 × edges`

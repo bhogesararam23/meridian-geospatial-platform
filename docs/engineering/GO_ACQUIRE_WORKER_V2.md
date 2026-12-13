@@ -1,7 +1,8 @@
 # Go acquire — persistent worker evolution (PROPOSED)
 
-**Status:** PARTIAL — `worker` keep-alive landed in **0.1.11** (bounded
-concurrency + drain). Remaining items below stay PROPOSED.
+**Status:** PARTIAL — `worker` keep-alive landed in **0.1.11**;
+**metrics/stats control** + version **0.1.12**. Remaining items below
+stay PROPOSED.
 
 ## CURRENT
 
@@ -9,6 +10,8 @@ concurrency + drain). Remaining items below stay PROPOSED.
   inventory, HTTPS GET with SSRF pins, Range resume, head_url.
 - **Worker mode** (`meridian-acquire worker -c N`): NDJSON tickets in,
   NDJSON results out; concurrency default 4 (max 64).
+- Control lines: `quit`/`exit`, `metrics`/`stats` (accepted,
+  completed_ok/err, in_flight); final drained metrics on exit.
 - Python policy / registry authorization remains authoritative.
 - Opt-in via `MERIDIAN_ACQUIRE_USE_GO`.
 
