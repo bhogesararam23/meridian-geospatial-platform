@@ -43,6 +43,16 @@ class IncrementalPlanTest(unittest.TestCase):
         self.assertEqual(fp["input_count"], 2)
         self.assertEqual(fp["inputs"][0]["name"], "attrs")
 
+    def test_include_ancestors(self):
+        plan = plan_incremental(
+            previous_region_ids=["6/20/40", "5/10/20", "0/0/0"],
+            dirty_region_ids=["6/20/40"],
+            include_ancestors=True,
+        )
+        self.assertTrue(plan["include_ancestors"])
+        self.assertGreater(plan["ancestor_count"], 0)
+        self.assertIn("5/10/20", plan["recompute"])
+
 
 if __name__ == "__main__":
     unittest.main()

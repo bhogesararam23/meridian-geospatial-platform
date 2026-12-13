@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Iterable, Mapping, Sequence
 
 from .cross_region import regions_for_bbox
+from .hierarchical_index import dirty_ancestors
 
 
 def plan_incremental(
@@ -18,11 +19,14 @@ def plan_incremental(
         change_bbox: Sequence[float] | None = None,
         base_zoom: int | None = None,
         max_regions: int = 4096,
+        include_ancestors: bool = False,
 ) -> dict:
     """Return regions to recompute and regions that can be skipped.
 
     Prefer explicit ``dirty_region_ids``. When only a change bbox is
     provided, ``base_zoom`` is required to expand it to region ids.
+    Optional ``include_ancestors`` expands dirty leaves to parent XYZ
+    cells for pyramid invalidate — still never invents leaf dirtiness.
     """
     prev = {str(r) for r in previous_region_ids}
     dirty: set[str] = set()
@@ -41,6 +45,11 @@ def plan_incremental(
             max_regions=max_regions,
         )
         dirty |= set(bbox_expand.get("region_ids") or [])
+    ancestor_ids: list[str] = []
+    if include_ancestors and dirty:
+        anc = dirty_ancestors(sorted(dirty))
+        ancestor_ids = list(anc.get("ancestors") or [])
+        dirty |= set(ancestor_ids)
     # Only recompute intersection with previous plan, plus brand-new dirty
     # regions that fall inside the prior coverage union when listed.
     recompute = sorted(dirty & prev) if prev else sorted(dirty)
@@ -57,11 +66,15 @@ def plan_incremental(
         "growth_count": len(growth),
         "skip": skip,
         "skip_count": len(skip),
+        "include_ancestors": bool(include_ancestors),
+        "ancestor_count": len(ancestor_ids),
+        "ancestors": ancestor_ids,
         "change_bbox_truncated": bool(
             bbox_expand and bbox_expand.get("truncated")),
         "note": (
             "Incremental plan only — does not execute encode/query and does "
-            "not invent dirty regions beyond explicit ids / bbox expansion."
+            "not invent dirty regions beyond explicit ids / bbox expansion "
+            "(plus optional ancestor expand)."
         ),
     }
 

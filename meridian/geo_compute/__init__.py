@@ -16,6 +16,11 @@ from .spatial_shard import (
     plan_spatial_shards,
     summarize_shard_balance,
 )
+from .hierarchical_index import (
+    child_region_ids,
+    dirty_ancestors,
+    plan_hierarchy,
+)
 
 __all__ = [
     "plan_xyz_regions",
@@ -29,4 +34,7 @@ __all__ = [
     "plan_spatial_shards",
     "parent_region_id",
     "summarize_shard_balance",
+    "plan_hierarchy",
+    "child_region_ids",
+    "dirty_ancestors",
 ]
