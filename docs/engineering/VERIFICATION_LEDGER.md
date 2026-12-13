@@ -48,3 +48,7 @@
 | 2026-12-13 | `cargo test --lib edge_route` + bearing parity | 12 + 4 OK | turn_kind side fix |
 | 2026-12-13 | `go test` acquire + Python bridge ops | OK | check_url/hash_file |
 | 2026-12-13 | `MERIDIAN_PG_DB=meridian_test` append_points | OK | incremental coverage |
+| 2026-12-13 | DE corridor edge_route parity (6 pairs) | max_delta_m 0, pass | after nodes sidecar |
+| 2026-12-13 | `tests.test_offline_rust_optin` | OK; nodes_lonlat true | with `.nodes.json` |
+| 2026-12-13 | `scripts/verify_native_cli.py` | ok (geo + acquire ops) | acquire lists ops |
+| 2026-12-13 | `scripts/check_docs.py` | 0 errors, 14 warnings | LICENSE gap intentional |
