@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `c0421c8` (~223 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `a7b271d` (~225 commits since `ac03957`).
 
 **CI:** Native Geo **success** (CH). Native Go **0.1.19** **success**. Canonical **success** on `c0e1abf` / `349da4e`; later HEADs often still queued — confirm before claiming. Do not re-audit.
 
@@ -42,8 +42,8 @@
 - COG plan_windows; renderer zoom invalidate; ops evidence gates; lease heartbeat.
 - Go **0.1.19** zip list + Python extract_plan; gateway fairness + CLI.
 - Catalogue↔CAS verify + `archive catalogue-verify`; stitch_readiness.
-- Alternatives QC + SDK `route_alternatives_summary`; directionality admission rules.
-- Canonical green on `c0e1abf`; Native Go green on `3e22a69`.
+- Alternatives QC + Python/TS SDK alternatives helpers; directionality admission rules.
+- Partition-set stitch readiness; Canonical green on `c0e1abf`; Native Go green on `3e22a69`.
 
 ## Active next (15)
 
