@@ -79,6 +79,11 @@ def main() -> None:
          "p": (0.5, 0.01)},
         {"name": "high_lat", "a": (10.0, 65.0), "b": (11.0, 65.0),
          "p": (10.5, 65.05)},
+        # Polar stress: planar equirectangular error grows with latitude.
+        {"name": "polar_75", "a": (20.0, 75.0), "b": (22.0, 75.0),
+         "p": (21.0, 75.08)},
+        {"name": "polar_85", "a": (-40.0, 85.0), "b": (-38.0, 85.0),
+         "p": (-39.0, 85.05)},
     ]
 
     rows = []

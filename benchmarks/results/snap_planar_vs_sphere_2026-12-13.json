@@ -1,7 +1,7 @@
 {
   "date": "2026-12-13",
   "binary": "native\\rust\\meridian-geo\\target\\release\\meridian-geo.exe",
-  "elapsed_s": 0.063,
+  "elapsed_s": 0.188,
   "note": "Research only; offline snap remains planar.",
   "cases": [
     {
@@ -31,7 +31,21 @@
       "sphere_closest_m": 5466.829045059807,
       "cross_track_abs_m": 5466.828374187686,
       "delta_m": -99.17095493987654
+    },
+    {
+      "name": "polar_75",
+      "planar_m": 8905.59999999981,
+      "sphere_closest_m": 8653.008117042526,
+      "cross_track_abs_m": 8653.005456716228,
+      "delta_m": -252.59188295728381
+    },
+    {
+      "name": "polar_85",
+      "planar_m": 5565.9999999996835,
+      "sphere_closest_m": 5475.497855570226,
+      "cross_track_abs_m": 5475.497181507064,
+      "delta_m": -90.50214442945708
     }
   ],
-  "max_abs_delta_m": 99.17095493987654
+  "max_abs_delta_m": 252.59188295728381
 }
