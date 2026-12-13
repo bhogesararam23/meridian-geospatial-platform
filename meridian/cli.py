@@ -260,6 +260,20 @@ def cmd_archive_catalogue_verify(args) -> int:
     return 0 if rep.get("ok") else 1
 
 
+def cmd_archive_partition_set_ready(args) -> int:
+    """ADR-0018 partition_set stitch readiness (CAS presence only)."""
+    from .archive.store import ArchiveStore
+    from .routing.partition_set_load import stitch_readiness
+    store = ArchiveStore(args.root)
+    rep = stitch_readiness(
+        args.catalogue,
+        store,
+        partition_set_sha256=getattr(args, "sha256", None) or None,
+    )
+    print(json.dumps(rep, indent=2, sort_keys=True, default=str))
+    return 0 if rep.get("ready") else 1
+
+
 def cmd_archive_stream_verify(args) -> int:
     """Stream-hash a filesystem path and compare to an expected digest."""
     from .archive.stream_verify import verify_path, verify_prefix
@@ -1254,6 +1268,16 @@ def main(argv=None) -> int:
         "--include-retired", action="store_true",
         help="include retired catalogue entries in --rehash sample")
     pcv.set_defaults(fn=cmd_archive_catalogue_verify)
+    pps = asub.add_parser(
+        "partition-set-ready",
+        help="ADR-0018 partition_set stitch readiness (CAS presence only)")
+    pps.add_argument("--catalogue", required=True,
+                     help="routing artefact catalogue JSON path")
+    pps.add_argument("--root", default=str(DEFAULT_ROOT))
+    pps.add_argument(
+        "--sha256", default=None,
+        help="optional partition_set digest (default: newest active)")
+    pps.set_defaults(fn=cmd_archive_partition_set_ready)
     psv = asub.add_parser(
         "stream-verify",
         help="chunked SHA-256 verify of a filesystem path (large artifacts)")
