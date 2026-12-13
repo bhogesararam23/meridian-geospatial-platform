@@ -12,7 +12,8 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Offline shortest-path hot loop | Python | Rust | Delaware load 11.5 s + route 3.6 s on package | measured 2026-12-13 | proposed | — | keep OfflineRoutingService | Next: edge-fraction A* parity |
 | MVT partition encode | Python | Rust | Tile CPU bound historically | spool candidate 459 tiles | proposed | — | keep Python encode | Deterministic bytes required |
 | Coverage aggregation | Python/SQL | SQL tune then Rust if needed | Recent SQL sum(sv) fix | coverage cell tests | proposed | — | SQL path | Measure first |
-| Acquisition workers | Python | Go | Process fan-out / deploy | — | proposed | — | Python acquire | Same checksum contract |
+| Archive SHA-256 helper | Python hashlib | Go `meridian-hash` | Streaming digest parity | Python↔Go parity OK | **parity** | keep Python | First Go module; not wired into acquire yet |
+| Acquisition workers | Python | Go | Process fan-out / deploy | hash helper landed | proposed | — | Python acquire | Same checksum contract |
 | Gateway rate-limit counter | Python+PG | Python+PG reserve batches | Optional `MERIDIAN_RATELIMIT_RESERVE` claims K per upsert; default 1 | reserve tests OK | **in_progress** (flag off by default) | set reserve=1 | ADR-0015 shared counter preserved |
 | Renderer geometry prep | TypeScript | Rust WASM | Unprofiled | — | proposed | — | TS path | Optional |
 | Canonical / workflow / policy | Python | Python | Orchestration fit | — | **retain** | — | — | No migration |

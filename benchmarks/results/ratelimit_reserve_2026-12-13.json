@@ -1,0 +1,29 @@
+{
+  "benchmark": "ratelimit_reserve",
+  "date": "2026-12-13",
+  "database": "meridian_test",
+  "notes": "Single process. reserve=32 db_count may exceed N when the final claim overshoots remaining requests; unused local reservations remain until window end. Limit was 100000 so enforcement was not tight.",
+  "runs": [
+    {
+      "reserve": 1,
+      "n": 2000,
+      "elapsed_s": 6.1633,
+      "rps": 324.5,
+      "db_count": 2000
+    },
+    {
+      "reserve": 8,
+      "n": 2000,
+      "elapsed_s": 0.6906,
+      "rps": 2896.2,
+      "db_count": 2000
+    },
+    {
+      "reserve": 32,
+      "n": 2000,
+      "elapsed_s": 0.1985,
+      "rps": 10074.5,
+      "db_count": 2016
+    }
+  ]
+}

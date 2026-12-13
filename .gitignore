@@ -50,3 +50,6 @@ __pycache__/
 data/artifacts/
 tests/data/
 native/rust/**/target/
+native/go/**/meridian-hash.exe
+native/go/**/meridian-hash
+native/go/**/cmd/**/meridian-hash.exe

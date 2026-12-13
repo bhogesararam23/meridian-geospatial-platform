@@ -1,0 +1,38 @@
+name: native-go-quality
+
+on:
+  push:
+    paths:
+      - "native/go/**"
+      - "tests/test_meridian_hash_parity.py"
+      - ".github/workflows/native-go-quality.yml"
+  pull_request:
+    paths:
+      - "native/go/**"
+      - "tests/test_meridian_hash_parity.py"
+      - ".github/workflows/native-go-quality.yml"
+
+jobs:
+  go-parity:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native/go/meridian-hash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+      - name: go test
+        run: go test ./...
+      - name: go build
+        run: go build -o meridian-hash ./cmd/meridian-hash
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python hash parity
+        working-directory: ${{ github.workspace }}
+        env:
+          MERIDIAN_HASH_BIN: native/go/meridian-hash/meridian-hash
+          PYTHONPATH: .
+        run: python -m unittest tests.test_meridian_hash_parity -v
