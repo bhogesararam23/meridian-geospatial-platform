@@ -41,6 +41,7 @@ on:
       - "tests/test_densify_geodesic_parity.py"
       - "tests/test_tile_bounds_parity.py"
       - "tests/test_coords_aabb_parity.py"
+      - "tests/test_expand_bbox_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -86,6 +87,7 @@ on:
       - "tests/test_densify_geodesic_parity.py"
       - "tests/test_tile_bounds_parity.py"
       - "tests/test_coords_aabb_parity.py"
+      - "tests/test_expand_bbox_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -150,4 +152,5 @@ jobs:
           tests.test_densify_geodesic_parity
           tests.test_tile_bounds_parity
           tests.test_coords_aabb_parity
+          tests.test_expand_bbox_parity
           -v

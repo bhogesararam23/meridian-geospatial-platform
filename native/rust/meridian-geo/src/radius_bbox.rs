@@ -1,5 +1,6 @@
 //! Analytic lon/lat AABB for a great-circle radius (sphere).
 
+use crate::antimeridian::split_bbox;
 use crate::EARTH_RADIUS_M;
 use std::f64::consts::PI;
 
@@ -50,9 +51,88 @@ pub fn radius_bbox(lon_deg: f64, lat_deg: f64, radius_m: f64) -> [f64; 4] {
     [west, min_lat, east, max_lat]
 }
 
+/// Expand a lon/lat AABB by `meters` using spherical radius boxes at
+/// corners and centre. Returns 1–N non-wrapping boxes (antimeridian split).
+///
+/// Parity target: `meridian.search.bboxutil.expand_lonlat_bbox`.
+pub fn expand_lonlat_bbox(
+    min_lon: f64,
+    min_lat: f64,
+    max_lon: f64,
+    max_lat: f64,
+    meters: f64,
+) -> Vec<[f64; 4]> {
+    assert!(meters.is_finite() && meters >= 0.0, "meters must be finite >= 0");
+    if meters == 0.0 {
+        return split_bbox(min_lon, min_lat, max_lon, max_lat)
+            .into_iter()
+            .map(|b| [b.min_x, b.min_y, b.max_x, b.max_y])
+            .collect();
+    }
+    let parts = split_bbox(min_lon, min_lat, max_lon, max_lat);
+    let mut out: Vec<[f64; 4]> = Vec::new();
+    for p in parts {
+        let mnx = p.min_x;
+        let mny = p.min_y;
+        let mxx = p.max_x;
+        let mxy = p.max_y;
+        let samples = [
+            (mnx, mny),
+            (mxx, mny),
+            (mnx, mxy),
+            (mxx, mxy),
+            ((mnx + mxx) / 2.0, (mny + mxy) / 2.0),
+        ];
+        let mut south = 90.0_f64;
+        let mut north = -90.0_f64;
+        let mut west = f64::NAN;
+        let mut east = f64::NAN;
+        let mut wrapping = false;
+        for (lon, lat) in samples {
+            let [w, s, e, n] = radius_bbox(lon, lat, meters);
+            south = south.min(s);
+            north = north.max(n);
+            if w > e {
+                wrapping = true;
+            }
+            if west.is_nan() {
+                west = w;
+                east = e;
+            } else if wrapping || w > e || west > east {
+                wrapping = true;
+                west = -180.0;
+                east = 180.0;
+            } else {
+                west = west.min(w);
+                east = east.max(e);
+            }
+        }
+        let boxes = if wrapping || west > east {
+            split_bbox(-180.0, south, 180.0, north)
+        } else {
+            split_bbox(west, south, east, north)
+        };
+        for b in boxes {
+            let row = [b.min_x, b.min_y, b.max_x, b.max_y];
+            if !out.iter().any(|x| *x == row) {
+                out.push(row);
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn expand_contains_original() {
+        let boxes = expand_lonlat_bbox(-1.0, 0.0, 1.0, 1.0, 5_000.0);
+        assert_eq!(boxes.len(), 1);
+        let [w, s, e, n] = boxes[0];
+        assert!(w <= -1.0 && s <= 0.0 && e >= 1.0 && n >= 1.0);
+    }
 
     #[test]
     fn equator_one_km_symmetric() {

@@ -36,7 +36,7 @@ pub use bbox::{coords_aabb, filter_points_in_aabb, point_in_aabb};
 pub use clip::{clip_polyline, clip_segment, Aabb};
 pub use destination::destination_point;
 pub use midpoint::midpoint;
-pub use radius_bbox::radius_bbox;
+pub use radius_bbox::{expand_lonlat_bbox, radius_bbox};
 pub use length::{polyline_length_m, polyline_length_m_r, polyline_length_routing_m};
 pub use track::{along_track_m, closest_on_segment, cross_track_m};
 pub use rhumb::{rhumb_bearing_deg, rhumb_destination, rhumb_distance_m};

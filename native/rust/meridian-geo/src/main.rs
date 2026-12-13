@@ -49,6 +49,7 @@ fn main() -> ExitCode {
         Some("rhumb-distance") => cmd_rhumb_distance(args),
         Some("midpoint") => cmd_midpoint(args),
         Some("radius-bbox") => cmd_radius_bbox(args),
+        Some("expand-bbox") => cmd_expand_bbox(args),
         Some("polyline-length") => cmd_polyline_length(args),
         Some("cross-track") => cmd_cross_track(args),
         Some("point-in-ring") => cmd_point_in_ring(args),
@@ -755,6 +756,48 @@ fn cmd_radius_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
             "max_lon": mxx, "max_lat": mxy
         })
     );
+    ExitCode::SUCCESS
+}
+
+fn cmd_expand_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::expand_lonlat_bbox;
+
+    let mut minx = None;
+    let mut miny = None;
+    let mut maxx = None;
+    let mut maxy = None;
+    let mut meters = None;
+    let usage = "usage: expand-bbox --minx F --miny F --maxx F --maxy F --meters F";
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--minx", Some(v)) => minx = v.parse().ok(),
+            ("--miny", Some(v)) => miny = v.parse().ok(),
+            ("--maxx", Some(v)) => maxx = v.parse().ok(),
+            ("--maxy", Some(v)) => maxy = v.parse().ok(),
+            ("--meters", Some(v)) => meters = v.parse().ok(),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(minx), Some(miny), Some(maxx), Some(maxy), Some(meters)) =
+        (minx, miny, maxx, maxy, meters)
+    else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    let boxes = expand_lonlat_bbox(minx, miny, maxx, maxy, meters);
+    let json: Vec<_> = boxes
+        .iter()
+        .map(|b| {
+            serde_json::json!({
+                "min_lon": b[0], "min_lat": b[1],
+                "max_lon": b[2], "max_lat": b[3],
+            })
+        })
+        .collect();
+    println!("{}", serde_json::json!({"boxes": json, "count": json.len()}));
     ExitCode::SUCCESS
 }
 
