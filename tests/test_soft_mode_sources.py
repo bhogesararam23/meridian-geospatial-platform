@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from meridian.routing import soft_mode_inventory as inv  # noqa: E402
+from meridian.routing import soft_mode_sources as src  # noqa: E402
+
+
+class SoftModeSourcesTest(unittest.TestCase):
+    def test_osm_stays_evaluation_only(self):
+        osm = [c for c in src.list_candidates() if c["id"] == "osm-highways"]
+        self.assertEqual(len(osm), 1)
+        self.assertEqual(osm[0]["status"], "evaluation_only")
+
+    def test_gap_analysis_blocks_osm_fillers(self):
+        edges = [{"access_vehicle": "yes", "oneway": "unknown"}]
+        report = inv.inventory_edge_fields(edges)
+        gaps = src.soft_mode_coverage_gaps(report)
+        self.assertIn("sidewalk", gaps["missing_fields"])
+        self.assertIn("osm-highways", gaps["evaluation_only_blocked"])
+        # OSM must not appear as a product filler.
+        for fillers in gaps["candidate_fillers"].values():
+            self.assertNotIn("osm-highways", fillers)
+
+
+if __name__ == "__main__":
+    unittest.main()
