@@ -736,6 +736,20 @@ def cmd_ingest(args) -> int:
 def cmd_coverage(args) -> int:
     """Persistent measured coverage index (GEO-0011 M9-D)."""
     from . import coverage
+    if args.sub == "intel-summarize":
+        from .coverage_intel import (
+            routing_directionality_gap,
+            summarize_layer_rows,
+        )
+        doc = json.loads(Path(args.rows_json).read_text(encoding="utf-8"))
+        rows = doc if isinstance(doc, list) else doc.get("rows") or []
+        out = summarize_layer_rows(rows)
+        if getattr(args, "directionality_json", None):
+            ddoc = json.loads(
+                Path(args.directionality_json).read_text(encoding="utf-8"))
+            out["directionality_gap"] = routing_directionality_gap(ddoc)
+        print(json.dumps(out, indent=2, sort_keys=True, default=str))
+        return 0
     conn = _pg()
     try:
         if args.sub == "build-staged":
@@ -745,7 +759,6 @@ def cmd_coverage(args) -> int:
                 feature_classes=args.feature_class or None,
                 base_zoom=args.base_zoom)
         elif args.sub == "append-points":
-            from pathlib import Path
             pts = coverage.parse_points_file(
                 Path(args.points_file).read_text(encoding="utf-8"))
             res = coverage.append_points(
@@ -1123,6 +1136,14 @@ def main(argv=None) -> int:
     ca.set_defaults(fn=cmd_coverage)
     cst = csub.add_parser("status", help="latest coverage builds")
     cst.set_defaults(fn=cmd_coverage)
+    ci = csub.add_parser(
+        "intel-summarize",
+        help="read-only coverage intelligence from a rows JSON file (no DB)")
+    ci.add_argument("--rows-json", required=True,
+                    help="JSON list or {rows:[...]} of layer inventory rows")
+    ci.add_argument("--directionality-json", default=None,
+                    help="optional directionality completeness summary")
+    ci.set_defaults(fn=cmd_coverage)
 
     p = sub.add_parser("search", help="search index operations")
     ssub = p.add_subparsers(dest="sub", required=True)

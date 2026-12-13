@@ -4,11 +4,11 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (campaign on `main`; was `af7e00c`+).
+**HEAD:** verify with `git rev-parse HEAD` (campaign on `main`).
 
 **CI (Campaign 02):** Canonical / Registry / Docs / Native Geo / Native Go
-green through earlier CI-gate SHAs; keep confirming Actions on latest
-pushes. Do not re-audit the repository.
+green through ALT / bi-Dijkstra SHAs; confirm Actions on latest HEAD.
+Do not re-audit the repository.
 
 ## Do not repeat
 
@@ -33,28 +33,26 @@ pushes. Do not re-audit the repository.
 ## Recently verified (Campaign 02)
 
 - Recovery: local HEAD matched `ac03957` / origin; no lost unpushed work.
-- CI: Native Geo installs `requirements.txt`; Registry scoped; BUILD_VERSION **1.3**.
-- CI: spool pilot pin + dsn isolation restore `MERIDIAN_PG_*`; Canonical green.
-- Directionality model + package meta + graph_qc; ROAD_SOURCE_DIRECTIONALITY.md.
-- CAS `gc_unreferenced` + `archive gc` + `--protect-json` + `--protect-active-routing`.
-- Content-addressed `mrgbin_publish` (MRGBIN01); engine-batch CLI.
-- Go worker **0.1.12** metrics control; Python bridge.
-- Bidirectional Dijkstra + ALT landmarks (research) in `meridian-geo`.
-- HPMS schema audit module (**not admitted**); orientation blocker documented.
+- CI gate restored (Native deps, Registry BUILD 1.3, PG env isolation).
+- Directionality + graph_qc structure validation; ROAD_SOURCE_DIRECTIONALITY.
+- CAS GC protect-json / active-routing / read-range / integrity-audit / interrupted-put.
+- mrgbin_publish; engine-batch; engine `route_nodes` uni/bi/ALT.
+- Go worker **0.1.12** metrics; ALT landmarks research; HPMS schema audit (**not admitted**).
+- Coverage intel helpers + `coverage intel-summarize`; perf lab registry.
 
 ## Active next (15)
 
-1. Confirm Actions green on HEAD `fca120c` (and follow-on pushes).
+1. Confirm Actions green on latest HEAD (Canonical queue may lag).
 2. Owner spool activation vs 1.3 serving rebuild (no activate here).
 3. Reserve=8 scratch trial (`ratelimit_reserve_trial.py --run-bench`).
 4. Sample HPMS/ARNOLD extract + orientation/LRS column inventory (still not admit).
-5. Wire `mrgbin_publish` into generation stats when export runs against pilot.
-6. DE-scale ALT preprocess + query expansion bench vs bi-Dijkstra.
-7. Go worker leases / per-source rate tokens (measure first).
-8. PITR / TLS drills with evidence.
-9. Tile serving rebuild under 1.3 (safe env; no activate).
-10. Renderer profiling baseline.
-11. Edge-fraction A* using ALT bound (parity suite first).
+5. DE-scale ALT preprocess + query expansion vs bi-Dijkstra.
+6. Go worker leases / per-source rate tokens (measure first).
+7. PITR / TLS drills with evidence.
+8. Tile serving rebuild under 1.3 (safe env; no activate).
+9. Renderer profiling baseline.
+10. Edge-fraction A* using ALT bound (parity suite first).
+11. Wire integrity-audit into ops smoke / CI optional job.
 12. ADR-0017 owner review.
 13. LICENSE blocked.
 14. Do not activate spool / add root LICENSE / flip production flags.
