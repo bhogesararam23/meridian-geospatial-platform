@@ -67,6 +67,27 @@ class GcProtectTest(unittest.TestCase):
             }), encoding="utf-8")
             self.assertEqual(protect_set_from_catalogue(p), {sha})
 
+    def test_catalogue_protects_mrgovl_and_partition_set(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        ovl = "a" * 64
+        pset = "b" * 64
+        part = "c" * 64
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "cat.json"
+            p.write_text(json.dumps({
+                "artifacts": [
+                    {"kind": "mrgovl", "sha256": ovl,
+                     "key": f"routing/overlay/{ovl}.mrgovl.json"},
+                    {"kind": "partition_set", "sha256": pset,
+                     "overlay_sha256": ovl,
+                     "record": {"partition_shas": [part]}},
+                ],
+            }), encoding="utf-8")
+            got = protect_set_from_catalogue(p)
+            self.assertEqual(got, {ovl, pset, part})
+
 
 if __name__ == "__main__":
     unittest.main()

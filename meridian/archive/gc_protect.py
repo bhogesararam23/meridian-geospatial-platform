@@ -11,7 +11,8 @@ from typing import Iterable, Mapping
 
 _SHA_RE = re.compile(r"\b([a-fA-F0-9]{64})\b")
 _KEY_SHA_RE = re.compile(
-    r"(?:^|/)(?:routing/(?:graph|mrgbin)|tiles?|archive)/([a-fA-F0-9]{64})(?:\.|$)"
+    r"(?:^|/)(?:routing/(?:graph|mrgbin|overlay|partition_set)|tiles?|archive)"
+    r"/([a-fA-F0-9]{64})(?:\.|$)"
 )
 
 
@@ -32,13 +33,24 @@ def sha_from_record(rec: Mapping | None) -> set[str]:
     if not isinstance(rec, dict):
         return set()
     out: set[str] = set()
-    for key in ("sha256", "payload_sha256", "digest", "content_sha256"):
+    for key in (
+        "sha256", "payload_sha256", "digest", "content_sha256",
+        "overlay_sha256", "partition_set_sha256",
+    ):
         v = rec.get(key)
         if isinstance(v, str) and len(v) == 64:
             out.add(v.lower())
+    parts = rec.get("partition_shas")
+    if isinstance(parts, list):
+        for p in parts:
+            if isinstance(p, str) and len(p) == 64:
+                out.add(p.lower())
     for key in ("key", "locator", "path", "uri"):
         out |= sha_from_text(rec.get(key) if isinstance(rec.get(key), str) else None)
-    nested = rec.get("package") or rec.get("mrgbin") or rec.get("artifact")
+    nested = (
+        rec.get("package") or rec.get("mrgbin") or rec.get("artifact")
+        or rec.get("mrgovl") or rec.get("overlay")
+    )
     if isinstance(nested, dict):
         out |= sha_from_record(nested)
     return out
