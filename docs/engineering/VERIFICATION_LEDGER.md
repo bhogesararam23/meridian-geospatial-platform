@@ -2,6 +2,10 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | `tests.test_geo_compute_region_plan` + CLI plan-regions | 4 OK + CLI ok | Campaign 03 XYZ partitions |
+| 2026-12-13 | `tests.test_acquire_worker_registry` + CLI | 2 OK + CLI ok | Campaign 03 worker registry |
+| 2026-12-13 | `tests.test_search_relevance_eval` + CLI | 2 OK + CLI ok | Campaign 03 relevance fixtures |
+| 2026-12-13 | Canonical CI `4bdfec5` | **success** | pre-C03 pin (route-verify/NBR) |
 | 2026-12-13 | Canonical CI `7bf1c1a` / `1ac43e4` | **success** | route-verify suites + NBR test |
 | 2026-12-13 | `engine-batch` op `ch_research` (4-node line) | OK cost=3.0 research_only | release binary smoke |
 | 2026-12-13 | `cargo test --lib ch:: --release` + release build | 2/2 OK | toy CH path/triangle parity |

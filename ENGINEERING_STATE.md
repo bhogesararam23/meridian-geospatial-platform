@@ -1,10 +1,10 @@
 ﻿# Engineering state
 
-**Updated:** 2026-12-13 (Campaign 02 continuation).
+**Updated:** 2026-12-13 (Campaign 03 start).
 
-**Branch:** `main` = `origin/main` @ `3655ed8` (~335 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `4bdfec5` (~343 commits since `ac03957`; Campaign 03 commits land after this pin).
 
-**CI:** Canonical **success** on `d25c29f`+; Native Geo **success** on `d25c29f` / release Dijkstra bi+alt smoke OK; Renderer **success** on `e418732`; Native Go **success** on `561c21d` (**0.1.21**). Do not re-audit. PG 5432/55432 connect probes hang (~40s) then abort — reserve/1.3/PITR **NOT RUN**; do not block on `meridian.db.connect`.
+**CI:** Canonical **success** on `4bdfec5` / `7bf1c1a` / `1ac43e4` chain; Native Go **0.1.21**. Do not re-audit. PG 5432/55432 connect probes hang — reserve/1.3/PITR **NOT RUN**; do not block on `meridian.db.connect`.
 
 ## Do not repeat
 
@@ -17,7 +17,7 @@
 - Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.21** local).
 - Spool rebuild must pin pilot PostGIS **55432** — and **restore** env after tests.
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
-- Do not replace coverage XYZ cells with geohash.
+- Do not replace coverage XYZ cells with H3/S2/geohash without measured evidence.
 - When recreating deploy tile, unset host `MERIDIAN_PG_DB`.
 - Terrain/… research-only; COG/snap stay GDAL/planar.
 - Do not silently unify search R vs routing R (ADR-0017 **proposed**).
@@ -32,7 +32,7 @@
 - `MERIDIAN_PG_BUDGET` default off — do not enable in production without review.
 - Drain middleware: `/health` and `/metrics` exempt from 503.
 - Toy CH is research-only — not wired into router.
-- Spatial subscriptions are interest records only — no Kafka/NATS/gRPC.
+- Spatial subscriptions / worker-registry are file records only — no Kafka/NATS/gRPC.
 - Full `tests.test_python_sdk` can hang on PG — use isolated smoke or CI.
 - HPMS / USGS NTD / BTS NTAD / second-source eval is **not_admitted**; USGS NTD HERE lineage quarantine.
 - Never map `unknown` → asserted `no` (see `directionality.admission_rules`).
@@ -45,31 +45,31 @@
 - Sparse fixtures are hand-built test graphs — not production coverage.
 - CAS integrity evidence requires sample_ok=true — inventory alone insufficient.
 - `incoming_staleness_report` / integrity audit never delete leftovers — use purge_tmp after review.
+- Search relevance_eval is fixture MRR/hit@k only — not live A/B quality claims.
+- geo_compute region plans cap `max_regions` — never materialize a planet tile list in one process.
 
 ## Recently verified (this segment)
 
-- Spatial `match_structure_gap` + CLI `structure-gap-match`.
-- Map-match snap-path jumps; verification suite map_match fold-in.
-- Rust engine facade `route_edge_fraction` / `edge_graph_from_rows`.
-- Renderer prefetchCoveringTiles + prefetchMisses.
-- CAS incoming staleness report + integrity audit fold-in.
-- Graph QC self-loops; Go acquire **0.1.21** rate_limited metrics.
-- Canonical green on `d25c29f`; Renderer green on `e418732`.
+- Campaign 03: `meridian.geo_compute` XYZ `plan_xyz_regions` / assign / balance + CLI.
+- Campaign 03: `acquire.worker_registry` file heartbeats + CLI (no message bus).
+- Campaign 03: `search.relevance_eval` fixture hit@k / MRR + CLI.
+- Prior Campaign 02: structure-gap match, map-match QC, engine edge-fraction, Go 0.1.21.
+- Canonical green on `4bdfec5` (route-verify + NBR fix chain).
 
 ## Active next (15)
 
-1. Confirm Canonical + Native Go on `3452823` / `561c21d`+.
-2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
-3. Reserve=8 scratch when meridian_test reachable.
-4. ADR-0018 / ADR-0017 owner review.
-5. Actual PITR drill + TLS handshake + pip-audit + CAS integrity evidence files.
-6. GPU timing / real archive MVT fingerprints.
-7. Soft-mode municipal ADA GIS rights review (per jurisdiction).
-8. Cross-host acquire leases / distributed rate counters (measure first).
-9. Opt-in multi-process encode vs sequential (scratch only).
-10. DE ALT attach to generation when PG up.
-11. Time-dependent only with admitted GTFS/open feed.
-12. LICENSE blocked.
-13. Do not activate spool / LICENSE / production flags.
-14. Expand CH toward DE-scale only with measured evidence first.
-15. Keep discovering integrated native/CAS/ops/raster/renderer/routing units.
+1. Confirm Canonical green after Campaign 03 infra commits.
+2. Distributed job leases protocol between Go workers and Python (file/HTTP first).
+3. Tile regional partition encode planner (research; production sequential).
+4. Native engine API consolidation (geometry/index/graph surface).
+5. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
+6. Reserve=8 scratch when meridian_test reachable.
+7. ADR-0018 / ADR-0017 owner review.
+8. Actual PITR drill + TLS handshake + pip-audit + CAS integrity evidence files.
+9. Soft-mode municipal ADA GIS rights review (per jurisdiction).
+10. Time-dependent only with admitted GTFS/open feed.
+11. LICENSE blocked.
+12. Do not activate spool / LICENSE / production flags.
+13. Expand CH toward DE-scale only with measured evidence first.
+14. Cross-region query planner on XYZ partitions (no global RAM).
+15. Keep discovering integrated global-compute / routing / raster / client units.

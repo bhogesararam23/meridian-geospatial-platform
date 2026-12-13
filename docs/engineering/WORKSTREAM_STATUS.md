@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13 (~330 commits since ac03957). Prefer `git rev-parse HEAD`.
+**Updated:** 2026-12-13 (Campaign 03; ~343+ since ac03957). Prefer `git rev-parse HEAD`.
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
@@ -80,3 +80,6 @@
 | CAS retention | Dry-run protect-set / grace plan CLI | `archive/retention.py` |
 | Spatial subscriptions | Overlap + change-diff interest match (no bus) | `match_change_diff` |
 | Perf lab | CH native parity registered | `ch_native_parity.py` |
+| Geo compute partitions | XYZ region plan + point assign + balance (capped) | `geo_compute.region_plan`; CLI `geo-compute` |
+| Acquire worker registry | File heartbeats + TTL purge (no message bus) | `worker_registry.py`; CLI `worker-registry` |
+| Search relevance eval | Fixture hit@k / MRR (not live A/B) | `relevance_eval.py`; CLI `search-relevance` |

@@ -1,5 +1,16 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — geo partition + worker registry + relevance eval)
+
+Started Campaign 03 from HEAD `4bdfec5` (~343). Landed XYZ
+`geo_compute.region_plan` (capped region enumeration; no planet-in-RAM),
+file-based `acquire.worker_registry` heartbeats (no Kafka/NATS/gRPC), and
+fixture `search.relevance_eval` (hit@k / MRR). CLI:
+`geo-compute`, `worker-registry`, `search-relevance`. Unit + CLI smokes green
+locally. Still blocked: spool activate, LICENSE, 1.3 rebuild, live PITR/TLS.
+Next: job-lease protocol; tile regional encode planner; native engine surface;
+confirm Canonical on new HEAD.
+
 ## 2026-12-13 (Campaign 02 — ~330 commits / structure subscriptions + native edge-route + Go 0.1.21)
 
 structure-gap spatial match + CLI; map-match snap jumps + verification fold-in;
