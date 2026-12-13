@@ -456,7 +456,8 @@ class ArchiveStore:
         - ``referenced`` — in ledger and present on disk
         - ``missing`` — in ledger but absent on disk
         - ``unreferenced`` — on disk but not in ledger (crash leftovers)
-        - ``tmp_leftovers`` — ``.tmp-`` files under the blob tree
+        - ``tmp_leftovers`` — ``.tmp-`` under blobs/ and ``.incoming-``
+          crash temps under the archive root (interrupted puts)
 
         Does **not** verify digests or ledger chain integrity — use
         ``verify()`` for that. Intended for large archives where a full
@@ -477,6 +478,7 @@ class ArchiveStore:
                 "missing": [],
                 "unreferenced": [],
                 "tmp_leftovers": [],
+                "incoming_leftovers": [],
             }
 
         on_disk: set[str] = set()
@@ -490,10 +492,17 @@ class ArchiveStore:
                 if p.is_file() and ".tmp-" in p.name:
                     tmp_leftovers.append(str(p))
 
+        incoming_leftovers: list[str] = []
+        if self.root.is_dir():
+            for p in self.root.iterdir():
+                if p.is_file() and p.name.startswith(".incoming-"):
+                    incoming_leftovers.append(str(p))
+
         missing = sorted(referenced - on_disk)
         unreferenced = sorted(on_disk - referenced)
         present = sorted(referenced & on_disk)
-        ok = not missing and not unreferenced and not tmp_leftovers
+        ok = (not missing and not unreferenced and not tmp_leftovers
+              and not incoming_leftovers)
         return {
             "ok": ok,
             "ledger_blob_count": len(referenced),
@@ -502,9 +511,11 @@ class ArchiveStore:
             "missing_count": len(missing),
             "unreferenced_count": len(unreferenced),
             "tmp_leftover_count": len(tmp_leftovers),
+            "incoming_leftover_count": len(incoming_leftovers),
             "missing": missing,
             "unreferenced": unreferenced,
             "tmp_leftovers": sorted(tmp_leftovers),
+            "incoming_leftovers": sorted(incoming_leftovers),
             "path": str(self.root),
         }
 
@@ -589,27 +600,37 @@ class ArchiveStore:
         }
 
     def purge_tmp(self, *, dry_run: bool = False) -> dict:
-        """Remove crash leftover ``.tmp-`` files under the blob tree.
+        """Remove crash leftover temps (``.tmp-`` blobs + ``.incoming-``).
 
-        Only deletes files whose names contain ``.tmp-`` beneath
-        ``blobs/``. Never touches completed CAS objects or the ledger.
+        Deletes:
+        - files under ``blobs/`` whose names contain ``.tmp-``
+        - files directly under the archive root named ``.incoming-*``
+          (interrupted ``put`` / ``put_stream`` temps)
+
+        Never touches completed CAS objects or the ledger.
         ``dry_run`` lists candidates without deleting.
         """
         found: list[str] = []
         removed: list[str] = []
         errors: list[dict] = []
+        candidates: list = []
         if self.blobs.is_dir():
             for p in sorted(self.blobs.rglob("*")):
-                if not p.is_file() or ".tmp-" not in p.name:
-                    continue
-                found.append(str(p))
-                if dry_run:
-                    continue
-                try:
-                    p.unlink()
-                    removed.append(str(p))
-                except OSError as e:
-                    errors.append({"path": str(p), "error": str(e)})
+                if p.is_file() and ".tmp-" in p.name:
+                    candidates.append(p)
+        if self.root.is_dir():
+            for p in sorted(self.root.iterdir()):
+                if p.is_file() and p.name.startswith(".incoming-"):
+                    candidates.append(p)
+        for p in candidates:
+            found.append(str(p))
+            if dry_run:
+                continue
+            try:
+                p.unlink()
+                removed.append(str(p))
+            except OSError as e:
+                errors.append({"path": str(p), "error": str(e)})
         return {
             "ok": len(errors) == 0,
             "dry_run": dry_run,
@@ -618,7 +639,7 @@ class ArchiveStore:
             "found": found,
             "removed": removed,
             "errors": errors,
-            "path": str(self.blobs),
+            "path": str(self.root),
         }
 
     def acknowledge_external_blob(

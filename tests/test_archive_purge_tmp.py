@@ -44,6 +44,24 @@ class ArchivePurgeTmpTest(unittest.TestCase):
             self.assertFalse(junk.exists())
             self.assertTrue(store.has(put["sha256"]))
 
+    def test_incoming_crash_leftover_inventory_and_purge(self):
+        with tempfile.TemporaryDirectory() as td:
+            store = ArchiveStore(Path(td) / "archive")
+            put = store.put_stream(io.BytesIO(b"kept"), meta={"t": 1})
+            incoming = store.root / ".incoming-999-crash"
+            incoming.write_bytes(b"interrupted-put")
+            inv = store.inventory()
+            self.assertFalse(inv["ok"])
+            self.assertEqual(inv["incoming_leftover_count"], 1)
+            self.assertTrue(any(".incoming-" in p for p in inv["incoming_leftovers"]))
+            dry = store.purge_tmp(dry_run=True)
+            self.assertGreaterEqual(dry["tmp_found"], 1)
+            live = store.purge_tmp(dry_run=False)
+            self.assertFalse(incoming.exists())
+            self.assertTrue(store.has(put["sha256"]))
+            inv2 = store.inventory()
+            self.assertEqual(inv2.get("incoming_leftover_count"), 0)
+
     def test_cli_purge_tmp(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "archive"
@@ -59,6 +77,7 @@ class ArchivePurgeTmpTest(unittest.TestCase):
             out = json.loads(proc.stdout)
             self.assertEqual(out["tmp_removed"], 1)
             self.assertFalse(junk.exists())
+
 
     @unittest.skipUnless(_go_bin() is not None, "meridian-acquire not built")
     def test_go_purge_matches_python(self):
