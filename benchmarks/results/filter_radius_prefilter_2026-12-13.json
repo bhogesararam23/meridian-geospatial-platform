@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-13",
+  "n_points": 50000,
+  "radius_m": 50000.0,
+  "center": [
+    -75.55,
+    39.75
+  ],
+  "hits": 1,
+  "exact_s": 0.0525,
+  "prefilter_s": 0.0032,
+  "speedup": 16.27,
+  "results_equal": true,
+  "note": "Research; production nearby search remains PostGIS."
+}
