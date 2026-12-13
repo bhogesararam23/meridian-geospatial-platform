@@ -154,6 +154,15 @@ ENTRIES = [
         "results_glob": "renderer_draw_budget_bench_*.json",
     },
     {
+        "id": "renderer_visual_fingerprint",
+        "subsystem": "renderer",
+        "script": "renderer/bench/visual_fingerprint_bench.mjs",
+        "metrics": ["feature_count", "wall_ms", "fingerprint.hash"],
+        "results_glob": "renderer_visual_fingerprint_*.json",
+        "note": "CPU geometry fingerprint — not GPU pixel diff",
+    },
+
+    {
         "id": "de_partition_overlay_publish",
         "subsystem": "graph",
         "script": "benchmarks/de_partition_overlay_publish.py",

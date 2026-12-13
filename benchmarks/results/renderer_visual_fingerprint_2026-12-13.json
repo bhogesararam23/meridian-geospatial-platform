@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "date": "2026-12-13",
+  "feature_count": 500,
+  "fingerprint": {
+    "point_count": 1500,
+    "sum_x": 3750000,
+    "sum_y": 1494,
+    "hash": 2488726601
+  },
+  "wall_ms": 2.001,
+  "note": "CPU geometry fingerprint only — not a GPU pixel diff"
+}
