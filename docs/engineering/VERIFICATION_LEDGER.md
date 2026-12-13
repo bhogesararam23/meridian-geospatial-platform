@@ -143,3 +143,11 @@
 | 2026-12-13 | Canonical CI `8188f88` | **success** | 1.3 rebuild checklist |
 | 2026-12-13 | `python scripts/verify_native_cli.py` | ok incl. bench-edge-alt usage | local release binary |
 | 2026-12-13 | Canonical CI `960f3bb`/`ff23a3a` | **failure** (lab missing meridian-geo) | fixed by optional flag |
+| 2026-12-13 | `tests.test_mralt_publish` + catalogue generation_id | OK | `8ccac15` |
+| 2026-12-13 | DE local MRALT01 write+publish+ALT route | cost match Dijkstra; settled 7083; load 0.16 s | evidence under `data/artifacts/` (gitignored) |
+| 2026-12-13 | `tests.test_soft_mode_sources` + lease inventory + parallel_encode_bench | OK | research units |
+| 2026-12-13 | `tests.test_time_dependent` + `test_gc_report` + coverage soft_mode | OK | |
+| 2026-12-13 | `tests.test_reserve_analysis` multi-worker model | OK | production reserve default still 1 |
+| 2026-12-13 | `node --test renderer/test/tile_cache.test.mjs` | 6/6 pass | invalidate + visibility budget |
+| 2026-12-13 | Canonical CI on `8ccac15` | **success** | generation_id fix |
+| 2026-12-13 | `tests.test_routing_map_match_qc` count/list | OK | `3af3728` |

@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13. Prefer `git rev-parse HEAD` (campaign continues on `main`).
+**Updated:** 2026-12-13 (~167 commits since ac03957). Prefer `git rev-parse HEAD`.
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
@@ -39,8 +39,13 @@
 | Earth radii | Dual R documented; ADR-0017 **proposed**; Vincenty evidence recorded | `ADR-0017-earth-radius-constants.md` |
 | Offline snap | Planar retained; sphere XT + polar stress | polar75 Δ≈253 m; polar_diag Δ≈916 m |
 | Gateway | Lifespan drain + 503 middleware; budget gauges; reservation snapshot | `test_gateway_drain*`; `/metrics` |
-| Soft-mode / multimodal | Inventory + coverage/transfer helpers (no invented sidewalks) | `soft_mode_inventory.py`; `multimodal.py` |
-| MRALT01 | Sidecar encode/load + CAS publish + GC protect | `write-alt-mrgbin`; `mralt_publish.py` |
+| Soft-mode / multimodal | Inventory + source research catalogue + coverage Q&A gaps | `soft_mode_sources.py`; OSM blocked |
+| MRALT01 | Sidecar + CAS + catalogue lookup + graph `.mralt` autodiscover | local DE cost parity evidence |
+| Time-dependent routing | Feed admission guard only (no invented GTFS) | `time_dependent.py` |
+| Archive GC reports | Human-readable dry-run/delete text + `--text-report` | `gc_report.py` |
+| Tile parallel encode | Makespan research bench (production sequential) | `parallel_encode_bench.py` |
+| Acquire leases | Inventory live/expired without delete | `leases.inventory` |
+| Map-match API | `matches` rows + `qc` summary on responses | `service.map_match` |
 | Supply-chain honesty | Probe refuses lockfile-only completeness | `supply_chain_probe.py` |
 | DB connection budget | Opt-in `MERIDIAN_PG_BUDGET` + gauges | `db_budget.py` |
 | Rate-limit reserve | Implemented; deny refunds aligned; gauges + trial script | Multi-worker allowed==limit; `ratelimit_reserve_trial.py` |

@@ -1,5 +1,16 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~167 commits / MRALT autodiscover + soft-mode + GC)
+
+Continued: MRALT generation_id + catalogue graph lookup + `.mralt`
+autodiscover; local DE ALT cost parity; soft-mode source catalogue;
+lease inventory; parallel encode bench; time-dependent feed guard;
+GC text reports; multi-worker reserve model; renderer invalidate;
+map-match QC on service; lifecycle `has_mralt`. Canonical green on
+earlier HEAD. Still blocked: spool activate, LICENSE, production flags,
+1.3 rebuild (55432), PITR/TLS drills. Next: CI confirm; owner 1.3;
+keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~154 commits / drain middleware)
 
 Continued: gateway drain flag + 503 middleware; DB budget gauges;

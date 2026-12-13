@@ -2,10 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `a916590` (~154 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `3af3728`+ (~167 commits since `ac03957`; pin after lifecycle commit).
 
-**CI:** Native Go **0.1.17** success. Native Geo success on MRALT01.
-Confirm latest HEAD Canonical (drain + budget gauges). Do not re-audit.
+**CI:** Canonical success on generation_id / recent HEAD; docs green. Confirm Canonical on latest map-match/renderer pushes. Do not re-audit.
 
 ## Do not repeat
 
@@ -34,28 +33,28 @@ Confirm latest HEAD Canonical (drain + budget gauges). Do not re-audit.
 
 ## Recently verified (this segment)
 
-- Edge ALT + **MRALT01** + CAS + `stats.mralt` + GC protect.
-- Go **0.1.16** rate-table; **0.1.17** `.incoming-` purge (CI green).
-- Accessibility / terrain / multimodal / map-match QC / soft-mode inventory.
-- Catalogue retire/pin/audit; coverage conflict+freshness Q&A.
-- Renderer TileCache + visual fingerprint lab (20 entries).
-- Tile spool recovery_report + shard_plan; COG geo window tests.
-- Supply-chain probe; DB budget + `/metrics` gauges; gateway drain+503 middleware.
+- MRALT catalogue `generation_id` fix; `find_mralt_for_graph`; MrgbinRouter auto-discovers `.mralt`.
+- Local DE MRALT01: 4 landmarks, 5.4 MB, publish+verify scratch CAS; ALT vs Dijkstra cost match (settled 7083).
+- Soft-mode source research catalogue + coverage Q&A gaps; OSM fillers blocked.
+- Lease inventory (non-destructive); parallel encode makespan bench; time-dependent feed guard.
+- Archive GC text reports; multi-worker reserve analytical model; renderer invalidate/visibility budget.
+- Map-match QC attached to service (`matches` + `qc`); QC prefers list over count.
+- Artifact lifecycle recognizes MRALT01 sidecars.
 
 ## Active next (15)
 
-1. Confirm Canonical green on latest HEAD.
+1. Confirm Canonical / renderer CI green on latest HEAD.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
 5. Actual PITR drill + TLS handshake evidence.
 6. `pip-audit --run` when tool installed; record evidence.
 7. GPU timing / real MVT fingerprint fixtures.
-8. Soft-mode admitted source research (not OSM product merge).
+8. Soft-mode municipal ADA GIS rights review (per jurisdiction) — not OSM merge.
 9. Cross-host acquire leases / distributed rate counters.
 10. Opt-in multi-process encode bench vs sequential (scratch only).
-11. DE ALT publish end-to-end with mralt attach (local CAS only).
-12. Time-dependent / transit research only with admitted feeds.
+11. DE ALT+mralt e2e already local — optional attach to generation when PG up.
+12. Time-dependent only with admitted GTFS/open feed.
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
-15. Keep discovering integrated subsystems.
+15. Keep discovering integrated subsystems (CH/CRP research, global partition set).

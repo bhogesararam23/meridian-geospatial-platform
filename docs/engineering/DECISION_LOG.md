@@ -1,5 +1,18 @@
 # Decision log
 
+## 2026-12-13 — Soft-mode fillers stay research; OSM blocked
+
+Soft-mode sidewalk/bike attributes are inventoried against candidate
+sources. Municipal ADA GIS may fill gaps after per-jurisdiction rights
+review. OSM soft-mode tags remain evaluation_only and must not appear as
+product fillers in coverage gap analysis.
+
+## 2026-12-13 — MRALT01 sidecar auto-discover next to mrgbin
+
+`MrgbinRouter` loads `graph.mralt` when present (or env override). Does
+not change MRGBIN01 or invent MRGBIN02. Catalogue `generation_id` must
+propagate for pin/lookup.
+
 ## 2026-12-13 — Partitioned road-graph artefacts (proposed)
 
 ADR-0018 proposes geographic/admin MRGBIN01 partitions plus a
