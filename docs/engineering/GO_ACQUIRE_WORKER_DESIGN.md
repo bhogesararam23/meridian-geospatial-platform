@@ -1,6 +1,6 @@
-# Go acquisition worker — design note (PROPOSED)
+# Go acquisition worker — design note
 
-**Status:** PROPOSED. Not implemented as a service.  
+**Status:** IN PROGRESS (local-file + HTTPS ticket path landed; opt-in engine bridge).  
 **Depends on:** `native/go/meridian-hash` (SHA-256 parity landed).
 
 ## Problem
@@ -16,49 +16,45 @@ fan-out across many URLs. Go is a candidate for long-running download workers.
 4. Manifest fields: url, sha256, size_bytes, fetched_at, fetcher identity.
 5. Never mutate an existing blob with different bytes.
 
-## Proposed split
+## Split (current)
 
 | Concern | Language |
 | --- | --- |
-| Policy decision (card load, deny) | Python (retain) — emits a job ticket JSON |
-| Parallel fetch + hash + store | Go worker |
-| Canonical DB writes | Python workflow stage after worker success |
+| Policy decision (card load, deny) | Python (retain) |
+| Opt-in byte fetch + hash + store | Go `meridian-acquire` when `MERIDIAN_ACQUIRE_USE_GO=1` |
+| Archive ledger + manifest | Python `ArchiveStore.acknowledge_external_blob` |
+| Canonical DB writes | Python workflow |
 
-## Ticket schema (draft)
+Default path remains pure Python. Go never decides licence/policy.
+
+## Ticket schema (v1)
 
 ```json
 {
   "ticket_version": 1,
   "dataset_id": "…",
+  "source_path": "…",
   "url": "https://…",
   "max_bytes": 2147483648,
   "timeout_s": 120,
   "archive_root": "data/archive",
-  "expected_sha256": null
+  "fetcher": "meridian/acquire/go_worker"
 }
 ```
 
-Worker result:
+Either `source_path` or `url` (https only).
 
-```json
-{
-  "ok": true,
-  "sha256": "…",
-  "size_bytes": 123,
-  "path": "data/archive/ab/cd/…",
-  "fetcher": "meridian-acquire-go/0.1"
-}
-```
+## Landed
 
-## First implementation slice
-
-1. `meridian-hash` already exists.
-2. Add `meridian-acquire` binary: read ticket from stdin/file, GET url, stream to temp, hash, atomic publish into archive layout matching Python `ArchiveStore`.
-3. Parity test: same URL fixture → identical sha256 and byte size as Python acquire.
-4. Only then register a workflow stage that shells out / gRPC-calls the worker.
+1. `meridian-hash` SHA-256 parity.
+2. `meridian-acquire` local-file + HTTPS GET into ArchiveStore blob layout.
+3. SSRF guard: refuse private/loopback/link-local literals and resolved addresses;
+   re-check on redirects (≤5). DNS-pinning TOCTOU parity with Python is deferred.
+4. Python opt-in: `MERIDIAN_ACQUIRE_BIN` + `MERIDIAN_ACQUIRE_USE_GO=1` in `engine.acquire`.
 
 ## Explicitly deferred
 
 - Replacing Python policy engine.
-- gRPC until one worker binary proves checksum parity.
+- Full pinned-IP transport parity with `downloader._PinnedHTTPSConnection`.
+- gRPC until fan-out measurements justify it.
 - Kubernetes autoscaling stories.

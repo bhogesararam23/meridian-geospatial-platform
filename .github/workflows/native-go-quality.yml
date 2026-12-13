@@ -4,12 +4,20 @@ on:
   push:
     paths:
       - "native/go/**"
+      - "meridian/acquire/**"
       - "tests/test_meridian_hash_parity.py"
+      - "tests/test_meridian_acquire_go.py"
+      - "tests/test_acquire_go_worker.py"
+      - "tests/test_acquire_go_engine.py"
       - ".github/workflows/native-go-quality.yml"
   pull_request:
     paths:
       - "native/go/**"
+      - "meridian/acquire/**"
       - "tests/test_meridian_hash_parity.py"
+      - "tests/test_meridian_acquire_go.py"
+      - "tests/test_acquire_go_worker.py"
+      - "tests/test_acquire_go_engine.py"
       - ".github/workflows/native-go-quality.yml"
 
 jobs:
@@ -26,6 +34,9 @@ jobs:
       - name: go build hash
         working-directory: native/go/meridian-hash
         run: go build -o meridian-hash ./cmd/meridian-hash
+      - name: go test acquire
+        working-directory: native/go/meridian-acquire
+        run: go test ./...
       - name: go build acquire
         working-directory: native/go/meridian-acquire
         run: go build -o meridian-acquire .
@@ -37,4 +48,10 @@ jobs:
           MERIDIAN_HASH_BIN: native/go/meridian-hash/meridian-hash
           MERIDIAN_ACQUIRE_BIN: native/go/meridian-acquire/meridian-acquire
           PYTHONPATH: .
-        run: python -m unittest tests.test_meridian_hash_parity tests.test_meridian_acquire_go -v
+        run: >
+          python -m unittest
+          tests.test_meridian_hash_parity
+          tests.test_meridian_acquire_go
+          tests.test_acquire_go_worker
+          tests.test_acquire_go_engine
+          -v

@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -110,12 +112,61 @@ func publishLocalFile(t Ticket) Result {
 		Fetcher: fetcher, DatasetID: t.DatasetID}
 }
 
+// rejectNonPublicHost resolves the URL hostname and refuses private,
+// loopback, link-local, and unspecified addresses (SSRF guard). Full
+// DNS-pinning parity with Python urlsafety remains a later slice.
+func rejectNonPublicHost(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return err
+	}
+	host := u.Hostname()
+	if host == "" {
+		return fmt.Errorf("missing host")
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		if !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() ||
+			ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
+			return fmt.Errorf("non-public IP literal refused")
+		}
+		return nil
+	}
+	ips, err := net.LookupIP(host)
+	if err != nil {
+		return err
+	}
+	if len(ips) == 0 {
+		return fmt.Errorf("no A/AAAA records")
+	}
+	for _, ip := range ips {
+		if ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() ||
+			ip.IsLinkLocalMulticast() || ip.IsUnspecified() || !ip.IsGlobalUnicast() {
+			return fmt.Errorf("resolved non-public address refused")
+		}
+	}
+	return nil
+}
+
 func downloadHTTPS(t Ticket) (string, error) {
 	timeout := 120 * time.Second
 	if t.TimeoutS > 0 {
 		timeout = time.Duration(t.TimeoutS * float64(time.Second))
 	}
-	client := &http.Client{Timeout: timeout}
+	if err := rejectNonPublicHost(t.URL); err != nil {
+		return "", fmt.Errorf("url safety: %w", err)
+	}
+	client := &http.Client{
+		Timeout: timeout,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return fmt.Errorf("too many redirects")
+			}
+			if err := rejectNonPublicHost(req.URL.String()); err != nil {
+				return err
+			}
+			return nil
+		},
+	}
 	req, err := http.NewRequest(http.MethodGet, t.URL, nil)
 	if err != nil {
 		return "", err
