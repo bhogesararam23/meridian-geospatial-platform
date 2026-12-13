@@ -20,6 +20,7 @@ fn main() -> ExitCode {
         Some("bench-dijkstra") => cmd_bench_dijkstra(args),
         Some("bench-mvt") => cmd_bench_mvt(args),
         Some("edge-route") => cmd_edge_route(),
+        Some("encode-mvt-demo") => cmd_encode_mvt_demo(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -33,9 +34,64 @@ fn main() -> ExitCode {
                  bench-haversine --n N\n\
                  bench-dijkstra --side N\n\
                  bench-mvt --features N --encodes N\n\
-                 edge-route < graph.json"
+                 edge-route < graph.json\n\
+                 encode-mvt-demo --features N > tile.mvt"
             );
             ExitCode::from(2)
+        }
+    }
+}
+
+fn cmd_encode_mvt_demo(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use mvt::{GeomEncoder, GeomType, Tile};
+    use std::io::Write;
+
+    let mut features: usize = 5;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--features", Some(v)) => features = v.parse().unwrap_or(features),
+            _ => {
+                eprintln!("usage: encode-mvt-demo --features N");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let mut tile = Tile::new(4096);
+    let mut layer = tile.create_layer("places");
+    for i in 0..features {
+        let x0 = (i * 100) as f64;
+        let y0 = (i * 50) as f64;
+        let geom = match GeomEncoder::new(GeomType::Polygon)
+            .point(x0, y0)
+            .and_then(|e| e.point(x0 + 40.0, y0))
+            .and_then(|e| e.point(x0 + 40.0, y0 + 40.0))
+            .and_then(|e| e.point(x0, y0 + 40.0))
+            .and_then(|e| e.point(x0, y0))
+            .and_then(|e| e.encode())
+        {
+            Ok(g) => g,
+            Err(e) => {
+                eprintln!("geom: {e}");
+                return ExitCode::from(1);
+            }
+        };
+        let mut feature = layer.into_feature(geom);
+        feature.set_id(i as u64);
+        feature.add_tag_string("name", &format!("f{i}"));
+        layer = feature.into_layer();
+    }
+    if let Err(e) = tile.add_layer(layer) {
+        eprintln!("layer: {e}");
+        return ExitCode::from(1);
+    }
+    match tile.to_bytes() {
+        Ok(b) => {
+            let _ = std::io::stdout().write_all(&b);
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("encode: {e}");
+            ExitCode::from(1)
         }
     }
 }
