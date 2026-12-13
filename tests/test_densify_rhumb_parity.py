@@ -33,6 +33,21 @@ class DensifyRhumbParityTest(unittest.TestCase):
             self.assertLessEqual(
                 rhumb_distance_m(a[0], a[1], b[0], b[1]), 30_001.0)
 
+    def test_property_many_steps(self):
+        # Random mid-lat corridors: every consecutive pair ≤ max_step.
+        import random
+        rng = random.Random(7)
+        step = 40_000.0
+        for _ in range(20):
+            lon0 = rng.uniform(-170, 170)
+            lat0 = rng.uniform(-60, 60)
+            lon1 = lon0 + rng.uniform(-3, 3)
+            lat1 = max(-85.0, min(85.0, lat0 + rng.uniform(-1, 1)))
+            out = densify_rhumb([[lon0, lat0], [lon1, lat1]], step)
+            for a, b in zip(out, out[1:]):
+                self.assertLessEqual(
+                    rhumb_distance_m(a[0], a[1], b[0], b[1]), step + 1.0)
+
     def test_cli_matches_python(self):
         bin_path = _geo_bin()
         if bin_path is None:
