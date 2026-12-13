@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"context"
 	"crypto/tls"
 	"encoding/json"
@@ -19,7 +20,7 @@ import (
 )
 
 // AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
-const AcquireVersion = "0.1.18"
+const AcquireVersion = "0.1.19"
 
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
@@ -98,6 +99,18 @@ type Result struct {
 	Found      []string `json:"found,omitempty"`
 	Removed    []string `json:"removed,omitempty"`
 	PurgeErrors []string `json:"purge_errors,omitempty"`
+	// list_zip_members (≥0.1.19) — streaming extract planning; no extraction.
+	ZipMembers     []ZipMemberEntry `json:"zip_members,omitempty"`
+	ZipMemberCount *int             `json:"zip_member_count,omitempty"`
+}
+
+// ZipMemberEntry is one central-directory entry from list_zip_members.
+type ZipMemberEntry struct {
+	Name               string `json:"name"`
+	CompressedSize     uint64 `json:"compressed_size"`
+	UncompressedSize   uint64 `json:"uncompressed_size"`
+	Method             uint16 `json:"method"`
+	IsDir              bool   `json:"is_dir"`
 }
 
 // BlobListEntry is one CAS blob discovered under archive_root.
@@ -518,6 +531,40 @@ func inventoryBlobsTicket(t Ticket, fetcher string) Result {
 	}
 }
 
+// MaxZipMembers caps central-directory listing size for extract planning.
+const MaxZipMembers = 10000
+
+func listZipMembersTicket(t Ticket, fetcher string) Result {
+	// Streaming extract planning: read the ZIP central directory only.
+	// Does not extract members and does not bypass Python authorization.
+	if t.SourcePath == "" {
+		return Result{OK: false, Error: "source_path required", Fetcher: fetcher}
+	}
+	r, err := zip.OpenReader(t.SourcePath)
+	if err != nil {
+		return Result{OK: false, Error: err.Error(), Fetcher: fetcher, DatasetID: t.DatasetID}
+	}
+	defer r.Close()
+	members := make([]ZipMemberEntry, 0, len(r.File))
+	for i, f := range r.File {
+		if i >= MaxZipMembers {
+			break
+		}
+		members = append(members, ZipMemberEntry{
+			Name:             f.Name,
+			CompressedSize:   f.CompressedSize64,
+			UncompressedSize: f.UncompressedSize64,
+			Method:           f.Method,
+			IsDir:            f.FileInfo().IsDir(),
+		})
+	}
+	n := len(members)
+	return Result{
+		OK: true, Fetcher: fetcher, DatasetID: t.DatasetID,
+		Path: t.SourcePath, ZipMembers: members, ZipMemberCount: &n,
+	}
+}
+
 func publishLocalFile(t Ticket) Result {
 	fetcher := t.Fetcher
 	if fetcher == "" {
@@ -551,6 +598,8 @@ func publishLocalFile(t Ticket) Result {
 		return listBlobsTicket(t, fetcher)
 	case "inventory_blobs":
 		return inventoryBlobsTicket(t, fetcher)
+	case "list_zip_members":
+		return listZipMembersTicket(t, fetcher)
 	case "publish":
 		// fall through
 	default:

@@ -254,6 +254,21 @@ def inventory_blobs(*, archive_root: str, dataset_id: str = "",
     return res
 
 
+def list_zip_members(*, source_path: str, dataset_id: str = "",
+                     fetcher: str = "meridian/acquire/go_worker") -> dict:
+    """List ZIP central-directory members for extract planning (≥ 0.1.19).
+
+    Does not extract. Policy authorization remains in Python acquire.
+    """
+    return _run_ticket({
+        "ticket_version": 1,
+        "op": "list_zip_members",
+        "dataset_id": dataset_id,
+        "source_path": source_path,
+        "fetcher": fetcher,
+    })
+
+
 def file_url_to_path(url: str) -> str:
     """Convert a validated file:// URL to a filesystem path."""
     parsed = urlparse(url)

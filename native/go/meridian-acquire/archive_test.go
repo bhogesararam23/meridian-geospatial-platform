@@ -1,6 +1,8 @@
 package main
 
 import (
+	"archive/zip"
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -422,5 +424,45 @@ func TestPinnedClientRejectsPrivateRedirect(t *testing.T) {
 	err = client.CheckRedirect(req, via)
 	if err == nil {
 		t.Fatal("expected private redirect rejection")
+	}
+}
+
+func TestListZipMembers(t *testing.T) {
+	td := t.TempDir()
+	zipPath := filepath.Join(td, "sample.zip")
+	f, err := os.Create(zipPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zw := zip.NewWriter(f)
+	w, err := zw.Create("roads/edges.shp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Write([]byte("fake")); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	_ = f.Close()
+	payload, err := json.Marshal(map[string]any{
+		"ticket_version": 1,
+		"op":             "list_zip_members",
+		"dataset_id":     "eval",
+		"source_path":    zipPath,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := runTicketJSON(payload)
+	if !res.OK {
+		t.Fatalf("ok=false: %s", res.Error)
+	}
+	if res.ZipMemberCount == nil || *res.ZipMemberCount < 1 {
+		t.Fatalf("member count: %+v", res.ZipMemberCount)
+	}
+	if res.ZipMembers[0].Name != "roads/edges.shp" {
+		t.Fatalf("name=%q", res.ZipMembers[0].Name)
 	}
 }

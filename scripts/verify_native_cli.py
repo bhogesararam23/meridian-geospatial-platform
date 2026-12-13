@@ -249,7 +249,8 @@ def main() -> int:
             ops_ok = all(op in ops for op in (
                 "publish", "check_url", "hash_file", "head_url",
                 "verify_blob", "verify_blobs", "stat_blob", "has_blob",
-                "purge_tmp", "list_blobs", "inventory_blobs"))
+                "purge_tmp", "list_blobs", "inventory_blobs",
+                "list_zip_members"))
             report["checks"].append({
                 "bin": str(acquire.relative_to(ROOT)),
                 "ok": data.get("ok") is True and ops_ok,

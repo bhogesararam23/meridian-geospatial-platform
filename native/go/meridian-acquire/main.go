@@ -22,6 +22,7 @@ func main() {
 					"publish", "check_url", "hash_file", "head_url",
 					"verify_blob", "verify_blobs", "stat_blob", "has_blob",
 					"purge_tmp", "list_blobs", "inventory_blobs",
+					"list_zip_members",
 					"worker",
 				},
 			})
