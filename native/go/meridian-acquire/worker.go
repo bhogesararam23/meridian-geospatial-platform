@@ -12,9 +12,31 @@ import (
 	"sync/atomic"
 )
 
+// workerMetrics is a lock-free counter snapshot for the acquire worker.
+type workerMetrics struct {
+	accepted     atomic.Uint64
+	completedOK  atomic.Uint64
+	completedErr atomic.Uint64
+	inFlight     atomic.Int64
+}
+
+func (m *workerMetrics) snapshot(concurrency int) map[string]any {
+	return map[string]any{
+		"ok":            true,
+		"mode":          "metrics",
+		"version":       AcquireVersion,
+		"concurrency":   concurrency,
+		"accepted":      m.accepted.Load(),
+		"completed_ok":  m.completedOK.Load(),
+		"completed_err": m.completedErr.Load(),
+		"in_flight":     m.inFlight.Load(),
+	}
+}
+
 // runWorker reads one JSON ticket per stdin line, executes with bounded
-// concurrency, and writes one JSON result per line. Lines "quit" / "exit"
-// or EOF stop after draining in-flight work.
+// concurrency, and writes one JSON result per line. Control lines:
+//   quit / exit — stop after draining in-flight work
+//   metrics / stats — emit a metrics snapshot (does not consume a slot)
 func runWorker(concurrency int, r io.Reader, w io.Writer) int {
 	if concurrency < 1 {
 		concurrency = 1
@@ -26,6 +48,7 @@ func runWorker(concurrency int, r io.Reader, w io.Writer) int {
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	var stopping atomic.Bool
+	var metrics workerMetrics
 	enc := json.NewEncoder(w)
 	scanner := bufio.NewScanner(r)
 	// Large tickets (base64-ish metadata) — 16 MiB line cap.
@@ -39,6 +62,7 @@ func runWorker(concurrency int, r io.Reader, w io.Writer) int {
 		"version":     AcquireVersion,
 		"concurrency": concurrency,
 		"ready":       true,
+		"controls":    []string{"quit", "exit", "metrics", "stats"},
 	})
 	fmt.Fprintln(w, string(ready))
 
@@ -52,22 +76,42 @@ func runWorker(concurrency int, r io.Reader, w io.Writer) int {
 			stopping.Store(true)
 			break
 		}
+		if low == "metrics" || low == "stats" {
+			mu.Lock()
+			_ = enc.Encode(metrics.snapshot(concurrency))
+			mu.Unlock()
+			continue
+		}
 		if stopping.Load() {
 			break
 		}
 		data := []byte(line)
+		metrics.accepted.Add(1)
 		sem <- struct{}{}
+		metrics.inFlight.Add(1)
 		wg.Add(1)
 		go func(payload []byte) {
 			defer wg.Done()
-			defer func() { <-sem }()
+			defer func() {
+				metrics.inFlight.Add(-1)
+				<-sem
+			}()
 			res := runTicketJSON(payload)
+			if res.OK {
+				metrics.completedOK.Add(1)
+			} else {
+				metrics.completedErr.Add(1)
+			}
 			mu.Lock()
 			_ = enc.Encode(res)
 			mu.Unlock()
 		}(data)
 	}
 	wg.Wait()
+	// Final metrics line so callers can observe drained state.
+	mu.Lock()
+	_ = enc.Encode(metrics.snapshot(concurrency))
+	mu.Unlock()
 	if err := scanner.Err(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1

@@ -64,6 +64,13 @@ func TestWorkerHasBlobConcurrent(t *testing.T) {
 	}
 	okCount := 0
 	for _, line := range lines[1:] {
+		var raw map[string]any
+		if err := json.Unmarshal([]byte(line), &raw); err != nil {
+			t.Fatal(err)
+		}
+		if raw["mode"] == "metrics" {
+			continue
+		}
 		var r Result
 		if err := json.Unmarshal([]byte(line), &r); err != nil {
 			t.Fatal(err)
@@ -74,5 +81,52 @@ func TestWorkerHasBlobConcurrent(t *testing.T) {
 	}
 	if okCount != 8 {
 		t.Fatalf("has_blob ok count=%d out=%s", okCount, out.String())
+	}
+}
+
+func TestWorkerMetricsControl(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "archive")
+	_ = os.MkdirAll(filepath.Join(root, "blobs"), 0o755)
+
+	var in bytes.Buffer
+	// Missing blob → completed_err path
+	line, _ := json.Marshal(map[string]any{
+		"ticket_version": 1,
+		"op":             "has_blob",
+		"archive_root":   root,
+		"expected_sha":   strings.Repeat("a", 64),
+	})
+	in.Write(line)
+	in.WriteByte('\n')
+	in.WriteString("metrics\n")
+	in.WriteString("quit\n")
+
+	var out bytes.Buffer
+	code := runWorker(2, &in, &out)
+	if code != 0 {
+		t.Fatalf("exit %d out=%s", code, out.String())
+	}
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	var sawMetrics bool
+	var accepted float64
+	for _, line := range lines {
+		var raw map[string]any
+		if err := json.Unmarshal([]byte(line), &raw); err != nil {
+			t.Fatal(err)
+		}
+		if raw["mode"] == "metrics" {
+			sawMetrics = true
+			accepted, _ = raw["accepted"].(float64)
+			if raw["version"] != AcquireVersion {
+				t.Fatalf("version %v", raw["version"])
+			}
+		}
+	}
+	if !sawMetrics {
+		t.Fatalf("no metrics line: %s", out.String())
+	}
+	if accepted < 1 {
+		t.Fatalf("accepted=%v out=%s", accepted, out.String())
 	}
 }
