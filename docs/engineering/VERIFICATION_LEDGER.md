@@ -2,6 +2,8 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Unit: hierarchical / backpressure / cancel / autocomplete / native_batch / multires; Canonical success 65c6a5a/278ffd3 | OK / success | Campaign 03 ~150 |
+
 | 2026-12-13 | Unit: spatial_shard / dlq_plan / auth / rollback / multimodal / reverse_plan / SDK auth; node --test 23 | OK | Campaign 03 ~140 |
 
 | 2026-12-13 | Canonical CI TLS / backup / deterministic archives / traffic / ~124 journal | **success** | Campaign 03 ~128 |

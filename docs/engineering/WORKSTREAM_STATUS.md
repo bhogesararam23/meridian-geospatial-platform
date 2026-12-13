@@ -135,3 +135,8 @@
 | Ops rollback | Checklist + DR fold | `ops/rollback_plan.py` |
 | Multimodal gate | Never production_ready; graph_qc fold | `routing/multimodal_gate.py` |
 | Reverse federation | Offline region select for lon/lat | `search/reverse_plan.py` |
+| Hierarchical XYZ index | Parent/child + ancestor expand for incremental | `geo_compute/hierarchical_index.py` |
+| Acquire backpressure / cancel | Admit/shed/pause + cancel_requested plans | `backpressure_plan.py`; `cancel_plan.py` |
+| Autocomplete federation | Prefix region select; no invented aliases | `search/autocomplete_plan.py` |
+| Native engine batch plan | Production vs research op gates | `native_batch_plan.py` |
+| Tile multi-res pyramid | Zoom ladder plans; activatable=false | `tile/multires_plan.py` |

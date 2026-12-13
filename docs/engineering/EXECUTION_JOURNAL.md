@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~153 commits continuum)
+
+HEAD `36ca4c1`. Post-140 wave: hierarchical XYZ index +
+ancestor incremental; acquire backpressure/cancel; autocomplete federation;
+checkpoint×DLQ fold; native batch plan; tile multi-res pyramid. Canonical
+green through plan-shards/mode_profiles (~65c6a5a/278ffd3); newer SHAs
+confirming. Blocked: LICENSE, spool, 1.3, live PITR/TLS.
 ## 2026-12-13 (Campaign 03 — ~140 commits continuum)
 
 HEAD `04ab4ee`. Landed: XYZ spatial shards + CLI; DLQ/retry-budget plans +
