@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `03f1f99` (~307 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `3671fc3` (~310 commits since `ac03957`).
 
-**CI:** Canonical **success** on `03f1f99` (HEAD). Native Go **success** on `aaa2245` (**0.1.20**). Docs/renderer green on recent SHAs. Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
+**CI:** Canonical **success** on `03f1f99` and earlier through the chain; confirm `3671fc3`+. Native Go **success** on `aaa2245` (**0.1.20**). Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
 
 ## Do not repeat
 
@@ -43,24 +43,25 @@
 - Go drain (0.1.20+) rejects new tickets with `cancelled` until quit.
 - offline-nav `verify_package_structure` is **opt-in**.
 - Sparse fixtures are hand-built test graphs — not production coverage.
+- CAS integrity evidence requires sample_ok=true — inventory alone insufficient.
 
 ## Recently verified (this segment)
 
 - Raster metadata_qc→COG/stats; catalogue `--rehash`; lifecycle content_rehash.
 - Graph/package structure QC; coverage structure gap; offline-nav opt-in.
-- Routing verification suite + sparse fixtures + offline differential tests + long_distance.
+- Routing verification + sparse offline differentials + long_distance.
 - Acquire metrics + extract resume/batch; Go **0.1.20** CI green.
-- Renderer XYZ window + fingerprintDecodedTile + lab visual/decode benches.
-- CAS stream-verify `--prefix-length`; lab registry sparse entry.
-- **Canonical green on HEAD `03f1f99`.**
+- Renderer fingerprintDecodedTile + lab benches; CAS prefix verify.
+- Ops CAS integrity evidence gate; gateway fairness_score (reserve default 1).
+- Canonical green on `03f1f99`+.
 
 ## Active next (15)
 
-1. Keep discovering integrated units (Canonical currently green on HEAD).
+1. Confirm Canonical on `3671fc3`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
-3. Reserve=8 scratch when meridian_test reachable.
+3. Reserve=8 scratch when meridian_test reachable (`fairness_score` ready).
 4. ADR-0018 / ADR-0017 owner review.
-5. Actual PITR drill + TLS handshake + pip-audit evidence files.
+5. Actual PITR drill + TLS handshake + pip-audit + CAS integrity evidence files.
 6. GPU timing / real archive MVT fingerprints.
 7. Soft-mode municipal ADA GIS rights review (per jurisdiction).
 8. Cross-host acquire leases / distributed rate counters (measure first).
