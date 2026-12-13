@@ -4,7 +4,10 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (do not re-audit).
+**HEAD:** `d8c40fe` (verify with `git rev-parse HEAD`; do not re-audit).
+
+**CI (Campaign 02):** Canonical / Registry / Docs / Native Geo / Native Go
+green through `e071b88` / `3ca4053` (worker). Keep discovering.
 
 ## Do not repeat
 
