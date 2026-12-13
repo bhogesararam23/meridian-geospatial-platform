@@ -15,3 +15,7 @@ jobs:
           python-version: "3.12"
       - name: Documentation checks
         run: python scripts/check_docs.py
+      - name: Ruff F821 (undefined names)
+        run: |
+          pip install ruff
+          ruff check --select F821 benchmarks/export_mrgbin.py
