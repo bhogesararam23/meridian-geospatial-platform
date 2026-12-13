@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **227 commits** since `4bdfec5`)
+
+HEAD `4e7344a`. Continuum after ~217: worker recovery; landmark ALT
+plans; geographic query + federated QueryCache; windowed raster
+pipeline; fixture packs; storage recovery drill; incremental locality;
+C03 discovery log. Canonical greens through `89707a7`+; confirm HEAD.
+Blocked: LICENSE, spool, 1.3, live PITR/TLS. Keep discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — **217 commits** since `4bdfec5`)
 
 HEAD `440d0f2`. Post-200 wave: distributed schedule + multi-worker

@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **217+** since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **227+** since `4bdfec5`).
 
-**CI:** Canonical **success** through usage dashboard / cross-region aggregate / migration-rollback×DR / ~192–200 pins (`f34f337`+); confirm latest HEAD (`440d0f2`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** through desktop adoption / native geom+coord / search index / `89707a7` and earlier usage/cross-region continuum; confirm latest HEAD (`4e7344a`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -104,11 +104,19 @@
 - index_generation never invents documents or translations.
 - desktop_adoption_gate never scaffolds Tauri/Electron; adopt stays false.
 - idempotency_store never invents completions.
+- worker_recovery never invents owners or opens a bus.
+- landmark_route_plan never invents distances/paths.
+- geographic_query_plan / query_cache_federation never invent hits or change TTL default 0.
+- windowed_pipeline never invents elevations or activates products.
+- fixture_pack never invents API results or hosts sandboxes.
+- storage_recovery_drill never claims PITR/drill_complete from config.
+- incremental_locality never invents dirty regions or copies blobs.
+- desktop_adoption_gate / graceful_deploy never scaffold or complete without live evidence.
 
 ## Recently verified (this segment)
 
-- Campaign 03 **217+ commits** from `4bdfec5`: post-200 wave — artifact replication; admin federation; idempotency store; distributed schedule (+ multi-worker integration); turn-restriction / soft-mode publish / graph partition gates; native geom validate + coord transform; search index generation; desktop adoption gate; HTTP Range verify; ops release rehearsal; geo_compute exports; prior 200-stack intact.
-- Canonical **success** through `f34f337` (usage gate) and earlier lease/WASM/offline/checkpoint continuum; confirm HEAD `440d0f2`+.
+- Campaign 03 **227+ commits** from `4bdfec5`: post-200 wave through distributed schedule (+integration), worker recovery, soft-mode/turn-restriction/graph-partition/landmark route gates, artifact replication, admin+geographic query federation, index generation, federated QueryCache keys, native geom validate + coord transform, desktop adoption, HTTP Range verify, ops release rehearsal + storage recovery drill, developer fixture packs, raster windowed pipeline, incremental locality, C03 discovery log; prior 200-stack intact.
+- Canonical **success** through `89707a7` (and earlier `f34f337` usage gate / lease/WASM/offline continuum); confirm HEAD `4e7344a`+.
 
 ## Active next (15)
 

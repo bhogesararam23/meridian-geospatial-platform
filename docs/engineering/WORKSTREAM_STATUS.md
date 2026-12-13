@@ -173,3 +173,12 @@
 | Desktop adoption gate | Tauri/Electron unscaffolded | `client/desktop_adoption_gate.py` |
 | HTTP Range verify | 206 plans; activation forbidden | `tile/http_range_verify.py` |
 | Release rehearsal | Deploy+rollback compose; incomplete | `ops/graceful_deploy.py` |
+| Worker recovery | Lease+cancel+DLQ compose; no bus | `acquire/worker_recovery.py` |
+| Landmark route plan | ALT query framing; path null | `routing/landmark_route_plan.py` |
+| Geographic query plan | Admin/bbox federation; no hits invent | `search/geographic_query_plan.py` |
+| Federated QueryCache | Per-gen keys; TTL default 0 | `search/query_cache_federation.py` |
+| Windowed raster pipeline | Reproject+pyramid+change compose | `raster/windowed_pipeline.py` |
+| API fixture packs | Inventory+write plan; no sandbox | `developer/fixture_pack.py` |
+| Storage recovery drill | Score evidence; drill_complete false | `ops/storage_recovery_drill.py` |
+| Incremental locality | Dirty+placement; no blob copy | `geo_compute/incremental_locality.py` |
+| C03 discovery log | Hypothesis/experiment/decision record | `docs/engineering/C03_DISCOVERY_LOG.md` |
