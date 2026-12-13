@@ -84,6 +84,10 @@ def main() -> None:
          "p": (21.0, 75.08)},
         {"name": "polar_85", "a": (-40.0, 85.0), "b": (-38.0, 85.0),
          "p": (-39.0, 85.05)},
+        # Long E-W at mid-lat after densify would still use single segment here;
+        # keep a short high-lat diagonal for mixed bearing stress.
+        {"name": "polar_diag", "a": (0.0, 70.0), "b": (2.0, 71.0),
+         "p": (1.0, 70.6)},
     ]
 
     rows = []
