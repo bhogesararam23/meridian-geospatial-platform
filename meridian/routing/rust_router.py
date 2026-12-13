@@ -1,0 +1,95 @@
+"""Optional bridge to ``meridian-geo edge-route-bin-server`` (PROPOSED wire).
+
+Python remains the production offline router. When ``MERIDIAN_GEO_BIN`` and
+``MERIDIAN_RUST_ROUTER=1`` are set, callers can open a keep-alive process
+against an ``.mrgbin`` and issue edge-fraction queries. Default: unused.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+from pathlib import Path
+
+
+def geo_bin() -> str | None:
+    raw = os.environ.get("MERIDIAN_GEO_BIN", "").strip()
+    if raw and Path(raw).is_file():
+        return raw
+    root = Path(__file__).resolve().parents[2]
+    for p in (
+        root / "native/rust/meridian-geo/target/release/meridian-geo.exe",
+        root / "native/rust/meridian-geo/target/release/meridian-geo",
+    ):
+        if p.is_file():
+            return str(p)
+    return None
+
+
+def rust_router_enabled() -> bool:
+    flag = os.environ.get("MERIDIAN_RUST_ROUTER", "").strip().lower()
+    return flag in ("1", "true", "yes", "on") and geo_bin() is not None
+
+
+class MrgbinRouter:
+    """Keep-alive client for ``edge-route-bin-server``."""
+
+    def __init__(self, graph_path: str | os.PathLike, *, bin_path: str | None = None):
+        self.graph_path = str(graph_path)
+        self.bin_path = bin_path or geo_bin()
+        if not self.bin_path:
+            raise RuntimeError("MERIDIAN_GEO_BIN / meridian-geo missing")
+        if not Path(self.graph_path).is_file():
+            raise FileNotFoundError(self.graph_path)
+        self._proc = subprocess.Popen(
+            [self.bin_path, "edge-route-bin-server", "--graph", self.graph_path],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, bufsize=1)
+        assert self._proc.stdout is not None
+        ready = json.loads(self._proc.stdout.readline())
+        if not ready.get("ready"):
+            self.close()
+            raise RuntimeError(f"server not ready: {ready}")
+        self.edge_count = int(ready.get("edges") or 0)
+
+    def route(self, *, start_edge: int, start_frac: float,
+              goal_edge: int, goal_frac: float,
+              objective: str = "shortest") -> dict:
+        assert self._proc.stdin is not None and self._proc.stdout is not None
+        q = {
+            "start_edge": start_edge,
+            "start_frac": start_frac,
+            "goal_edge": goal_edge,
+            "goal_frac": goal_frac,
+            "objective": objective,
+        }
+        self._proc.stdin.write(json.dumps(q) + "\n")
+        self._proc.stdin.flush()
+        return json.loads(self._proc.stdout.readline())
+
+    def close(self) -> None:
+        if self._proc is None:
+            return
+        try:
+            if self._proc.stdin and self._proc.poll() is None:
+                self._proc.stdin.write("quit\n")
+                self._proc.stdin.flush()
+            self._proc.wait(timeout=5)
+        except Exception:
+            if self._proc.poll() is None:
+                self._proc.kill()
+        finally:
+            for stream in (self._proc.stdin, self._proc.stdout, self._proc.stderr):
+                try:
+                    if stream:
+                        stream.close()
+                except Exception:
+                    pass
+            self._proc = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+        return False

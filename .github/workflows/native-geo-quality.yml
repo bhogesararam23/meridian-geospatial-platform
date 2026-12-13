@@ -7,6 +7,8 @@ on:
       - "tests/test_meridian_geo_parity.py"
       - "tests/test_edge_route_parity.py"
       - "tests/test_mrgbin_roundtrip.py"
+      - "tests/test_rust_router_bridge.py"
+      - "meridian/routing/rust_router.py"
       - ".github/workflows/native-geo-quality.yml"
   pull_request:
     paths:
@@ -14,6 +16,8 @@ on:
       - "tests/test_meridian_geo_parity.py"
       - "tests/test_edge_route_parity.py"
       - "tests/test_mrgbin_roundtrip.py"
+      - "tests/test_rust_router_bridge.py"
+      - "meridian/routing/rust_router.py"
       - ".github/workflows/native-geo-quality.yml"
 
 jobs:
@@ -38,4 +42,5 @@ jobs:
           tests.test_meridian_geo_parity
           tests.test_edge_route_parity
           tests.test_mrgbin_roundtrip
+          tests.test_rust_router_bridge
           -v
