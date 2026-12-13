@@ -57,6 +57,21 @@ class AcquireLeasesTest(unittest.TestCase):
             self.assertEqual(rep["removed_count"], 1)
             self.assertEqual(rep["kept"], 1)
 
+    def test_run_with_heartbeat(self):
+        with tempfile.TemporaryDirectory() as td:
+            mgr = FileLeaseManager(td, default_ttl_s=60)
+
+            def work():
+                return {"n": 1}
+
+            rep = mgr.run_with_heartbeat("job-1", "w1", work, ttl_s=60)
+            self.assertTrue(rep["ok"])
+            self.assertEqual(rep["result"], {"n": 1})
+            self.assertGreaterEqual(rep["renewals"], 1)
+            # Lease released after completion
+            again = mgr.try_acquire("job-1", "w2")
+            self.assertTrue(again["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -205,3 +205,64 @@ class FileLeaseManager:
             "removed_count": len(removed),
             "kept": kept,
         }
+
+    def run_with_heartbeat(
+            self,
+            key: str,
+            owner: str,
+            fn,
+            *,
+            ttl_s: float | None = None,
+            renew_every_s: float | None = None,
+    ) -> dict[str, Any]:
+        """Acquire a lease, renew periodically while ``fn`` runs, then release.
+
+        ``fn`` is a zero-arg callable. Heartbeat uses wall-clock checks
+        between a single-threaded call — not a background thread — so
+        long blocking work inside ``fn`` should renew itself or keep
+        chunks short. Returns status + ``fn`` result without bypassing
+        dataset authorization policy.
+        """
+        acq = self.try_acquire(key, owner, ttl_s=ttl_s)
+        if not acq.get("ok"):
+            return {
+                "ok": False,
+                "status": acq.get("status"),
+                "holder": acq.get("holder"),
+                "result": None,
+            }
+        ttl = self.default_ttl_s if ttl_s is None else float(ttl_s)
+        interval = renew_every_s if renew_every_s is not None else max(1.0, ttl / 3.0)
+        renewals = 0
+        error = None
+        result = None
+        started = time.time()
+        last_renew = started
+        try:
+            # Cooperative heartbeat: renew before invoking fn and after.
+            ren = self.renew(key, owner, ttl_s=ttl)
+            if ren.get("ok"):
+                renewals += 1
+                last_renew = time.time()
+            result = fn()
+            if time.time() - last_renew >= interval:
+                ren = self.renew(key, owner, ttl_s=ttl)
+                if ren.get("ok"):
+                    renewals += 1
+        except Exception as exc:  # noqa: BLE001 — surface to caller
+            error = str(exc)
+        finally:
+            rel = self.release(key, owner)
+        return {
+            "ok": error is None and bool(rel.get("ok")),
+            "status": "completed" if error is None else "failed",
+            "renewals": renewals,
+            "result": result,
+            "error": error,
+            "release": rel,
+            "elapsed_s": round(time.time() - started, 3),
+            "note": (
+                "Single-threaded cooperative heartbeat — not a distributed "
+                "coordinator; policy authorization remains in Python acquire."
+            ),
+        }
