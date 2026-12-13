@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `157d61f` (~252 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `f5293f1` (~255 commits since `ac03957`).
 
-**CI:** Canonical **success** on `e92c61a` / `e7392a9` / `3d61523` / `a16da46` / `eaf8bb2` / `020452d`. Newer HEADs may still be in_progress — confirm before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
+**CI:** Canonical **success** on `e92c61a`…`020452d` chain (and earlier). Confirm newer HEADs before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit.
 
 ## Do not repeat
 
@@ -32,7 +32,7 @@
 - Drain middleware: `/health` and `/metrics` exempt from 503.
 - Toy CH is research-only — engine `ch_research` / CLI `ch-parity` exist; not wired into router.
 - Spatial subscriptions are interest records only — no Kafka/NATS/gRPC.
-- Full `tests.test_python_sdk` can hang on PG — use isolated smoke or CI.
+- Full `tests.test_python_sdk` can hang on PG — use isolated smoke (`test_sdk_map_match_summary`) or CI.
 - HPMS / USGS NTD / BTS NTAD / second-source eval is **not_admitted**; USGS NTD has HERE lineage quarantine.
 - Never map `unknown` → asserted `no` (see `directionality.admission_rules`).
 - Acquire scheduler/worker-loop/scheduled_go never bypasses Python dataset authorization.
@@ -40,15 +40,16 @@
 
 ## Recently verified (this segment)
 
-- Lab `ch_native_parity`; acquire scheduler + ticket-file loop + scheduled_go.
-- USGS NTD + BTS NTAD quarantine; CAS retention-plan; S3 multipart stale abort.
-- Coverage subscription-match; graph dangling/orphan QC; offline-nav QC fold.
-- Tile-cache residency; multi-band raster `stats_plan`; map-match transition breaks + SDKs.
-- Canonical green through `020452d` / `a16da46`; Native Go green on `e92c61a` / `a16da46`.
+- Acquire: scheduler, ticket-file loop, scheduled_go bridge.
+- CAS: retention-plan, S3 multipart stale abort, lifecycle `gc_protect_plan`.
+- Graph: NTD/NTAD quarantine, dangling/orphan QC, offline-nav QC fold.
+- Coverage subscription-match; tile-cache residency; raster `stats_plan`.
+- Map-match transition breaks + Python/TS SDK helpers.
+- Lab `ch_native_parity`; Canonical green through `020452d` / `a16da46`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `157d61f`+.
+1. Confirm Canonical green on `f5293f1`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
