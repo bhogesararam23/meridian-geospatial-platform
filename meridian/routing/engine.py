@@ -212,6 +212,16 @@ class RoutingGraph:
 
     # ---------------------------------------------------------- queries
 
+    def _turn_penalty(self) -> float:
+        """Seconds added per turn for time objectives only.
+
+        Mixing turn_penalty_s into ``objective=shortest`` (metres) biased
+        path choice versus true shortest distance; Rust shortest omits it.
+        """
+        if self.objective == "shortest":
+            return 0.0
+        return costing.turn_penalty_s(self.profile)
+
     def _edge_cost(self, ei: int, direction: str) -> float:
         e = self.edges[ei]
         if self.objective == "shortest":
@@ -273,7 +283,7 @@ class RoutingGraph:
         segs = path["segments"]
         c = sum(self._edge_cost(sg["edge_index"], sg["dir"])
                 * abs(sg["f1"] - sg["f0"]) for sg in segs)
-        return c + max(0, len(segs) - 1) * costing.turn_penalty_s(self.profile)
+        return c + max(0, len(segs) - 1) * self._turn_penalty()
 
     def route(self, start: dict, goal: dict,
               max_expand: int = 400_000,
@@ -373,7 +383,7 @@ class RoutingGraph:
                             * pen.get(goal_ei, 1.0) * (
                         goal_frac if gd == "f" else 1.0 - goal_frac))
                     penalty = (0.0 if ei == goal_ei
-                               else costing.turn_penalty_s(self.profile))
+                               else self._turn_penalty())
                     total = g + part + penalty
                     if total < best["cost"]:
                         best = {"cost": total, "end": node,
@@ -385,7 +395,7 @@ class RoutingGraph:
                 if self._turn_blocked(node, ei, ei2, d, d2):
                     continue
                 ng = (g + ecost * pen.get(ei2, 1.0)
-                      + costing.turn_penalty_s(self.profile))
+                      + self._turn_penalty())
                 if ng + self._heur(to, goal["point"]) >= best["cost"]:
                     continue
                 if ng < gscore.get(to, math.inf) - 1e-9:
@@ -457,7 +467,7 @@ class RoutingGraph:
             if expanded > max_expand:
                 break
             for ei, v, _dir, ecost, _l in self.adj.get(u, ()):
-                nd = d + ecost + costing.turn_penalty_s(self.profile)
+                nd = d + ecost + self._turn_penalty()
                 if nd < dist.get(v, math.inf):
                     dist[v] = nd
                     heapq.heappush(heap, (nd, v))

@@ -26,13 +26,12 @@ Dense remapped edge tables (``MRGBIN01``) are the contract for
 ``meridian-geo edge-route-bin``. Package JSON remains the archival export;
 ``.mrgbin`` is a derived compute artifact under ``data/artifacts/`` (gitignored).
 
-## 2026-12-13 — Shortest + turn_penalty unit mix
+## 2026-12-13 — Shortest excludes turn_penalty seconds
 
-Python ``RoutingGraph.route`` with ``objective=shortest`` still adds
-``turn_penalty_s`` (seconds) into a metre cost. That biases path choice versus
-true shortest distance. Rust shortest does not. Corridor parity patches
-``turn_penalty_s`` to 0; a later ADR should either apply turn costs only for
-``fastest`` or document the mix as intentional.
+Python ``RoutingGraph`` mixed ``turn_penalty_s`` into ``objective=shortest``
+(metres + seconds), biasing paths versus Rust. Fixed: ``_turn_penalty()``
+returns 0 for shortest and the profile table for fastest. Covered by
+``test_shortest_excludes_turn_penalty_seconds``.
 
 ## Rejected
 

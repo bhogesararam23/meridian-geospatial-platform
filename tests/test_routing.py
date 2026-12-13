@@ -217,6 +217,25 @@ class TestRouting(unittest.TestCase):
                       if abs(c[0] - 10 * D) < 1e-6)
         self.assertNotIn(island, dist)
 
+    def test_shortest_excludes_turn_penalty_seconds(self):
+        # Two edges meeting at a node; mid→mid shortest cost must equal
+        # half+half metres with no +6s turn mix-in.
+        feats = [
+            feat([(0, 0), (D, 0)], "A"),
+            feat([(D, 0), (2 * D, 0)], "B"),
+        ]
+        topo = network.build_topology(feats)
+        g = engine.RoutingGraph.from_topology(topo, "car", "shortest")
+        r = g.route(snap(g, 0, 0.5), snap(g, 1, 0.5))
+        self.assertIsNotNone(r)
+        expect = 0.5 * g.edges[0]["length_m"] + 0.5 * g.edges[1]["length_m"]
+        self.assertAlmostEqual(r["cost"], expect, places=6)
+        g_fast = engine.RoutingGraph.from_topology(topo, "car", "fastest")
+        rf = g_fast.route(snap(g_fast, 0, 0.5), snap(g_fast, 1, 0.5))
+        self.assertIsNotNone(rf)
+        # fastest still charges the car turn penalty once
+        self.assertGreater(rf["cost"], 6.0)
+
 
 if __name__ == "__main__":
     unittest.main()
