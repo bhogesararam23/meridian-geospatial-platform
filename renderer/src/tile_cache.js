@@ -222,6 +222,42 @@ export function residencyReport(map, { max = null, stats = null } = {}) {
  * Stable fingerprint of decoded ring/line coordinates for CPU visual
  * regression (no canvas). Quantizes to integers so float noise is muted.
  */
+/**
+ * CPU visual-regression fingerprint for a decoded MVT tile object
+ * (``decodeTile`` output). No canvas/GPU — stable across runs when
+ * geometry is unchanged.
+ */
+export function fingerprintDecodedTile(tile, { quant = 1 } = {}) {
+  const layers = [];
+  let totalPoints = 0;
+  let hash = 2166136261 >>> 0;
+  for (const layer of tile?.layers || []) {
+    const feats = (layer.features || []).map((f) => ({
+      geometry: { coordinates: f.geometry },
+    }));
+    const fp = geometryFingerprint(feats, { quant });
+    totalPoints += fp.point_count;
+    hash ^= fp.hash >>> 0;
+    hash = Math.imul(hash, 16777619) >>> 0;
+    layers.push({
+      name: layer.name || "",
+      feature_count: (layer.features || []).length,
+      point_count: fp.point_count,
+      hash: fp.hash,
+    });
+  }
+  return {
+    layer_count: layers.length,
+    feature_count: layers.reduce((n, l) => n + l.feature_count, 0),
+    point_count: totalPoints,
+    hash: hash >>> 0,
+    layers,
+    note:
+      "CPU geometry fingerprint of decoded MVT — not a GPU/screenshot "
+      + "hash; use golden.test.mjs for rasterized pixel goldens.",
+  };
+}
+
 export function geometryFingerprint(features, { quant = 1 } = {}) {
   let n = 0;
   let sumX = 0;

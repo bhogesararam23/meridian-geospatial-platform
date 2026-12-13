@@ -1,10 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { decodeTile } from "../src/mvt.js";
 import {
   TileCache,
   evictOldest,
   estimateDrawBudget,
   estimateEntryBytes,
+  fingerprintDecodedTile,
   geometryFingerprint,
   parseTileKey,
   residencyReport,
@@ -138,4 +141,16 @@ test("geometryFingerprint is stable for same rings", () => {
     },
   }], { quant: 1 });
   assert.notEqual(flipped.hash, a.hash);
+});
+
+test("fingerprintDecodedTile is stable for sample.mvt", () => {
+  const buf = readFileSync(new URL("../fixtures/sample.mvt", import.meta.url));
+  const tile = decodeTile(buf);
+  const a = fingerprintDecodedTile(tile);
+  const b = fingerprintDecodedTile(tile);
+  assert.deepEqual(a, b);
+  assert.equal(a.feature_count, 3);
+  assert.ok(a.point_count > 0);
+  assert.equal(typeof a.hash, "number");
+  assert.equal(a.layers[0].name, "country");
 });
