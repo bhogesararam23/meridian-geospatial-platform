@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `4021904` — verify with `git rev-parse HEAD` (`71b6976` → **177** commits).
+**HEAD:** `cedb8ed` — verify with `git rev-parse HEAD` (`71b6976` → **184** commits).
 
 ## Do not repeat
 
@@ -19,25 +19,25 @@
 
 ## Recently verified
 
-- spool13/spool13r `b33c8ed0…`; Range smoke 206; deploy tile port 8787 published.
-- Rust bearing restrictions + nodes; DE nodes cost noop (0 restr).
-- Go acquire ops advertised; coverage `append_points` + cell aggregation.
-- Native CLI verifier checks acquire ops list.
+- spool13/spool13r `b33c8ed0…`; Range smoke; tile host port in deploy compose.
+- Rust bearing + nodes; DE corridor Δ0; turn_kind table + CI.
+- Go acquire ops; coverage append_points (+aggregation, OOR).
+- Native CLI verifier checks acquire ops.
 
 ## Active next (15)
 
 1. Owner decision: activate spool (decoded swap) vs rebuild active under 1.3.
 2. Recreate deploy stack for tile host port; browser smoke vs spool13.
 3. Wire append_points into staged ingest delta path.
-4. Differential DE corridor vs Python OfflineRoutingService (full).
+4. Gateway reserve=8 ops trial (default stays 1).
 5. Optional H3 polyfill only after licence review.
 6. NDVI COG FFI only if profiled.
-7. Gateway reserve=8 ops trial (default stays 1).
-8. PITR / TLS drills.
-9. Second road source admission.
-10. LICENSE blocked.
-11. Desktop/Tauri proposed-only.
-12. WASM geometry prep proposed-only.
-13. After compaction: resume here — skip full re-audit.
-14. Do not re-enable production flags casually.
-15. Do not activate spool / add root LICENSE.
+7. PITR / TLS drills.
+8. Second road source admission.
+9. LICENSE blocked.
+10. Desktop/Tauri proposed-only.
+11. WASM geometry prep proposed-only.
+12. After compaction: resume here — skip full re-audit.
+13. Do not re-enable production flags casually.
+14. Do not activate spool / add root LICENSE.
+15. Keep discovering adjacent subsystems.
