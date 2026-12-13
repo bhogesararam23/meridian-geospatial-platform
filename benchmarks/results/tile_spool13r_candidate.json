@@ -1,0 +1,41 @@
+{
+  "parent_workflow": "6258b68a-103e-4045-94a6-d31ebfb50227",
+  "parent_status": "completed",
+  "parent_error": null,
+  "stages": [
+    {
+      "stage": "tile_plan",
+      "status": "completed",
+      "attempt": 1
+    },
+    {
+      "stage": "tile_assemble",
+      "status": "completed",
+      "attempt": 1
+    },
+    {
+      "stage": "tile_activate",
+      "status": "completed",
+      "attempt": 1
+    }
+  ],
+  "wall_s": 46.7,
+  "workers": 4,
+  "peak_rss_mb": 1189.2,
+  "disk_d_free_gb_start": 126.27,
+  "disk_d_free_gb_min": 126.27,
+  "temp_free_gb_start": 171.0,
+  "temp_free_gb_min": 170.79,
+  "candidate_key": "rel-m5-pilot-01-spool13r-webmerc",
+  "tile_build_version": "1.3",
+  "candidate": {
+    "status": "built",
+    "tile_count": 459,
+    "min_zoom": 0,
+    "max_zoom": 7,
+    "sha256": "b33c8ed02a2275ed028fbe84ba12bd8ce84622d259d737dc6fed9d03f123432c",
+    "locator": "file:///D:/meridian-geospatial-platform/data/artifacts/tilesets/b33c8ed02a2275ed028fbe84ba12bd8ce84622d259d737dc6fed9d03f123432c.pmtiles"
+  },
+  "active_unchanged": true,
+  "active_sha256": "370230ba02d8013b1c094d9b652d0f1ed5915cce7cc8b4340804fc583d0527d9"
+}

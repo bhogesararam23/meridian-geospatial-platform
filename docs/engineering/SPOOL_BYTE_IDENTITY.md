@@ -63,3 +63,21 @@ tests already prove spool↔in-memory encode bytes match under 1.3.
 
 Do not activate `rel-m5-pilot-01-spool-webmerc` (1.2) or
 `rel-m5-pilot-01-spool13-webmerc` without step 2–4.
+
+## Determinism twin (spool13r)
+
+Independent rebuild with `--tileset-base rel-m5-pilot-01-spool13r`
+(idempotency `tile-spool13r-m5-z0-7-bv1.3`, wall 46.7 s — partition
+stages largely replayed):
+
+| Field | Value |
+| --- | --- |
+| tileset_key | `rel-m5-pilot-01-spool13r-webmerc` |
+| sha256 | `b33c8ed02a2275ed028fbe84ba12bd8ce84622d259d737dc6fed9d03f123432c` |
+| vs spool13 | **identical** content-addressed locator |
+
+Report: `benchmarks/results/tile_spool13r_candidate.json`.
+
+Conclusion: under BUILD 1.3 the release+matrix encode is content-stable.
+Activation still requires a 1.3 serving rebuild or owner decoded-swap
+approval against the pre-1.3 active archive.
