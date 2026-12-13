@@ -357,5 +357,27 @@ class GatewayContract(RegionRegistryTest):
         self.assertIn(cm.exception.status, (401, 403))
 
 
+class HealthAndQcHelpers(unittest.TestCase):
+    def test_health_hits_unauthenticated_path(self):
+        f = Fake((200, {}, {"ok": True, "service": "meridian-gateway"}))
+        c = client(f)
+        self.assertTrue(c.health().get("ok"))
+        self.assertEqual(f.calls[0]["url"], "https://api.example.test/health")
+        self.assertEqual(f.calls[0]["method"], "GET")
+
+    def test_is_gateway_draining(self):
+        self.assertTrue(MeridianClient.is_gateway_draining(
+            MeridianError(503, "gateway_draining", "draining")))
+        self.assertFalse(MeridianClient.is_gateway_draining(
+            MeridianError(500, "boom", "nope")))
+
+    def test_map_match_qc_extract(self):
+        self.assertEqual(
+            MeridianClient.map_match_qc({"qc": {"match_fraction": 1.0}})[
+                "match_fraction"],
+            1.0)
+        self.assertIsNone(MeridianClient.map_match_qc({"matched": 2}))
+
+
 if __name__ == "__main__":
     unittest.main()

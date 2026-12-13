@@ -200,6 +200,39 @@ class MeridianClient:
     def usage(self) -> dict:
         return self._get("/v1/usage")
 
+    def health(self) -> dict:
+        """Unauthenticated liveness probe (``GET /health``)."""
+        status, headers, body = self._transport(
+            "GET", self.base_url + "/health",
+            {"Accept": "application/json"}, None, self.timeout)
+        raw = body.read() if hasattr(body, "read") else b""
+        if status >= 400:
+            raise self._error(status, headers, raw)
+        try:
+            return json.loads(raw.decode("utf-8") or "{}")
+        except json.JSONDecodeError:
+            return {"ok": status == 200, "raw": raw.decode("utf-8", "replace")}
+
+    @staticmethod
+    def is_gateway_draining(exc: BaseException) -> bool:
+        """True when a request failed because the gateway is draining (503)."""
+        if not isinstance(exc, MeridianError):
+            return False
+        if exc.status != 503:
+            return False
+        code = (exc.code or "").lower()
+        msg = (str(exc) or "").lower()
+        return "drain" in code or "drain" in msg or code in (
+            "service_unavailable", "gateway_draining")
+
+    @staticmethod
+    def map_match_qc(result: dict) -> dict | None:
+        """Return the ``qc`` block from a map-match response if present."""
+        if not isinstance(result, dict):
+            return None
+        qc = result.get("qc")
+        return qc if isinstance(qc, dict) else None
+
     # ------------------------------------------------------ search / geocode
 
     def search(self, q: str, *, lang=None, country=None, type=None, category=None,
