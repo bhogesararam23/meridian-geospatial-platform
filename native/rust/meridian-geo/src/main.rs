@@ -76,6 +76,7 @@ fn main() -> ExitCode {
         Some("terrain-hillshade") => cmd_terrain_hillshade(args),
         Some("resample-bilinear") => cmd_resample_bilinear(args),
         Some("grid-stats") => cmd_grid_stats(),
+        Some("engine-batch") => cmd_engine_batch(),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -728,6 +729,151 @@ fn cmd_overlaps_any() -> ExitCode {
     }
     let hit = overlaps_any(doc, &boxes);
     println!("{}", serde_json::json!({"overlaps": hit}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_engine_batch() -> ExitCode {
+    use meridian_geo::engine;
+    use meridian_geo::Aabb;
+
+    // stdin: {"ops":[{"op":"distances","pairs":[[lon1,lat1,lon2,lat2],...]},
+    //               {"op":"corridor_bbox","coords":[[lon,lat],...],"max_step_m":F},
+    //               {"op":"filter_radius","points":[[lon,lat],...],"lon":F,"lat":F,"radius_m":F,"prefilter":bool},
+    //               {"op":"overlaps","doc":[minx,miny,maxx,maxy],"boxes":[[...],...]}]}
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let Some(ops) = v.get("ops").and_then(|x| x.as_array()) else {
+        eprintln!("usage: engine-batch < {{\"ops\":[...]}}");
+        return ExitCode::from(2);
+    };
+    let mut results = Vec::new();
+    for opv in ops {
+        let op = opv.get("op").and_then(|x| x.as_str()).unwrap_or("");
+        match op {
+            "distances" => {
+                let mut pairs = Vec::new();
+                if let Some(arr) = opv.get("pairs").and_then(|x| x.as_array()) {
+                    for p in arr {
+                        if let Some(a) = p.as_array() {
+                            if a.len() >= 4 {
+                                pairs.push([
+                                    a[0].as_f64().unwrap_or(f64::NAN),
+                                    a[1].as_f64().unwrap_or(f64::NAN),
+                                    a[2].as_f64().unwrap_or(f64::NAN),
+                                    a[3].as_f64().unwrap_or(f64::NAN),
+                                ]);
+                            }
+                        }
+                    }
+                }
+                results.push(serde_json::json!({
+                    "op": "distances",
+                    "distances_m": engine::distances_m(&pairs),
+                }));
+            }
+            "corridor_bbox" => {
+                let max_step = opv.get("max_step_m").and_then(|x| x.as_f64()).unwrap_or(0.0);
+                let mut coords = Vec::new();
+                if let Some(arr) = opv.get("coords").and_then(|x| x.as_array()) {
+                    for p in arr {
+                        if let Some(a) = p.as_array() {
+                            if a.len() >= 2 {
+                                coords.push([
+                                    a[0].as_f64().unwrap_or(f64::NAN),
+                                    a[1].as_f64().unwrap_or(f64::NAN),
+                                ]);
+                            }
+                        }
+                    }
+                }
+                match engine::corridor_bbox(&coords, max_step) {
+                    Some(bb) => results.push(serde_json::json!({
+                        "op": "corridor_bbox",
+                        "min_lon": bb.min_x, "min_lat": bb.min_y,
+                        "max_lon": bb.max_x, "max_lat": bb.max_y,
+                    })),
+                    None => results.push(serde_json::json!({
+                        "op": "corridor_bbox", "empty": true,
+                    })),
+                }
+            }
+            "filter_radius" => {
+                let lon = opv.get("lon").and_then(|x| x.as_f64()).unwrap_or(0.0);
+                let lat = opv.get("lat").and_then(|x| x.as_f64()).unwrap_or(0.0);
+                let radius = opv.get("radius_m").and_then(|x| x.as_f64()).unwrap_or(0.0);
+                let prefilter = opv.get("prefilter").and_then(|x| x.as_bool()).unwrap_or(false);
+                let mut pts = Vec::new();
+                if let Some(arr) = opv.get("points").and_then(|x| x.as_array()) {
+                    for p in arr {
+                        if let Some(a) = p.as_array() {
+                            if a.len() >= 2 {
+                                pts.push((
+                                    a[0].as_f64().unwrap_or(f64::NAN),
+                                    a[1].as_f64().unwrap_or(f64::NAN),
+                                ));
+                            }
+                        }
+                    }
+                }
+                let idx = engine::filter_radius(&pts, lon, lat, radius, prefilter);
+                results.push(serde_json::json!({
+                    "op": "filter_radius", "indices": idx, "count": idx.len(),
+                }));
+            }
+            "overlaps" => {
+                let darr = opv.get("doc").and_then(|x| x.as_array());
+                let Some(darr) = darr else {
+                    results.push(serde_json::json!({"op":"overlaps","error":"bad doc"}));
+                    continue;
+                };
+                if darr.len() < 4 {
+                    results.push(serde_json::json!({"op":"overlaps","error":"bad doc"}));
+                    continue;
+                }
+                let doc = Aabb::new(
+                    darr[0].as_f64().unwrap_or(f64::NAN),
+                    darr[1].as_f64().unwrap_or(f64::NAN),
+                    darr[2].as_f64().unwrap_or(f64::NAN),
+                    darr[3].as_f64().unwrap_or(f64::NAN),
+                );
+                let mut boxes = Vec::new();
+                if let Some(barr) = opv.get("boxes").and_then(|x| x.as_array()) {
+                    for b in barr {
+                        if let Some(a) = b.as_array() {
+                            if a.len() >= 4 {
+                                boxes.push(Aabb::new(
+                                    a[0].as_f64().unwrap_or(f64::NAN),
+                                    a[1].as_f64().unwrap_or(f64::NAN),
+                                    a[2].as_f64().unwrap_or(f64::NAN),
+                                    a[3].as_f64().unwrap_or(f64::NAN),
+                                ));
+                            }
+                        }
+                    }
+                }
+                results.push(serde_json::json!({
+                    "op": "overlaps",
+                    "overlaps": engine::doc_overlaps(doc, &boxes),
+                }));
+            }
+            other => {
+                results.push(serde_json::json!({
+                    "op": other, "error": "unsupported op",
+                }));
+            }
+        }
+    }
+    println!("{}", serde_json::json!({"results": results, "count": results.len()}));
     ExitCode::SUCCESS
 }
 
