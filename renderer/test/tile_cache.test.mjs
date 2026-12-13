@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evictOldest, estimateDrawBudget } from "../src/tile_cache.js";
+import {
+  TileCache,
+  evictOldest,
+  estimateDrawBudget,
+  geometryFingerprint,
+} from "../src/tile_cache.js";
 
 test("evictOldest drops oldest until max", () => {
   const m = new Map([
@@ -23,4 +28,39 @@ test("estimateDrawBudget scales with tiles and layers", () => {
   assert.equal(b.text_draw_calls, 3);
   assert.equal(b.tile_uploads_pressure, 16);
   assert.equal(b.estimated_feature_passes, 16 * 4);
+});
+
+test("TileCache tracks hits misses and evicts", () => {
+  let t = 0;
+  const c = new TileCache(2, () => (++t));
+  c.touch("a", { bytes: 1 });
+  c.touch("b", { bytes: 2 });
+  assert.equal(c.get("a")?.bytes, 1);
+  c.touch("c", { bytes: 3 });
+  assert.equal(c.size, 2);
+  assert.equal(c.get("b"), undefined);
+  const s = c.stats();
+  assert.equal(s.hits, 1);
+  assert.equal(s.misses, 1);
+  assert.equal(s.hit_rate, 0.5);
+});
+
+test("geometryFingerprint is stable for same rings", () => {
+  const feats = [{
+    geometry: {
+      type: "LineString",
+      coordinates: [[0, 0], [10.4, 2.2], [20, 0]],
+    },
+  }];
+  const a = geometryFingerprint(feats, { quant: 1 });
+  const b = geometryFingerprint(feats, { quant: 1 });
+  assert.deepEqual(a, b);
+  assert.equal(a.point_count, 3);
+  const flipped = geometryFingerprint([{
+    geometry: {
+      type: "LineString",
+      coordinates: [[0, 0], [10.4, 3.2], [20, 0]],
+    },
+  }], { quant: 1 });
+  assert.notEqual(flipped.hash, a.hash);
 });
