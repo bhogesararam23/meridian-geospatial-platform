@@ -1,5 +1,20 @@
 # Execution journal
 
+## 2026-12-13 (continuation after compaction — ~71b6976+90 → +99)
+
+Resumed from `ENGINEERING_STATE` without full re-audit. Landed:
+
+- MVT multi-layer dual-run (`encode-mvt-layers` + harness); CI extended.
+- Haversine ranking share measured; FFI deferred (2.9 ms / 5k).
+- Rate-limit reserve=1 deny refunds; 8×200 benches.
+- Rust absolute turn restrictions + JSON sidecar + Python export helper.
+- DE undirected connectivity (36 components, ~99.93% giant).
+- Go CGNAT denial + `version`/`health` probe; inventory registry URLs.
+- Rust NDVI kernel research (~6× vs numpy synthetic).
+
+Still blocked: spool activation, root LICENSE, production flag flips.
+Still open: bearing-aware restrictions, NDVI COG FFI, PITR/TLS, second road source.
+
 ## 2026-12-13 (architecture evolution / multi-language)
 
 Started from verified `71b6976` on `origin/main`. Landed through `542ee81` (see `git log`).

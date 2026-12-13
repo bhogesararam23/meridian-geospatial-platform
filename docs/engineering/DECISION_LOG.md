@@ -46,6 +46,13 @@ Multi-layer partition dual-run (`encode-mvt-layers` + harness) confirms
 structural parity. Production tile encode stays Python until a worker
 migration ADR; dual-run is the regression gate, not byte identity.
 
+## 2026-12-13 — Defer PyO3 for NDVI / ranking FFI
+
+Synthetic NDVI ~6× and haversine absolute costs do not yet justify a
+PyO3/cdylib dependency in the Python package. Prefer CLI/gRPC dual-run
+and opt-in env flags until COG block profiles show GIL-bound hot paths.
+Community reports emphasize GIL release + buffer views when FFI does land.
+
 ## 2026-12-13 — Shortest excludes turn_penalty seconds
 
 Python ``RoutingGraph`` mixed ``turn_penalty_s`` into ``objective=shortest``

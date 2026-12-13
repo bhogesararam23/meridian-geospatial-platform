@@ -30,6 +30,7 @@ fn main() -> ExitCode {
         Some("encode-mvt-layers") => cmd_encode_mvt_layers(),
         Some("graph-connectivity") => cmd_graph_connectivity(args),
         Some("bench-ndvi") => cmd_bench_ndvi(args),
+        Some("normalize-name") => cmd_normalize_name(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -49,11 +50,33 @@ fn main() -> ExitCode {
                  encode-mvt-demo --features N > tile.mvt\n\
                  encode-mvt-layers < layers.json > tile.mvt\n\
                  graph-connectivity --graph g.mrgbin\n\
-                 bench-ndvi --n N --iters N"
+                 bench-ndvi --n N --iters N\n\
+                 normalize-name --text STR"
             );
             ExitCode::from(2)
         }
     }
+}
+
+fn cmd_normalize_name(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::normalize_name;
+
+    let mut text: Option<String> = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--text", Some(v)) => text = Some(v),
+            _ => {
+                eprintln!("usage: normalize-name --text STR");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(text) = text else {
+        eprintln!("usage: normalize-name --text STR");
+        return ExitCode::from(2);
+    };
+    println!("{}", serde_json::json!({"normalized": normalize_name(&text)}));
+    ExitCode::SUCCESS
 }
 
 fn cmd_bench_ndvi(mut args: impl Iterator<Item = String>) -> ExitCode {

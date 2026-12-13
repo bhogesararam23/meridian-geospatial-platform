@@ -10,9 +10,11 @@ on:
       - "tests/test_rust_router_bridge.py"
       - "tests/test_graph_connectivity_parity.py"
       - "tests/test_mvt_partition_dual_run.py"
+      - "tests/test_normalize_name_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
+      - "meridian/match/engine.py"
       - ".github/workflows/native-geo-quality.yml"
   pull_request:
     paths:
@@ -23,9 +25,11 @@ on:
       - "tests/test_rust_router_bridge.py"
       - "tests/test_graph_connectivity_parity.py"
       - "tests/test_mvt_partition_dual_run.py"
+      - "tests/test_normalize_name_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
+      - "meridian/match/engine.py"
       - ".github/workflows/native-geo-quality.yml"
 
 jobs:
@@ -53,4 +57,5 @@ jobs:
           tests.test_rust_router_bridge
           tests.test_graph_connectivity_parity
           tests.test_mvt_partition_dual_run
+          tests.test_normalize_name_parity
           -v
