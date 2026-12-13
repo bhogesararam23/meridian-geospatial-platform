@@ -257,6 +257,40 @@ class ArchiveStore:
     def has(self, sha256: str) -> bool:
         return self.blob_path(sha256).exists()
 
+    def list_blobs(self) -> dict:
+        """Enumerate on-disk CAS blobs (no re-hash).
+
+        Layout parity with Go ``list_blobs`` (acquire ≥0.1.5): walks
+        ``blobs/sha256/<hh>/<rest>``, skips ``.tmp-`` files. Does not
+        consult the ledger — use ``verify()`` for chain + digest audit.
+        """
+        listing = []
+        total = 0
+        if self.blobs.is_dir():
+            for p in sorted(self.blobs.rglob("*")):
+                if not p.is_file():
+                    continue
+                if ".tmp-" in p.name:
+                    continue
+                parent = p.parent.name
+                if len(parent) != 2:
+                    continue
+                sha = parent + p.name
+                if len(sha) != 64 or any(
+                        c not in "0123456789abcdef" for c in sha):
+                    continue
+                size = p.stat().st_size
+                listing.append({
+                    "sha256": sha, "size_bytes": size, "path": str(p)})
+                total += size
+        return {
+            "ok": True,
+            "blob_count": len(listing),
+            "size_bytes": total,
+            "listing": listing,
+            "path": str(self.blobs),
+        }
+
     def acknowledge_external_blob(
             self, sha256: str, *, size_bytes: int | None = None,
             source: str = "<external>", meta: dict | None = None,
