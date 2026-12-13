@@ -61,3 +61,13 @@ Hypothesis → experiment → baseline → result → decision → limitations �
 - **Decision:** Keep fixture-only evals; no hosted sandbox; no blob copies.
 - **Limitations:** PG search load / live PITR still NOT RUN.
 - **Follow-up:** Wire SDK smoke into CI isolated job when stable.
+
+## 2026-12-13 — 250-commit milestone continuum
+
+- **Hypothesis:** Checkpoint→schedule, cross-region query, retry-budget compose, and client mobile gates close Campaign 03 gaps without buses or scaffolds.
+- **Experiment:** `checkpoint_scheduler`, `cross_region_query`, `retry_budget_compose`, `mobile_adoption_gate`, `local_test_env`, `road_class_inventory`, `distributed_observability`.
+- **Baseline:** Prior 200–240 stack.
+- **Result:** 250+ commits since `4bdfec5`; no Kafka/NATS/gRPC; WebGL2 retained; TTL 0; OSM evaluation_only.
+- **Decision:** Continue file-lease distributed model; evidence-gated ops.
+- **Limitations:** CI queue deep; live PITR/TLS/1.3/reserve still NOT RUN.
+- **Follow-up:** Confirm Canonical on HEAD; feed DE timings into hierarchical bakeoff.
