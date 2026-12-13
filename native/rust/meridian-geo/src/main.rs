@@ -41,6 +41,7 @@ fn main() -> ExitCode {
         Some("destination") => cmd_destination(args),
         Some("midpoint") => cmd_midpoint(args),
         Some("radius-bbox") => cmd_radius_bbox(args),
+        Some("polyline-length") => cmd_polyline_length(args),
         Some("point-in-ring") => cmd_point_in_ring(args),
         Some("filter-bbox") => cmd_filter_bbox(args),
         Some("geohash-encode") => cmd_geohash_encode(args),
@@ -81,6 +82,7 @@ fn main() -> ExitCode {
                  destination --lon F --lat F --bearing F --distance-m F\n\
                  midpoint --lon1 F --lat1 F --lon2 F --lat2 F\n\
                  radius-bbox --lon F --lat F --radius-m F\n\
+                 polyline-length [--routing] < [[lon,lat],...]\n\
                  point-in-ring --x F --y F < [[x,y],...]\n\
                  filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]\n\
                  geohash-encode --lon F --lat F --precision N\n\
@@ -564,6 +566,71 @@ fn cmd_radius_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
         serde_json::json!({
             "min_lon": mnx, "min_lat": mny,
             "max_lon": mxx, "max_lat": mxy
+        })
+    );
+    ExitCode::SUCCESS
+}
+
+fn cmd_polyline_length(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::{polyline_length_m, polyline_length_routing_m};
+
+    let mut routing = false;
+    for a in args.by_ref() {
+        match a.as_str() {
+            "--routing" => routing = true,
+            _ => {
+                eprintln!("usage: polyline-length [--routing] < [[lon,lat],...]");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let mut buf = String::new();
+    if io::stdin().read_to_string(&mut buf).is_err() {
+        eprintln!("failed to read stdin");
+        return ExitCode::from(2);
+    }
+    let raw: serde_json::Value = match serde_json::from_str(&buf) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("invalid JSON: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let arr = match raw.as_array() {
+        Some(a) => a,
+        None => {
+            eprintln!("expected JSON array of [lon,lat]");
+            return ExitCode::from(2);
+        }
+    };
+    let mut coords: Vec<[f64; 2]> = Vec::with_capacity(arr.len());
+    for p in arr {
+        let pair = match p.as_array() {
+            Some(a) if a.len() >= 2 => a,
+            _ => {
+                eprintln!("expected [lon,lat] pairs");
+                return ExitCode::from(2);
+            }
+        };
+        coords.push([
+            pair[0].as_f64().unwrap_or(f64::NAN),
+            pair[1].as_f64().unwrap_or(f64::NAN),
+        ]);
+    }
+    let len = if routing {
+        polyline_length_routing_m(&coords)
+    } else {
+        polyline_length_m(&coords)
+    };
+    println!(
+        "{}",
+        serde_json::json!({
+            "length_m": len,
+            "earth_radius_m": if routing {
+                meridian_geo::EARTH_RADIUS_ROUTING_M
+            } else {
+                meridian_geo::EARTH_RADIUS_M
+            }
         })
     );
     ExitCode::SUCCESS

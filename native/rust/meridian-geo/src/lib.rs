@@ -14,6 +14,7 @@ mod connectivity;
 mod destination;
 mod midpoint;
 mod radius_bbox;
+mod length;
 mod geohash;
 mod terrain;
 mod edge_route;
@@ -31,6 +32,7 @@ pub use clip::{clip_polyline, clip_segment, Aabb};
 pub use destination::destination_point;
 pub use midpoint::midpoint;
 pub use radius_bbox::radius_bbox;
+pub use length::{polyline_length_m, polyline_length_m_r, polyline_length_routing_m};
 pub use geohash::{decode as geohash_decode, encode as geohash_encode};
 pub use terrain::{
     aspect_deg as terrain_aspect_deg, hillshade as terrain_hillshade,
@@ -52,8 +54,12 @@ pub use webmerc::{tile_xy as webmerc_tile_xy, MAX_LAT as WEBMERC_MAX_LAT};
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
-/// Mean Earth radius used by Meridian Python haversine (metres).
+/// Mean Earth radius used by Meridian search ranking haversine (metres).
 pub const EARTH_RADIUS_M: f64 = 6_371_000.0;
+
+/// Earth radius used by `meridian.routing.network` (metres).
+/// Distinct from [`EARTH_RADIUS_M`] — do not silently unify without an ADR.
+pub const EARTH_RADIUS_ROUTING_M: f64 = 6_371_008.8;
 
 /// Great-circle distance in metres (haversine).
 ///

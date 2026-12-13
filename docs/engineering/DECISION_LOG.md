@@ -99,6 +99,13 @@ Rust Douglas–Peucker (`simplify_rdp`) matched Shapely `out_len` but ran
 ~0.74× at 50k×20 (tol=0.5). Tile `simplify_for_zoom` stays Shapely
 `preserve_topology=True` for polygons; Rust RDP is for GEOS-free/WASM paths.
 
+## 2026-12-13 — Dual Earth radii (search vs routing) documented
+
+`meridian.search.rank` uses R=6_371_000 m; `meridian.routing.network`
+uses R=6_371_008.8 m. Difference ≈0.15 m on a 1° equator arc. Rust
+`polyline-length` defaults to search R; `--routing` selects network R.
+Unifying radii requires an ADR — do not silently change either constant.
+
 ## 2026-12-13 — Thin sphere kernels over geographiclib for buffers
 
 Destination/midpoint/haversine remain mean-sphere (R=6_371_000) matching
