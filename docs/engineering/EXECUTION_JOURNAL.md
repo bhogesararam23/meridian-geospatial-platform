@@ -1,5 +1,15 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~368 / SDKs + failure inject + HTTP Range)
+
+Campaign 03 advanced global infra: geo_compute partitions, job_protocol
++ Go 0.1.22 + failure_inject, search eval/cache, tile range/meta, raster
+region jobs, CAS replication, hierarchical route plan, Python/TS SDK
+fixtures. Canonical **success** through `5ad932c` / hierarchical /
+query_cache / http_range / reverse_eval. HEAD ~`8500cd8`. Still blocked:
+spool activate, LICENSE, 1.3, live PITR/TLS. Next: confirm Canonical on
+latest; wire QueryCache opt-in; keep discovering.
+
 ## 2026-12-13 (Campaign 03 — ~361 / replication + tile meta + raster shards)
 
 Continued from partitions/job_protocol/engine: `job_bridge`→scheduler,

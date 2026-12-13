@@ -718,3 +718,16 @@ export class MeridianClient {
       });
   }
 }
+
+export {
+  autocompleteCase,
+  reverseCase,
+  searchRelevanceCase,
+  suiteDocument,
+} from "./fixtures";
+export type {
+  AutocompleteCase,
+  RelevanceCase,
+  ReverseCase,
+} from "./fixtures";
+
