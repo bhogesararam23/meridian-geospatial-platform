@@ -38,10 +38,26 @@ class SecondSourceEvalTest(unittest.TestCase):
         self.assertIn("us-census-tiger", ids)
         self.assertIn("fhwa_hpms_arnold", ids)
         self.assertIn("osm-highways", ids)
+        self.assertIn("usgs-ntd", ids)
+        self.assertIn("bts-ntad-roads", ids)
         tiger_gate = next(
             g for g in rep["admission_gates"]
             if g["source_id"] == "us-census-tiger")
         self.assertTrue(tiger_gate["may_enter_admission_workflow"])
+
+    def test_usgs_ntd_quarantined_for_here_lineage(self):
+        g = admission_gate("usgs-ntd")
+        self.assertFalse(g["may_enter_admission_workflow"])
+        self.assertEqual(g["admission"], "not_admitted")
+        self.assertIn("HERE", g["reason"] or "")
+        cmp = compare_to_tiger("usgs-ntd")
+        self.assertEqual(
+            cmp["compatible_with_tiger_product"], "pending_rights_review")
+
+    def test_bts_ntad_not_admitted(self):
+        g = admission_gate("bts-ntad-roads")
+        self.assertFalse(g["may_enter_admission_workflow"])
+        self.assertIn("directionality", (g["reason"] or "").lower())
 
 
 if __name__ == "__main__":

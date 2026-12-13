@@ -80,6 +80,61 @@ CANDIDATES: dict[str, dict[str, Any]] = {
         ),
         "notes": "Never map OSM attributes into open product domains.",
     },
+    "usgs-ntd": {
+        "id": "usgs-ntd",
+        "name": "USGS National Transportation Dataset (NTD)",
+        "role": "second_source_candidate",
+        "licence_redistribution": "mixed_tiger_plus_here_quarantine",
+        "directional_metadata": "unknown_pending_schema_audit",
+        "turn_restrictions": "absent_or_unknown",
+        "update_frequency": "national_map_refresh",
+        "geographic_completeness": "us_national",
+        "quality_documented": True,
+        "compatible_with_tiger_product": "pending_rights_review",
+        "admission": "not_admitted",
+        "blocker": (
+            "USGS catalog states NTD/TNM transportation is based on "
+            "TIGER/Line and supplemented with HERE road data for tile "
+            "cache base maps; HERE-derived content requires explicit "
+            "redistribution rights verification before any product merge. "
+            "Do not treat free download as licence clearance."
+        ),
+        "evidence_urls": [
+            "https://data.usgs.gov/datacatalog/data/"
+            "USGS:ad3d631d-f51f-4b6a-91a3-e617d6a58b4e",
+        ],
+        "notes": (
+            "Research inventory only — quarantine until rights and "
+            "directionality schema are verified; not a TIGER replacement."
+        ),
+    },
+    "bts-ntad-roads": {
+        "id": "bts-ntad-roads",
+        "name": "BTS National Transportation Atlas Database (NTAD) roads",
+        "role": "second_source_candidate",
+        "licence_redistribution": "us_gov_work_verify_per_layer",
+        "directional_metadata": "unknown_pending_schema_audit",
+        "turn_restrictions": "absent_or_unknown",
+        "update_frequency": "ntad_release_cycle",
+        "geographic_completeness": "us_national_layers_vary",
+        "quality_documented": True,
+        "compatible_with_tiger_product": "pending_rights_review",
+        "admission": "not_admitted",
+        "blocker": (
+            "NTAD layers are typically U.S. government works but each "
+            "layer's source lineage and attribute rights must be verified "
+            "per release; directionality/turn fields are not yet audited "
+            "into Meridian's four-value oneway model."
+        ),
+        "evidence_urls": [
+            "https://www.bts.gov/geography/geospatial-portal/"
+            "NTAD-direct-download",
+        ],
+        "notes": (
+            "Candidate for schema inventory only; do not call admission "
+            "APIs or invent oneway from geometry."
+        ),
+    },
 }
 
 
