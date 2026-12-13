@@ -51,16 +51,17 @@ DE-scale preprocess + expansion counts still required.
 | Uni settled sum | 402,491 |
 | ALT settled sum | 65,623 |
 | Settled ratio ALT/uni | **0.163** |
-| Uni query sum | 0.085 s |
-| ALT query sum | 0.028 s |
+| Settled ratio bi/uni | **0.947** (weak on this OD set) |
+| Uni / ALT / bi query sums | see JSON |
 
 On DE road topology ALT is a clear expansion win (unlike the undirected
-synthetic grid). Results: `benchmarks/results/de_alt_mrgbin_2026-12-13.json`.
+synthetic grid). Bidirectional settled ≈ uni here — not a substitute for
+ALT. Results: `benchmarks/results/de_alt_mrgbin_2026-12-13.json`.
 
 ## Next evidence needed
 
-1. ~~Landmark preprocess wall time on DE mrgbin~~ done (~0.28 s / 8 L).
+1. ~~Landmark preprocess wall time on DE mrgbin~~ done (~0.23–0.28 s / 8 L).
 2. ~~Query expansion reduction vs uni~~ done (~0.16× settled).
 3. Whether edge-fraction Python parity still holds if ALT replaces the haversine heuristic.
-4. Bidirectional expansion counts on the same DE OD set.
+4. ~~Bidirectional expansion counts on the same DE OD set~~ done (~0.95×).
 5. RSS during landmark table residency (~8 × 168k × 8 B ≈ 10 MiB floats).

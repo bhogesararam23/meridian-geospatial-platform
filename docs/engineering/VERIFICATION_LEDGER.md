@@ -117,3 +117,8 @@
 | 2026-12-13 | `bench-dijkstra --side 200 --repeats 20` modes | uni 3.0 ms; bi 7.7 ms; alt 3.8 ms | bench_dijkstra_modes JSON |
 | 2026-12-13 | Native Go CI `eb2cc17` (**0.1.14**) | **success** | durable idempo-file |
 | 2026-12-13 | `python -m unittest tests.test_routing_uncertainty` | OK | uncertainty states |
+| 2026-12-13 | `python benchmarks/de_partition_stitch_parity.py` | equal=10 worse=0 better=0 missing=2; 26.9 s | stitch JSON |
+| 2026-12-13 | `bench-alt-mrgbin` DE 8L×8 pairs | equal=8; alt/uni=0.163; bi/uni=0.947; pre~0.23 s | de_alt_mrgbin JSON |
+| 2026-12-13 | `cargo test --lib` meridian-geo | 104 OK | ALT/bi settled stats |
+| 2026-12-13 | `python -m unittest tests.test_acquire_leases tests.test_acquire_go_worker_batch` | OK | file leases + batch skip |
+| 2026-12-13 | `python -m unittest tests.test_hpms_schema tests.test_graph_partition` | OK | orientation inventory + stitch |

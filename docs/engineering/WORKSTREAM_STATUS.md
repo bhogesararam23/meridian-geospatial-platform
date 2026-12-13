@@ -24,8 +24,11 @@
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
 | Rust `meridian-geo` | Kernels + engine facade + SCC/degrees; **98+** lib tests | RDP retain Shapely; XYZ retain; research-only |
 | Go acquire / hash | Opt-in + worker **v0.1.14** metrics + durable idempo-file + CAS | `TestWorkerDurableIdempoFile` |
-| Graph partition | DE quadrant border 0.078%; crosscut OD sample | `de_quadrant_partition` / `de_partition_crosscut` |
-| Routing search algos | Uni Dijkstra + bi-Dijkstra + ALT research | `lib.rs` Digraph; `alt.rs`; `ALT_LANDMARKS.md` |
+| Graph partition | DE border 0.078%; stitch equal=10; ADR-0018 proposed | stitch JSON; `ADR-0018-…` |
+| Routing search algos | DE ALT settled 0.16× uni; bi ~0.95×; cost parity | `bench-alt-mrgbin`; `ALT_LANDMARKS.md` |
+| Acquire leases | Multi-process file leases + Go batch skip | `leases.py`; `test_acquire_leases` |
+| Directionality uncertainty | unknown/low/stale/disputed states | `uncertainty.py` |
+| HPMS orientation inventory | Candidate fields listed; still not interpretable | `hpms_schema.inventory_orientation_fields` |
 | Renderer profile | CPU MVT/PMTiles decode microbench landed | `renderer/bench/decode_bench.mjs` |
 | Raster COG | Windowed reads + scale/offset/nodata/window_stats | `test_cog_scale_offset` |
 | Artifact lifecycle | 15-stage MRGBIN01 checklist | `test_artifact_lifecycle` |

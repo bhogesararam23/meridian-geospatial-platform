@@ -4,10 +4,10 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (~68 commits since `ac03957`).
+**HEAD:** verify with `git rev-parse HEAD` (~78 commits since `ac03957`).
 
-**CI:** Native Go **success** on **0.1.14** (`eb2cc17`). Canonical/Native
-Geo green on digraph work. Confirm latest HEAD. Do not re-audit.
+**CI:** Native Go **success** on **0.1.14**. Confirm Actions on latest HEAD
+(Canonical often lags). Do not re-audit.
 
 ## Do not repeat
 
@@ -28,30 +28,33 @@ Geo green on digraph work. Confirm latest HEAD. Do not re-audit.
 - Do not map OSM into open product (evaluation_only).
 - HPMS Facility Type one-way ≠ geometry orientation — do not invent yes/reverse.
 - TLS/PITR: config files alone ≠ complete (need handshake / drill evidence).
-- Digraph CLI wall spawn-dominated; in-process uni beats bi/ALT on 40k undirected grid.
-- No fake global graph coverage; DE quadrant border **0.078%**; stitched protocol open.
+- Digraph CLI wall spawn-dominated; undirected grid: uni beats bi/ALT.
+- **DE mrgbin ALT**: settled ratio **0.16×** vs uni; cost parity — grid result does not generalize.
+- No fake global graph coverage; DE quadrant border **0.078%**; stitch protocol **equal=10** on reachable sample.
 
 ## Recently verified (Campaign 02)
 
-- CI gate; directionality; GC; mrgbin CAS; engine uni/bi/ALT; **103** cargo tests.
-- Go **0.1.14** durable `--idempo-file`; digraph bench uni/bi/alt @40k.
-- DE quadrant partition + crosscut OD sample; coverage intel; renderer decode.
-- Artifact lifecycle + catalogue GC; TLS/PITR probes; TileSpool resume; turn QC.
+- CI gate; directionality + uncertainty; GC; mrgbin CAS; engine uni/bi/ALT.
+- Go **0.1.14** durable `--idempo-file` + Python file leases + worker-batch lease skip.
+- DE quadrant partition + crosscut + **same-OD stitch** (10 equal / 0 worse / 2 missing).
+- DE ALT preprocess ~0.23–0.28 s (8 L); expansion win recorded.
+- HPMS orientation/LRS field inventory (still not admitted).
+- Coverage intel; renderer decode; TileSpool resume; turn QC.
 
 ## Active next (15)
 
-1. Confirm Actions green on HEAD (incl. Native Go **0.1.14**).
+1. Confirm Actions green on HEAD (Canonical + Native Geo after Rust change).
 2. Owner spool vs 1.3 serving rebuild (no activate).
-3. Reserve=8 scratch trial on meridian_test.
-4. HPMS sample + orientation/LRS inventory (not admit).
-5. DE-scale ALT preprocess + expansion counts (in-process).
-6. Same-OD full vs stitched partition protocol.
-7. Distributed acquire leases (file idempo is single-process only).
-8. Actual PITR drill + TLS handshake evidence.
-9. Tile serving rebuild under 1.3 (safe env).
-10. Renderer GPU/draw profile beyond CPU decode.
-11. Edge-fraction A* + ALT bound parity.
-12. ADR-0017 owner review.
+3. Reserve=8 scratch trial on meridian_test (repeat / higher workers).
+4. Edge-fraction A* + ALT bound parity (open).
+5. Bidirectional settled counts on same DE OD set as ALT bench.
+6. ADR for partition artefact layout (evidence now sufficient to draft).
+7. Actual PITR drill + TLS handshake evidence.
+8. Tile serving rebuild under 1.3 (safe env).
+9. Renderer GPU/draw profile beyond CPU decode.
+10. ADR-0017 owner review.
+11. Distributed lease semantics across hosts (file leases are co-located FS only).
+12. Landmark RSS / table residency measurement.
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
 15. Keep discovering integrated subsystems.

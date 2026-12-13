@@ -259,10 +259,20 @@ impl Digraph {
         source: usize,
         target: usize,
     ) -> Option<(f64, Vec<usize>)> {
+        self.shortest_path_bidirectional_stats(source, target)
+            .map(|(c, p, _)| (c, p))
+    }
+
+    /// Bidirectional Dijkstra with settled-node count (fwd+rev first pops).
+    pub fn shortest_path_bidirectional_stats(
+        &self,
+        source: usize,
+        target: usize,
+    ) -> Option<(f64, Vec<usize>, u64)> {
         let n = self.adj.len();
         assert!(source < n && target < n);
         if source == target {
-            return Some((0.0, vec![source]));
+            return Some((0.0, vec![source], 0));
         }
         let rev = self.reverse_adj();
 
@@ -286,6 +296,7 @@ impl Digraph {
 
         let mut best = f64::INFINITY;
         let mut meet: Option<usize> = None;
+        let mut settled: u64 = 0;
 
         while !heap_f.is_empty() || !heap_b.is_empty() {
             let expand_fwd = match (heap_f.peek(), heap_b.peek()) {
@@ -302,17 +313,13 @@ impl Digraph {
                 if cost > dist_f[node] {
                     continue;
                 }
+                settled += 1;
                 if dist_b[node].is_finite() {
                     let cand = cost + dist_b[node];
                     if cand < best {
                         best = cand;
                         meet = Some(node);
                     }
-                }
-                // Prune: cannot beat best if remaining forward frontier mins
-                // already exceed best when combined with settled reverse.
-                if cost + heap_b.peek().map(|s| s.cost).unwrap_or(0.0) >= best {
-                    // still expand siblings; only stop when both fronts prune
                 }
                 for &(nxt, w) in &self.adj[node] {
                     let nd = cost + w;
@@ -332,6 +339,7 @@ impl Digraph {
                 if cost > dist_b[node] {
                     continue;
                 }
+                settled += 1;
                 if dist_f[node].is_finite() {
                     let cand = cost + dist_f[node];
                     if cand < best {
@@ -363,7 +371,6 @@ impl Digraph {
         if !best.is_finite() {
             return None;
         }
-        // Reconstruct: source → meet via prev_f, meet → target via prev_b
         let mut left = vec![meet];
         let mut cur = meet;
         while cur != source {
@@ -378,7 +385,7 @@ impl Digraph {
             right.push(cur);
         }
         left.extend(right);
-        Some((best, left))
+        Some((best, left, settled))
     }
 }
 

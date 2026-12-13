@@ -1,5 +1,18 @@
 # Decision log
 
+## 2026-12-13 — Partitioned road-graph artefacts (proposed)
+
+ADR-0018 proposes geographic/admin MRGBIN01 partitions plus a
+content-addressed border-overlay stitch. DE evidence: border 0.078%;
+stitch matched full Dijkstra on reachable sample ODs. Not accepted until
+owner review. MRGBIN02 not introduced for partitioning alone.
+
+## 2026-12-13 — DE ALT preferred over bi for expansion (research)
+
+On DE mrgbin OD sample, ALT settled ≈0.16× unidirectional Dijkstra;
+bidirectional ≈0.95×. Synthetic undirected grid previously favoured uni.
+Do not generalise grid results to road topology.
+
 ## 2026-12-13 — Do not add a software licence
 
 No root `LICENSE` exists. Choosing MIT, Apache-2.0, or another SPDX id would be a copyright grant. That was not done.

@@ -3061,8 +3061,10 @@ fn cmd_bench_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut equal = 0u64;
     let mut uni_settled_sum = 0u64;
     let mut alt_settled_sum = 0u64;
+    let mut bi_settled_sum = 0u64;
     let mut uni_s_sum = 0.0;
     let mut alt_s_sum = 0.0;
+    let mut bi_s_sum = 0.0;
     for i in 0..pairs {
         let s = (seed + i * stride) % n;
         let t = (seed + (i + 1) * stride) % n;
@@ -3075,32 +3077,69 @@ fn cmd_bench_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode {
         let t1 = std::time::Instant::now();
         let alt_r = meridian_geo::shortest_path_alt_stats(&g, &alt, s, t);
         let alt_s = t1.elapsed().as_secs_f64();
-        let (status, uni_cost, alt_cost, uni_set, alt_set) = match (&uni, &alt_r) {
-            (Some((cu, _, su)), Some((ca, _, sa))) => {
-                uni_settled_sum += *su;
-                alt_settled_sum += *sa;
-                uni_s_sum += uni_s;
-                alt_s_sum += alt_s;
-                if (cu - ca).abs() <= 1e-6 * cu.max(1.0) {
-                    equal += 1;
-                    ("equal", Some(*cu), Some(*ca), Some(*su), Some(*sa))
-                } else {
-                    ("cost_mismatch", Some(*cu), Some(*ca), Some(*su), Some(*sa))
+        let t2 = std::time::Instant::now();
+        let bi_r = g.shortest_path_bidirectional_stats(s, t);
+        let bi_s = t2.elapsed().as_secs_f64();
+        let (status, uni_cost, alt_cost, uni_set, alt_set, bi_cost, bi_set) =
+            match (&uni, &alt_r, &bi_r) {
+                (Some((cu, _, su)), Some((ca, _, sa)), Some((cb, _, sb))) => {
+                    uni_settled_sum += *su;
+                    alt_settled_sum += *sa;
+                    bi_settled_sum += *sb;
+                    uni_s_sum += uni_s;
+                    alt_s_sum += alt_s;
+                    bi_s_sum += bi_s;
+                    let ok_alt = (cu - ca).abs() <= 1e-6 * cu.max(1.0);
+                    let ok_bi = (cu - cb).abs() <= 1e-6 * cu.max(1.0);
+                    if ok_alt && ok_bi {
+                        equal += 1;
+                        (
+                            "equal",
+                            Some(*cu),
+                            Some(*ca),
+                            Some(*su),
+                            Some(*sa),
+                            Some(*cb),
+                            Some(*sb),
+                        )
+                    } else {
+                        (
+                            "cost_mismatch",
+                            Some(*cu),
+                            Some(*ca),
+                            Some(*su),
+                            Some(*sa),
+                            Some(*cb),
+                            Some(*sb),
+                        )
+                    }
                 }
-            }
-            (None, None) => ("both_unreachable", None, None, None, None),
-            _ => ("reachability_mismatch", None, None, None, None),
-        };
+                (None, None, None) => {
+                    ("both_unreachable", None, None, None, None, None, None)
+                }
+                _ => (
+                    "reachability_mismatch",
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                ),
+            };
         rows.push(serde_json::json!({
             "s": s,
             "t": t,
             "status": status,
             "uni_cost": uni_cost,
             "alt_cost": alt_cost,
+            "bi_cost": bi_cost,
             "uni_settled": uni_set,
             "alt_settled": alt_set,
+            "bi_settled": bi_set,
             "uni_s": uni_s,
             "alt_s": alt_s,
+            "bi_s": bi_s,
         }));
     }
     let compared = rows
@@ -3120,15 +3159,22 @@ fn cmd_bench_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode {
         "cost_equal": equal,
         "uni_settled_sum": uni_settled_sum,
         "alt_settled_sum": alt_settled_sum,
+        "bi_settled_sum": bi_settled_sum,
         "settled_ratio_alt_over_uni": if uni_settled_sum > 0 {
             alt_settled_sum as f64 / uni_settled_sum as f64
         } else {
             0.0
         },
+        "settled_ratio_bi_over_uni": if uni_settled_sum > 0 {
+            bi_settled_sum as f64 / uni_settled_sum as f64
+        } else {
+            0.0
+        },
         "uni_query_s_sum": uni_s_sum,
         "alt_query_s_sum": alt_s_sum,
+        "bi_query_s_sum": bi_s_sum,
         "rows": rows,
-        "note": "In-process DE/ALT research; preprocess excluded from query sums. Oneway::No expands both ways.",
+        "note": "In-process DE uni/bi/ALT research; preprocess excluded from query sums. Oneway::No expands both ways.",
     });
     println!("{out}");
     ExitCode::SUCCESS
