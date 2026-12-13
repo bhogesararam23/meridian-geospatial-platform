@@ -21,8 +21,8 @@ When set, `OfflineRoutingService.route` would:
 
 1. Snap with existing Python `_snap_one` (package index).
 2. Call `MrgbinRouter.route` with `pkg_index` + fractions.
-3. Rebuild geometry / narrative from Python edge list using returned edge ids
-   (or return distance-only until geometry assembly is ported).
+3. Convert Rust `segments` via `path_from_rust_result` → `service.assemble_route`
+   (helper landed; serve wire still opt-in / not default).
 
 ## Non-goals (first wire)
 

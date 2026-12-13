@@ -93,3 +93,36 @@ class MrgbinRouter:
     def __exit__(self, *exc):
         self.close()
         return False
+
+
+def path_from_rust_result(g, rust: dict) -> dict | None:
+    """Convert a Rust route JSON (with segments) into engine.route shape.
+
+    Remaps ``edge_id`` → ``g.edges`` index. Infers ``dir`` from f0/f1
+    (``f`` when f1>=f0 else ``b``). Returns None if any edge_id is missing.
+    """
+    if not rust.get("ok"):
+        return None
+    segs_in = rust.get("segments") or []
+    if not segs_in:
+        return None
+    id_to_ei = {e["edge_id"]: i for i, e in enumerate(g.edges)}
+    segments = []
+    for s in segs_in:
+        eid = s.get("edge_id")
+        ei = id_to_ei.get(eid)
+        if ei is None:
+            return None
+        f0, f1 = float(s["f0"]), float(s["f1"])
+        segments.append({
+            "edge_index": ei,
+            "dir": "f" if f1 >= f0 else "b",
+            "f0": f0,
+            "f1": f1,
+        })
+    return {
+        "segments": segments,
+        "cost": float(rust["cost"]),
+        "expanded": 0,
+        "router": "rust_mrgbin",
+    }

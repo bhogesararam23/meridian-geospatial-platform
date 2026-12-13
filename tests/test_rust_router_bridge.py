@@ -54,6 +54,44 @@ class RustRouterBridgeTest(unittest.TestCase):
         os.environ.pop("MERIDIAN_RUST_ROUTER", None)
         self.assertFalse(rust_router.rust_router_enabled())
 
+    def test_path_from_rust_segments_assembles(self):
+        from meridian.routing import engine, network, service
+
+        D = 0.001
+        feats = [
+            {"parts": [[(0, 0), (D, 0)]], "attrs": {
+                "name": "A", "road_class": "S1400", "road_kind": "road",
+                "oneway": "no", "access_vehicle": "yes",
+                "access_bicycle": "yes", "access_foot": "yes",
+                "maxspeed_kmh": None, "surface": None, "toll": None,
+                "source_feature_id": "t1", "licence_domain": "open"}},
+            {"parts": [[(D, 0), (2 * D, 0)]], "attrs": {
+                "name": "B", "road_class": "S1400", "road_kind": "road",
+                "oneway": "no", "access_vehicle": "yes",
+                "access_bicycle": "yes", "access_foot": "yes",
+                "maxspeed_kmh": None, "surface": None, "toll": None,
+                "source_feature_id": "t2", "licence_domain": "open"}},
+        ]
+        topo = network.build_topology(feats)
+        g = engine.RoutingGraph.from_topology(topo, "car", "shortest")
+        # Synthetic rust result matching topo edge ids
+        e0, e1 = g.edges[0]["edge_id"], g.edges[1]["edge_id"]
+        rust = {
+            "ok": True,
+            "cost": 0.5 * g.edges[0]["length_m"] + 0.5 * g.edges[1]["length_m"],
+            "path": [e0, e1],
+            "segments": [
+                {"edge_index": 0, "edge_id": e0, "f0": 0.5, "f1": 1.0},
+                {"edge_index": 1, "edge_id": e1, "f0": 0.0, "f1": 0.5},
+            ],
+        }
+        path = rust_router.path_from_rust_result(g, rust)
+        self.assertIsNotNone(path)
+        asm = service.assemble_route(g, path)
+        self.assertGreater(asm["distance_m"], 0)
+        self.assertEqual(asm["geometry"]["type"], "LineString")
+        self.assertGreaterEqual(len(asm["geometry"]["coordinates"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
