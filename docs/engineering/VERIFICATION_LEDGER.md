@@ -61,3 +61,7 @@
 | 2026-12-13 | `go test` meridian-acquire + version | OK; **0.1.2** | Range resume `partial_path` |
 | 2026-12-13 | `scripts/smoke_tile_host_port.py` | health ok; tilesets=0 on deploy DB | host :8787 mapped |
 | 2026-12-13 | `test_publish_https_forwards_partial_path` | OK | Python bridge |
+| 2026-12-13 | geohash vs XYZ DE sample | xyz z11=72; gh p6=14673; spot_ok | retain XYZ |
+| 2026-12-13 | `go test` + version 0.1.3 | OK; ops include head_url | Range + HEAD |
+| 2026-12-13 | `tests.test_bboxutil` + split-bbox CLI | OK | search wrap viewbox |
+| 2026-12-13 | `scripts/smoke_tile_host_port.py` | health ok; tilesets=0 | after recreate |

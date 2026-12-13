@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `efbf2b5` — verify with `git rev-parse HEAD` (`71b6976` → **~214** commits).
+**HEAD:** `1b26878` — verify with `git rev-parse HEAD` (`71b6976` → **~217** commits).
 
 ## Do not repeat
 
@@ -22,10 +22,10 @@
 
 ## Recently verified
 
-- Deploy tile **host :8787** health OK; tilesets=[] on deploy DB.
-- Rust: tile-xy, simplify-rdp, clip-polyline, bearing, filter-bbox, geohash.
-- Go acquire **0.1.3** Range resume + `head_url`; `MERIDIAN_ACQUIRE_PARTIAL_DIR`.
-- refresh_snapshot coverage stage opt-in; geohash vs XYZ retain XYZ.
+- Search viewbox **antimeridian wrap** (`min_lon>max_lon`) → split boxes in retrieve/rank.
+- Rust `split-bbox` + Python `bboxutil` aligned; deploy tile :8787 health OK.
+- Go acquire **0.1.3** (`head_url` + Range `partial_path`); refresh coverage stage.
+- Rust kernels: tile-xy, RDP, clip, bearing, filter-bbox, geohash, antimeridian.
 
 ## Active next (15)
 
@@ -43,4 +43,4 @@
 12. After compaction: resume here — skip full re-audit.
 13. Do not re-enable production flags casually.
 14. Do not activate spool / add root LICENSE.
-15. Keep discovering (search, CAS, more infra).
+15. Keep discovering (CAS, more search/routing/infra).
