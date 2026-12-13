@@ -1,5 +1,16 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~41 commits / soft-mode gate + QueryCache + engine-batch)
+
+From bdfec5\: geo_compute partitions/cross-region/incremental; worker_registry;
+job_protocol+Go 0.1.22+failure_inject+multi-worker; Rust engine facade +
+engine-batch validate_ring/tile_xy; search evals + opt-in QueryCache
+(autocomplete+/v1/search); tile range/meta/region encode; raster region_jobs;
+CAS replication; hierarchical plan; access+speed inventories→graph_qc;
+soft_mode_gate (never production_ready); Python/TS SDK fixtures. Native Geo
+success on \8f7e577\. HEAD \88397fe\. Still blocked: spool activate, LICENSE,
+1.3, live PITR/TLS. Next: confirm Canonical on HEAD; keep discovering.
+
 ## 2026-12-13 (Campaign 03 — ~368 / SDKs + failure inject + HTTP Range)
 
 Campaign 03 advanced global infra: geo_compute partitions, job_protocol
