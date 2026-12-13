@@ -319,6 +319,22 @@ def final_bearing_deg(lon1: float, lat1: float,
     return (initial_bearing_deg(lon2, lat2, lon1, lat1) + 180.0) % 360.0
 
 
+def geodesic_midpoint(lon1: float, lat1: float,
+                      lon2: float, lat2: float) -> tuple[float, float]:
+    """Great-circle midpoint (half haversine along initial bearing).
+
+    Parity with ``meridian_geo::midpoint``. Also equals
+    ``interpolate_geodesic(..., 0.5)``.
+    """
+    from .rank import _haversine_m
+
+    dist = _haversine_m(lon1, lat1, lon2, lat2)
+    if dist == 0.0:
+        return lon1, lat1
+    brg = initial_bearing_deg(lon1, lat1, lon2, lat2)
+    return destination_point(lon1, lat1, brg, dist / 2.0)
+
+
 def _bearing_deg(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
     """Internal alias — prefer ``initial_bearing_deg`` in new call sites."""
     return initial_bearing_deg(lon1, lat1, lon2, lat2)
