@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `8983af1` — verify with `git rev-parse HEAD` (`71b6976` → **~308** commits).
+**HEAD:** verify with `git rev-parse HEAD` (`71b6976` → **~310** commits this campaign).
 
 ## Do not repeat
 
@@ -19,7 +19,7 @@
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
 - When recreating deploy tile, unset host `MERIDIAN_PG_DB`.
-- Terrain/resample/cross-track/PIP/grid-stats/aggregate-cells/rhumb/sphere-area/densify/tile-bounds Rust research-only; COG/snap stay GDAL/planar.
+- Terrain/resample/cross-track/PIP/grid-stats/aggregate-cells/rhumb/sphere-area/densify/tile-bounds/coords-aabb Rust research-only; COG/snap stay GDAL/planar.
 - Do not silently unify search R=6371000 vs routing R=6371008.8 (ADR-0017 **proposed**).
 - Do not replace offline planar snap with sphere XT based on mid-lat Δ alone (high-lat Δ≈99 m; polar75 Δ≈253 m).
 - grid-stats CLI: encode missing samples as JSON `null` (not NaN tokens).
@@ -27,17 +27,17 @@
 
 ## Recently verified (this continuation)
 
-- Rust: PIP boundary, aggregate/coarsen/tile-bounds, rhumb, sphere area, densify (**80** cargo lib tests); Go acquire **0.1.7** `inventory_blobs`.
-- Gateway: `reservation_snapshot` + usage_summary local_reservations.
-- Analytic radius_bbox; ADR-0017 proposed; snap planar vs sphere + polar stress.
-- `ArchiveStore.list_blobs` / `inventory` / `stat` + CLI + Go parity.
-- CI native-geo-quality extended for new parity modules.
+- Rust kernels through densify/tile-bounds/coords-aabb (**82** cargo lib tests); Go acquire **0.1.7**.
+- Gateway: reservation_snapshot + /metrics gauges for reserve trials.
+- CAS list/inventory/stat + CLI + Go parity.
+- CI native-geo-quality extended.
+- Polar snap Δ≈253 m @75° — planar offline retained.
 
 ## Active next (15)
 
 1. Owner decision: activate spool (decoded swap) vs rebuild active under 1.3.
 2. Browser smoke vs spool13 once a tileset is listed.
-3. Gateway reserve=8 ops trial (default stays 1) — use reservation_snapshot.
+3. Gateway reserve=8 ops trial (default stays 1) — use reservation_snapshot + metrics gauges.
 4. Ops: CAS verify/stat/list/inventory on large pulls.
 5. Optional H3 polyfill only after licence review.
 6. Native FFI only if profiled.
