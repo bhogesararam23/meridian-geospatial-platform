@@ -151,3 +151,8 @@
 | 2026-12-13 | `node --test renderer/test/tile_cache.test.mjs` | 6/6 pass | invalidate + visibility budget |
 | 2026-12-13 | Canonical CI on `8ccac15` | **success** | generation_id fix |
 | 2026-12-13 | `tests.test_routing_map_match_qc` count/list | OK | `3af3728` |
+| 2026-12-13 | Native Go CI **0.1.18** (`aad8a35`) | **success** | drain control |
+| 2026-12-13 | Canonical CI `e04b01a` | **success** | metrics stale purge |
+| 2026-12-13 | `ch_research_parity` + `parallel_encode_makespan` | OK results JSON | lab registry |
+| 2026-12-13 | `archive stream-verify` CLI smoke | ok | large-file hash |
+| 2026-12-13 | DE MRALT01 local ALT vs Dijkstra | cost match; settled 7083 | gitignored artifacts |

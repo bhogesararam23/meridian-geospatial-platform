@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~188 commits / subscriptions + stream-verify CLI)
+
+Continued: spatial subscription overlap + coverage fold; archive
+stream-verify CLI; metrics stale purge (Canonical green `e04b01a`);
+Go **0.1.18** CI green. Still blocked: spool activate, LICENSE,
+production flags, 1.3 rebuild (55432), PITR/TLS. Next: Canonical on
+latest; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~183 commits / conflicts + reserve purge + stream verify)
 
 Continued: conflict severity + coverage Q&A; ratelimit stale purge;

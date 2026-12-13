@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `46caddd` (~183 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `2a62314` (~188 commits since `ac03957`).
 
-**CI:** Native Go **0.1.18** **success**. Canonical runs in flight on recent HEAD — confirm before claiming green on latest. Do not re-audit.
+**CI:** Native Go **0.1.18** **success**. Canonical **success** on `e04b01a` (metrics purge). Confirm latest HEAD Canonical. Do not re-audit.
 
 ## Do not repeat
 
@@ -31,20 +31,19 @@
 - `MERIDIAN_PG_BUDGET` default off — do not enable in production without review.
 - Drain middleware: `/health` and `/metrics` exempt from 503.
 - Toy CH is research-only — not wired into the router.
+- Spatial subscriptions are interest records only — no Kafka/NATS/gRPC.
 
 ## Recently verified (this segment)
 
-- MRALT generation_id + autodiscover; DE local ALT cost parity (settled 7083).
-- Soft-mode sources + coverage Q&A; lease inventory; parallel encode + lab results.
-- Time-dependent feed guard; GC text reports; multi-worker reserve model.
-- Renderer invalidate/visibility; map-match QC; lifecycle `has_mralt`.
-- Toy CH + partition_set verify; Go **0.1.18** drain + Python bridge.
-- NBR index; conflict severity + coverage high-severity Q&A.
-- Rate-limit stale reservation purge; streaming CAS SHA-256 verify.
+- MRALT autodiscover + DE local ALT cost parity; soft-mode + coverage Q&A.
+- Go **0.1.18** drain + Python bridge; NBR; toy CH + lab makespan.
+- Conflict severity; ratelimit stale purge + metrics scrape; stream-verify CLI.
+- Spatial subscription overlap helpers folded into coverage intel.
+- Canonical green on `e04b01a`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on latest HEAD (`46caddd`+).
+1. Confirm Canonical green on latest HEAD (`2a62314`+).
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
