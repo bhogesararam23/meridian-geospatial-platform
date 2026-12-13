@@ -86,7 +86,21 @@ Python ``RoutingGraph`` mixed ``turn_penalty_s`` into ``objective=shortest``
 returns 0 for shortest and the profile table for fastest. Covered by
 ``test_shortest_excludes_turn_penalty_seconds``.
 
+## 2026-12-13 — Retain XYZ coverage cells; geohash research-only
+
+DE bbox sampling (`geohash_vs_xyz_de_2026-12-13.json`): Web Mercator XYZ
+z11 ≈ 72 cells vs geohash precision-6 ≈ 14k cells for the same sample grid.
+Geohash remains a hierarchical-ID experiment (`meridian-geo` CLI); coverage
+indexing stays XYZ. No hybrid-ID migration without a dedicated ADR.
+
+## 2026-12-13 — Retain Shapely/GEOS for tile simplify
+
+Rust Douglas–Peucker (`simplify_rdp`) matched Shapely `out_len` but ran
+~0.74× at 50k×20 (tol=0.5). Tile `simplify_for_zoom` stays Shapely
+`preserve_topology=True` for polygons; Rust RDP is for GEOS-free/WASM paths.
+
 ## Rejected
 
 - Caching the Postgres rate-limit counter in process. ADR-0015 keeps the counter in Postgres so workers share one count. A local cache would under-count across processes. Not implemented.
 - Running the coverage database test against the pilot. `truncate_canonical` would erase it.
+- Replacing coverage XYZ cells with geohash based on DE cardinality alone.
