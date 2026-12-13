@@ -1,5 +1,14 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~330 commits / structure subscriptions + native edge-route + Go 0.1.21)
+
+structure-gap spatial match + CLI; map-match snap jumps + verification fold-in;
+Rust engine edge-fraction facade; renderer prefetch plan; CAS incoming
+staleness + integrity fold-in; graph self-loop QC; Go **0.1.21** rate_limited
+metrics. Canonical green `d25c29f`; Renderer green `e418732`. Still blocked:
+spool activate, LICENSE, 1.3 rebuild, live PITR/TLS. Next: confirm CI on HEAD;
+keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~318 commits / terrain+NDVI plans + gateway fairness)
 
 terrain_plan + ndvi_plan; fairness_score + abuse_burst CLI; CAS integrity

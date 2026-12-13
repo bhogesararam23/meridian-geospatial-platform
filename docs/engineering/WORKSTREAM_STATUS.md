@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13 (~304 commits since ac03957). Prefer `git rev-parse HEAD`.
+**Updated:** 2026-12-13 (~330 commits since ac03957). Prefer `git rev-parse HEAD`.
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
@@ -23,7 +23,7 @@
 | CI isolation | PG port+password restore; Native deps; Registry scoped | Canonical green `a5731a0` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
 | Rust `meridian-geo` | Kernels + engine facade + SCC/degrees; **98+** lib tests | RDP retain Shapely; XYZ retain; research-only |
-| Go acquire / hash | Opt-in + worker **v0.1.20** zip list + drain-reject + rate-table + CAS | `list_zip_members`; `rejected_while_draining` |
+| Go acquire / hash | Opt-in + worker **v0.1.21** zip list + drain-reject + rate_limited metric + CAS | `list_zip_members`; `rate_limited` |
 | Graph partition | DE border 0.078%; stitch equal=10; ADR-0018 proposed; MRGOVL01 local CAS | stitch/overlay JSON; catalogue partition_set |
 | Routing search algos | Node ALT 0.16×; edge ALT+f-prune **~0.05×**; offline ALT wire + **MRALT01** | `write-alt-mrgbin`; `MERIDIAN_RUST_ROUTER_ALT` |
 | Acquire leases | File leases + inventory + cooperative heartbeat | `leases.run_with_heartbeat` |
@@ -46,11 +46,14 @@
 | Tile parallel encode | Makespan research bench (production sequential) | `parallel_encode_bench.py` |
 | Acquire leases | Inventory live/expired without delete | `leases.inventory` |
 | Map-match API | `matches` rows + `qc` summary on responses | `service.map_match` |
-| Go acquire | **0.1.20** drain reject + cancelled metrics | Native Go green `aaa2245` |
+| Go acquire | **0.1.21** drain reject + rate_limited metrics | Native Go on `561c21d`+ |
 | Raster metadata QC | inspect/validate + stats_plan gate | `metadata_qc.py`; `inspect_with_qc` |
 | Package structure QC | integrity + edge/turn/directionality | `package.verify_structure` |
 | Catalogue content rehash | `--rehash` sample via verify_blobs | `verify_catalogue_content` |
-| Routing verification | turn/oneway/disconnected + sparse fixtures | `route-verify`; `sparse_fixtures` |
+| Routing verification | turn/oneway/disconnected/map_match + sparse fixtures | `route-verify`; `sparse_fixtures` |
+| Spatial structure gaps | package structure → subscription match | `match_structure_gap`; CLI |
+| Renderer prefetch | coveringTiles margin + cache miss diff | `prefetchCoveringTiles`; `prefetchMisses` |
+| CAS interrupted puts | incoming staleness + integrity fold-in | `incoming_staleness_report` |
 | Extract planning | resume_plan + bounded batch | `extract_plan.py` |
 | CAS prefix verify | truncated upload detection | `stream-verify --prefix-length` |
 | Renderer visual FP | fingerprintDecodedTile + lab bench | `tile_cache.js`; decode/visual benches |

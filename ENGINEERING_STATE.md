@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `463c533` (~319 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `3452823` (~330 commits since `ac03957`).
 
-**CI:** Canonical **success** on `3671fc3`+ earlier; confirm `463c533`+. Native Go **success** on `aaa2245` (**0.1.20**). Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
+**CI:** Canonical **success** on `d25c29f`+; Native Geo **success** on `d25c29f`; Renderer **success** on `e418732`; Native Go in progress on `561c21d` (**0.1.21**). Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
 
 ## Do not repeat
 
@@ -14,7 +14,7 @@
 - No full repository re-audit after compaction — resume from this file.
 - Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3/C++/Tauri/WASM not scaffolded.
 - Do not activate 1.2/1.3 spool without owner steps.
-- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.20** local).
+- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.21** local).
 - Spool rebuild must pin pilot PostGIS **55432** — and **restore** env after tests.
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
@@ -37,26 +37,28 @@
 - HPMS / USGS NTD / BTS NTAD / second-source eval is **not_admitted**; USGS NTD HERE lineage quarantine.
 - Never map `unknown` → asserted `no` (see `directionality.admission_rules`).
 - Acquire scheduler/worker-loop/scheduled_go never bypasses Python dataset authorization.
-- Renderer residencyReport / tile window / fingerprintDecodedTile are CPU hints — not RSS/GPU/screenshots.
+- Renderer residencyReport / tile window / fingerprintDecodedTile / prefetch plans are CPU hints — not RSS/GPU/screenshots.
 - Soft-mode rights_review_checklist never auto-admits.
 - Production `MERIDIAN_RATELIMIT_RESERVE` default stays **1**.
-- Go drain (0.1.20+) rejects new tickets with `cancelled` until quit.
+- Go drain (0.1.20+) rejects new tickets with `cancelled` until quit; **0.1.21** adds `rate_limited` metric.
 - offline-nav `verify_package_structure` is **opt-in**.
 - Sparse fixtures are hand-built test graphs — not production coverage.
 - CAS integrity evidence requires sample_ok=true — inventory alone insufficient.
+- `incoming_staleness_report` / integrity audit never delete leftovers — use purge_tmp after review.
 
 ## Recently verified (this segment)
 
-- Raster metadata_qc + stats_plan + terrain_plan + **ndvi_plan**.
-- Catalogue `--rehash`; lifecycle content_rehash; CAS prefix verify; integrity evidence gate.
-- Graph/package structure QC; routing verification + sparse offline differentials.
-- Acquire metrics + extract resume/batch; Go **0.1.20** CI green.
-- Renderer fingerprintDecodedTile; gateway fairness_score + abuse_burst CLI.
-- Canonical green on `3671fc3`+.
+- Spatial `match_structure_gap` + CLI `structure-gap-match`.
+- Map-match snap-path jumps; verification suite map_match fold-in.
+- Rust engine facade `route_edge_fraction` / `edge_graph_from_rows`.
+- Renderer prefetchCoveringTiles + prefetchMisses.
+- CAS incoming staleness report + integrity audit fold-in.
+- Graph QC self-loops; Go acquire **0.1.21** rate_limited metrics.
+- Canonical green on `d25c29f`; Renderer green on `e418732`.
 
 ## Active next (15)
 
-1. Confirm Canonical on `463c533`+.
+1. Confirm Canonical + Native Go on `3452823` / `561c21d`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.

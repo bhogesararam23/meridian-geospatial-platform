@@ -1,5 +1,17 @@
 # Decision log
 
+## 2026-12-13 — Go acquire rate_limited metric (0.1.21)
+
+Token-bucket denials increment both `completed_err` and dedicated
+`rate_limited`. Co-located quota pressure is observable without Redis/
+distributed counters. Policy authorization remains Python-only.
+
+## 2026-12-13 — CAS incoming staleness is report-only
+
+`incoming_staleness_report` ages `.incoming-` / `.tmp-` leftovers with a
+grace window. Integrity audit folds stale counts but never deletes —
+ops call `purge_tmp` after review so in-progress puts stay protected.
+
 ## 2026-12-13 — Go acquire drain rejects until quit (0.1.20)
 
 After `drain`, the worker stays alive, rejects new tickets with

@@ -2,6 +2,11 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Canonical CI `d25c29f` | **success** | edge-fraction engine + map-match jumps |
+| 2026-12-13 | Renderer CI `e418732` | **success** | prefetch covering plan |
+| 2026-12-13 | Native Geo CI `d25c29f` | **success** | engine route_edge_fraction |
+| 2026-12-13 | `go test ./...` meridian-acquire 0.1.21 | OK | rate_limited metric |
+| 2026-12-13 | `node --test` mercator+tile_cache | 20 pass | prefetch + fingerprint |
 | 2026-12-13 | Native Go CI `aaa2245` (0.1.20) | **success** | drain reject cancelled |
 | 2026-12-13 | Canonical CI `f00deee` / `5d0aa41` / `fed2c3d` | **success** | state pin / structure QC |
 | 2026-12-13 | `node --test renderer/test/tile_cache.test.mjs` | 10 pass | fingerprintDecodedTile |
