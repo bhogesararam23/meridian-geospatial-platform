@@ -196,6 +196,16 @@ def cmd_archive_verify_blobs(args) -> int:
     return 0 if rep.get("ok") else 1
 
 
+def cmd_archive_catalogue_verify(args) -> int:
+    """Verify routing artefact catalogue digests against the CAS store."""
+    from .archive.store import ArchiveStore
+    from .routing.catalogue import verify_against_store
+    store = ArchiveStore(args.root)
+    rep = verify_against_store(args.catalogue, store)
+    print(json.dumps(rep, indent=2, sort_keys=True, default=str))
+    return 0 if rep.get("ok") else 1
+
+
 def cmd_archive_stream_verify(args) -> int:
     """Stream-hash a filesystem path and compare to an expected digest."""
     from .archive.stream_verify import verify_path
@@ -941,6 +951,12 @@ def main(argv=None) -> int:
     pvb.add_argument("sha256", nargs="+")
     pvb.add_argument("--root", default=str(DEFAULT_ROOT))
     pvb.set_defaults(fn=cmd_archive_verify_blobs)
+    pcv = asub.add_parser(
+        "catalogue-verify",
+        help="verify routing artefact catalogue digests against CAS store")
+    pcv.add_argument("catalogue", help="path to catalogue JSON")
+    pcv.add_argument("--root", default=str(DEFAULT_ROOT))
+    pcv.set_defaults(fn=cmd_archive_catalogue_verify)
     psv = asub.add_parser(
         "stream-verify",
         help="chunked SHA-256 verify of a filesystem path (large artifacts)")
