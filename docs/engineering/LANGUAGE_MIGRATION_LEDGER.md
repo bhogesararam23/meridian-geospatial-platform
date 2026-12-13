@@ -15,14 +15,14 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Coverage aggregation | Python/SQL | SQL retain | 9 coverage cell/attribution tests OK on meridian_test | test_coverage_* | **retain** | — | Postgres-bound; no Rust until profiled |
 | Archive SHA-256 helper | Python hashlib | Go `meridian-hash` | Streaming digest parity | Python↔Go parity OK | **parity** | keep Python | Used by meridian-acquire |
 | Acquisition local-file publish | Python ArchiveStore | Go `meridian-acquire` | Same `blobs/sha256/<hh>/<rest>` layout | parity test OK | **parity** (file tickets) | Python acquire | HTTPS GET added; policy still Python |
-| Acquisition workers | Python | Go | Process fan-out / deploy | Opt-in engine + SSRF host guard | **in_progress** | Python acquire | `MERIDIAN_ACQUIRE_USE_GO`; policy still Python |
+| Acquisition workers | Python | Go | Process fan-out / deploy | Opt-in + SSRF + `check_url`/`hash_file` (v0.1.1) | **in_progress** | Python acquire | `MERIDIAN_ACQUIRE_USE_GO`; policy still Python |
 | Gateway rate-limit counter | Python+PG | Python+PG reserve batches | Optional `MERIDIAN_RATELIMIT_RESERVE` claims K per upsert; default 1 | single-process ~9×; 4 workers reserve=8 allowed==limit | **parity** (flag still default 1) | set reserve=1 | Multi-worker JSON under benchmarks/results/ |
 | Renderer geometry prep | TypeScript | Rust WASM | Unprofiled | — | proposed | — | TS path | Optional |
 | Canonical / workflow / policy | Python | Python | Orchestration fit | — | **retain** | — | — | No migration |
 | WebGL2 renderer shell | TypeScript | TypeScript | Ships today | — | **retain** | — | — | No migration |
 | PostGIS spatial SQL | SQL | SQL | Authoritative spatial DB | — | **retain** | — | — | No replacement |
 | Graph connectivity QC | — | Rust (`graph-connectivity`) | DE: 36 components, largest ~99.93% | de_graph_connectivity JSON | **parity** (CLI) | — | Undirected union-find; CI tiny fixture |
-| Turn-restriction encode | Python package JSON | Rust absolute bans + sidecar | In-memory + `--restrictions` JSON | unit tests | **research** | unset sidecar | Bearing-aware + MRGBIN02 deferred; DE has 0 |
+| Turn-restriction encode | Python package JSON | Rust bearing-aware + sidecar | Absolute when no coords; bearing `turn_kind` with `--nodes` | unit + test_bearing_parity | **parity** (opt-in sidecars) | omit `--nodes`/`--restrictions` | Positive delta → right (Python); export_mrgbin emits `.nodes.json` |
 | Raster NDVI kernel | Python/numpy | Rust `ndvi` | ~48 → ~302 Mpix/s synthetic | ndvi_py_vs_rust JSON | **research** | keep numpy | No FFI into COG path yet |
 
 ## Rejected / blocked
@@ -31,4 +31,4 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | --- | --- |
 | Root software licence choice | Blocked on copyright holders (`docs/licensing/SOFTWARE.md`) |
 | In-process rate-limit cache | Rejected — under-counts across workers (ADR-0015) |
-| Activate spool tileset | Blocked — protobuf bytes ≠ active archive despite decoded match |
+| Activate spool tileset | Blocked — spool13 vs pre-1.3 active: 459 byte ≠, 0 decode ≠; need 1.3 serving rebuild or owner decoded-swap approval |
