@@ -738,16 +738,19 @@ def cmd_coverage(args) -> int:
     from . import coverage
     if args.sub == "intel-summarize":
         from .coverage_intel import (
+            answer_coverage_questions,
             routing_directionality_gap,
             summarize_layer_rows,
         )
         doc = json.loads(Path(args.rows_json).read_text(encoding="utf-8"))
         rows = doc if isinstance(doc, list) else doc.get("rows") or []
         out = summarize_layer_rows(rows)
+        ddoc = None
         if getattr(args, "directionality_json", None):
             ddoc = json.loads(
                 Path(args.directionality_json).read_text(encoding="utf-8"))
             out["directionality_gap"] = routing_directionality_gap(ddoc)
+        out["answers"] = answer_coverage_questions(out, directionality=ddoc)
         print(json.dumps(out, indent=2, sort_keys=True, default=str))
         return 0
     conn = _pg()
