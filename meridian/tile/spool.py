@@ -54,6 +54,28 @@ class TileSpool:
         """Sorted z/x/y keys present on disk (for interrupted-build recovery)."""
         return sorted(self.paths)
 
+    def recovery_report(self) -> dict:
+        """Summarize resumed spool state without inventing missing tiles."""
+        pending = self.pending_tiles()
+        by_z: dict[int, int] = {}
+        bytes_total = 0
+        for z, x, y in pending:
+            by_z[z] = by_z.get(z, 0) + 1
+            path = self.paths.get((z, x, y))
+            if path and os.path.isfile(path):
+                bytes_total += os.path.getsize(path)
+        return {
+            "dir": self.dir,
+            "pending_count": len(pending),
+            "by_zoom": dict(sorted(by_z.items())),
+            "bytes_on_disk": bytes_total,
+            "owned_temp": self._owned,
+            "note": (
+                "pending_count is tiles already spooled — not the full "
+                "planned set; callers must compare against the job plan"
+            ),
+        }
+
     def add(self, z: int, x: int, y: int, feature: dict) -> None:
         key = (z, x, y)
         fh = self._open.get(key)
