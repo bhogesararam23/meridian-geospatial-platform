@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~308 commits / integrity evidence + sparse routes)
+
+CAS integrity-audit evidence gate; long_distance in route-verify; sparse
+offline oneway/turn/polar tests; extract resume/batch; Canonical green on
+`03f1f99`. Still blocked: spool activate, LICENSE, 1.3 rebuild, live
+PITR/TLS drills. Next: keep integrating; confirm CI on HEAD.
+
 ## 2026-12-13 (Campaign 02 — **300** commits / sparse offline routes)
 
 Sparse fixtures + OfflineRoutingService disconnect/polar tests;
