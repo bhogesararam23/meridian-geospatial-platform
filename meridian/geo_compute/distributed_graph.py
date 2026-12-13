@@ -9,6 +9,7 @@ from typing import Mapping, Sequence
 
 from .locality import plan_locality_assignments
 from .region_plan import plan_xyz_regions
+from .spatial_shard import plan_spatial_shards
 
 
 KNOWN_JOBS = (
@@ -31,8 +32,9 @@ def plan_distributed_graph(
         job_kinds: Sequence[str] | None = None,
         workers: Sequence[Mapping] | None = None,
         max_regions: int = 4096,
+        max_regions_per_shard: int | None = None,
 ) -> dict:
-    """Emit per-region graph jobs with optional locality assignment."""
+    """Emit per-region graph jobs with optional locality / shard packing."""
     kinds = []
     for k in (job_kinds or ("graph_qc", "connectivity")):
         name = str(k).strip()
@@ -41,22 +43,63 @@ def plan_distributed_graph(
     if not kinds:
         raise ValueError(f"job_kinds must intersect {KNOWN_JOBS}")
 
-    regions = plan_xyz_regions(
-        base_zoom=base_zoom,
-        west=west, south=south, east=east, north=north,
-        max_regions=max_regions,
-    )
+    shard_plan = None
+    if max_regions_per_shard is not None:
+        shard_plan = plan_spatial_shards(
+            base_zoom=base_zoom,
+            west=west, south=south, east=east, north=north,
+            max_regions_per_shard=int(max_regions_per_shard),
+            max_regions=max_regions,
+        )
+        region_rows = []
+        for sh in shard_plan.get("shards") or []:
+            for rid in sh.get("region_ids") or []:
+                region_rows.append({
+                    "region_id": rid,
+                    "shard_id": sh.get("shard_id"),
+                    "bbox": None,
+                })
+        # Prefer bbox from underlying region enumeration when available.
+        base_regions = plan_xyz_regions(
+            base_zoom=base_zoom,
+            west=west, south=south, east=east, north=north,
+            max_regions=max_regions,
+        )
+        bbox_by = {
+            r["region_id"]: r.get("bbox")
+            for r in (base_regions.get("regions") or [])
+        }
+        for r in region_rows:
+            r["bbox"] = bbox_by.get(r["region_id"])
+        regions = {
+            "region_count": len(region_rows),
+            "truncated": bool(
+                shard_plan.get("region_plan_truncated")
+                or shard_plan.get("truncated_shards")
+            ),
+            "regions": region_rows,
+        }
+    else:
+        regions = plan_xyz_regions(
+            base_zoom=base_zoom,
+            west=west, south=south, east=east, north=north,
+            max_regions=max_regions,
+        )
+
     jobs = []
     for r in regions.get("regions") or []:
         rid = r.get("region_id")
         for kind in kinds:
-            jobs.append({
+            row = {
                 "job_id": f"{kind}-{rid}".replace("/", "-"),
                 "region_id": rid,
                 "kind": kind,
                 "bbox": r.get("bbox"),
                 "production_default": kind not in ("ch_research", "alt_landmarks"),
-            })
+            }
+            if r.get("shard_id"):
+                row["shard_id"] = r.get("shard_id")
+            jobs.append(row)
 
     assign = None
     if workers:
@@ -80,6 +123,7 @@ def plan_distributed_graph(
         "job_count": len(jobs),
         "jobs": jobs,
         "locality": assign,
+        "shards": shard_plan,
         "executed": False,
         "note": (
             "Distributed graph plan only — does not load planet graphs or "
