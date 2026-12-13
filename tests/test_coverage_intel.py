@@ -58,7 +58,9 @@ class CoverageIntelTest(unittest.TestCase):
             s, directionality={"total": 10, "unknown": 10},
             attribute_conflicts={"has_conflicts": True,
                                  "conflict_field_count": 2,
-                                 "entity_id": "e1"},
+                                 "entity_id": "e1",
+                                 "worst_severity": "high",
+                                 "cross_licence_domain": True},
             freshness={"stale": [{"key": "places:de"}],
                        "fresh": [], "unknown_age": []},
             soft_mode={"missing_fields": ["sidewalk", "cycleway"],
@@ -67,8 +69,10 @@ class CoverageIntelTest(unittest.TestCase):
         self.assertTrue(q["questions"]["poor_directional_routing"])
         self.assertEqual(q["sources"], ["tiger"])
         self.assertTrue(q["questions"]["has_attribute_conflicts"])
+        self.assertTrue(q["questions"]["high_severity_conflicts"])
         self.assertTrue(q["questions"]["has_stale_layers"])
         self.assertEqual(q["attribute_conflicts"]["conflict_field_count"], 2)
+        self.assertEqual(q["attribute_conflicts"]["worst_severity"], "high")
         self.assertEqual(
             q["questions"]["missing_soft_mode_fields"],
             ["sidewalk", "cycleway"])

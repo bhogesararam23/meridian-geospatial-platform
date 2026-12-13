@@ -125,6 +125,9 @@ def answer_coverage_questions(
             "has_conflicts": bool(conflicts.get("has_conflicts")),
             "conflict_field_count": int(conflicts.get("conflict_field_count") or 0),
             "entity_id": conflicts.get("entity_id"),
+            "worst_severity": conflicts.get("worst_severity"),
+            "cross_licence_domain": bool(
+                conflicts.get("cross_licence_domain")),
         } if conflicts else None,
         "freshness": {
             "stale_count": len(fresh.get("stale") or []),
@@ -144,6 +147,9 @@ def answer_coverage_questions(
             "which_licences": list((layer_summary or {}).get("licences") or []),
             "poor_directional_routing": not gap.get("directional_routing_ready"),
             "has_attribute_conflicts": bool(conflicts.get("has_conflicts")),
+            "high_severity_conflicts": (
+                conflicts.get("worst_severity") == "high"
+            ),
             "has_stale_layers": bool(fresh.get("stale")),
             "missing_soft_mode_fields": missing_soft,
         },
