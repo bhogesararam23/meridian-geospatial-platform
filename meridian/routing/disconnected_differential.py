@@ -65,6 +65,32 @@ def compare_expect_unreachable(
     }
 
 
+def classify_long_distance(
+        result: Mapping | None,
+        *,
+        min_distance_m: float = 50_000.0,
+) -> dict:
+    """Flag whether a route meets a long-distance threshold (research).
+
+    Does not invent paths. Missing/error results are reported as not long.
+    """
+    cls = classify_route_result(result)
+    cost = cls.get("cost")
+    long_ok = bool(cls["reachable"] and cost is not None and cost >= float(min_distance_m))
+    return {
+        "ok": cls["reachable"],
+        "reachable": cls["reachable"],
+        "cost": cost,
+        "min_distance_m": float(min_distance_m),
+        "long_distance": long_ok,
+        "error": cls.get("error"),
+        "note": (
+            "Long-distance classifier only — threshold is caller-supplied; "
+            "does not invent geometry or claim continental coverage."
+        ),
+    }
+
+
 def summarize_batch(rows: Sequence[Mapping]) -> dict:
     """Aggregate ``compare_expect_unreachable`` rows."""
     ok_n = 0
