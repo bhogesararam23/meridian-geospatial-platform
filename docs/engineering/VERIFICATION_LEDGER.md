@@ -130,6 +130,11 @@
 | 2026-12-13 | Canonical CI `53f8cc4` / `bde6c8c` | **success** | overlay + ADR-0018 |
 | 2026-12-13 | Canonical CI `0e6b9ed` | **success** | lab optional native ALT entries |
 | 2026-12-13 | Native Go CI `4a84417` (**0.1.15**) | **success** | rate-per-sec token bucket |
+| 2026-12-13 | Native Go CI on **0.1.16** rate-table | **success** | `49119351144` |
+| 2026-12-13 | Native Geo CI on MRALT01 `510fc34` | **success** | `49119759902` |
+| 2026-12-13 | `python scripts/serving_rebuild_1_3_checklist.py` | dry ok; port≠55432 (env 5432 test) | no rebuild claimed |
+| 2026-12-13 | `tests.test_mralt_publish` + Go purge incoming | OK; Go **0.1.17** | local |
+| 2026-12-13 | Renderer `tile_cache` fingerprint suite | 4/4 pass | `renderer-quality` success |
 | 2026-12-13 | Canonical CI `8188f88` | **success** | 1.3 rebuild checklist |
 | 2026-12-13 | `python scripts/verify_native_cli.py` | ok incl. bench-edge-alt usage | local release binary |
 | 2026-12-13 | Canonical CI `960f3bb`/`ff23a3a` | **failure** (lab missing meridian-geo) | fixed by optional flag |

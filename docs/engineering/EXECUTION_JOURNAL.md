@@ -1,5 +1,15 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~131 commits / MRALT CAS / Go 0.1.17)
+
+Continued: **MRALT01** sidecar + CAS publish; Go **0.1.16** rate-table
++ **0.1.17** `.incoming-` purge; terrain/multimodal/map-match QC;
+catalogue mralt + GC protect; coverage conflict/freshness Q&A;
+TileCache fingerprint. Native Geo CI success on `510fc34`. 1.3
+checklist dry (env≠55432 — no rebuild claimed). Still blocked: spool
+activate, LICENSE, production flags. Next: Canonical/0.1.17 confirm;
+owner 1.3 rebuild; PITR/TLS; GPU timing.
+
 ## 2026-12-13 (Campaign 02 — ~125 commits / MRALT01 / conflicts / CAS)
 
 Continued: **MRALT01** landmark sidecar + offline ALT wire; Go **0.1.16**
