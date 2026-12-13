@@ -55,7 +55,9 @@ pub use terrain::{
     aspect_deg as terrain_aspect_deg, hillshade as terrain_hillshade,
     slope_deg as terrain_slope_deg, NODATA as TERRAIN_NODATA,
 };
-pub use connectivity::{undirected_components, ComponentStats};
+pub use connectivity::{
+    strongly_connected_components, undirected_components, ComponentStats,
+};
 pub use edge_route::{
     bearing_deg, bearing_delta_deg, car_speed_kmh, final_bearing_deg,
     parse_nodes_sidecar, parse_restriction_sidecar, turn_kind, Edge, EdgeGraph, Objective,

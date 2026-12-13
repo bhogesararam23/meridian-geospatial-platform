@@ -6,8 +6,9 @@
 //! ```
 
 use meridian_geo::{
-    haversine_batch_m, haversine_m, mrgbin, parse_restriction_sidecar, undirected_components,
-    Digraph, Edge, EdgeGraph, Objective, Oneway,
+    haversine_batch_m, haversine_m, mrgbin, parse_restriction_sidecar,
+    strongly_connected_components, undirected_components, Digraph, Edge, EdgeGraph, Objective,
+    Oneway,
 };
 use std::env;
 use std::io::{self, Read};
@@ -2030,17 +2031,26 @@ fn cmd_bench_ndvi(mut args: impl Iterator<Item = String>) -> ExitCode {
 
 fn cmd_graph_connectivity(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut graph: Option<PathBuf> = None;
+    let mut directed = false;
     while let Some(a) = args.next() {
-        match (a.as_str(), args.next()) {
-            ("--graph", Some(v)) => graph = Some(PathBuf::from(v)),
+        match a.as_str() {
+            "--directed" | "--scc" => directed = true,
+            "--graph" => {
+                if let Some(v) = args.next() {
+                    graph = Some(PathBuf::from(v));
+                } else {
+                    eprintln!("usage: graph-connectivity --graph g.mrgbin [--directed]");
+                    return ExitCode::from(2);
+                }
+            }
             _ => {
-                eprintln!("usage: graph-connectivity --graph g.mrgbin");
+                eprintln!("usage: graph-connectivity --graph g.mrgbin [--directed]");
                 return ExitCode::from(2);
             }
         }
     }
     let Some(path) = graph else {
-        eprintln!("usage: graph-connectivity --graph g.mrgbin");
+        eprintln!("usage: graph-connectivity --graph g.mrgbin [--directed]");
         return ExitCode::from(2);
     };
     let t0 = std::time::Instant::now();
@@ -2053,9 +2063,14 @@ fn cmd_graph_connectivity(mut args: impl Iterator<Item = String>) -> ExitCode {
     };
     let load_s = t0.elapsed().as_secs_f64();
     let t1 = std::time::Instant::now();
-    let s = undirected_components(&g);
+    let s = if directed {
+        strongly_connected_components(&g)
+    } else {
+        undirected_components(&g)
+    };
     let analyze_s = t1.elapsed().as_secs_f64();
     let out = serde_json::json!({
+        "mode": if directed { "scc" } else { "undirected" },
         "nodes": g.adj.len(),
         "edges": g.edges.len(),
         "components": s.component_count,
