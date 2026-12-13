@@ -83,3 +83,12 @@ refresh_snapshot workflow (opt-in):
   features + no coverage_points → build_staged
   features + coverage_points    → append_points (same snapshot must exist)
 ```
+
+## Search viewbox (CURRENT)
+
+```
+bbox / viewbox query param: min_lon,min_lat,max_lon,max_lat
+  → if min_lon <= max_lon: one AABB
+  → if min_lon > max_lon: antimeridian wrap → two AABBs
+  → retrieve SQL OR across boxes; rank overlaps_any
+```
