@@ -19,8 +19,12 @@
 | CI isolation | PG port+password restore; Native deps; Registry scoped | Canonical green `a5731a0` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
 | Rust `meridian-geo` | Kernels + engine facade + SCC/degrees; **98+** lib tests | RDP retain Shapely; XYZ retain; research-only |
-| Go acquire / hash | Opt-in + worker **v0.1.12** metrics + CAS ops | `TestWorkerMetricsControl`; `native-go-quality` |
+| Go acquire / hash | Opt-in + worker **v0.1.13** metrics + idempotency + CAS | `TestWorkerIdempotencyKey`; native-go green |
 | Routing search algos | Uni Dijkstra + bi-Dijkstra + ALT research | `lib.rs` Digraph; `alt.rs`; `ALT_LANDMARKS.md` |
+| Renderer profile | CPU MVT/PMTiles decode microbench landed | `renderer/bench/decode_bench.mjs` |
+| Raster COG | Windowed reads + scale/offset/nodata/window_stats | `test_cog_scale_offset` |
+| Artifact lifecycle | 15-stage MRGBIN01 checklist | `test_artifact_lifecycle` |
+| Perf lab | Unified registry index | `benchmarks/lab_registry.py` |
 | Archive CAS ops | Python list/inventory/stat/has/purge_tmp + CLI + `cas_ops_smoke` | `test_archive_*`; `scripts/cas_ops_smoke.py` |
 | Earth radii | Dual R documented; ADR-0017 **proposed**; Vincenty evidence recorded | `ADR-0017-earth-radius-constants.md` |
 | Offline snap | Planar retained; sphere XT + polar stress | polar75 Δ≈253 m; polar_diag Δ≈916 m |
