@@ -9,11 +9,15 @@ from .change_detect_plan import plan_change_detection
 from .ndvi_plan import build_ndvi_plan
 from .region_jobs import plan_region_raster_jobs
 from .reproject_plan import plan_reproject
+from .temporal_catalogue import inventory_temporal_assets, plan_temporal_pairs
 from .terrain_plan import build_terrain_plan
 from .vegetation_catalogue import inventory_vegetation_indices
 
 
-KNOWN = ("terrain", "change_detect", "reproject", "region_mosaic", "ndvi")
+KNOWN = (
+    "terrain", "change_detect", "reproject", "region_mosaic", "ndvi",
+    "temporal_pairs",
+)
 
 
 def plan_distributed_raster(
@@ -80,6 +84,19 @@ def plan_distributed_raster(
                 include_research=False),
             "calibration_invented": False,
             "gdal_preferred": True,
+        }
+    elif k == "temporal_pairs":
+        assets = kwargs.get("assets") or []
+        inv = inventory_temporal_assets(assets)
+        pairs = plan_temporal_pairs(
+            inv, max_pairs=int(kwargs.get("max_pairs") or 64))
+        inner = {
+            "ok": bool(inv.get("ok")) and bool(pairs.get("ok")),
+            "inventory": inv,
+            "pairs": pairs,
+            "times_invented": False,
+            "gdal_preferred": True,
+            "bounds": [west, south, east, north],
         }
     else:  # reproject
         inner = plan_reproject(

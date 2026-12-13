@@ -37,6 +37,19 @@ class RasterDistributedComputeTest(unittest.TestCase):
         self.assertTrue(ndvi["ok"])
         self.assertFalse(ndvi["inner"]["calibration_invented"])
         self.assertTrue(ndvi["inner"]["gdal_preferred"])
+        temporal = plan_distributed_raster(
+            kind="temporal_pairs",
+            west=8.0, south=48.0, east=8.5, north=48.5,
+            assets=[
+                {"asset_id": "t1", "acquired_at": "2024-01-01",
+                 "licence_domain": "open"},
+                {"asset_id": "t2", "acquired_at": "2024-06-01",
+                 "licence_domain": "open"},
+            ],
+        )
+        self.assertTrue(temporal["ok"])
+        self.assertFalse(temporal["inner"]["times_invented"])
+        self.assertEqual(temporal["inner"]["pairs"]["pair_count"], 1)
 
 
 if __name__ == "__main__":
