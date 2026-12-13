@@ -216,6 +216,7 @@ fn cmd_graph_connectivity(mut args: impl Iterator<Item = String>) -> ExitCode {
         eprintln!("usage: graph-connectivity --graph g.mrgbin");
         return ExitCode::from(2);
     };
+    let t0 = std::time::Instant::now();
     let g = match mrgbin::load_graph(&path) {
         Ok(g) => g,
         Err(e) => {
@@ -223,7 +224,10 @@ fn cmd_graph_connectivity(mut args: impl Iterator<Item = String>) -> ExitCode {
             return ExitCode::from(1);
         }
     };
+    let load_s = t0.elapsed().as_secs_f64();
+    let t1 = std::time::Instant::now();
     let s = undirected_components(&g);
+    let analyze_s = t1.elapsed().as_secs_f64();
     let out = serde_json::json!({
         "nodes": g.adj.len(),
         "edges": g.edges.len(),
@@ -232,6 +236,8 @@ fn cmd_graph_connectivity(mut args: impl Iterator<Item = String>) -> ExitCode {
         "largest_ppm": s.largest_fraction,
         "isolated_nodes": s.isolated_nodes,
         "top_sizes": s.top_sizes,
+        "load_s": (load_s * 1000.0).round() / 1000.0,
+        "analyze_s": (analyze_s * 1000.0).round() / 1000.0,
     });
     println!("{out}");
     ExitCode::SUCCESS
