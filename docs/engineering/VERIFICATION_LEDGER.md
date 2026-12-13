@@ -52,3 +52,8 @@
 | 2026-12-13 | `tests.test_offline_rust_optin` | OK; nodes_lonlat true | with `.nodes.json` |
 | 2026-12-13 | `scripts/verify_native_cli.py` | ok (geo + acquire ops) | acquire lists ops |
 | 2026-12-13 | `scripts/check_docs.py` | 0 errors, 14 warnings | LICENSE gap intentional |
+| 2026-12-13 | `cargo test --lib` meridian-geo | 35 OK | +simplify +webmerc |
+| 2026-12-13 | `tests.test_webmerc_tile_parity` + `test_simplify_rdp_parity` | OK | CLI ↔ Python/Shapely |
+| 2026-12-13 | `MERIDIAN_PG_DB=meridian_test` RefreshStagesTest | 6 OK | coverage stage opt-in |
+| 2026-12-13 | `scripts/verify_native_cli.py` | ok (+tile-xy +simplify-rdp) | release binary |
+| 2026-12-13 | simplify RDP 50k×20 tol=0.5 | Shapely 2.19M pps; Rust 1.63M pps; out_len 5356 both; **0.74×** | `simplify_rdp_py_vs_rust_2026-12-13.json` |

@@ -24,6 +24,9 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Graph connectivity QC | — | Rust (`graph-connectivity`) | DE: 36 components, largest ~99.93% | de_graph_connectivity JSON | **parity** (CLI) | — | Undirected union-find; CI tiny fixture |
 | Turn-restriction encode | Python package JSON | Rust bearing-aware + sidecar | Absolute when no coords; bearing `turn_kind` with `--nodes` | unit + test_bearing_parity | **parity** (opt-in sidecars) | omit `--nodes`/`--restrictions` | Positive delta → right (Python); export_mrgbin emits `.nodes.json` |
 | Raster NDVI kernel | Python/numpy | Rust `ndvi` | ~48 → ~302 Mpix/s synthetic | ndvi_py_vs_rust JSON | **research** | keep numpy | No FFI into COG path yet |
+| Web Mercator tile_xy | Python (`coverage`) | Rust `webmerc::tile_xy` | CLI parity vs coverage clamp math | test_webmerc_tile_parity | **parity** (CLI) | keep Python/SQL | Useful for offline cell math; SQL still authoritative for builds |
+| Polyline RDP simplify | Shapely/GEOS | Rust `simplify_rdp` | out_len match; Rust **0.74×** Shapely @50k×20 | simplify_rdp_py_vs_rust JSON | **retain Shapely** | keep Shapely | GEOS wins; Rust for WASM/offline without GEOS only |
+| Refresh → coverage | — | Python stage | Opt-in `update_coverage` after reconcile | test_freshness_snapshots | **done** (workflow) | omit flag | `build_staged` or `append_points` |
 
 ## Rejected / blocked
 

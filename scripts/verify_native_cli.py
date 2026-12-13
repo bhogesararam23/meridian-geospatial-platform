@@ -33,6 +33,25 @@ def main() -> int:
         report["checks"].append({"normalize": n, "ok": n == "wilmington de"})
         if n != "wilmington de":
             report["ok"] = False
+        tile = json.loads(subprocess.check_output(
+            [str(geo), "tile-xy", "--lon", "8.54", "--lat", "47.37",
+             "--zoom", "8"],
+            text=True,
+        ))
+        tile_ok = isinstance(tile.get("x"), int) and isinstance(tile.get("y"), int)
+        report["checks"].append({"tile_xy": tile, "ok": tile_ok})
+        if not tile_ok:
+            report["ok"] = False
+        simp = subprocess.check_output(
+            [str(geo), "simplify-rdp", "--tol", "0.01"],
+            input=json.dumps([[0.0, 0.0], [1.0, 0.0], [2.0, 0.0]]),
+            text=True,
+        )
+        simp_pts = json.loads(simp)
+        simp_ok = simp_pts == [[0.0, 0.0], [2.0, 0.0]]
+        report["checks"].append({"simplify_rdp": simp_pts, "ok": simp_ok})
+        if not simp_ok:
+            report["ok"] = False
     else:
         report["checks"].append({"bin": "meridian-geo", "skipped": True})
 

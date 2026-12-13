@@ -1,0 +1,19 @@
+{
+  "points": 50000,
+  "iters": 20,
+  "tol": 0.5,
+  "python": {
+    "elapsed_s": 0.4559,
+    "points_per_s": 2193474,
+    "out_len": 5356
+  },
+  "rust": {
+    "points": 50000,
+    "iters": 20,
+    "tol": 0.5,
+    "elapsed_s": 0.6139,
+    "points_per_s": 1628833,
+    "out_len": 5356
+  },
+  "speedup_rust_over_py": 0.74
+}

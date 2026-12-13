@@ -30,6 +30,7 @@ fn main() -> ExitCode {
         Some("encode-mvt-layers") => cmd_encode_mvt_layers(),
         Some("graph-connectivity") => cmd_graph_connectivity(args),
         Some("bench-ndvi") => cmd_bench_ndvi(args),
+        Some("bench-simplify-rdp") => cmd_bench_simplify_rdp(args),
         Some("normalize-name") => cmd_normalize_name(args),
         Some("ring-area") => cmd_ring_area(),
         Some("flip-y") => cmd_flip_y(args),
@@ -59,7 +60,8 @@ fn main() -> ExitCode {
                  ring-area < [[x,y],...]\n\
                  flip-y --extent N < [[x,y],...]\n\
                  tile-xy --lon F --lat F --zoom N\n\
-                 simplify-rdp --tol F < [[x,y],...]"
+                 simplify-rdp --tol F < [[x,y],...]\n\
+                 bench-simplify-rdp --points N --iters N --tol F"
             );
             ExitCode::from(2)
         }
@@ -270,6 +272,44 @@ fn cmd_normalize_name(mut args: impl Iterator<Item = String>) -> ExitCode {
         return ExitCode::from(2);
     };
     println!("{}", serde_json::json!({"normalized": normalize_name(&text)}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_bench_simplify_rdp(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::simplify_rdp;
+
+    let mut points: usize = 50_000;
+    let mut iters: usize = 20;
+    let mut tol: f64 = 0.5;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--points", Some(v)) => points = v.parse().unwrap_or(points),
+            ("--iters", Some(v)) => iters = v.parse().unwrap_or(iters),
+            ("--tol", Some(v)) => tol = v.parse().unwrap_or(tol),
+            _ => {
+                eprintln!("usage: bench-simplify-rdp --points N --iters N --tol F");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    // Synthetic polyline with mild noise so RDP has work to do.
+    let mut pts: Vec<(f64, f64)> = Vec::with_capacity(points);
+    for i in 0..points {
+        let t = i as f64;
+        let noise = ((i % 17) as f64 - 8.0) * 0.05;
+        pts.push((t, (t * 0.01).sin() * 10.0 + noise));
+    }
+    let _ = simplify_rdp(&pts, tol); // warmup
+    let t0 = std::time::Instant::now();
+    let mut last_len = 0usize;
+    for _ in 0..iters {
+        last_len = simplify_rdp(&pts, tol).len();
+    }
+    let elapsed = t0.elapsed().as_secs_f64();
+    let pts_per_s = (points as f64 * iters as f64) / elapsed;
+    println!(
+        "{{\"points\":{points},\"iters\":{iters},\"tol\":{tol},\"elapsed_s\":{elapsed:.4},\"points_per_s\":{pts_per_s:.0},\"out_len\":{last_len}}}"
+    );
     ExitCode::SUCCESS
 }
 
