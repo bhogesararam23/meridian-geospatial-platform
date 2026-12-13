@@ -87,7 +87,11 @@ def _dir_coords(edge: dict, direction: str):
 
 def _bearing_in_out(in_coords, out_coords) -> float:
     """Signed turn angle at the shared node, degrees -180..180.
-    Positive = left turn."""
+
+    Positive maps to a right turn in ``turn_kind`` (clockwise-from-N
+    bearings); negative maps to left. Do not invert this without
+    updating Rust ``edge_route::turn_kind`` parity tests.
+    """
     b_in = _bearing(in_coords[-2], in_coords[-1])
     b_out = _bearing(out_coords[0], out_coords[1])
     d = (b_out - b_in + 180) % 360 - 180

@@ -468,8 +468,9 @@ pub fn bearing_deg(lon1: f64, lat1: f64, lon2: f64, lat2: f64) -> f64 {
     (y.atan2(x).to_degrees() + 360.0) % 360.0
 }
 
-/// Signed turn angle at via, degrees -180..180. Positive ≈ left turn
-/// (Python `_bearing_in_out` using approach prev→via and depart via→next).
+/// Signed turn angle at via, degrees -180..180 (Python `_bearing_in_out`).
+/// Note: Python `turn_kind` maps **positive** delta → `"right"` and
+/// negative → `"left"` (clockwise-from-N bearing convention).
 pub fn bearing_delta_deg(
     lon_prev: f64,
     lat_prev: f64,
@@ -489,7 +490,8 @@ pub fn turn_kind(delta_deg: f64) -> &'static str {
     if a > 150.0 {
         return "uturn";
     }
-    let side = if delta_deg > 0.0 { "left" } else { "right" };
+    // Match Python: side = "right" if delta_deg > 0 else "left"
+    let side = if delta_deg > 0.0 { "right" } else { "left" };
     if a <= 30.0 {
         "straight"
     } else if a <= 75.0 {
@@ -785,6 +787,18 @@ mod tests {
         let (c, path) = g.route(0, 0.5, 1, 0.5).unwrap();
         assert_eq!(path, vec![10, 11]);
         assert!((c - 100.0).abs() < 1e-6, "cost={c}");
+    }
+
+    #[test]
+    fn turn_kind_matches_python_side_convention() {
+        // East then north → negative delta → left (Python turn_kind).
+        let d = bearing_delta_deg(-75.0, 39.0, -74.9, 39.0, -74.9, 39.1);
+        assert!(d < 0.0, "delta={d}");
+        assert_eq!(turn_kind(d), "turn_left");
+        // East then south → positive delta → right.
+        let d2 = bearing_delta_deg(-75.0, 39.0, -74.9, 39.0, -74.9, 38.9);
+        assert!(d2 > 0.0, "delta={d2}");
+        assert_eq!(turn_kind(d2), "turn_right");
     }
 
     #[test]
