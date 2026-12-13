@@ -1,5 +1,11 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **245 commits** since `4bdfec5`)
+
+HEAD `3d63f15`. Continuum: entity resolve eval; checkpoint→schedule;
+incremental regional tiles; post-240 CAS/COG wave. Canonical greens
+through `f519e5a`/`acc6ca6`+ (queue catching up); confirm HEAD. Blocked:
+LICENSE, spool, 1.3, live PITR/TLS. Keep discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — **240 commits** since `4bdfec5`)
 
 HEAD `575f6d5`. **240-commit milestone.** CAS replication gate; COG

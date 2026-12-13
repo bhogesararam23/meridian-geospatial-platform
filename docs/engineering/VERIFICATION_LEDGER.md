@@ -2,6 +2,7 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Unit: entity_resolve_eval / checkpoint_scheduler / incremental_regional | OK | Campaign 03 ~245 `3d63f15` |
 | 2026-12-13 | Campaign 03 **240-commit** milestone; cas_replication_gate / cog_catalogue | OK | `575f6d5` / `4bdfec5..HEAD` |
 | 2026-12-13 | Unit: multilingual_eval / deterministic_publish / failure_injection_drill / sdk_smoke_matrix | OK | Campaign 03 ~237 `2c37549` |
 | 2026-12-13 | Canonical CI discovery-log / continuum | **success** | `f519e5a`+ (confirm HEAD; `446f469` fixture fixed in `ca859e2`) |

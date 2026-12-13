@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **240+** since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **245+** since `4bdfec5`).
 
-**CI:** Canonical **success** through discovery-log (`f519e5a`) / HTTP Range (`acc6ca6`) continuum; confirm latest HEAD (`575f6d5`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** through discovery-log (`f519e5a`) / HTTP Range (`acc6ca6`) continuum; confirm latest HEAD (`3d63f15`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -118,11 +118,14 @@
 - sdk_smoke_matrix never invents API results or raises reserve.
 - cas_replication_gate never copies blobs or invents digests.
 - cog_catalogue never invents pixels/licences; requires path.
+- entity_resolve_eval never invents merges/membership.
+- checkpoint_scheduler never invents completions or opens a bus.
+- incremental_regional never activates tilesets or invents digests.
 
 ## Recently verified (this segment)
 
-- Campaign 03 **240+ commits** from `4bdfec5`: post-200 through distributed/parallel schedule, worker recovery, routing gates, search federation/eval/cache, native geom+coord, desktop/offline, tiles (Range/deterministic publish), ops drills, developer fixtures+SDK smoke, raster windowed+COG catalogue, CAS replication gate, incremental locality, C03 discovery log; prior 200-stack intact.
-- Canonical **success** through `f519e5a` / `acc6ca6` continuum; confirm HEAD `575f6d5`+.
+- Campaign 03 **245+ commits** from `4bdfec5`: post-200 through distributed/parallel/checkpoint schedule, worker recovery, routing gates, search federation/eval/cache/entity-resolve, native geom+coord, desktop/offline, tiles (Range/deterministic/incremental-regional), ops drills, developer fixtures+SDK smoke, raster windowed+COG catalogue, CAS replication gate, incremental locality, C03 discovery log; prior 200-stack intact.
+- Canonical **success** through `f519e5a` / `acc6ca6` continuum; confirm HEAD `3d63f15`+.
 
 ## Active next (15)
 

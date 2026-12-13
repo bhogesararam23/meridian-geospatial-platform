@@ -191,3 +191,6 @@
 | SDK smoke matrix | Py+TS fixture rows; reserve unchanged | `developer/sdk_smoke_matrix.py` |
 | CAS replication gate | Site gap plan; no blob copy | `archive/cas_replication_gate.py` |
 | COG catalogue | Asset cards require path; prefer GDAL | `raster/cog_catalogue.py` |
+| Entity resolve eval | Fixture MRR; no merge invent | `search/entity_resolve_eval.py` |
+| Checkpoint schedule | Recovery → distributed workers | `acquire/checkpoint_scheduler.py` |
+| Incremental regional tiles | Dirty rebuild + CAS publish plan | `tile/incremental_regional.py` |
