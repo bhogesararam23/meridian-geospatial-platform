@@ -194,3 +194,7 @@
 | Entity resolve eval | Fixture MRR; no merge invent | `search/entity_resolve_eval.py` |
 | Checkpoint schedule | Recovery → distributed workers | `acquire/checkpoint_scheduler.py` |
 | Incremental regional tiles | Dirty rebuild + CAS publish plan | `tile/incremental_regional.py` |
+| Distributed observability | Services+workers; no scrape invent | `ops/distributed_observability.py` |
+| Road class inventory | Highway counts; no speed invent | `routing/road_class_inventory.py` |
+| Local test env | Profile+fixtures; no sandbox | `developer/local_test_env.py` |
+| Cross-region query | Point/bbox select + capped aggregate | `geo_compute/cross_region_query.py` |

@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **250 commits** since `4bdfec5`)
+
+HEAD `206fd70`. **250-commit milestone.** Cross-region query+aggregate;
+local test env; road class inventory; distributed observability;
+checkpoint schedule; entity resolve eval; incremental regional tiles;
+prior 240-stack. Canonical greens through `f519e5a`/`acc6ca6`+; confirm
+HEAD. Blocked: LICENSE, spool, 1.3, live PITR/TLS. Keep discovering.
 ## 2026-12-13 (Campaign 03 — **245 commits** since `4bdfec5`)
 
 HEAD `3d63f15`. Continuum: entity resolve eval; checkpoint→schedule;

@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **245+** since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **250** since `4bdfec5`).
 
-**CI:** Canonical **success** through discovery-log (`f519e5a`) / HTTP Range (`acc6ca6`) continuum; confirm latest HEAD (`3d63f15`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** through discovery-log (`f519e5a`) / HTTP Range (`acc6ca6`) continuum; confirm latest HEAD (`206fd70`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -45,18 +45,18 @@
 - Sparse fixtures are hand-built test graphs — not production coverage.
 - CAS integrity evidence requires sample_ok=true — inventory alone insufficient.
 - `incoming_staleness_report` / integrity audit never delete leftovers — use purge_tmp after review.
-- Search relevance/autocomplete/reverse eval are fixture MRR/hit@k only — not live A/B.
+- Search relevance/autocomplete/reverse/multilingual/entity eval are fixture MRR/hit@k only — not live A/B.
 - geo_compute region plans cap `max_regions` — never materialize a planet tile list in one process.
-- Incremental recompute plans do not invent dirty regions beyond explicit ids / bbox expansion.
-- Tile metadata_validate / verify_chain / cdn_invalidate / CAS tile keys / offline packs never activate tilesets.
-- Artifact replication_plan / replication_verify / artifact_locality / artifact_replication never copy remote blobs.
-- Hierarchical / CH / ALT / TD / offline package gates never enable production routers without ADR.
+- Incremental recompute / locality plans do not invent dirty regions beyond explicit ids / bbox expansion.
+- Tile metadata_validate / verify_chain / cdn_invalidate / CAS tile keys / offline packs / deterministic_publish / incremental_regional never activate tilesets.
+- Artifact replication / cas_replication_gate / artifact_locality never copy remote blobs.
+- Hierarchical / CH / ALT / TD / offline / bakeoff / soft-mode / turn-restriction / graph_partition gates never enable production routers without ADR.
 - QueryCache is in-process only; TTL default **0**; federated generation_ids optional.
 - HTTP Range plans / http_range_verify do not activate tilesets.
-- SDK fixtures / api_version negotiate do not invent live API results or endpoints.
-- Speed profile inventory does not invent default km/h tables.
-- Client artifact_cache / decode_offload / platform_strategy / offline_maps / desktop_adoption never rewrite WebGL2 without evidence.
-- Deploy / quota / DR / observability / failure_drill / graceful_deploy plans need live evidence for completion.
+- SDK fixtures / api_version / sdk_smoke_matrix / local_test_env never invent live API results or hosted sandboxes.
+- Speed / road_class inventory does not invent default km/h tables.
+- Client artifact_cache / decode_offload / platform_strategy / offline_maps / desktop_adoption / offline_cache_compose never rewrite WebGL2 without evidence.
+- Deploy / quota / DR / observability / failure_drill / graceful_deploy / storage_recovery_drill / failure_injection_drill / distributed_observability need live evidence for completion.
 - Search planners do not invent membership/translations/coords; spatial_index rejects H3 without evidence.
 - `ops_readiness` DR gate never sets `dr_complete`; require_disaster_recovery is opt-in.
 - Developer public_catalogue never invents licence/admission; evaluation_only never product_publishable.
@@ -69,63 +69,44 @@
 - connection_pool_plan never enables MERIDIAN_PG_BUDGET.
 - SDK auth helpers never mint credentials.
 - tile.multires_plan never activates tilesets.
-- vegetation_catalogue never invents reflectance calibration.
+- vegetation_catalogue / cog_catalogue never invent reflectance/pixels/licences; COG requires path.
 - integrity_sample_plan never invents sample_ok or deletes leftovers.
-- query_cache_metrics never invents live A/B or changes TTL default 0.
+- query_cache_metrics / query_cache_federation never invent live A/B or change TTL default 0.
 - SDK rate_limit helpers never raise MERIDIAN_RATELIMIT_RESERVE.
 - api_contract inventory never invents endpoints or hosted sandboxes.
 - vector_tile_jobs never activates tilesets; encode stays sequential.
 - map_match_publish_gate never production_wires; winner null without corpus.
 - worker_observability invents no scrape targets or message buses.
 - ch_publish_gate never sets production_wired or publishable.
-- native_parallel_plan never adopts SIMD/C++ or invents speedups.
-- entity_federation / admin_federation never invent membership or merges.
+- native_parallel_plan / native_batch_plan never adopt SIMD/C++ or invent op results.
+- entity_federation / admin_federation / geographic_query_plan never invent membership or merges.
 - wasm_eval never scaffolds crates; WebGL2 retained.
 - regional_publication never activates tilesets.
-- lease_recovery never invents owners or auto-writes tickets.
+- lease_recovery / worker_recovery / distributed_schedule / parallel_schedule / checkpoint_scheduler never invent owners or auto-write tickets; no bus.
 - temporal_catalogue never invents acquisition times or licences.
-- spatial_rank_eval does not invent place membership or live A/B.
+- spatial_rank_eval / entity_resolve_eval do not invent place membership or live A/B.
 - migration_rollback never executes SQL or invents complete without evidence.
 - gate_usage_dashboard never publishes without samples+refs; published stays false.
-- cross_region_aggregate never loads global payloads into RAM.
+- cross_region_aggregate / cross_region_query never load global payloads into RAM.
 - cache_invalidation never activates tilesets or invents CDN purges.
 - offline_package_publish never auto-admits soft-mode.
 - spatial_shard / hierarchical_index never replace XYZ with H3/S2.
-- dlq/backpressure/cancel/distributed_schedule plans never bypass authorization or auto-replay; no Kafka/NATS/gRPC.
-- native_batch_plan never adopts SIMD/C++ or invents op results.
+- dlq/backpressure/cancel plans never bypass authorization or auto-replay.
 - autocomplete_plan does not invent translations or completions.
-- hierarchical_index never replaces XYZ with H3/S2.
 - reverse_plan does not invent place membership or query PostGIS.
 - multimodal_gate never sets production_ready or invents transfers/GTFS.
 - developer auth/rate_limit plans never invent keys or raise reserve.
 - dlq_plan never auto-replays; retry budgets gate further attempts.
-- spatial_shard never replaces XYZ with H3/S2 or materializes planet lists.
-- turn_restriction_gate / graph_partition never invent rows/cuts or production-wire.
+- turn_restriction_gate / graph_partition / landmark_route_plan / hierarchical_bakeoff never invent rows/cuts/distances/speedups or production-wire.
 - index_generation never invents documents or translations.
-- desktop_adoption_gate never scaffolds Tauri/Electron; adopt stays false.
-- idempotency_store never invents completions.
-- worker_recovery never invents owners or opens a bus.
-- landmark_route_plan never invents distances/paths.
-- geographic_query_plan / query_cache_federation never invent hits or change TTL default 0.
-- windowed_pipeline never invents elevations or activates products.
-- fixture_pack never invents API results or hosts sandboxes.
-- storage_recovery_drill never claims PITR/drill_complete from config.
-- incremental_locality never invents dirty regions or copies blobs.
 - desktop_adoption_gate / graceful_deploy never scaffold or complete without live evidence.
-- multilingual_eval never invents translations or live A/B.
-- deterministic_publish never activates tilesets or invents digests.
-- failure_injection_drill never invents live outages.
-- sdk_smoke_matrix never invents API results or raises reserve.
-- cas_replication_gate never copies blobs or invents digests.
-- cog_catalogue never invents pixels/licences; requires path.
-- entity_resolve_eval never invents merges/membership.
-- checkpoint_scheduler never invents completions or opens a bus.
-- incremental_regional never activates tilesets or invents digests.
+- idempotency_store never invents completions.
+- windowed_pipeline never invents elevations or activates products.
 
 ## Recently verified (this segment)
 
-- Campaign 03 **245+ commits** from `4bdfec5`: post-200 through distributed/parallel/checkpoint schedule, worker recovery, routing gates, search federation/eval/cache/entity-resolve, native geom+coord, desktop/offline, tiles (Range/deterministic/incremental-regional), ops drills, developer fixtures+SDK smoke, raster windowed+COG catalogue, CAS replication gate, incremental locality, C03 discovery log; prior 200-stack intact.
-- Canonical **success** through `f519e5a` / `acc6ca6` continuum; confirm HEAD `3d63f15`+.
+- Campaign 03 **250 commits** from `4bdfec5`: global compute (shards/hierarchy/replication/locality/cross-region query); distributed acquire (schedule/parallel/checkpoint/worker recovery/idempotency); routing gates (soft-mode/turn/partition/landmark/bakeoff/road_class); search federation/eval/cache; native geom+coord; tiles (Range/deterministic/incremental-regional); ops drills+observability; developer fixtures/SDK/local env; raster windowed+COG; C03 discovery log; prior 200-stack intact.
+- Canonical **success** through `f519e5a` / `acc6ca6` continuum; confirm HEAD `206fd70`+.
 
 ## Active next (15)
 
