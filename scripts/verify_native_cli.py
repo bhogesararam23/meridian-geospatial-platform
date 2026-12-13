@@ -59,11 +59,24 @@ def main() -> int:
         except Exception as e:
             report["checks"].append({"bin": "meridian-acquire", "skipped": True, "error": str(e)})
     else:
-        out = subprocess.check_output([str(acquire), "version"], text=True)
-        data = json.loads(out)
-        report["checks"].append({"bin": str(acquire.relative_to(ROOT)), "ok": data.get("ok") is True})
-        if not data.get("ok"):
+        try:
+            out = subprocess.check_output(
+                [str(acquire), "version"], text=True, stderr=subprocess.PIPE)
+            data = json.loads(out)
+            report["checks"].append({
+                "bin": str(acquire.relative_to(ROOT)),
+                "ok": data.get("ok") is True,
+            })
+            if not data.get("ok"):
+                report["ok"] = False
+        except (subprocess.CalledProcessError, json.JSONDecodeError) as e:
             report["ok"] = False
+            report["checks"].append({
+                "bin": str(acquire.relative_to(ROOT)),
+                "ok": False,
+                "error": str(e),
+                "hint": "rebuild with: go build -C native/go/meridian-acquire",
+            })
 
     print(json.dumps(report, indent=2))
     return 0 if report["ok"] else 1
