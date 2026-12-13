@@ -61,6 +61,16 @@ func TestContentLengthExceedsMaxPredicate(t *testing.T) {
 	}
 }
 
+func TestUnsupportedOp(t *testing.T) {
+	r := publishLocalFile(Ticket{TicketVersion: 1, Op: "explode"})
+	if r.OK {
+		t.Fatal("expected failure")
+	}
+	if r.Error != "unsupported op" {
+		t.Fatalf("error=%q", r.Error)
+	}
+}
+
 func TestCheckURLTicketRefusesLoopback(t *testing.T) {
 	r := checkURLTicket(Ticket{
 		TicketVersion: 1,
