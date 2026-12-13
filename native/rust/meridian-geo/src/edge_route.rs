@@ -14,6 +14,31 @@ pub enum Oneway {
     Reverse,
 }
 
+/// Car class speeds (km/h) matching `meridian.routing.costing.CAR_SPEEDS`.
+pub fn car_speed_kmh(road_class: &str, maxspeed_kmh: Option<f64>) -> f64 {
+    let base: f64 = match road_class {
+        "S1100" => 105.0,
+        "S1200" => 90.0,
+        "S1400" => 55.0,
+        "S1500" => 45.0,
+        "S1630" => 60.0,
+        "S1640" => 40.0,
+        "S1710" => 30.0,
+        _ => 40.0,
+    };
+    let sp = match maxspeed_kmh {
+        Some(m) if m > 0.0 => base.min(m),
+        _ => base,
+    };
+    sp.max(1.0)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Objective {
+    Shortest,
+    Fastest,
+}
+
 #[derive(Clone, Debug)]
 pub struct Edge {
     pub id: u64,
@@ -21,6 +46,8 @@ pub struct Edge {
     pub to: usize,
     pub length_m: f64,
     pub oneway: Oneway,
+    pub road_class: String,
+    pub maxspeed_kmh: Option<f64>,
 }
 
 impl Edge {
@@ -31,6 +58,18 @@ impl Edge {
             to,
             length_m,
             oneway: Oneway::No,
+            road_class: "S1400".into(),
+            maxspeed_kmh: None,
+        }
+    }
+
+    pub fn cost(&self, objective: Objective) -> f64 {
+        match objective {
+            Objective::Shortest => self.length_m,
+            Objective::Fastest => {
+                let kmh = car_speed_kmh(&self.road_class, self.maxspeed_kmh);
+                self.length_m / (kmh / 3.6)
+            }
         }
     }
 }
@@ -69,11 +108,28 @@ impl EdgeGraph {
         goal_edge: usize,
         goal_frac: f64,
     ) -> Option<(f64, Vec<u64>)> {
+        self.route_objective(
+            start_edge,
+            start_frac,
+            goal_edge,
+            goal_frac,
+            Objective::Shortest,
+        )
+    }
+
+    pub fn route_objective(
+        &self,
+        start_edge: usize,
+        start_frac: f64,
+        goal_edge: usize,
+        goal_frac: f64,
+        objective: Objective,
+    ) -> Option<(f64, Vec<u64>)> {
         let sf = start_frac.clamp(0.0, 1.0);
         let gf = goal_frac.clamp(0.0, 1.0);
         if start_edge == goal_edge {
             let span = (gf - sf).abs();
-            let cost = self.edges[start_edge].length_m * span;
+            let cost = self.edges[start_edge].cost(objective) * span;
             return Some((cost, vec![self.edges[start_edge].id]));
         }
 
@@ -86,8 +142,9 @@ impl EdgeGraph {
 
         let se = &self.edges[start_edge];
         // forward exit (to): remaining (1-sf)
+        let se_full = se.cost(objective);
         if matches!(se.oneway, Oneway::No | Oneway::Forward) {
-            let c_f = se.length_m * (1.0 - sf);
+            let c_f = se_full * (1.0 - sf);
             if c_f >= 0.0 {
                 dist[se.to] = c_f;
                 prev_edge[se.to] = Some(start_edge);
@@ -99,7 +156,7 @@ impl EdgeGraph {
         }
         // reverse exit (from): remaining sf
         if matches!(se.oneway, Oneway::No | Oneway::Reverse) {
-            let c_b = se.length_m * sf;
+            let c_b = se_full * sf;
             if c_b >= 0.0 && c_b < dist[se.from] {
                 dist[se.from] = c_b;
                 prev_edge[se.from] = Some(start_edge);
@@ -118,14 +175,15 @@ impl EdgeGraph {
                 continue;
             }
             // Can we finish onto the goal edge from this node?
+            let ge_full = ge.cost(objective);
             if node == ge.from && matches!(ge.oneway, Oneway::No | Oneway::Forward) {
-                let finish = cost + ge.length_m * gf;
+                let finish = cost + ge_full * gf;
                 if best.map(|b| finish < b.0).unwrap_or(true) {
                     best = Some((finish, node, true));
                 }
             }
             if node == ge.to && matches!(ge.oneway, Oneway::No | Oneway::Reverse) {
-                let finish = cost + ge.length_m * (1.0 - gf);
+                let finish = cost + ge_full * (1.0 - gf);
                 if best.map(|b| finish < b.0).unwrap_or(true) {
                     best = Some((finish, node, false));
                 }
@@ -134,7 +192,7 @@ impl EdgeGraph {
                 if ei == start_edge && (node == se.from || node == se.to) {
                     // do not immediately re-traverse start as expansion seed artifact
                 }
-                let w = self.edges[ei].length_m;
+                let w = self.edges[ei].cost(objective);
                 let nd = cost + w;
                 if nd < dist[nxt] {
                     dist[nxt] = nd;
@@ -219,6 +277,8 @@ mod tests {
                     to: 1,
                     length_m: 100.0,
                     oneway: Oneway::Forward,
+                    road_class: "S1400".into(),
+                    maxspeed_kmh: None,
                 },
                 Edge::bidirectional(11, 1, 2, 100.0),
             ],
@@ -226,6 +286,53 @@ mod tests {
         // start near from-node on forward-only edge: must go forward
         let (c, _) = g.route(0, 0.1, 1, 0.5).unwrap();
         assert!((c - (90.0 + 50.0)).abs() < 1e-6, "cost={c}");
+    }
+
+    #[test]
+    fn fastest_uses_time_not_length() {
+        let g = EdgeGraph::from_edges(
+            3,
+            vec![
+                Edge {
+                    id: 1,
+                    from: 0,
+                    to: 2,
+                    length_m: 1000.0,
+                    oneway: Oneway::No,
+                    road_class: "S1400".into(),
+                    maxspeed_kmh: None,
+                },
+                Edge {
+                    id: 2,
+                    from: 0,
+                    to: 1,
+                    length_m: 500.0,
+                    oneway: Oneway::No,
+                    road_class: "S1100".into(),
+                    maxspeed_kmh: None,
+                },
+                Edge {
+                    id: 3,
+                    from: 1,
+                    to: 2,
+                    length_m: 500.0,
+                    oneway: Oneway::No,
+                    road_class: "S1100".into(),
+                    maxspeed_kmh: None,
+                },
+            ],
+        );
+        let (short_len, path_len) = g
+            .route_objective(0, 0.0, 0, 1.0, Objective::Shortest)
+            .unwrap();
+        assert_eq!(path_len, vec![1]);
+        assert!((short_len - 1000.0).abs() < 1e-6);
+        let (fast_cost, path_fast) = g
+            .route_objective(1, 0.0, 2, 1.0, Objective::Fastest)
+            .unwrap();
+        assert_eq!(path_fast, vec![2, 3]);
+        let direct_cost = 1000.0 / (car_speed_kmh("S1400", None) / 3.6);
+        assert!(fast_cost < direct_cost);
     }
 
     #[test]

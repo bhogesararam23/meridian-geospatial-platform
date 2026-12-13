@@ -9,7 +9,7 @@
 
 mod edge_route;
 
-pub use edge_route::{Edge, EdgeGraph, Oneway};
+pub use edge_route::{car_speed_kmh, Edge, EdgeGraph, Objective, Oneway};
 
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;

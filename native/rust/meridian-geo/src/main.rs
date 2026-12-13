@@ -76,16 +76,27 @@ fn cmd_edge_route() -> ExitCode {
             "reverse" => Oneway::Reverse,
             _ => Oneway::No,
         };
+        let road_class = e["road_class"]
+            .as_str()
+            .unwrap_or("S1400")
+            .to_string();
+        let maxspeed_kmh = e["maxspeed_kmh"].as_f64();
         edges.push(Edge {
             id,
             from,
             to,
             length_m,
             oneway,
+            road_class,
+            maxspeed_kmh,
         });
     }
+    let objective = match v["objective"].as_str().unwrap_or("shortest") {
+        "fastest" => meridian_geo::Objective::Fastest,
+        _ => meridian_geo::Objective::Shortest,
+    };
     let g = EdgeGraph::from_edges(nodes, edges);
-    match g.route(start_edge, start_frac, goal_edge, goal_frac) {
+    match g.route_objective(start_edge, start_frac, goal_edge, goal_frac, objective) {
         Some((cost, path)) => {
             println!(
                 "{}",
