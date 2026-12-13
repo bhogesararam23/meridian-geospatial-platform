@@ -67,6 +67,14 @@ def plan_checkpoint_recovery(
             continue
         # leased / running / retry_wait / pending / failed without done key
         resume.append(row)
+    dlq = None
+    if dead:
+        from .dlq_plan import plan_dlq_actions
+        dead_tickets = [
+            t for t in tickets
+            if isinstance(t, Mapping) and str(t.get("status") or "") == "dead_letter"
+        ]
+        dlq = plan_dlq_actions(dead_tickets, allow_replay=False)
     return {
         "ok": True,
         "resume": resume,
@@ -75,13 +83,15 @@ def plan_checkpoint_recovery(
         "skip_count": len(skip),
         "dead_letter": dead,
         "dead_letter_count": len(dead),
+        "dlq_plan": dlq,
         "cancel": cancel,
         "cancel_count": len(cancel),
         "invalid_count": len(invalid),
         "executed": False,
         "note": (
             "Checkpoint recovery plan only — does not mutate tickets or "
-            "start workers; honour idempotency_keys from caller snapshot."
+            "start workers; honour idempotency_keys from caller snapshot; "
+            "DLQ replay stays opt-in via acquire.dlq_plan."
         ),
     }
 

@@ -32,6 +32,8 @@ class AcquireCheckpointTest(unittest.TestCase):
         # k1 idempotency hit + j2 succeeded → skip; j3 dead_letter
         self.assertEqual(plan["skip_count"], 2)
         self.assertEqual(plan["dead_letter_count"], 1)
+        self.assertIsNotNone(plan["dlq_plan"])
+        self.assertEqual(plan["dlq_plan"]["quarantine_count"], 1)
         self.assertEqual(plan["resume_count"], 0)
 
     def test_dir_loader(self):
