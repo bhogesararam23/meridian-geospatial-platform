@@ -52,6 +52,24 @@ def main() -> int:
         report["checks"].append({"simplify_rdp": simp_pts, "ok": simp_ok})
         if not simp_ok:
             report["ok"] = False
+        dest = json.loads(subprocess.check_output(
+            [str(geo), "destination", "--lon", "0", "--lat", "0",
+             "--bearing", "90", "--distance-m", "0"],
+            text=True,
+        ))
+        dest_ok = abs(dest.get("lon", 99)) < 1e-12 and abs(dest.get("lat", 99)) < 1e-12
+        report["checks"].append({"destination_zero": dest, "ok": dest_ok})
+        if not dest_ok:
+            report["ok"] = False
+        rb = json.loads(subprocess.check_output(
+            [str(geo), "radius-bbox", "--lon", "0", "--lat", "0",
+             "--radius-m", "1000"],
+            text=True,
+        ))
+        rb_ok = rb.get("min_lon", 0) < 0 < rb.get("max_lon", 0)
+        report["checks"].append({"radius_bbox": rb, "ok": rb_ok})
+        if not rb_ok:
+            report["ok"] = False
     else:
         report["checks"].append({"bin": "meridian-geo", "skipped": True})
 
@@ -84,7 +102,7 @@ def main() -> int:
             data = json.loads(out)
             ops = data.get("ops") or []
             ops_ok = all(op in ops for op in (
-                "publish", "check_url", "hash_file", "head_url"))
+                "publish", "check_url", "hash_file", "head_url", "verify_blob"))
             report["checks"].append({
                 "bin": str(acquire.relative_to(ROOT)),
                 "ok": data.get("ok") is True and ops_ok,
