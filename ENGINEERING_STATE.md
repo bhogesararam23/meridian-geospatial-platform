@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `1f3f505` (~148 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `33b8990` (~150 commits since `ac03957`).
 
 **CI:** Native Go **0.1.17** success. Native Geo success on MRALT01.
 Confirm latest HEAD Canonical. Do not re-audit.
@@ -26,7 +26,7 @@ Confirm latest HEAD Canonical. Do not re-audit.
 - Do not map OSM into open product (evaluation_only).
 - TLS/PITR/supply-chain: config/lockfiles alone ≠ complete.
 - Lab registry native ALT entries must stay **optional**.
-- meridian_test probe can hang — do not block on unreachable PG.
+- meridian_test / PG connect can hang — kill and mark NOT RUN; do not block.
 - 1.3 serving checklist dry only unless port=55432.
 - Tile parallel shards are research-only — production encode stays sequential.
 - `MERIDIAN_PG_BUDGET` default off — do not enable in production without review.
@@ -39,11 +39,12 @@ Confirm latest HEAD Canonical. Do not re-audit.
 - Catalogue retire/pin/audit; coverage conflict+freshness Q&A.
 - Renderer TileCache + visual fingerprint lab (20 entries).
 - Tile spool recovery_report + shard_plan; COG geo window tests.
-- Supply-chain probe honesty gate; process-local DB connection budget (opt-in).
+- Supply-chain probe; DB connection budget + opt-in connect + `/metrics` gauges
+  (gauges test **NOT RUN** locally — PG hang; CI Canonical expected).
 
 ## Active next (15)
 
-1. Confirm Canonical green on latest HEAD.
+1. Confirm Canonical green on latest HEAD (incl. metrics gauges).
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
@@ -53,8 +54,8 @@ Confirm latest HEAD Canonical. Do not re-audit.
 8. Soft-mode admitted source research (not OSM product merge).
 9. Cross-host acquire leases / distributed rate counters.
 10. Opt-in multi-process encode bench vs sequential (scratch only).
-11. Wire budget gauges into gateway `/metrics` when opted in.
-12. DE ALT publish end-to-end with mralt attach (local CAS only).
+11. DE ALT publish end-to-end with mralt attach (local CAS only).
+12. Time-dependent / transit research only with admitted feeds.
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
 15. Keep discovering integrated subsystems.

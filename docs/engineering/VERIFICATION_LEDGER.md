@@ -133,6 +133,11 @@
 | 2026-12-13 | Native Go CI on **0.1.16** rate-table | **success** | `49119351144` |
 | 2026-12-13 | Native Geo CI on MRALT01 `510fc34` | **success** | `49119759902` |
 | 2026-12-13 | `python scripts/serving_rebuild_1_3_checklist.py` | dry ok; port≠55432 (env 5432 test) | no rebuild claimed |
+| 2026-12-13 | Gateway `/metrics` PG budget gauges | **NOT RUN** locally (meridian_test connect hang) | code + assertion landed; CI Canonical covers |
+| 2026-12-13 | `tests.test_db_budget` + connect opt-in | OK | process-local |
+| 2026-12-13 | `tests.test_supply_chain_probe` | OK exit 2 dry | honesty gate |
+| 2026-12-13 | `node renderer/bench/visual_fingerprint_bench.mjs` | 500 feats; hash recorded | results JSON |
+
 | 2026-12-13 | `tests.test_mralt_publish` + Go purge incoming | OK; Go **0.1.17** | local |
 | 2026-12-13 | Renderer `tile_cache` fingerprint suite | 4/4 pass | `renderer-quality` success |
 | 2026-12-13 | Canonical CI `8188f88` | **success** | 1.3 rebuild checklist |

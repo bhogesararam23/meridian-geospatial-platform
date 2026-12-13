@@ -1,5 +1,14 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~150 commits / metrics budget)
+
+Continued: `/metrics` PG budget gauges; opt-in connect budget;
+supply-chain probe; visual fingerprint; tile shards; MRALT CAS. Local
+gateway metrics PG suite **NOT RUN** (connect hang). Go **0.1.17** CI
+green. HEAD `33b8990`. Still blocked: spool activate, LICENSE,
+production flags, 1.3 rebuild. Next: Canonical confirm; owner 1.3;
+PITR/TLS; GPU.
+
 ## 2026-12-13 (Campaign 02 — ~148 commits / DB budget)
 
 Continued: opt-in `MERIDIAN_PG_BUDGET` connection exhaustion guard;
