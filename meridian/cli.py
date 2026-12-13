@@ -4,6 +4,7 @@ Usage:
     python -m meridian profile <file>...
     python -m meridian archive verify [--root DIR]
     python -m meridian archive list [--root DIR]
+    python -m meridian archive inventory [--root DIR]
     python -m meridian archive put <file> [--root DIR]
     python -m meridian acquire <dataset-id> [--root DIR] [--allow-http]
                                  [--max-bytes N] [--opener urllib|file]
@@ -55,6 +56,14 @@ def cmd_archive_list(args) -> int:
     """List on-disk CAS blobs (no re-hash). For integrity use ``verify``."""
     store = _store(args.root)
     rep = store.list_blobs()
+    print(json.dumps(rep, indent=2, sort_keys=True))
+    return 0 if rep.get("ok") else 1
+
+
+def cmd_archive_inventory(args) -> int:
+    """Fast ledger↔disk inventory (no content re-hash)."""
+    store = _store(args.root)
+    rep = store.inventory()
     print(json.dumps(rep, indent=2, sort_keys=True))
     return 0 if rep.get("ok") else 1
 
@@ -687,6 +696,11 @@ def main(argv=None) -> int:
     pl = asub.add_parser("list", help="list on-disk CAS blobs (no re-hash)")
     pl.add_argument("--root", default=str(DEFAULT_ROOT))
     pl.set_defaults(fn=cmd_archive_list)
+    pi = asub.add_parser(
+        "inventory",
+        help="fast ledger↔disk inventory (no content re-hash)")
+    pi.add_argument("--root", default=str(DEFAULT_ROOT))
+    pi.set_defaults(fn=cmd_archive_inventory)
     pp = asub.add_parser("put")
     pp.add_argument("file")
     pp.add_argument("--root", default=str(DEFAULT_ROOT))

@@ -291,6 +291,67 @@ class ArchiveStore:
             "path": str(self.blobs),
         }
 
+    def inventory(self) -> dict:
+        """Fast ledger↔disk inventory without re-hashing blob contents.
+
+        Classifies SHA-256 ids from ``put``/``acquire`` ledger ops vs
+        on-disk ``list_blobs``:
+
+        - ``referenced`` — in ledger and present on disk
+        - ``missing`` — in ledger but absent on disk
+        - ``unreferenced`` — on disk but not in ledger (crash leftovers)
+        - ``tmp_leftovers`` — ``.tmp-`` files under the blob tree
+
+        Does **not** verify digests or ledger chain integrity — use
+        ``verify()`` for that. Intended for large archives where a full
+        re-hash is expensive.
+        """
+        referenced: set[str] = set()
+        try:
+            for e in self.ledger_entries():
+                if e.get("op") in ("put", "acquire") and e.get("sha256"):
+                    sha = e["sha256"]
+                    if isinstance(sha, str) and len(sha) == 64:
+                        referenced.add(sha)
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as ex:
+            return {
+                "ok": False,
+                "error": f"ledger unreadable: {ex}",
+                "referenced": [],
+                "missing": [],
+                "unreferenced": [],
+                "tmp_leftovers": [],
+            }
+
+        on_disk: set[str] = set()
+        listing = self.list_blobs()
+        for row in listing.get("listing") or []:
+            on_disk.add(row["sha256"])
+
+        tmp_leftovers: list[str] = []
+        if self.blobs.is_dir():
+            for p in self.blobs.rglob("*"):
+                if p.is_file() and ".tmp-" in p.name:
+                    tmp_leftovers.append(str(p))
+
+        missing = sorted(referenced - on_disk)
+        unreferenced = sorted(on_disk - referenced)
+        present = sorted(referenced & on_disk)
+        ok = not missing and not unreferenced and not tmp_leftovers
+        return {
+            "ok": ok,
+            "ledger_blob_count": len(referenced),
+            "disk_blob_count": len(on_disk),
+            "referenced_count": len(present),
+            "missing_count": len(missing),
+            "unreferenced_count": len(unreferenced),
+            "tmp_leftover_count": len(tmp_leftovers),
+            "missing": missing,
+            "unreferenced": unreferenced,
+            "tmp_leftovers": sorted(tmp_leftovers),
+            "path": str(self.root),
+        }
+
     def acknowledge_external_blob(
             self, sha256: str, *, size_bytes: int | None = None,
             source: str = "<external>", meta: dict | None = None,
