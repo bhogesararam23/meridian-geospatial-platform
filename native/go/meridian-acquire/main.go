@@ -33,6 +33,7 @@ func main() {
 				os.Stdout,
 				parseIdempoFile(os.Args[2:]),
 				parseRatePerSec(os.Args[2:]),
+				parseRateTable(os.Args[2:]),
 			))
 		}
 	}

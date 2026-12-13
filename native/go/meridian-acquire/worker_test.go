@@ -47,7 +47,7 @@ func TestWorkerHasBlobConcurrent(t *testing.T) {
 	in.WriteString("quit\n")
 
 	var out bytes.Buffer
-	code := runWorker(4, &in, &out, "", 0)
+	code := runWorker(4, &in, &out, "", 0, "")
 	if code != 0 {
 		t.Fatalf("worker exit %d out=%s", code, out.String())
 	}
@@ -105,7 +105,7 @@ func TestWorkerIdempotencyKey(t *testing.T) {
 
 	var out bytes.Buffer
 	// concurrency=1 so the second ticket sees the cached first result
-	if code := runWorker(1, &in, &out, "", 0); code != 0 {
+	if code := runWorker(1, &in, &out, "", 0, ""); code != 0 {
 		t.Fatalf("exit %d", code)
 	}
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
@@ -151,7 +151,7 @@ func TestWorkerMetricsControl(t *testing.T) {
 	in.WriteString("quit\n")
 
 	var out bytes.Buffer
-	code := runWorker(2, &in, &out, "", 0)
+	code := runWorker(2, &in, &out, "", 0, "")
 	if code != 0 {
 		t.Fatalf("exit %d out=%s", code, out.String())
 	}
@@ -198,7 +198,7 @@ func TestWorkerDurableIdempoFile(t *testing.T) {
 	in1.WriteByte('\n')
 	in1.WriteString("quit\n")
 	var out1 bytes.Buffer
-	if runWorker(1, &in1, &out1, idempo, 0) != 0 {
+	if runWorker(1, &in1, &out1, idempo, 0, "") != 0 {
 		t.Fatalf("first worker: %s", out1.String())
 	}
 	if _, err := os.Stat(idempo); err != nil {
@@ -211,7 +211,7 @@ func TestWorkerDurableIdempoFile(t *testing.T) {
 	in2.WriteByte('\n')
 	in2.WriteString("quit\n")
 	var out2 bytes.Buffer
-	if runWorker(1, &in2, &out2, idempo, 0) != 0 {
+	if runWorker(1, &in2, &out2, idempo, 0, "") != 0 {
 		t.Fatalf("second worker: %s", out2.String())
 	}
 	replay := false
@@ -227,5 +227,40 @@ func TestWorkerDurableIdempoFile(t *testing.T) {
 	}
 	if !replay {
 		t.Fatalf("expected durable replay: %s", out2.String())
+	}
+}
+
+func TestWorkerRateTableBanner(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "archive")
+	_ = os.MkdirAll(filepath.Join(root, "blobs"), 0o755)
+	tablePath := filepath.Join(dir, "rates.json")
+	_ = os.WriteFile(tablePath, []byte(`{"default":2,"datasets":{"ds-a":1}}`), 0o644)
+
+	line, _ := json.Marshal(map[string]any{
+		"ticket_version": 1,
+		"op":             "has_blob",
+		"archive_root":   root,
+		"expected_sha":   strings.Repeat("d", 64),
+		"dataset_id":     "ds-a",
+	})
+	var in bytes.Buffer
+	in.Write(line)
+	in.WriteByte('\n')
+	in.WriteString("quit\n")
+	var out bytes.Buffer
+	if runWorker(1, &in, &out, "", 0, tablePath) != 0 {
+		t.Fatalf("worker: %s", out.String())
+	}
+	first := strings.Split(strings.TrimSpace(out.String()), "\n")[0]
+	var ready map[string]any
+	if err := json.Unmarshal([]byte(first), &ready); err != nil {
+		t.Fatal(err)
+	}
+	if ready["rate_table"] != true {
+		t.Fatalf("rate_table banner: %v", ready)
+	}
+	if ready["rate_datasets"].(float64) != 1 {
+		t.Fatalf("rate_datasets=%v", ready["rate_datasets"])
 	}
 }

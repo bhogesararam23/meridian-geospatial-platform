@@ -37,7 +37,7 @@ func (m *workerMetrics) snapshot(concurrency int) map[string]any {
 // concurrency, and writes one JSON result per line. Control lines:
 //   quit / exit — stop after draining in-flight work
 //   metrics / stats — emit a metrics snapshot (does not consume a slot)
-func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string, ratePerSec float64) int {
+func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string, ratePerSec float64, rateTablePath string) int {
 	if concurrency < 1 {
 		concurrency = 1
 	}
@@ -56,7 +56,20 @@ func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string, rat
 		durable = openIdempoFile(idempoPath)
 	}
 	var limiter *tokenBucket
-	if ratePerSec > 0 {
+	var table *rateTable
+	if rateTablePath != "" {
+		loaded, err := loadRateTable(rateTablePath)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "rate-table:", err)
+			return 1
+		}
+		table = loaded
+		burst := table.Default
+		if burst < 1 {
+			burst = 1
+		}
+		limiter = newTokenBucketFromTable(table, burst)
+	} else if ratePerSec > 0 {
 		burst := ratePerSec
 		if burst < 1 {
 			burst = 1
@@ -69,16 +82,22 @@ func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string, rat
 	buf := make([]byte, 0, 64*1024)
 	scanner.Buffer(buf, 16<<20)
 
+	nDatasets := 0
+	if table != nil {
+		nDatasets = len(table.Datasets)
+	}
 	ready, _ := json.Marshal(map[string]any{
-		"ok":           true,
-		"service":      "meridian-acquire",
-		"mode":         "worker",
-		"version":      AcquireVersion,
-		"concurrency":  concurrency,
-		"ready":        true,
-		"controls":     []string{"quit", "exit", "metrics", "stats"},
-		"idempo_file":  idempoPath != "",
-		"rate_per_sec": ratePerSec,
+		"ok":            true,
+		"service":       "meridian-acquire",
+		"mode":          "worker",
+		"version":       AcquireVersion,
+		"concurrency":   concurrency,
+		"ready":         true,
+		"controls":      []string{"quit", "exit", "metrics", "stats"},
+		"idempo_file":   idempoPath != "",
+		"rate_per_sec":  ratePerSec,
+		"rate_table":    rateTablePath != "",
+		"rate_datasets": nDatasets,
 	})
 	fmt.Fprintln(w, string(ready))
 
@@ -243,4 +262,21 @@ func parseRatePerSec(args []string) float64 {
 		}
 	}
 	return 0
+}
+
+func parseRateTable(args []string) string {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--rate-table" {
+			if i+1 < len(args) {
+				return args[i+1]
+			}
+		} else if strings.HasPrefix(a, "--rate-table=") {
+			return strings.TrimPrefix(a, "--rate-table=")
+		}
+	}
+	if env := os.Getenv("MERIDIAN_ACQUIRE_RATE_TABLE"); env != "" {
+		return env
+	}
+	return ""
 }

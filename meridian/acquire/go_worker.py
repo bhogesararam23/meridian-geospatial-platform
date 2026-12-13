@@ -272,17 +272,20 @@ def run_worker_batch(tickets: list[dict], *, concurrency: int = 4,
                      lease_dir: str | Path | None = None,
                      lease_owner: str | None = None,
                      lease_ttl_s: float = 300.0,
-                     rate_per_sec: float | None = None) -> list[dict]:
+                     rate_per_sec: float | None = None,
+                     rate_table: dict | str | Path | None = None) -> list[dict]:
     """Run tickets through ``meridian-acquire worker`` (NDJSON; ≥ 0.1.13).
 
     Tickets may include ``idempotency_key`` (worker process cache). When
     ``lease_dir`` is set, each ticket with an ``idempotency_key`` (or
     ``url``) attempts a multi-process file lease before enqueue; busy
     tickets are skipped with ``status=lease_busy``. ``rate_per_sec``
-    (``≥ 0.1.15``) enables the Go worker per-dataset token bucket.
-    Returns result objects in completion order (not input order).
-    Metrics/control lines are omitted unless ``include_metrics``. Raises
-    if the binary is unset or the worker exits without a ready banner.
+    (``≥ 0.1.15``) enables a uniform Go token bucket. ``rate_table``
+    (``≥ 0.1.16``) prefers a policy JSON table (dict or path); written
+    to a temp file when a dict is passed. Returns result objects in
+    completion order (not input order). Metrics/control lines are
+    omitted unless ``include_metrics``. Raises if the binary is unset
+    or the worker exits without a ready banner.
     """
     owner = lease_owner or f"go_worker-{os.getpid()}"
     lease_mgr = None
@@ -319,13 +322,31 @@ def run_worker_batch(tickets: list[dict], *, concurrency: int = 4,
         body = "".join(json.dumps(t, separators=(",", ":")) + "\n" for t in runnable)
         body += "quit\n"
         cmd = [bin_path, "worker", "--concurrency", str(max(1, int(concurrency)))]
-        if rate_per_sec is not None and float(rate_per_sec) > 0:
+        tmp_rate = None
+        if rate_table is not None:
+            from meridian.acquire import rate_policy
+            if isinstance(rate_table, (str, Path)):
+                cmd.extend(["--rate-table", str(rate_table)])
+            else:
+                import tempfile
+                fd, tmp_rate = tempfile.mkstemp(suffix=".rate.json")
+                os.close(fd)
+                rate_policy.write_rate_table(rate_table, tmp_rate)
+                cmd.extend(["--rate-table", tmp_rate])
+        elif rate_per_sec is not None and float(rate_per_sec) > 0:
             cmd.extend(["--rate-per-sec", str(float(rate_per_sec))])
-        proc = subprocess.run(
-            cmd,
-            input=body.encode(),
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            timeout=timeout_s)
+        try:
+            proc = subprocess.run(
+                cmd,
+                input=body.encode(),
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                timeout=timeout_s)
+        finally:
+            if tmp_rate:
+                try:
+                    os.unlink(tmp_rate)
+                except OSError:
+                    pass
         if not proc.stdout:
             err = (proc.stderr or b"").decode("utf-8", "replace")[:500]
             raise RuntimeError(err or f"go worker exited {proc.returncode} empty")
