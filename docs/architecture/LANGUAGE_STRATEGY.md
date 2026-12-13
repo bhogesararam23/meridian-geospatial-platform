@@ -17,7 +17,10 @@
 | C / C++ | **none in-tree** (GDAL/GEOS/PROJ consumed via PostGIS and OS packages) | Native GIS kernels remain outside the repo |
 | Zig / Java / Kotlin / C# / Swift / CUDA | **none** | — |
 
-Observed fact: Meridian is a Python + TypeScript + PostGIS system. Multi-language migration is not started.
+Observed fact: Meridian remains primarily Python + TypeScript + PostGIS.
+Evidence-gated native research now exists under `native/rust/meridian-geo`
+and `native/go/` (opt-in flags; production defaults unchanged). See
+`docs/engineering/LANGUAGE_MIGRATION_LEDGER.md`.
 
 ## Evaluation criteria
 
@@ -70,7 +73,7 @@ Evidence notes (not Meridian benchmarks):
 | Priority | Component | From | To (proposed) | Why |
 | --- | --- | --- | --- | --- |
 | P1 | Offline graph package load + shortest-path hot loop | Python | Rust mrgbin + keep-alive (opt-in bridge landed) | DE warm ~4.5x route; Δ 0 m; serve wire still PROPOSED |
-| P1 | MVT clip/simplify/encode partition workers | Python | Rust (y-down convention) | Throughput ~227x research; structural parity; bytes differ |
+| P1 | MVT clip/simplify/encode partition workers | Python | Rust (y-down convention) | Dual-run structural parity; cross-lang bytes differ; Python spool key-order fixed in build 1.3 |
 | P2 | Coverage cell aggregation | Python/SQL hybrid | SQL-only first | Postgres-bound; measure before leaving SQL |
 | P2 | Dataset acquisition / archive workers | Python | Go (opt-in engine + DNS pin) | Policy remains Python; `MERIDIAN_ACQUIRE_USE_GO` |
 | P3 | Gateway rate-limit counter path | Python+Postgres | Postgres reserve batches (landed, default off) | `MERIDIAN_RATELIMIT_RESERVE`; ADR-0015 shared counter |
