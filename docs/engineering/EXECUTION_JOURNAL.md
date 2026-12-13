@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **260 commits** since `4bdfec5`)
+
+HEAD `4f9f055`. **260-commit milestone.** Terrain mosaic; admin hierarchy
+eval; CAS tile verify; post-255 mobile/retry/native-filter wave.
+Canonical success majority through `4a6437e` continuum (fixture fixes
+on `ca859e2`/`575f6d5`); confirm HEAD. Blocked: LICENSE, spool, 1.3,
+live PITR/TLS. Keep discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — **255 commits** since `4bdfec5`)
 
 HEAD `a3cdb04`. Post-250: mobile adoption; retry-budget compose; native

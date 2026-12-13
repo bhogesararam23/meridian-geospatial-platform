@@ -198,3 +198,9 @@
 | Road class inventory | Highway counts; no speed invent | `routing/road_class_inventory.py` |
 | Local test env | Profile+fixtures; no sandbox | `developer/local_test_env.py` |
 | Cross-region query | Point/bbox select + capped aggregate | `geo_compute/cross_region_query.py` |
+| Mobile adoption gate | native_mobile unscaffolded | `client/mobile_adoption_gate.py` |
+| Retry budget compose | Budget+DLQ+backpressure; no bus | `acquire/retry_budget_compose.py` |
+| Native spatial filters | filter_radius/aabb plans; no hits invent | `native_spatial_filter_plan.py` |
+| CAS tile verify | CAS puts + verify_chain; no activate | `tile/content_addressed_verify.py` |
+| Admin hierarchy eval | Fixture MRR; no membership invent | `search/admin_hierarchy_eval.py` |
+| Terrain mosaic plan | COG elevation + mosaic windows | `raster/terrain_mosaic_plan.py` |

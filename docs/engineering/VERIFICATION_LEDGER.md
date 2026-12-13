@@ -2,6 +2,7 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Campaign 03 **260-commit** milestone; terrain_mosaic_plan | OK | `4f9f055` / `4bdfec5..HEAD` |
 | 2026-12-13 | Canonical CI continuum (post-230); known fixes: `ca859e2` (failure-drill fixture), `575f6d5` (COG path gate) | **success** majority | `4a6437e`…`0ef197b` |
 | 2026-12-13 | Unit: mobile_adoption / retry_budget_compose / native_spatial_filter / content_addressed_verify / admin_hierarchy_eval | OK | Campaign 03 ~258 `bd73c9a` |
 | 2026-12-13 | Campaign 03 **250-commit** milestone; cross_region_query / local_test_env / road_class / distributed_observability | OK | `206fd70` / `4bdfec5..HEAD` |
