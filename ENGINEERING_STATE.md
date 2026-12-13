@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `47b8540` (~141 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `f067b76` (~143 commits since `ac03957`).
 
 **CI:** Native Go **0.1.17** success. Native Geo success on MRALT01.
 Confirm latest HEAD Canonical. Do not re-audit.
@@ -40,6 +40,7 @@ Confirm latest HEAD Canonical. Do not re-audit.
 - Renderer TileCache + geometryFingerprint; synthetic COG geo window tests.
 - Tile spool recovery_report + deterministic shard_plan.
 - GC protect for mralt from catalogue + generation stats.
+- Lab **20** entries incl. `renderer_visual_fingerprint` (CPU only).
 
 ## Active next (15)
 
@@ -48,13 +49,13 @@ Confirm latest HEAD Canonical. Do not re-audit.
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
 5. Actual PITR drill + TLS handshake evidence.
-6. GPU timing beyond draw-budget CPU estimate.
+6. GPU timing / real MVT tile fingerprint fixtures.
 7. Soft-mode admitted source research (not OSM product merge).
 8. Cross-host acquire leases / distributed rate counters.
-9. Visual regression harness on real MVT tiles.
-10. Opt-in multi-process encode bench vs sequential (scratch only).
-11. Time-dependent / transit research only with admitted feeds.
-12. DE ALT publish end-to-end with mralt attach (local CAS only).
+9. Opt-in multi-process encode bench vs sequential (scratch only).
+10. Time-dependent / transit research only with admitted feeds.
+11. DE ALT publish end-to-end with mralt attach (local CAS only).
+12. Dependency supply-chain audit drill (evidence, not file presence).
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
 15. Keep discovering integrated subsystems.
