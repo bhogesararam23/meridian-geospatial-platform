@@ -64,11 +64,38 @@ export class TileCache {
     return dropped;
   }
 
+  /**
+   * Drop tiles whose zoom is outside ``[zMin, zMax]`` inclusive.
+   * Keys may be ``"z/x/y"`` strings or objects with ``.z``.
+   */
+  invalidateOutsideZoom(zMin, zMax) {
+    const lo = Number(zMin);
+    const hi = Number(zMax);
+    return this.invalidateWhere((key) => {
+      const z = zoomFromTileKey(key);
+      if (z == null || Number.isNaN(lo) || Number.isNaN(hi)) return true;
+      return z >= lo && z <= hi;
+    });
+  }
+
   clear() {
     const n = this.map.size;
     this.map.clear();
     return n;
   }
+}
+
+/** Parse zoom from ``"z/x/y"`` or ``{z}``; null if unknown. */
+export function zoomFromTileKey(key) {
+  if (key && typeof key === "object" && key.z != null) {
+    const z = Number(key.z);
+    return Number.isFinite(z) ? z : null;
+  }
+  if (typeof key !== "string") return null;
+  const parts = key.split("/");
+  if (parts.length < 1) return null;
+  const z = Number(parts[0]);
+  return Number.isFinite(z) ? z : null;
 }
 
 /**

@@ -57,6 +57,19 @@ test("TileCache invalidateWhere and clear", () => {
   assert.equal(c.size, 0);
 });
 
+test("TileCache invalidateOutsideZoom drops other zoom bands", () => {
+  const c = new TileCache(10, () => 1);
+  c.touch("9/0/0", {});
+  c.touch("10/1/1", {});
+  c.touch("11/2/2", {});
+  c.touch("12/3/3", {});
+  const dropped = c.invalidateOutsideZoom(10, 11);
+  assert.deepEqual(dropped.sort(), ["12/3/3", "9/0/0"]);
+  assert.equal(c.size, 2);
+  assert.ok(c.map.has("10/1/1"));
+  assert.ok(c.map.has("11/2/2"));
+});
+
 test("estimateDrawBudget scales with visibleLayerIds", () => {
   const full = estimateDrawBudget({
     tiles: 8, fillLayers: 2, lineLayers: 2, symbolLayers: 2,
