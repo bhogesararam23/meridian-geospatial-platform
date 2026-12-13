@@ -120,6 +120,100 @@ def build_staged(conn, *, dataset_id: str, snapshot_sha256: str,
                                    "feature_classes": fc})
 
 
+def append_points(conn, *, layer: str, dataset_id: str, snapshot_sha256: str,
+                  points: list[tuple[float, float, str]],
+                  base_zoom: int = BASE_ZOOM) -> dict:
+    """Incrementally upsert ``(lon, lat, country_code)`` into an existing
+    coverage snapshot at ``base_zoom``, then rebuild coarser zooms.
+
+    Requires a prior ``_bin_points`` / ``build_*`` for the same
+    ``(layer, dataset_id, snapshot)``. Does not invent coverage for a
+    missing snapshot — callers must full-build first.
+    """
+    if not (0 <= base_zoom <= 12):
+        raise ValueError("base_zoom must be 0..12")
+    if not points:
+        return {"layer": layer, "dataset_id": dataset_id,
+                "snapshot": snapshot_sha256, "appended": 0,
+                "out_of_range": 0, "cells_touched": 0}
+    exists = conn.execute(
+        "SELECT 1 FROM coverage_builds WHERE layer=%s AND dataset_id=%s"
+        " AND snapshot_sha256=%s LIMIT 1",
+        (layer, dataset_id, snapshot_sha256)).fetchone()
+    if not exists:
+        raise ValueError(
+            "no coverage_builds row for this layer/dataset/snapshot — "
+            "run a full build before append_points")
+    n = 2 ** base_zoom
+    appended = 0
+    oor = 0
+    touched: set[tuple[int, int, str]] = set()
+    import json
+    import math
+    prev = conn.execute(
+        "SELECT features_seen, features_binned, features_out_of_range"
+        " FROM coverage_builds WHERE layer=%s AND dataset_id=%s"
+        " AND snapshot_sha256=%s ORDER BY build_id DESC LIMIT 1",
+        (layer, dataset_id, snapshot_sha256)).fetchone()
+    with conn.transaction():
+        for lon, lat, cc in points:
+            if lon is None or lat is None:
+                continue
+            if not (-180 <= lon <= 180 and -MAX_LAT <= lat <= MAX_LAT):
+                oor += 1
+                continue
+            z = n
+            tx = int(min(z - 1, max(0, math.floor((lon + 180.0) / 360.0 * z))))
+            r = math.radians(lat)
+            ty = int(min(z - 1, max(0, math.floor(
+                (1.0 - math.log(math.tan(r) + 1.0 / math.cos(r)) / math.pi)
+                / 2.0 * z))))
+            cc_s = cc or ""
+            conn.execute(
+                "INSERT INTO coverage_cells (layer, dataset_id,"
+                " snapshot_sha256, zoom, x, y, country_code, feature_count)"
+                " VALUES (%s,%s,%s,%s,%s,%s,%s,1)"
+                " ON CONFLICT (layer, dataset_id, snapshot_sha256, zoom, x, y,"
+                " country_code) DO UPDATE SET"
+                " feature_count = coverage_cells.feature_count + 1",
+                (layer, dataset_id, snapshot_sha256, base_zoom, tx, ty, cc_s))
+            touched.add((tx, ty, cc_s))
+            appended += 1
+        # Rebuild coarser zooms from the updated base (delete then re-agg).
+        conn.execute(
+            "DELETE FROM coverage_cells WHERE layer=%s AND dataset_id=%s"
+            " AND snapshot_sha256=%s AND zoom < %s",
+            (layer, dataset_id, snapshot_sha256, base_zoom))
+        for z in range(base_zoom - 1, -1, -1):
+            conn.execute(
+                "INSERT INTO coverage_cells (layer, dataset_id,"
+                " snapshot_sha256, zoom, x, y, country_code, feature_count)"
+                " SELECT layer, dataset_id, snapshot_sha256, %s, x / 2,"
+                " y / 2, country_code, sum(feature_count) FROM"
+                " coverage_cells WHERE layer=%s AND dataset_id=%s AND"
+                " snapshot_sha256=%s AND zoom=%s GROUP BY 1,2,3,5,6,7",
+                (z, layer, dataset_id, snapshot_sha256, z + 1))
+        cells, = conn.execute(
+            "SELECT count(DISTINCT (x, y)) FROM coverage_cells WHERE"
+            " layer=%s AND dataset_id=%s AND snapshot_sha256=%s AND zoom=%s",
+            (layer, dataset_id, snapshot_sha256, base_zoom)).fetchone()
+        conn.execute(
+            "INSERT INTO coverage_builds (layer, dataset_id,"
+            " snapshot_sha256, base_zoom, filter, features_seen,"
+            " features_binned, features_out_of_range, cells_at_base)"
+            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (layer, dataset_id, snapshot_sha256, base_zoom,
+             json.dumps({"append": True, "appended": appended}),
+             int(prev[0]) + appended + oor,
+             int(prev[1]) + appended,
+             int(prev[2]) + oor,
+             int(cells)))
+    conn.commit()
+    return {"layer": layer, "dataset_id": dataset_id,
+            "snapshot": snapshot_sha256, "appended": appended,
+            "out_of_range": oor, "cells_touched": len(touched)}
+
+
 def build_search_layers(conn, *, base_zoom: int = BASE_ZOOM) -> list[dict]:
     """(Re)index every ACTIVE search generation as layer search:<scope>.
     Layers of generations that are no longer active are removed so the

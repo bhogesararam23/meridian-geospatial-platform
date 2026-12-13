@@ -99,6 +99,28 @@ class CoverageCellsTest(unittest.TestCase):
             "SELECT count(*) FROM coverage_cells WHERE layer='staged'"
         ).fetchone()[0], n)
 
+    def test_append_points_increments_existing_cell(self):
+        self._staged(feature_classes=["P"])
+        before = self.conn.execute(
+            "SELECT sum(feature_count) FROM coverage_cells WHERE"
+            " layer='staged' AND zoom=8").fetchone()[0]
+        # Same Zurich cell as seeded feature 1
+        delta = self.cov.append_points(
+            self.conn, layer="staged", dataset_id=DS,
+            snapshot_sha256=self.fsha,
+            points=[(8.5401, 47.3701, "CH")])
+        self.assertEqual(delta["appended"], 1)
+        after = self.conn.execute(
+            "SELECT sum(feature_count) FROM coverage_cells WHERE"
+            " layer='staged' AND zoom=8").fetchone()[0]
+        self.assertEqual(int(after), int(before) + 1)
+        # Coarser zooms still conserve
+        for z in range(0, 9):
+            tot = self.conn.execute(
+                "SELECT sum(feature_count) FROM coverage_cells WHERE"
+                " layer='staged' AND zoom=%s", (z,)).fetchone()[0]
+            self.assertEqual(int(tot), int(after), f"zoom {z}")
+
     def test_attribution_against_real_regional_generation(self):
         from meridian.canonical.service import CanonicalService
         from meridian.search.service import SearchService

@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (`71b6976` → **162+** commits).
+**HEAD:** verify with `git rev-parse HEAD` (`71b6976` → **167+** commits).
 
 ## Do not repeat
 
@@ -19,26 +19,26 @@
 
 ## Recently verified
 
-- spool13 + spool13r: identical sha `b33c8ed0…`; spool12↔spool13 **tile payloads
-  identical**; vs active still 459 byte ≠ / 0 decode ≠. **Not activated.**
-- Rust bearing-aware restrictions + nodes sidecar; DE export emits `.nodes.json`.
-- Go acquire v0.1.1 check_url/hash_file; Python bridge exit-code handling.
-- PMTiles compare harness.
+- spool13 + spool13r identical sha `b33c8ed0…`; spool12↔spool13 tile payloads
+  identical; vs active 459 byte ≠ / 0 decode ≠; local Range 206 OK. **Not activated.**
+- Rust bearing-aware restrictions + nodes sidecar; DE `.nodes.json` export.
+- Go acquire v0.1.1 check_url/hash_file; Python bridge.
+- `coverage.append_points` incremental upsert (meridian_test OK).
 
 ## Active next (15)
 
-1. Owner decision: activate spool (decoded swap) vs rebuild active under 1.3 for byte match.
-2. Publish tile service host port for HTTP range smoke (deploy tile is internal-only).
-3. Differential DE route: Rust mrgbin+nodes vs Python OfflineRoutingService.
-4. Optional H3 polyfill only after licence review.
-5. NDVI COG FFI only if profiled.
-6. Gateway reserve=8 ops trial (default stays 1).
-7. PITR / TLS drills.
-8. Second road source admission.
-9. LICENSE blocked.
-10. Desktop/Tauri proposed-only.
-11. WASM geometry prep proposed-only.
-12. Coverage incremental update profile.
+1. Owner decision: activate spool (decoded swap) vs rebuild active under 1.3.
+2. Publish deploy tile host port for in-compose Range smoke / browser check.
+3. Wire append_points into staged ingest delta path when snapshots grow.
+4. Differential DE route: Rust mrgbin+nodes vs Python OfflineRoutingService.
+5. Optional H3 polyfill only after licence review.
+6. NDVI COG FFI only if profiled.
+7. Gateway reserve=8 ops trial (default stays 1).
+8. PITR / TLS drills.
+9. Second road source admission.
+10. LICENSE blocked.
+11. Desktop/Tauri proposed-only.
+12. WASM geometry prep proposed-only.
 13. After compaction: resume here — skip full re-audit.
 14. Do not re-enable production flags casually.
 15. Do not activate spool / add root LICENSE.

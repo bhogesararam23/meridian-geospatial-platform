@@ -44,3 +44,7 @@
 | 2026-12-13 | `cargo test` meridian-geo | 21+ lib tests OK | connectivity/ndvi/normalize/ring |
 | 2026-12-13 | XYZ DE bbox cell counts | z7=2 z11=66 | `xyz_cell_count_de_2026-12-13.json` |
 | 2026-12-13 | `go test` HTML content-type refuse | OK | meridian-acquire |
+| 2026-12-13 | spool13 rebuild + twin + Range smoke | built `b33c8ed0…`; twin identical; local 206 PMTiles | not activated |
+| 2026-12-13 | `cargo test --lib edge_route` + bearing parity | 12 + 4 OK | turn_kind side fix |
+| 2026-12-13 | `go test` acquire + Python bridge ops | OK | check_url/hash_file |
+| 2026-12-13 | `MERIDIAN_PG_DB=meridian_test` append_points | OK | incremental coverage |
