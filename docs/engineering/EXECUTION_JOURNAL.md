@@ -1,5 +1,10 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~198 commits continuum / ~200 milestone)
+
+HEAD `f34f337`. Cross-region aggregate; usage dashboard gate; migration
+rollback×DR; spatial rank; temporal pairs. Canonical greens on lease/
+WASM/offline/checkpoint. Blocked: LICENSE, spool, 1.3, live PITR/TLS.
 ## 2026-12-13 (Campaign 03 — ~195 commits continuum)
 
 HEAD `9243e2d`. Migration rollback×DR; spatial rank eval; temporal pairs;
