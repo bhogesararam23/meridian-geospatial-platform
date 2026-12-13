@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~410+ commits since `ac03957`; ~80+ since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~410+ commits since `ac03957`; ~86+ since `4bdfec5`).
 
-**CI:** Canonical **success** on client platform_strategy / search admin hierarchy; confirm on latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** through spatial_rank / WORKSTREAM pin / multilingual / TS SDK; confirm latest HEAD. Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -48,7 +48,7 @@
 - Search relevance/autocomplete/reverse eval are fixture MRR/hit@k only — not live A/B.
 - geo_compute region plans cap `max_regions` — never materialize a planet tile list in one process.
 - Incremental recompute plans do not invent dirty regions beyond explicit ids / bbox expansion.
-- Tile metadata_validate never activates tilesets (`activatable` always false).
+- Tile metadata_validate / verify_chain / cdn_invalidate never activate tilesets (`activatable` false).
 - Artifact replication_plan / replication_verify never copy remote blobs — local CAS check only.
 - Hierarchical route plan does not enable toy CH/ALT in production routers.
 - QueryCache is in-process only — not distributed coherence; `MERIDIAN_SEARCH_QUERY_CACHE_TTL` default **0** (off).
@@ -68,11 +68,13 @@
 - native_surface inventory does not invoke meridian-geo or claim SIMD.
 - Search spatial_rank / multilingual_plan do not invent coords or translations.
 - Tile cdn_invalidate_plan never calls a CDN or activates tilesets.
+- Developer public_catalogue never invents licence/admission; evaluation_only never product_publishable.
+- Ops observability_plan config alone ≠ complete.
 
 ## Recently verified (this segment)
 
-- Campaign 03 (~80+ commits from `4bdfec5`): geo_compute locality; search incremental/query/entity/admin; tile incremental rebuild; raster change/pyramid; client platform gates; SDK api_version; map-match bakeoff; multilingual/spatial rank; decode offload; native surface; CDN invalidate; checkpoint/locality bind; ops DR wire; prior C03 stack (job_protocol 0.1.22, engine-batch, QueryCache, CAS, hierarchical routing, soft_mode_gate).
-- Canonical **success** on client platform_strategy + search admin hierarchy; Native Geo **success** on `8f7e577`.
+- Campaign 03 (~86+ commits from `4bdfec5`): locality+checkpoint; search incremental/query/entity/admin/multilingual/spatial; tile rebuild/CDN/verify_chain; raster change/pyramid; client platform/decode; SDK api_version (Py+TS); ops DR/observability; developer catalogue/local_env; native ENGINE_SURFACE; prior C03 stack.
+- Canonical **success** through spatial_rank + WORKSTREAM pin + multilingual + TS SDK; Native Geo **success** on `8f7e577`.
 
 ## Active next (15)
 
