@@ -1,5 +1,10 @@
 """Geographic compute partitioning helpers (no global-in-RAM assumption)."""
 
+from .cross_region import (
+    merge_region_hits,
+    regions_for_bbox,
+    regions_for_point,
+)
 from .region_plan import (
     assign_points_to_regions,
     plan_xyz_regions,
@@ -10,4 +15,7 @@ __all__ = [
     "plan_xyz_regions",
     "assign_points_to_regions",
     "region_balance",
+    "regions_for_bbox",
+    "regions_for_point",
+    "merge_region_hits",
 ]
