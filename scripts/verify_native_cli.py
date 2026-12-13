@@ -125,6 +125,30 @@ def main() -> int:
         report["checks"].append({"engine_batch": eb, "ok": eb_ok})
         if not eb_ok:
             report["ok"] = False
+        digraph_payload = {
+            "nodes": 4,
+            "edges": [[0, 1, 1.0], [1, 2, 1.0], [2, 3, 1.0], [0, 3, 10.0]],
+            "source": 0,
+            "target": 3,
+        }
+        mode_costs = {}
+        modes_ok = True
+        for mode in ("uni", "bi", "alt"):
+            p = dict(digraph_payload, mode=mode)
+            if mode == "alt":
+                p["landmarks"] = 2
+            dj = json.loads(subprocess.check_output(
+                [str(geo), "dijkstra"],
+                input=json.dumps(p),
+                text=True,
+            ))
+            mode_costs[mode] = dj.get("cost")
+            if not (dj.get("ok") and abs(float(dj.get("cost", -1)) - 3.0) < 1e-9):
+                modes_ok = False
+        report["checks"].append({
+            "dijkstra_modes": mode_costs, "ok": modes_ok})
+        if not modes_ok:
+            report["ok"] = False
     else:
         report["checks"].append({"bin": "meridian-geo", "skipped": True})
 
