@@ -76,3 +76,94 @@ def plan_from_members(
             "prefer streaming member reads; Go list_zip_members supplies listings."
         ),
     }
+
+
+def resume_plan(
+        plan: Mapping[str, Any] | None,
+        completed_names: Sequence[str] | None = None,
+) -> dict:
+    """Drop already-completed members from a prior ``plan_from_members`` result.
+
+    Idempotent resume helper for interrupted streaming extracts. Does not
+    extract or authorize datasets.
+    """
+    if not isinstance(plan, Mapping):
+        return {"ok": False, "error": "plan required", "selected": []}
+    done = {str(n) for n in (completed_names or []) if n is not None}
+    remaining = []
+    already = []
+    for row in plan.get("selected") or []:
+        if not isinstance(row, Mapping):
+            continue
+        name = str(row.get("name") or "")
+        if name in done:
+            already.append(row)
+        else:
+            remaining.append(row)
+    total = 0
+    for row in remaining:
+        try:
+            total += int(row.get("uncompressed_size") or 0)
+        except (TypeError, ValueError):
+            pass
+    return {
+        "ok": True,
+        "selected_count": len(remaining),
+        "selected": remaining,
+        "completed_count": len(already),
+        "completed": already,
+        "selected_uncompressed_bytes": total,
+        "prior_selected_count": int(plan.get("selected_count") or 0),
+        "note": (
+            "Resume plan only — does not extract; pair with policy-authorized "
+            "streaming member reads and Go list_zip_members."
+        ),
+    }
+
+
+def batch_members(
+        plan: Mapping[str, Any] | None,
+        *,
+        max_members: int = 32,
+        max_uncompressed_bytes: int | None = None,
+) -> dict:
+    """Slice a plan into a bounded first batch for backpressure.
+
+    Does not extract. Subsequent batches use ``resume_plan`` with completed
+    names from prior batches.
+    """
+    if not isinstance(plan, Mapping):
+        return {"ok": False, "error": "plan required", "batch": []}
+    if max_members < 1:
+        return {"ok": False, "error": "max_members must be >= 1", "batch": []}
+    batch = []
+    bytes_sum = 0
+    for row in plan.get("selected") or []:
+        if not isinstance(row, Mapping):
+            continue
+        if len(batch) >= max_members:
+            break
+        try:
+            unc = int(row.get("uncompressed_size") or 0)
+        except (TypeError, ValueError):
+            unc = 0
+        if (
+            max_uncompressed_bytes is not None
+            and batch
+            and bytes_sum + unc > int(max_uncompressed_bytes)
+        ):
+            break
+        batch.append(row)
+        bytes_sum += unc
+    return {
+        "ok": True,
+        "batch_count": len(batch),
+        "batch": batch,
+        "batch_uncompressed_bytes": bytes_sum,
+        "remaining_after_batch": max(
+            0, int(plan.get("selected_count") or 0) - len(batch)),
+        "note": (
+            "Bounded extract batch for backpressure — not parallel unzip; "
+            "authorization remains in Python acquire policy."
+        ),
+    }
