@@ -94,6 +94,13 @@ ENTRIES = [
         "metrics": ["components", "largest_ppm"],
         "results_glob": "de_graph_connectivity_*.json",
     },
+    {
+        "id": "alt_vs_dijkstra_grid",
+        "subsystem": "routing",
+        "script": "benchmarks/alt_vs_dijkstra_grid.py",
+        "metrics": ["python_dijkstra_s", "python_cost"],
+        "results_glob": "alt_vs_dijkstra_grid_*.json",
+    },
 ]
 
 

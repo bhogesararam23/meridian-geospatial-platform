@@ -1,0 +1,11 @@
+{
+  "edges": 12640,
+  "nodes": 6400,
+  "note": "Rust uni/bi/ALT timings require cargo bench or CLI; this script records the Python reference only unless MERIDIAN_GEO_BIN is set for future extension.",
+  "ok": true,
+  "python_cost": 158.0,
+  "python_dijkstra_s": 0.006187500000123691,
+  "side": 80,
+  "source": 0,
+  "target": 6399
+}

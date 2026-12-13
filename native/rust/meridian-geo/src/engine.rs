@@ -4,11 +4,12 @@
 //! spawning one CLI subcommand per kernel. Individual modules remain the
 //! source of truth for algorithms; this facade only groups common workflows.
 
+use crate::alt::{shortest_path_alt, AltTable};
 use crate::clip::Aabb;
 use crate::{
     coords_aabb, corridor_aabb_geodesic, densify_geodesic, filter_points_in_aabb,
     filter_points_in_boxes, filter_points_in_radius_ex, haversine_m, overlaps_any,
-    split_antimeridian_bbox,
+    split_antimeridian_bbox, Digraph,
 };
 
 /// Batch haversine distances (metres) for `[lon1,lat1,lon2,lat2]` rows.
@@ -65,6 +66,40 @@ pub fn split_query_bbox(min_lon: f64, min_lat: f64, max_lon: f64, max_lat: f64) 
     split_antimeridian_bbox(min_lon, min_lat, max_lon, max_lat)
 }
 
+/// Node-to-node path using unidirectional Dijkstra (reference).
+pub fn route_nodes(
+    node_count: usize,
+    edges: &[(usize, usize, f64)],
+    source: usize,
+    target: usize,
+) -> Option<(f64, Vec<usize>)> {
+    Digraph::from_edges(node_count, edges).shortest_path(source, target)
+}
+
+/// Node-to-node path using bidirectional Dijkstra (same cost, research path).
+pub fn route_nodes_bidirectional(
+    node_count: usize,
+    edges: &[(usize, usize, f64)],
+    source: usize,
+    target: usize,
+) -> Option<(f64, Vec<usize>)> {
+    Digraph::from_edges(node_count, edges).shortest_path_bidirectional(source, target)
+}
+
+/// Node-to-node path using ALT A* after building ``landmark_count`` landmarks.
+pub fn route_nodes_alt(
+    node_count: usize,
+    edges: &[(usize, usize, f64)],
+    source: usize,
+    target: usize,
+    landmark_count: usize,
+    seed: usize,
+) -> Option<(f64, Vec<usize>)> {
+    let g = Digraph::from_edges(node_count, edges);
+    let alt = AltTable::build(&g, landmark_count, seed);
+    shortest_path_alt(&g, &alt, source, target)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -81,5 +116,16 @@ mod tests {
         let (_pts, bb) = densify_and_bbox(&[[-10.0, 60.0], [10.0, 60.0]], 5_000.0);
         let bb = bb.expect("bbox");
         assert!(bb.max_y > 60.0 + 1e-4);
+    }
+
+    #[test]
+    fn route_nodes_uni_bi_alt_agree() {
+        let edges = [(0usize, 1, 1.0), (1, 2, 1.0), (2, 3, 1.0), (0, 3, 10.0)];
+        let a = route_nodes(4, &edges, 0, 3).unwrap();
+        let b = route_nodes_bidirectional(4, &edges, 0, 3).unwrap();
+        let c = route_nodes_alt(4, &edges, 0, 3, 2, 0).unwrap();
+        assert!((a.0 - 3.0).abs() < 1e-9);
+        assert!((b.0 - a.0).abs() < 1e-9);
+        assert!((c.0 - a.0).abs() < 1e-9);
     }
 }
