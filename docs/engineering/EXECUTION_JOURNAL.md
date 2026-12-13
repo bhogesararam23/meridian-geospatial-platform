@@ -1,5 +1,11 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~181 commits continuum)
+
+HEAD `72dc83b`. Wave: regional tile publication; WASM eval + platform fold;
+native parallel; entity federation; API contracts; vector-tile jobs.
+Canonical green through backpressure×cancel / map-match / SDK rate-limit
+/ ~170 pin. Blocked: LICENSE, spool, 1.3, live PITR/TLS.
 ## 2026-12-13 (Campaign 03 — ~175 commits continuum)
 
 HEAD `65352d4`. Continuum: native parallel batch; entity federation;
