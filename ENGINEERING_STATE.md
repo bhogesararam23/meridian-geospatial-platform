@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `1c08ac0` — verify with `git rev-parse HEAD` (`71b6976` → **139** commits).
+**HEAD:** `c51aa28` — verify with `git rev-parse HEAD` (`71b6976` → **141** commits).
 
 ## Do not repeat
 
@@ -12,7 +12,7 @@
 - No MVT cross-lang byte-parity claims; no production flag enablement without review.
 - No `.mrgbin` commits; no inventing a root software licence.
 - No full repository re-audit after compaction — resume from this file.
-- Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3 dep not added.
+- Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3 dep not added; no in-tree C++ yet.
 - Do not activate old 1.2 spool candidate; rebuild under tile build **1.3** first.
 - Rebuild stale `meridian-acquire.exe` after Go source changes.
 
@@ -20,6 +20,7 @@
 
 - Spool BUILD 1.3; restrictions sidecar; flip-y/ring-area CI; DE connectivity timings.
 - Go SSRF hardening; road_class interning; native CLI smoke; MVT dual-run.
+- C++ vs Rust research note PROPOSED; MrgbinRouter ready-line hardened.
 
 ## Active next (15)
 
