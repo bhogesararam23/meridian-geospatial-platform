@@ -268,39 +268,78 @@ def file_url_to_path(url: str) -> str:
 
 def run_worker_batch(tickets: list[dict], *, concurrency: int = 4,
                      timeout_s: float = 120.0,
-                     include_metrics: bool = False) -> list[dict]:
+                     include_metrics: bool = False,
+                     lease_dir: str | Path | None = None,
+                     lease_owner: str | None = None,
+                     lease_ttl_s: float = 300.0) -> list[dict]:
     """Run tickets through ``meridian-acquire worker`` (NDJSON; ≥ 0.1.13).
 
-    Tickets may include ``idempotency_key`` (worker process cache). Returns
-    result objects in completion order (not input order). Metrics/control
-    lines are omitted unless ``include_metrics``. Raises if the binary is
-    unset or the worker exits without a ready banner.
+    Tickets may include ``idempotency_key`` (worker process cache). When
+    ``lease_dir`` is set, each ticket with an ``idempotency_key`` (or
+    ``url``) attempts a multi-process file lease before enqueue; busy
+    tickets are skipped with ``status=lease_busy``. Returns result objects
+    in completion order (not input order). Metrics/control lines are
+    omitted unless ``include_metrics``. Raises if the binary is unset or
+    the worker exits without a ready banner.
     """
-    bin_path = acquire_bin()
-    if not bin_path:
-        raise RuntimeError("MERIDIAN_ACQUIRE_BIN not set or missing")
-    body = "".join(json.dumps(t, separators=(",", ":")) + "\n" for t in tickets)
-    body += "quit\n"
-    proc = subprocess.run(
-        [bin_path, "worker", "--concurrency", str(max(1, int(concurrency)))],
-        input=body.encode(),
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        timeout=timeout_s)
-    if not proc.stdout:
-        err = (proc.stderr or b"").decode("utf-8", "replace")[:500]
-        raise RuntimeError(err or f"go worker exited {proc.returncode} empty")
-    lines = [ln for ln in proc.stdout.decode("utf-8", "replace").splitlines()
-             if ln.strip()]
-    if not lines:
-        raise RuntimeError("go worker produced no lines")
-    ready = json.loads(lines[0])
-    if ready.get("mode") != "worker":
-        raise RuntimeError(f"unexpected worker banner: {ready}")
-    results = []
-    for ln in lines[1:]:
-        obj = json.loads(ln)
-        if obj.get("mode") == "metrics" and not include_metrics:
-            continue
-        results.append(obj)
-    return results
+    owner = lease_owner or f"go_worker-{os.getpid()}"
+    lease_mgr = None
+    held: list[str] = []
+    skipped: list[dict] = []
+    runnable: list[dict] = []
+    if lease_dir is not None:
+        from meridian.acquire.leases import FileLeaseManager
+        lease_mgr = FileLeaseManager(lease_dir, default_ttl_s=lease_ttl_s)
+        for t in tickets:
+            key = str(t.get("idempotency_key") or t.get("url") or "")
+            if not key:
+                runnable.append(t)
+                continue
+            acq = lease_mgr.try_acquire(key, owner, ttl_s=lease_ttl_s)
+            if acq.get("ok"):
+                held.append(key)
+                runnable.append(t)
+            else:
+                skipped.append({
+                    "ok": False,
+                    "status": "lease_busy",
+                    "idempotency_key": key,
+                    "holder": acq.get("holder"),
+                })
+    else:
+        runnable = list(tickets)
+    try:
+        if not runnable:
+            return skipped
+        bin_path = acquire_bin()
+        if not bin_path:
+            raise RuntimeError("MERIDIAN_ACQUIRE_BIN not set or missing")
+        body = "".join(json.dumps(t, separators=(",", ":")) + "\n" for t in runnable)
+        body += "quit\n"
+        proc = subprocess.run(
+            [bin_path, "worker", "--concurrency", str(max(1, int(concurrency)))],
+            input=body.encode(),
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            timeout=timeout_s)
+        if not proc.stdout:
+            err = (proc.stderr or b"").decode("utf-8", "replace")[:500]
+            raise RuntimeError(err or f"go worker exited {proc.returncode} empty")
+        lines = [ln for ln in proc.stdout.decode("utf-8", "replace").splitlines()
+                 if ln.strip()]
+        if not lines:
+            raise RuntimeError("go worker produced no lines")
+        ready = json.loads(lines[0])
+        if ready.get("mode") != "worker":
+            raise RuntimeError(f"unexpected worker banner: {ready}")
+        results = list(skipped)
+        for ln in lines[1:]:
+            obj = json.loads(ln)
+            if obj.get("mode") == "metrics" and not include_metrics:
+                continue
+            results.append(obj)
+        return results
+    finally:
+        if lease_mgr is not None:
+            for key in held:
+                lease_mgr.release(key, owner)
 

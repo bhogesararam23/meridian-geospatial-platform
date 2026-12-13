@@ -46,6 +46,51 @@ class GoWorkerBatchTest(unittest.TestCase):
             self.assertEqual(len(results), 4)
             self.assertTrue(all(r.get("ok") and r.get("exists") for r in results))
 
+    def test_batch_skips_busy_lease(self):
+        os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
+        from meridian.acquire import go_worker
+        from meridian.acquire.leases import FileLeaseManager
+        from meridian.archive.store import ArchiveStore
+
+        with tempfile.TemporaryDirectory() as td:
+            store = ArchiveStore(Path(td) / "archive")
+            put = store.put_stream(__import__("io").BytesIO(b"lease-payload"))
+            sha = put["sha256"]
+            lease_root = Path(td) / "leases"
+            mgr = FileLeaseManager(lease_root)
+            key = f"has-{sha}"
+            self.assertTrue(mgr.try_acquire(key, "other-worker")["ok"])
+            tickets = [{
+                "ticket_version": 1,
+                "op": "has_blob",
+                "archive_root": str(store.root),
+                "expected_sha": sha,
+                "idempotency_key": key,
+            }]
+            results = go_worker.run_worker_batch(
+                tickets, concurrency=1, lease_dir=lease_root, lease_owner="me",
+            )
+            self.assertEqual(len(results), 1)
+            self.assertEqual(results[0].get("status"), "lease_busy")
+
+
+class GoWorkerLeaseUnitTest(unittest.TestCase):
+    def test_all_busy_returns_without_binary(self):
+        """When every ticket is lease-busy, no binary invocation is required."""
+        from meridian.acquire import go_worker
+        from meridian.acquire.leases import FileLeaseManager
+
+        with tempfile.TemporaryDirectory() as td:
+            mgr = FileLeaseManager(td)
+            mgr.try_acquire("k1", "holder")
+            os.environ.pop("MERIDIAN_ACQUIRE_BIN", None)
+            results = go_worker.run_worker_batch(
+                [{"idempotency_key": "k1", "op": "noop"}],
+                lease_dir=td,
+                lease_owner="other",
+            )
+            self.assertEqual(results[0]["status"], "lease_busy")
+
 
 if __name__ == "__main__":
     unittest.main()
