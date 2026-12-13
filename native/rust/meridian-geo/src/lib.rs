@@ -10,12 +10,14 @@
 mod connectivity;
 mod edge_route;
 pub mod mrgbin;
+mod ndvi;
 
 pub use connectivity::{undirected_components, ComponentStats};
 pub use edge_route::{
     car_speed_kmh, parse_restriction_sidecar, Edge, EdgeGraph, Objective, Oneway, RouteResult,
     RouteSegment,
 };
+pub use ndvi::{normalised_difference as ndvi_normalised_difference, NODATA as NDVI_NODATA};
 
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;

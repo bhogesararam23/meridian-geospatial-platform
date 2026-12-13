@@ -29,6 +29,7 @@ fn main() -> ExitCode {
         Some("encode-mvt-demo") => cmd_encode_mvt_demo(args),
         Some("encode-mvt-layers") => cmd_encode_mvt_layers(),
         Some("graph-connectivity") => cmd_graph_connectivity(args),
+        Some("bench-ndvi") => cmd_bench_ndvi(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -47,11 +48,44 @@ fn main() -> ExitCode {
                  edge-route-bin-server --graph g.mrgbin  # JSON queries on stdin\n\
                  encode-mvt-demo --features N > tile.mvt\n\
                  encode-mvt-layers < layers.json > tile.mvt\n\
-                 graph-connectivity --graph g.mrgbin"
+                 graph-connectivity --graph g.mrgbin\n\
+                 bench-ndvi --n N --iters N"
             );
             ExitCode::from(2)
         }
     }
+}
+
+fn cmd_bench_ndvi(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::ndvi_normalised_difference;
+
+    let mut n: usize = 1_000_000;
+    let mut iters: usize = 20;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--n", Some(v)) => n = v.parse().unwrap_or(n),
+            ("--iters", Some(v)) => iters = v.parse().unwrap_or(iters),
+            _ => {
+                eprintln!("usage: bench-ndvi --n N --iters N");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let a: Vec<f32> = (0..n).map(|i| 0.1 + (i % 50) as f32 * 0.01).collect();
+    let b: Vec<f32> = (0..n).map(|i| 0.05 + (i % 40) as f32 * 0.01).collect();
+    let mut out = vec![0.0f32; n];
+    ndvi_normalised_difference(&a, &b, &mut out); // warmup
+    let t0 = std::time::Instant::now();
+    for _ in 0..iters {
+        ndvi_normalised_difference(&a, &b, &mut out);
+    }
+    let elapsed = t0.elapsed().as_secs_f64();
+    let mpx_s = (n as f64 * iters as f64) / elapsed / 1e6;
+    let checksum: f64 = out.iter().map(|&x| x as f64).sum();
+    println!(
+        "{{\"n\":{n},\"iters\":{iters},\"elapsed_s\":{elapsed:.4},\"mpix_per_s\":{mpx_s:.1},\"checksum\":{checksum:.4}}}"
+    );
+    ExitCode::SUCCESS
 }
 
 fn cmd_graph_connectivity(mut args: impl Iterator<Item = String>) -> ExitCode {
