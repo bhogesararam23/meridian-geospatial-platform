@@ -1088,7 +1088,9 @@ def cmd_apikey(args) -> int:
                 label=args.label, scopes=args.scopes,
                 environment=args.environment,
                 rate_limit_rpm=args.rate_limit_rpm,
-                expires_at=None)
+                expires_at=None,
+                allowed_origins=args.allowed_origins,
+                daily_quota=args.daily_quota)
             print(json.dumps(res, indent=2))
             print("# store the api_key value now — it is shown once",
                   file=sys.stderr)
@@ -1690,6 +1692,9 @@ def main(argv=None) -> int:
                     choices=["dev", "staging", "live"])
     pc.add_argument("--rate-limit-rpm", type=int, default=600)
     pc.add_argument("--created-by", default=None)
+    pc.add_argument("--allowed-origins", nargs="*", default=None,
+                    help="publishable key: exact http(s) origins")
+    pc.add_argument("--daily-quota", type=int, default=None)
     pc.set_defaults(fn=cmd_apikey)
     pl2 = asub.add_parser("list", help="list API keys (hashes only)")
     pl2.set_defaults(fn=cmd_apikey)
