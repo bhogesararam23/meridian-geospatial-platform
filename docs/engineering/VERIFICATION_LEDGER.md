@@ -2,6 +2,10 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Canonical CI `8fd7934` / `d97b221` / `ecad708` | **success** | reserve summarize / soft-mode rights |
+| 2026-12-13 | `tests.test_cli_catalogue_verify` + orphans | 2 OK | catalogue-verify --orphans |
+| 2026-12-13 | `tests.test_reserve_analysis` | 7 OK | summarize_trial + CLI |
+| 2026-12-13 | `tests.test_time_dependent` | 5 OK | feed formats + multimodal guard |
 | 2026-12-13 | `tests.test_acquire_scheduler` + `test_acquire_worker_loop` | 8 OK | bounded scheduler + ticket loop |
 | 2026-12-13 | `tests.test_archive_retention` + `test_second_source_eval` | 10 OK | retention + NTD/NTAD quarantine |
 | 2026-12-13 | `tests.test_spatial_subscriptions` | 3 OK | change-diff interest match |
