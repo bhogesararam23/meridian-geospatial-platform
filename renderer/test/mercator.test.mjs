@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lonLatToUnit, unitToLonLat, coveringTiles,
-         tileUnitBounds, lonToWorldX, latToWorldY,
+         tileUnitBounds, tileLonLatBounds, lonToWorldX, latToWorldY,
          fitZoomForUnitRect } from "../src/mercator.js";
 
 test("unit roundtrip", () => {
@@ -16,6 +16,18 @@ test("unit roundtrip", () => {
 test("tile bounds partition unit space", () => {
   const [x0, y0, x1, y1] = tileUnitBounds(1, 0, 0);
   assert.deepEqual([x0, y0, x1, y1], [0, 0, 0.5, 0.5]);
+});
+
+test("tileLonLatBounds z0 spans world", () => {
+  const b = tileLonLatBounds(0, 0, 0);
+  assert.equal(b[0], -180);
+  assert.equal(b[2], 180);
+  assert.ok(b[1] <= -85.05);
+  assert.ok(b[3] >= 85.05);
+});
+
+test("tileLonLatBounds rejects oob", () => {
+  assert.equal(tileLonLatBounds(1, 2, 0), null);
 });
 
 test("covering tiles clamp to grid", () => {

@@ -64,6 +64,19 @@ export function tileUnitBounds(z, x, y) {
   return [x / n, y / n, (x + 1) / n, (y + 1) / n];
 }
 
+// Lon/lat AABB (west, south, east, north) for XYZ tile — parity with
+// meridian.region.subset.tile_bounds_deg / meridian-geo tile-bounds.
+export function tileLonLatBounds(z, x, y) {
+  const n = 2 ** z;
+  if (x < 0 || y < 0 || x >= n || y >= n) return null;
+  const west = x / n * 360 - 180;
+  const east = (x + 1) / n * 360 - 180;
+  const lat = (ty) =>
+    180 / Math.PI * Math.atan(Math.sinh(Math.PI * (1 - 2 * ty / n)));
+  return [west, Math.max(lat(y + 1), -MAX_LAT),
+          east, Math.min(lat(y), MAX_LAT)];
+}
+
 // clamp latitude into mercator range (for camera only — data is never
 // clamped; polar features live in polar matrices, not this renderer path)
 export function clampLat(lat) {
