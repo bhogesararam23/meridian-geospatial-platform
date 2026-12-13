@@ -15,7 +15,7 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Coverage aggregation | Python/SQL | SQL retain | cells + `append_points` incremental upsert | test_coverage_* | **retain** (+append) | — | Postgres-bound; no Rust until profiled |
 | Archive SHA-256 helper | Python hashlib | Go `meridian-hash` | Streaming digest parity | Python↔Go parity OK | **parity** | keep Python | Used by meridian-acquire |
 | Acquisition local-file publish | Python ArchiveStore | Go `meridian-acquire` | Same `blobs/sha256/<hh>/<rest>` layout | parity test OK | **parity** (file tickets) | Python acquire | HTTPS GET added; policy still Python |
-| Acquisition workers | Python | Go | Process fan-out / deploy | Opt-in + SSRF + Range resume (`partial_path`, v0.1.2) | **in_progress** | Python acquire | `MERIDIAN_ACQUIRE_USE_GO`; policy still Python |
+| Acquisition workers | Python | Go | Process fan-out / deploy | Opt-in + SSRF + Range resume + `head_url` (v0.1.3) | **in_progress** | Python acquire | `MERIDIAN_ACQUIRE_USE_GO`; policy still Python |
 | Gateway rate-limit counter | Python+PG | Python+PG reserve batches | Optional `MERIDIAN_RATELIMIT_RESERVE` claims K per upsert; default 1 | single-process ~9×; 4 workers reserve=8 allowed==limit | **parity** (flag still default 1) | set reserve=1 | Multi-worker JSON under benchmarks/results/ |
 | Renderer geometry prep | TypeScript | Rust WASM | Unprofiled | — | proposed | — | TS path | Optional |
 | Canonical / workflow / policy | Python | Python | Orchestration fit | — | **retain** | — | — | No migration |

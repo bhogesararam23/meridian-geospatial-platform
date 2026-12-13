@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `bc11a80` — verify with `git rev-parse HEAD` (`71b6976` → **~211** commits).
+**HEAD:** `efbf2b5` — verify with `git rev-parse HEAD` (`71b6976` → **~214** commits).
 
 ## Do not repeat
 
@@ -23,18 +23,17 @@
 ## Recently verified
 
 - Deploy tile **host :8787** health OK; tilesets=[] on deploy DB.
-- Rust: tile-xy, simplify-rdp, clip-polyline, bearing, filter-bbox, **geohash**.
-- Go acquire **0.1.2** Range resume; `MERIDIAN_ACQUIRE_PARTIAL_DIR`.
-- refresh_snapshot coverage stage opt-in.
-- geohash vs XYZ DE cardinality recorded; retain XYZ.
+- Rust: tile-xy, simplify-rdp, clip-polyline, bearing, filter-bbox, geohash.
+- Go acquire **0.1.3** Range resume + `head_url`; `MERIDIAN_ACQUIRE_PARTIAL_DIR`.
+- refresh_snapshot coverage stage opt-in; geohash vs XYZ retain XYZ.
 
 ## Active next (15)
 
 1. Owner decision: activate spool (decoded swap) vs rebuild active under 1.3.
 2. Browser smoke vs spool13 once a tileset is listed on host-mapped tile service.
 3. Gateway reserve=8 ops trial (default stays 1).
-4. Ops runbook snippet for `MERIDIAN_ACQUIRE_PARTIAL_DIR`.
-5. Optional H3 polyfill only after licence review (geohash evidence ≠ H3 approval).
+4. Ops: pair `head_url` + `partial_path` on large HTTPS pulls.
+5. Optional H3 polyfill only after licence review.
 6. NDVI COG FFI only if profiled.
 7. PITR / TLS drills.
 8. Second road source admission.
@@ -44,4 +43,4 @@
 12. After compaction: resume here — skip full re-audit.
 13. Do not re-enable production flags casually.
 14. Do not activate spool / add root LICENSE.
-15. Keep discovering (search prefilter wiring, CAS, more Go infra).
+15. Keep discovering (search, CAS, more infra).

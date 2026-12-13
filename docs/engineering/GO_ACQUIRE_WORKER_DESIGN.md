@@ -54,6 +54,8 @@ Either `source_path` or `url` (https only).
 4. Python opt-in: `MERIDIAN_ACQUIRE_BIN` + `MERIDIAN_ACQUIRE_USE_GO=1` in `engine.acquire`.
 5. Optional resume: ticket `partial_path` (acquire ≥0.1.2) or env
    `MERIDIAN_ACQUIRE_PARTIAL_DIR` → `{dir}/{dataset_id}.partial` for HTTPS Range.
+6. `head_url` (acquire ≥0.1.3): SSRF-pinned HTTPS HEAD for Content-Length /
+   Accept-Ranges before committing to a Range resume.
 
 ## HTTPS safety (2026-12-13)
 
