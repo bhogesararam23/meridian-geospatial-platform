@@ -56,6 +56,14 @@ Multi-layer partition dual-run (`encode-mvt-layers` + harness) confirms
 structural parity. Production tile encode stays Python until a worker
 migration ADR; dual-run is the regression gate, not byte identity.
 
+## 2026-12-13 — Defer memmap for MRGBIN01 load
+
+DE graph load is ~50–70 ms; undirected connectivity analyze is ~5 ms.
+`memmap2` would add a dependency primarily for the read phase; parse still
+builds owned `Edge` vectors. Deferred until a profile shows page-cache /
+peak-RSS pressure on larger-than-DE graphs. Road_class string interning
+landed instead as a smaller win.
+
 ## 2026-12-13 — Defer PyO3 for NDVI / ranking FFI
 
 Synthetic NDVI ~6× and haversine absolute costs do not yet justify a
