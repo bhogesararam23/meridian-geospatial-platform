@@ -23,7 +23,8 @@
 | CI isolation | PG port+password restore; Native deps; Registry scoped | Canonical green `a5731a0` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
 | Rust `meridian-geo` | Kernels + engine facade + SCC/degrees; **98+** lib tests | RDP retain Shapely; XYZ retain; research-only |
-| Go acquire / hash | Opt-in + worker **v0.1.13** metrics + idempotency + CAS | `TestWorkerIdempotencyKey`; native-go green |
+| Go acquire / hash | Opt-in + worker **v0.1.14** metrics + durable idempo-file + CAS | `TestWorkerDurableIdempoFile` |
+| Graph partition | DE quadrant border 0.078%; crosscut OD sample | `de_quadrant_partition` / `de_partition_crosscut` |
 | Routing search algos | Uni Dijkstra + bi-Dijkstra + ALT research | `lib.rs` Digraph; `alt.rs`; `ALT_LANDMARKS.md` |
 | Renderer profile | CPU MVT/PMTiles decode microbench landed | `renderer/bench/decode_bench.mjs` |
 | Raster COG | Windowed reads + scale/offset/nodata/window_stats | `test_cog_scale_offset` |
