@@ -2,6 +2,9 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Canonical CI multilingual / TS apiVersion / research log / state pins | **success** | Campaign 03 continuum (~80) |
+| 2026-12-13 | Unit: locality/checkpoint/search*/tile*/raster*/client*/sdk/ops DR/native_surface | OK | Campaign 03 wave 5+ |
+| 2026-12-13 | `node --test` sdks/typescript (22) incl. api version | OK | TS SDK negotiate |
 | 2026-12-13 | Canonical CI `5ad932c` / `539d169` / query_cache / http_range / reverse_eval | **success** | Campaign 03 wave |
 | 2026-12-13 | Canonical CI `d401012` failure_inject | **success** | job retry/DLQ harness |
 | 2026-12-13 | `tests.test_acquire_multi_worker_integration` | 1 OK | registry+bridge+scheduler |
