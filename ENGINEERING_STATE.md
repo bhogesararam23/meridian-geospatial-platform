@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `fca120caf3d1cffad0b1b2b97201ef0dddb2b9fa` (verify with `git rev-parse HEAD`).
+**HEAD:** verify with `git rev-parse HEAD` (campaign on `main`; was `af7e00c`+).
 
 **CI (Campaign 02):** Canonical / Registry / Docs / Native Geo / Native Go
 green through earlier CI-gate SHAs; keep confirming Actions on latest
