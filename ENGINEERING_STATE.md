@@ -4,11 +4,10 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `0e6b9ed` (~96 commits since `ac03957`) — verify with
-`git rev-parse HEAD`.
+**HEAD:** verify with `git rev-parse HEAD` (~100 commits since `ac03957`).
 
-**CI:** Canonical **success** on `0e6b9ed` (lab optional fix). Native Geo
-green on f-prune/landmark work. Do not re-audit.
+**CI:** Native Go **success** on **0.1.15** (`4a84417`). Canonical
+**success** on lab optional fix (`0e6b9ed`). Do not re-audit.
 
 ## Do not repeat
 
