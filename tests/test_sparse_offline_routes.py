@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.routing import disconnected_differential as DD  # noqa: E402
+from meridian.routing import oneway_differential as OD  # noqa: E402
 from meridian.routing import package  # noqa: E402
 from meridian.routing import sparse_fixtures as SF  # noqa: E402
 from meridian.routing.offline import OfflineRoutingService  # noqa: E402
@@ -69,6 +70,30 @@ class SparseOfflineRoutesTest(unittest.TestCase):
             # May warn on planar snap; still expect a path on the fixture.
             self.assertNotIn("error", r, r)
             self.assertGreater(r.get("distance_m", 0), 0)
+
+    def test_forward_only_blocks_reverse_od(self):
+        """Asserted oneway=yes should not allow reverse traversal as easy path.
+
+        Exploratory both-ways (oneway=no / unknown) remains a separate case;
+        this only checks that forward-only fixture fails a reverse OD.
+        """
+        with tempfile.TemporaryDirectory() as td:
+            fwd = _pkg_from(
+                SF.line_forward_only(), Path(td) / "fwd.mrgpkg.json.gz")
+            both = _pkg_from(
+                SF.line_bidirectional(), Path(td) / "both.mrgpkg.json.gz")
+            # Reverse OD: east → west along the line
+            od = [[-75.485, 39.70], [-75.495, 39.70]]
+            r_fwd = OfflineRoutingService(str(fwd)).route(od, profile="car")
+            r_both = OfflineRoutingService(str(both)).route(od, profile="car")
+            # Bidirectional should succeed; forward-only should be harder/fail.
+            self.assertNotIn("error", r_both, r_both)
+            rep = OD.compare_route_costs(r_both, r_fwd)
+            self.assertTrue(
+                rep["directionality_effect_detected"]
+                or rep["asserted_unreachable"],
+                (r_fwd, r_both, rep),
+            )
 
 
 if __name__ == "__main__":
