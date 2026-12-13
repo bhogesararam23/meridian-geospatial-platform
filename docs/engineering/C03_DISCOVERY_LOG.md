@@ -41,3 +41,13 @@ Hypothesis → experiment → baseline → result → decision → limitations �
 - **Decision:** Keep fixture eval (MRR/hit@k); no live A/B claims.
 - **Limitations:** PG search load NOT RUN.
 - **Follow-up:** QueryCache hit rates under DE load when PG up.
+
+## 2026-12-13 — Hierarchical bakeoff + parallel schedule
+
+- **Hypothesis:** CH/ALT can be scored from caller timings without inventing speedups; parallel extract can fan out via distributed schedule.
+- **Experiment:** `hierarchical_bakeoff.score_hierarchical_bakeoff`; `parallel_schedule.plan_parallel_schedule`.
+- **Baseline:** Research CH/ALT not production-wired; parallel_extract slot plans.
+- **Result:** Winner null without equal_cost+refs; extract members assigned to capability workers; bus=None.
+- **Decision:** No production wire; no Kafka/NATS/gRPC.
+- **Limitations:** No new DE-scale timing measured in this wave (uses caller samples).
+- **Follow-up:** Feed real DE digraph timings into bakeoff when available.
