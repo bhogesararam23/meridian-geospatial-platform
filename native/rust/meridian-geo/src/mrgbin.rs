@@ -186,4 +186,23 @@ mod tests {
         assert!((c - 75.0).abs() < 1e-9, "cost={c}");
         let _ = std::fs::remove_file(&path);
     }
+
+    #[test]
+    fn roundtrip_line_of_64_edges() {
+        let n = 65usize;
+        let mut edges = Vec::with_capacity(n - 1);
+        for i in 0..n - 1 {
+            edges.push(Edge::bidirectional(i as u64 + 1, i, i + 1, 10.0 + i as f64));
+        }
+        let dir = std::env::temp_dir();
+        let path = dir.join("meridian_mrgbin_line64.bin");
+        write_graph(&path, n as u32, &edges).unwrap();
+        let g = load_graph(&path).unwrap();
+        assert_eq!(g.edges.len(), n - 1);
+        let (c, path_ids) = g.route(0, 0.0, n - 2, 1.0).unwrap();
+        assert_eq!(path_ids.len(), n - 1);
+        let expect: f64 = edges.iter().map(|e| e.length_m).sum();
+        assert!((c - expect).abs() < 1e-6, "cost={c} expect={expect}");
+        let _ = std::fs::remove_file(&path);
+    }
 }
