@@ -10,8 +10,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from meridian.ops.disaster_recovery import plan_disaster_recovery  # noqa: E402
 from meridian.ops.recovery_evidence import (  # noqa: E402
     evaluate_artifact_integrity_evidence,
+    evaluate_disaster_recovery_evidence,
     evaluate_pitr_evidence,
     evaluate_supply_chain_evidence,
     evaluate_tls_evidence,
@@ -100,6 +102,27 @@ class OpsRecoveryEvidenceTest(unittest.TestCase):
             )
             self.assertFalse(r["complete"])  # PITR/TLS/supply still missing
             self.assertTrue(r["artifact_integrity"]["complete"])
+
+    def test_disaster_recovery_evidence_optional_gate(self):
+        bare = evaluate_disaster_recovery_evidence(None, None)
+        self.assertFalse(bare["complete"])
+        self.assertFalse(bare["dr_complete"])
+        plan = plan_disaster_recovery(
+            incident_id="inc-t",
+            primary_archive="data/archive",
+            standby_release_id="rel-b",
+            failed_release_id="rel-a",
+        )
+        empty = evaluate_disaster_recovery_evidence(plan, {})
+        self.assertFalse(empty["evidence_complete"])
+        r = ops_readiness(
+            disaster_recovery_plan=plan,
+            disaster_recovery_evidence={},
+            require_disaster_recovery=True,
+        )
+        self.assertFalse(r["complete"])
+        self.assertIn("disaster_recovery", r)
+        self.assertFalse(r["disaster_recovery"]["dr_complete"])
 
 
 if __name__ == "__main__":
