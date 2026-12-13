@@ -17,7 +17,7 @@ class FailureInjectionDrillTest(unittest.TestCase):
     def test_incomplete_without_live_evidence(self):
         plan = plan_failure_injection_drill(
             drill_id="fi-1",
-            modes=["worker_crash"],
+            modes=["worker_crash_mid_lease"],
             inject_job_ids=["j1"],
         )
         self.assertTrue(plan["ok"])
