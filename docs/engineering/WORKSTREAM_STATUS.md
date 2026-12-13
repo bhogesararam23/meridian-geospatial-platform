@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13 (~167 commits since ac03957). Prefer `git rev-parse HEAD`.
+**Updated:** 2026-12-13 (~210 commits since ac03957). Prefer `git rev-parse HEAD`.
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
@@ -18,21 +18,21 @@
 | Turn restriction QC | Structural vocabulary + edge/node ref checks | `turn_qc.py`; folded into `graph_qc` |
 | Archive GC | `gc_unreferenced` + protect-json + active-routing protect | `test_gc_protect`; `archive gc-protect-dump` |
 | Tile spool resume | Reopen existing spool dir after interrupt | `test_tile_spool_resume` |
-| Coverage intel | Layer summarize + Q&A + directionality gap + freshness | `coverage_intel.py` |
-| Ops probes | TLS/PITR refuse file-only completeness | `tls_deploy_probe.py`; `pitr_probe.py` |
+| Coverage intel | Overlap + feature gaps + freshness + change diffs | `coverage_intel.py`; `coverage_change.py` |
+| Ops probes | TLS/PITR refuse file-only completeness + evidence gates | `ops/recovery_evidence.py` |
 | CI isolation | PG port+password restore; Native deps; Registry scoped | Canonical green `a5731a0` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
 | Rust `meridian-geo` | Kernels + engine facade + SCC/degrees; **98+** lib tests | RDP retain Shapely; XYZ retain; research-only |
-| Go acquire / hash | Opt-in + worker **v0.1.16** policy `--rate-table` + rate-per-sec + CAS | `TestTokenBucketFromRateTable`; `rate_policy.py` |
+| Go acquire / hash | Opt-in + worker **v0.1.19** zip list + drain + rate-table + CAS | `list_zip_members`; `rate_policy.py` |
 | Graph partition | DE border 0.078%; stitch equal=10; ADR-0018 proposed; MRGOVL01 local CAS | stitch/overlay JSON; catalogue partition_set |
 | Routing search algos | Node ALT 0.16×; edge ALT+f-prune **~0.05×**; offline ALT wire + **MRALT01** | `write-alt-mrgbin`; `MERIDIAN_RUST_ROUTER_ALT` |
-| Acquire leases | Multi-process file leases + Go batch skip | `leases.py`; `test_acquire_leases` |
+| Acquire leases | File leases + inventory + cooperative heartbeat | `leases.run_with_heartbeat` |
 | Directionality uncertainty | unknown/low/stale/disputed; coverage intel folded | `uncertainty.py`; `coverage_intel` |
 | HPMS orientation inventory | Candidate fields listed; still not interpretable | `hpms_schema.inventory_orientation_fields` |
 | Renderer draw budget | coveringTiles + estimateDrawBudget (no GPU yet) | `draw_budget_bench.mjs` |
 | Archive GC overlays | Protect mrgovl + partition_set digests | `gc_protect.py` |
 | Renderer profile | CPU MVT/PMTiles decode microbench landed | `renderer/bench/decode_bench.mjs` |
-| Raster COG | Windowed reads + scale/offset/nodata/window_stats | `test_cog_scale_offset` |
+| Raster COG | Windowed reads + scale/offset + `plan_windows` | `test_cog_plan_windows` |
 | Artifact lifecycle | 15-stage MRGBIN01 checklist | `test_artifact_lifecycle` |
 | Perf lab | Unified registry index | `benchmarks/lab_registry.py` |
 | Archive CAS ops | Python list/inventory/stat/has/purge_tmp + CLI + `cas_ops_smoke` | `test_archive_*`; `scripts/cas_ops_smoke.py` |
@@ -46,8 +46,8 @@
 | Tile parallel encode | Makespan research bench (production sequential) | `parallel_encode_bench.py` |
 | Acquire leases | Inventory live/expired without delete | `leases.inventory` |
 | Map-match API | `matches` rows + `qc` summary on responses | `service.map_match` |
-| Go acquire | **0.1.18** drain control + Python `end_control` | Native Go CI green |
-| CH research | Toy witness CH + lab parity harness | not production |
+| Go acquire | **0.1.19** `list_zip_members` + drain | Native Go CI pending HEAD |
+| CH research | Python+Rust parity + engine-batch; not router-wired | `ch.rs`; `test_ch_native_parity` |
 | Spatial subscriptions | Bbox interest overlap (no bus) | `spatial_subscriptions.py` |
 | Offline nav readiness | mrgbin+mrgpkg checklist | `offline_nav.py` |
 | SDKs | Python/TS health drain + map-match QC helpers | `sdks/` |
@@ -63,5 +63,6 @@
 | Catalogue version mgmt | retire / pin_generation / audit_catalogue | `catalogue.py` |
 | Renderer tile cache | TileCache LRU + geometryFingerprint | `tile_cache.js` |
 | Point-in-radius prefilter | Research; ~16× @50k vs exact | `filter_radius_prefilter_*.json` |
-| PITR, TLS | Not started | — |
-| Second road source | HPMS Facility Type mapped; orientation field still missing; not admitted | `test_hpms_schema` |
+| PITR, TLS | Evidence gates ready; live drills not run | `ops.recovery_evidence` |
+| Second road source | Eval gate (TIGER/HPMS/OSM); HPMS not admitted | `second_source_eval.py` |
+| Renderer tile cache | LRU + zoom-band invalidate + fingerprint | `invalidateOutsideZoom` |

@@ -1,5 +1,14 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~210 commits / CH native + coverage + Go 0.1.19)
+
+Native Rust CH parity + engine facade; coverage overlap/feature-gap/
+change-diff; second-source eval; COG plan_windows; renderer zoom
+invalidate; ops PITR/TLS evidence gates; lease heartbeat; Go **0.1.19**
+`list_zip_members`. Still blocked: spool activate, LICENSE, production
+flags, 1.3 rebuild (55432), live PITR/TLS drills. Next: CI on HEAD;
+keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~197 commits / hierarchy match + SDK parity)
 
 Continued: hierarchical admin agreement; conflict bundle hierarchy fold;
