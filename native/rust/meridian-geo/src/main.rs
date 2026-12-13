@@ -33,6 +33,8 @@ fn main() -> ExitCode {
         Some("normalize-name") => cmd_normalize_name(args),
         Some("ring-area") => cmd_ring_area(),
         Some("flip-y") => cmd_flip_y(args),
+        Some("tile-xy") => cmd_tile_xy(args),
+        Some("simplify-rdp") => cmd_simplify_rdp(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -55,11 +57,113 @@ fn main() -> ExitCode {
                  bench-ndvi --n N --iters N\n\
                  normalize-name --text STR\n\
                  ring-area < [[x,y],...]\n\
-                 flip-y --extent N < [[x,y],...]"
+                 flip-y --extent N < [[x,y],...]\n\
+                 tile-xy --lon F --lat F --zoom N\n\
+                 simplify-rdp --tol F < [[x,y],...]"
             );
             ExitCode::from(2)
         }
     }
+}
+
+fn cmd_tile_xy(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::webmerc_tile_xy;
+
+    let mut lon: Option<f64> = None;
+    let mut lat: Option<f64> = None;
+    let mut zoom: Option<u32> = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon", Some(v)) => lon = v.parse().ok(),
+            ("--lat", Some(v)) => lat = v.parse().ok(),
+            ("--zoom", Some(v)) => zoom = v.parse().ok(),
+            _ => {
+                eprintln!("usage: tile-xy --lon F --lat F --zoom N");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(lon), Some(lat), Some(zoom)) = (lon, lat, zoom) else {
+        eprintln!("usage: tile-xy --lon F --lat F --zoom N");
+        return ExitCode::from(2);
+    };
+    if zoom > 30 {
+        eprintln!("zoom must be 0..30");
+        return ExitCode::from(2);
+    }
+    let (x, y) = webmerc_tile_xy(lon, lat, zoom);
+    println!("{}", serde_json::json!({"x": x, "y": y, "z": zoom}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_simplify_rdp(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::simplify_rdp;
+
+    let mut tol: Option<f64> = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--tol", Some(v)) => tol = v.parse().ok(),
+            _ => {
+                eprintln!("usage: simplify-rdp --tol F < [[x,y],...]");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(tol) = tol else {
+        eprintln!("usage: simplify-rdp --tol F < [[x,y],...]");
+        return ExitCode::from(2);
+    };
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let arr = match v.as_array() {
+        Some(a) => a,
+        None => {
+            eprintln!("expected [[x,y],...]");
+            return ExitCode::from(2);
+        }
+    };
+    let mut pts = Vec::with_capacity(arr.len());
+    for pt in arr {
+        let p = match pt.as_array() {
+            Some(a) if a.len() >= 2 => a,
+            _ => {
+                eprintln!("bad point");
+                return ExitCode::from(2);
+            }
+        };
+        let x = match p[0].as_f64() {
+            Some(x) => x,
+            None => {
+                eprintln!("bad x");
+                return ExitCode::from(2);
+            }
+        };
+        let y = match p[1].as_f64() {
+            Some(y) => y,
+            None => {
+                eprintln!("bad y");
+                return ExitCode::from(2);
+            }
+        };
+        pts.push((x, y));
+    }
+    let out = simplify_rdp(&pts, tol);
+    let json: Vec<serde_json::Value> = out
+        .into_iter()
+        .map(|(x, y)| serde_json::json!([x, y]))
+        .collect();
+    println!("{}", serde_json::Value::Array(json));
+    ExitCode::SUCCESS
 }
 
 fn cmd_flip_y(mut args: impl Iterator<Item = String>) -> ExitCode {

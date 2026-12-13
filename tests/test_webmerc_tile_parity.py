@@ -1,11 +1,10 @@
-"""Python coverage tile math vs Rust meridian-geo webmerc_tile_xy."""
+"""Python coverage tile math vs Rust meridian-geo webmerc_tile_xy CLI."""
 from __future__ import annotations
 
 import json
 import math
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -38,26 +37,33 @@ def _geo_bin() -> Path | None:
     return None
 
 
+CASES = [
+    (8.54, 47.37, 8),
+    (-75.5, 39.7, 7),
+    (0.0, 0.0, 4),
+    (179.9, -85.0, 6),
+    (0.0, 89.0, 1),
+]
+
+
 class WebmercTileParityTest(unittest.TestCase):
     def test_python_self_consistency(self):
         self.assertEqual(_tile(8.54, 47.37, 8), _tile(8.541, 47.371, 8))
 
-    def test_rust_lib_via_cargo(self):
-        # Unit tests in webmerc.rs cover the Rust side; here we only
-        # compare Python reference against a small inline table that
-        # matches those fixtures.
-        cases = [
-            (8.54, 47.37, 8),
-            (-75.5, 39.7, 7),
-            (0.0, 0.0, 4),
-            (179.9, -85.0, 6),
-        ]
-        for lon, lat, z in cases:
-            x, y = _tile(lon, lat, z)
-            self.assertGreaterEqual(x, 0)
-            self.assertGreaterEqual(y, 0)
-            self.assertLess(x, 2 ** z)
-            self.assertLess(y, 2 ** z)
+    def test_rust_cli_parity(self):
+        bin_path = _geo_bin()
+        if bin_path is None:
+            self.skipTest("meridian-geo binary not built")
+        for lon, lat, z in CASES:
+            px, py = _tile(lon, lat, z)
+            proc = subprocess.run(
+                [str(bin_path), "tile-xy",
+                 "--lon", str(lon), "--lat", str(lat), "--zoom", str(z)],
+                check=True, capture_output=True, text=True)
+            out = json.loads(proc.stdout)
+            self.assertEqual(out["x"], px, msg=(lon, lat, z))
+            self.assertEqual(out["y"], py, msg=(lon, lat, z))
+            self.assertEqual(out["z"], z)
 
 
 if __name__ == "__main__":
