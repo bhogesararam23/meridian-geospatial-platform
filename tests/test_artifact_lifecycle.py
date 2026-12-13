@@ -31,6 +31,14 @@ class ArtifactLifecycleTest(unittest.TestCase):
         self.assertIn("note", c["directionality_verification"])
         self.assertFalse(c["mrgbin02"])
 
+    def test_overlay_marks_mrgovl01(self):
+        c = checklist(has_overlay=True, registered=True)
+        self.assertEqual(c["format"], "MRGOVL01")
+        self.assertTrue(c["has_overlay"])
+        self.assertTrue(c["content_hashing"])
+        self.assertTrue(c["catalogue_registration"])
+        self.assertFalse(c["mrgbin02"])
+
     def test_advance_blocked_by_false(self):
         c = checklist(structure_ok=False, has_mrgbin=False)
         self.assertFalse(advance_ready(c, "binary_encoding"))

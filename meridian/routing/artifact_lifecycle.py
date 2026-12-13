@@ -37,6 +37,7 @@ def stage_index(name: str) -> int:
 def checklist(*,
               has_package: bool = False,
               has_mrgbin: bool = False,
+              has_overlay: bool = False,
               directionality_summary: dict | None = None,
               structure_ok: bool | None = None,
               published: bool = False,
@@ -44,7 +45,11 @@ def checklist(*,
               registered: bool = False,
               loaded: bool = False,
               retired: bool = False) -> dict:
-    """Build a lifecycle status map from known facts (no I/O)."""
+    """Build a lifecycle status map from known facts (no I/O).
+
+    ``has_overlay`` marks an ADR-0018 MRGOVL01 border overlay as present
+    for catalogue/GC protect; does not invent MRGBIN02.
+    """
     d = directionality_summary or {}
     unknown = int(d.get("unknown") or d.get("count_unknown") or 0)
     total = int(d.get("total") or d.get("edge_count") or 0)
@@ -63,16 +68,21 @@ def checklist(*,
         ),
         "turn_restriction_processing": None,  # optional
         "binary_encoding": has_mrgbin,
-        "content_hashing": has_mrgbin or has_package,
-        "artifact_publication": published,
-        "manifest_generation": published or registered,
+        "content_hashing": has_mrgbin or has_package or has_overlay,
+        "artifact_publication": published or has_overlay,
+        "manifest_generation": published or registered or has_overlay,
         "integrity_verification": verified,
         "catalogue_registration": registered,
         "version_management": registered or retired,
         "loading": loaded,
         "routing": loaded and not retired,
         "retirement": retired,
-        "format": "MRGBIN01" if has_mrgbin else ("mrgpkg" if has_package else None),
+        "format": (
+            "MRGBIN01" if has_mrgbin else
+            ("mrgpkg" if has_package else
+             ("MRGOVL01" if has_overlay else None))
+        ),
+        "has_overlay": has_overlay,
         "mrgbin02": False,
     }
     # Gate: do not claim directionality complete when all unknown
