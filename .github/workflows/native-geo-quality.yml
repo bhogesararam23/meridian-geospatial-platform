@@ -28,6 +28,7 @@ on:
       - "tests/test_midpoint_parity.py"
       - "tests/test_point_in_ring_parity.py"
       - "tests/test_resample_bilinear_parity.py"
+      - "tests/test_radius_bbox_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -60,6 +61,7 @@ on:
       - "tests/test_midpoint_parity.py"
       - "tests/test_point_in_ring_parity.py"
       - "tests/test_resample_bilinear_parity.py"
+      - "tests/test_radius_bbox_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -111,4 +113,5 @@ jobs:
           tests.test_midpoint_parity
           tests.test_point_in_ring_parity
           tests.test_resample_bilinear_parity
+          tests.test_radius_bbox_parity
           -v

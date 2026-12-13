@@ -13,6 +13,7 @@ mod clip;
 mod connectivity;
 mod destination;
 mod midpoint;
+mod radius_bbox;
 mod geohash;
 mod terrain;
 mod edge_route;
@@ -29,6 +30,7 @@ pub use bbox::{filter_points_in_aabb, point_in_aabb};
 pub use clip::{clip_polyline, clip_segment, Aabb};
 pub use destination::destination_point;
 pub use midpoint::midpoint;
+pub use radius_bbox::radius_bbox;
 pub use geohash::{decode as geohash_decode, encode as geohash_encode};
 pub use terrain::{
     aspect_deg as terrain_aspect_deg, hillshade as terrain_hillshade,

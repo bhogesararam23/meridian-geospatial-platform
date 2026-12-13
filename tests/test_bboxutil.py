@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.search.bboxutil import (  # noqa: E402
-    overlaps_any, radius_bbox, split_lonlat_bbox,
+    destination_point, overlaps_any, radius_bbox, split_lonlat_bbox,
 )
 
 
@@ -57,6 +57,13 @@ class BboxUtilTest(unittest.TestCase):
         self.assertGreater(mnx, mxx)  # wrapping form
         boxes = split_lonlat_bbox(mnx, mny, mxx, mxy)
         self.assertEqual(len(boxes), 2)
+
+    def test_destination_due_east_equator(self):
+        import math
+        d = 6_371_000.0 * math.radians(1.0)
+        lon, lat = destination_point(0.0, 0.0, 90.0, d)
+        self.assertAlmostEqual(lon, 1.0, places=6)
+        self.assertAlmostEqual(lat, 0.0, places=9)
 
 
 if __name__ == "__main__":

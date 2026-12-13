@@ -40,6 +40,7 @@ fn main() -> ExitCode {
         Some("bearing") => cmd_bearing(args),
         Some("destination") => cmd_destination(args),
         Some("midpoint") => cmd_midpoint(args),
+        Some("radius-bbox") => cmd_radius_bbox(args),
         Some("point-in-ring") => cmd_point_in_ring(args),
         Some("filter-bbox") => cmd_filter_bbox(args),
         Some("geohash-encode") => cmd_geohash_encode(args),
@@ -79,6 +80,7 @@ fn main() -> ExitCode {
                  bearing --lon1 F --lat1 F --lon2 F --lat2 F\n\
                  destination --lon F --lat F --bearing F --distance-m F\n\
                  midpoint --lon1 F --lat1 F --lon2 F --lat2 F\n\
+                 radius-bbox --lon F --lat F --radius-m F\n\
                  point-in-ring --x F --y F < [[x,y],...]\n\
                  filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]\n\
                  geohash-encode --lon F --lat F --precision N\n\
@@ -532,6 +534,38 @@ fn cmd_midpoint(mut args: impl Iterator<Item = String>) -> ExitCode {
     };
     let [olon, olat] = midpoint(lon1, lat1, lon2, lat2);
     println!("{}", serde_json::json!({"lon": olon, "lat": olat}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_radius_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::radius_bbox;
+
+    let mut lon = None;
+    let mut lat = None;
+    let mut radius_m = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon", Some(v)) => lon = v.parse().ok(),
+            ("--lat", Some(v)) => lat = v.parse().ok(),
+            ("--radius-m", Some(v)) => radius_m = v.parse().ok(),
+            _ => {
+                eprintln!("usage: radius-bbox --lon F --lat F --radius-m F");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(lon), Some(lat), Some(radius_m)) = (lon, lat, radius_m) else {
+        eprintln!("usage: radius-bbox --lon F --lat F --radius-m F");
+        return ExitCode::from(2);
+    };
+    let [mnx, mny, mxx, mxy] = radius_bbox(lon, lat, radius_m);
+    println!(
+        "{}",
+        serde_json::json!({
+            "min_lon": mnx, "min_lat": mny,
+            "max_lon": mxx, "max_lat": mxy
+        })
+    );
     ExitCode::SUCCESS
 }
 

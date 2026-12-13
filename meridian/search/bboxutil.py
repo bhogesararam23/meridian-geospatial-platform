@@ -7,8 +7,8 @@ import math
 _EARTH_RADIUS_M = 6_371_000.0
 
 
-def _destination(lon: float, lat: float, bearing_deg: float,
-                 distance_m: float) -> tuple[float, float]:
+def destination_point(lon: float, lat: float, bearing_deg: float,
+                      distance_m: float) -> tuple[float, float]:
     """Spherical direct problem (parity with meridian_geo::destination_point)."""
     if distance_m < 0 or not math.isfinite(distance_m):
         raise ValueError("distance_m must be finite >= 0")
