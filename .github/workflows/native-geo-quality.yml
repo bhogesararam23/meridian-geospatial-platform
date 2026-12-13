@@ -13,6 +13,8 @@ on:
       - "tests/test_normalize_name_parity.py"
       - "tests/test_ring_area_parity.py"
       - "tests/test_flip_y_parity.py"
+      - "tests/test_bearing_parity.py"
+      - "tests/test_turn_kind_table.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -30,6 +32,8 @@ on:
       - "tests/test_normalize_name_parity.py"
       - "tests/test_ring_area_parity.py"
       - "tests/test_flip_y_parity.py"
+      - "tests/test_bearing_parity.py"
+      - "tests/test_turn_kind_table.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -64,4 +68,6 @@ jobs:
           tests.test_normalize_name_parity
           tests.test_ring_area_parity
           tests.test_flip_y_parity
+          tests.test_bearing_parity
+          tests.test_turn_kind_table
           -v
