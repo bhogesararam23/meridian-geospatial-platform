@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (`71b6976` → **~305** commits).
+**HEAD:** `8983af1` — verify with `git rev-parse HEAD` (`71b6976` → **~308** commits).
 
 ## Do not repeat
 
@@ -28,6 +28,7 @@
 ## Recently verified (this continuation)
 
 - Rust: PIP boundary, aggregate/coarsen/tile-bounds, rhumb, sphere area, densify (**80** cargo lib tests); Go acquire **0.1.7** `inventory_blobs`.
+- Gateway: `reservation_snapshot` + usage_summary local_reservations.
 - Analytic radius_bbox; ADR-0017 proposed; snap planar vs sphere + polar stress.
 - `ArchiveStore.list_blobs` / `inventory` / `stat` + CLI + Go parity.
 - CI native-geo-quality extended for new parity modules.
@@ -36,7 +37,7 @@
 
 1. Owner decision: activate spool (decoded swap) vs rebuild active under 1.3.
 2. Browser smoke vs spool13 once a tileset is listed.
-3. Gateway reserve=8 ops trial (default stays 1).
+3. Gateway reserve=8 ops trial (default stays 1) — use reservation_snapshot.
 4. Ops: CAS verify/stat/list/inventory on large pulls.
 5. Optional H3 polyfill only after licence review.
 6. Native FFI only if profiled.
