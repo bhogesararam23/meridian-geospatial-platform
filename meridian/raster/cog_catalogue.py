@@ -22,9 +22,13 @@ def inventory_cog_catalogue(
         if not aid:
             skipped.append({"reason": "missing_asset_id"})
             continue
+        path = raw.get("path") or raw.get("uri")
+        if not path:
+            skipped.append({"asset_id": aid, "reason": "missing_path"})
+            continue
         rows.append({
             "asset_id": aid,
-            "path": raw.get("path") or raw.get("uri"),
+            "path": path,
             "crs": raw.get("crs"),
             "bbox": raw.get("bbox"),
             "bands": raw.get("bands"),
@@ -32,7 +36,7 @@ def inventory_cog_catalogue(
             "licence_class": raw.get("licence_class"),
             "kind": raw.get("kind") or "imagery",
             "has_overviews": bool(raw.get("has_overviews")),
-            "windowed_ready": bool(raw.get("windowed_ready") or raw.get("path")),
+            "windowed_ready": bool(raw.get("windowed_ready") or path),
         })
     elevation = sum(1 for r in rows if str(r.get("kind") or "") in ("elevation", "dem", "dtm", "dsm"))
     return {
