@@ -59,7 +59,11 @@ def _cors_origins() -> list[str]:
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
     yield
+    from . import drain as gateway_drain
+    gateway_drain.begin_drain()
     await aclose_client()
+    gateway_drain.clear_drain()
+
 
 
 app = FastAPI(title="Meridian API", version=GATEWAY_VERSION,
