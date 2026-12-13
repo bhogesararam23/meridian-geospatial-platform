@@ -8,7 +8,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from meridian.routing.partition import node_quadrant, partition_report  # noqa: E402
+from meridian.routing.partition import (  # noqa: E402
+    compare_full_vs_stitched,
+    node_quadrant,
+    partition_report,
+    stitched_cost,
+    split_adjacency,
+    build_border_overlay,
+)
 
 
 class GraphPartitionTest(unittest.TestCase):
@@ -35,6 +42,25 @@ class GraphPartitionTest(unittest.TestCase):
         self.assertTrue(rep["ok"])
         self.assertEqual(rep["edges_border"], 2)
         self.assertGreater(rep["border_fraction"], 0)
+
+    def test_stitch_matches_full_on_chain(self):
+        # Line 0-1-2-3 with mid cut between 1 and 2 (partitions 0,0,1,1).
+        adj = [
+            [(1, 10.0)],
+            [(0, 10.0), (2, 5.0)],
+            [(1, 5.0), (3, 7.0)],
+            [(2, 7.0)],
+        ]
+        partitions = [0, 0, 1, 1]
+        rep = compare_full_vs_stitched(adj, partitions, [(0, 3), (1, 2), (0, 1)])
+        self.assertEqual(rep["equal"], 3)
+        self.assertEqual(rep["stitched_worse"], 0)
+        self.assertEqual(rep["stitched_better"], 0)
+        internal, border, bnodes = split_adjacency(adj, partitions)
+        overlay = build_border_overlay(internal, partitions, bnodes, border)
+        self.assertAlmostEqual(
+            stitched_cost(0, 3, partitions, internal, overlay, bnodes), 22.0,
+        )
 
 
 if __name__ == "__main__":

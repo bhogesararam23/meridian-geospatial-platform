@@ -1,0 +1,198 @@
+{
+  "border_edges": 524,
+  "border_nodes": 302,
+  "compare_s": 26.897419700000228,
+  "equal": 10,
+  "load_s": 0.29016649999994115,
+  "mid_lat": 39.145326,
+  "mid_lon": -75.41936899999999,
+  "missing": 2,
+  "nodes": 167746,
+  "note": "Border overlay = cross edges + intra-partition border SP. Equal means stitch matched full on same OD; worse implies incomplete contraction or numeric drift.",
+  "note_extra": "Undirected expansion for oneway=0 (DE TIGER unknown\u2192both). Stitch uses border overlay contraction; equal==pair_count is the success criterion for this protocol.",
+  "ok": true,
+  "pair_count": 12,
+  "pairs": 12,
+  "quadrant_samples": {
+    "0": [
+      3500,
+      3634,
+      3734,
+      3762,
+      3765,
+      3767,
+      3777,
+      3785,
+      3834,
+      3842,
+      3857,
+      3863
+    ],
+    "1": [
+      115308,
+      115309,
+      115310,
+      115311,
+      115312,
+      115313,
+      115314,
+      115315,
+      115316,
+      115317,
+      115318,
+      115319
+    ],
+    "2": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "3": [
+      115358,
+      115664,
+      115762,
+      115824,
+      115877,
+      115972,
+      116026,
+      116131,
+      116167,
+      116232,
+      116301,
+      116381
+    ]
+  },
+  "rows": [
+    {
+      "delta_m": 0.0,
+      "full_m": 96.7465687313324,
+      "qs": 0,
+      "qt": 0,
+      "s": 3500,
+      "status": "equal",
+      "stitch_m": 96.7465687313324,
+      "t": 3634
+    },
+    {
+      "delta_m": 0.0,
+      "full_m": 305.55116953046286,
+      "qs": 0,
+      "qt": 0,
+      "s": 3734,
+      "status": "equal",
+      "stitch_m": 305.55116953046286,
+      "t": 3762
+    },
+    {
+      "delta_m": null,
+      "full_m": 56834.93517473176,
+      "qs": 1,
+      "qt": 1,
+      "s": 115308,
+      "status": "stitch_unreachable",
+      "stitch_m": null,
+      "t": 115309
+    },
+    {
+      "delta_m": null,
+      "full_m": 70273.25595285153,
+      "qs": 1,
+      "qt": 1,
+      "s": 115310,
+      "status": "stitch_unreachable",
+      "stitch_m": null,
+      "t": 115311
+    },
+    {
+      "delta_m": 1.4551915228366852e-11,
+      "full_m": 70059.33141002504,
+      "qs": 0,
+      "qt": 1,
+      "s": 3500,
+      "status": "equal",
+      "stitch_m": 70059.33141002506,
+      "t": 115309
+    },
+    {
+      "delta_m": 0.0,
+      "full_m": 87225.45100497606,
+      "qs": 0,
+      "qt": 1,
+      "s": 3734,
+      "status": "equal",
+      "stitch_m": 87225.45100497606,
+      "t": 115310
+    },
+    {
+      "delta_m": -1.4551915228366852e-10,
+      "full_m": 68961.79309580378,
+      "qs": 0,
+      "qt": 2,
+      "s": 3500,
+      "status": "equal",
+      "stitch_m": 68961.79309580363,
+      "t": 1
+    },
+    {
+      "delta_m": -1.3096723705530167e-10,
+      "full_m": 73841.40472958973,
+      "qs": 0,
+      "qt": 2,
+      "s": 3734,
+      "status": "equal",
+      "stitch_m": 73841.4047295896,
+      "t": 2
+    },
+    {
+      "delta_m": 2.546585164964199e-11,
+      "full_m": 30917.49015286858,
+      "qs": 0,
+      "qt": 3,
+      "s": 3500,
+      "status": "equal",
+      "stitch_m": 30917.490152868606,
+      "t": 115664
+    },
+    {
+      "delta_m": 3.637978807091713e-11,
+      "full_m": 31796.01720690846,
+      "qs": 0,
+      "qt": 3,
+      "s": 3734,
+      "status": "equal",
+      "stitch_m": 31796.017206908495,
+      "t": 115762
+    },
+    {
+      "delta_m": -1.4551915228366852e-10,
+      "full_m": 76386.12266884014,
+      "qs": 1,
+      "qt": 2,
+      "s": 115308,
+      "status": "equal",
+      "stitch_m": 76386.12266883999,
+      "t": 1
+    },
+    {
+      "delta_m": -1.1641532182693481e-10,
+      "full_m": 149647.08790292195,
+      "qs": 1,
+      "qt": 2,
+      "s": 115310,
+      "status": "equal",
+      "stitch_m": 149647.08790292183,
+      "t": 2
+    }
+  ],
+  "stitched_better": 0,
+  "stitched_worse": 0
+}

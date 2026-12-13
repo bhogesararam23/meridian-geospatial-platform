@@ -64,5 +64,7 @@ length). Next: compare full-graph vs partition-stitched routing on the
 
 1. ~~Partition DE into 4 geographic quadrants; measure border edges.~~ done.
 2. ~~Sample cross- vs same-quadrant OD costs on full graph.~~ done (illustrative).
-3. Same-OD full vs stitched partition protocol — not started.
+3. ~~Same-OD full vs stitched partition protocol~~ — done (2026-12-13):
+   border-overlay contraction; DE sample **equal=10 / worse=0 / better=0 /
+   missing=2** (NE sparse); see `de_partition_stitch_parity_2026-12-13.json`.
 4. Only then propose an ADR for partition artefact layout.
