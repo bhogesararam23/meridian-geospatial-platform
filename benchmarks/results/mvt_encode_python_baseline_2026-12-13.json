@@ -1,0 +1,10 @@
+{
+  "benchmark": "mvt_encode_python_mapbox_vector_tile",
+  "date": "2026-12-13",
+  "features_per_tile": 200,
+  "encodes": 200,
+  "elapsed_s": 17.1658,
+  "encodes_per_s": 11.7,
+  "mean_bytes": 8250.0,
+  "notes": "Synthetic MVT coords; not a Meridian release tile."
+}

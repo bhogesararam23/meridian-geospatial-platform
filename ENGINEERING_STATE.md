@@ -4,7 +4,7 @@
 
 **Branch:** `main`.
 
-**HEAD:** update with the commit that lands this file; verify `git rev-parse HEAD` / `origin/main`.
+**HEAD:** lands with this checkpoint; verify `git rev-parse HEAD` equals `origin/main`.
 
 **Working tree:** clean after that commit unless noted.
 

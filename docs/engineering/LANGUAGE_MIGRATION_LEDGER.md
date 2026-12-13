@@ -10,7 +10,7 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Haversine distance kernel | Python (`rank._haversine_m`) | Rust (`native/rust/meridian-geo`) | In-process ~40× rps (500k pairs); CLI parity δ≤1e-6 | see haversine_py_vs_rust JSON | **parity** | keep Python | Wire via FFI/gRPC only after ranking profile shows need |
 | Node Dijkstra (distance) | Python heapq reference | Rust Digraph | 40k-node grid ~23× vs Python heapq | parity + bench JSON | **parity** | keep Python | Node-to-node only; not full edge-fraction A* |
 | Offline shortest-path hot loop | Python | Rust | Delaware load 11.5 s + route 3.6 s on package | measured 2026-12-13 | proposed | — | keep OfflineRoutingService | Next: edge-fraction A* parity |
-| MVT partition encode | Python | Rust | Tile CPU bound historically | spool candidate 459 tiles | proposed | — | keep Python encode | Deterministic bytes required |
+| MVT partition encode | Python (`mapbox_vector_tile`) | Rust | Baseline 11.7 encodes/s for 200 synthetic polys | `mvt_encode_python_baseline_2026-12-13.json` | proposed | — | keep Python encode | Deterministic bytes required; Rust trial next |
 | Coverage aggregation | Python/SQL | SQL tune then Rust if needed | Recent SQL sum(sv) fix | coverage cell tests | proposed | — | SQL path | Measure first |
 | Archive SHA-256 helper | Python hashlib | Go `meridian-hash` | Streaming digest parity | Python↔Go parity OK | **parity** | keep Python | First Go module; not wired into acquire yet |
 | Acquisition workers | Python | Go | Process fan-out / deploy | hash helper landed | proposed | — | Python acquire | Same checksum contract |
