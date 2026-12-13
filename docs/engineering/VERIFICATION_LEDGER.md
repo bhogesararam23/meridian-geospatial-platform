@@ -2,6 +2,13 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | `cargo test --lib ch::` + `tests.test_ch_native_parity` | 2+4 OK | Rust CH research parity |
+| 2026-12-13 | Native Go CI `3e22a69` (0.1.19) | **success** | `list_zip_members` |
+| 2026-12-13 | Canonical CI `c0e1abf` / `349da4e` | **success** | alternatives QC / coverage change |
+| 2026-12-13 | `go test ./...` meridian-acquire | OK | zip members + prior suites |
+| 2026-12-13 | `node --test test/tile_cache.test.mjs` | 7 pass | zoom-band invalidate |
+| 2026-12-13 | `tests.test_ops_recovery_evidence` + leases heartbeat | OK | evidence gates |
+| 2026-12-13 | `tests.test_cli_catalogue_verify` | OK | archive catalogue-verify |
 | 2026-12-13 | `python -m unittest tests.test_gateway_touch tests.test_coverage_attribution tests.test_release_bounded tests.test_tile_spool tests.test_release_stream` | 10 tests, OK | before `bde192e` |
 | 2026-12-13 | `python scripts/check_docs.py` | 0 errors, warnings only | `bde192e` |
 | 2026-12-13 | `python scripts/registry_check.py` | 0 errors, 0 warnings, 24 datasets | this OSM registry change |
