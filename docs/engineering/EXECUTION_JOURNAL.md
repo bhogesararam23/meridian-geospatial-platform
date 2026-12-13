@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~175 commits / CH + partition_set + Go 0.1.18)
+
+Continued: toy CH witness parity; partition_set catalogue verify; Go
+worker **drain** + **0.1.18**; NBR raster index. Canonical green on
+`ce7c187`. Still blocked: spool activate, LICENSE, production flags,
+1.3 rebuild (55432), PITR/TLS. Next: Native Go CI confirm; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~167 commits / MRALT autodiscover + soft-mode + GC)
 
 Continued: MRALT generation_id + catalogue graph lookup + `.mralt`

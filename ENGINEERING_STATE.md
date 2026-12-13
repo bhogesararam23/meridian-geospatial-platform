@@ -14,7 +14,7 @@
 - No full repository re-audit after compaction — resume from this file.
 - Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3/C++/Tauri/WASM not scaffolded.
 - Do not activate 1.2/1.3 spool without owner steps.
-- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.17** local).
+- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.18** local).
 - Spool rebuild must pin pilot PostGIS **55432** — and **restore** env after tests.
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
@@ -36,9 +36,9 @@
 - MRALT catalogue `generation_id` fix; `find_mralt_for_graph`; MrgbinRouter auto-discovers `.mralt`.
 - Local DE MRALT01: 4 landmarks, 5.4 MB, publish+verify scratch CAS; ALT vs Dijkstra cost match (settled 7083).
 - Soft-mode source research catalogue + coverage Q&A gaps; OSM fillers blocked.
-- Lease inventory (non-destructive); parallel encode makespan bench; time-dependent feed guard.
-- Archive GC text reports; multi-worker reserve analytical model; renderer invalidate/visibility budget.
-- Map-match QC attached to service (`matches` + `qc`); QC prefers list over count.
+- Lease inventory; parallel encode bench; time-dependent feed guard; GC text reports.
+- Multi-worker reserve model; renderer invalidate/visibility budget; map-match QC on service.
+- Toy CH witness parity; partition_set CAS verify; Go **0.1.18** drain; NBR index registered.
 - Artifact lifecycle recognizes MRALT01 sidecars.
 
 ## Active next (15)
