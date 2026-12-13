@@ -253,6 +253,30 @@ def densify_geodesic(coords: list, max_step_m: float) -> list[tuple[float, float
     return out
 
 
+def densify_rhumb(coords: list, max_step_m: float) -> list[tuple[float, float]]:
+    """Insert rhumb points so consecutive vertices are ≤ ``max_step_m``.
+
+    Parity with ``meridian_geo::densify_rhumb``. Research helper.
+    """
+    pts = [(float(p[0]), float(p[1])) for p in coords]
+    if len(pts) < 2 or not math.isfinite(max_step_m) or max_step_m <= 0:
+        return pts
+    out = [pts[0]]
+    for i in range(1, len(pts)):
+        a, b = pts[i - 1], pts[i]
+        d = rhumb_distance_m(a[0], a[1], b[0], b[1])
+        if d <= max_step_m:
+            out.append(b)
+            continue
+        n = max(1, math.ceil(d / max_step_m))
+        brg = rhumb_bearing_deg(a[0], a[1], b[0], b[1])
+        for k in range(1, n):
+            dist = d * k / n
+            out.append(rhumb_destination(a[0], a[1], brg, dist))
+        out.append(b)
+    return out
+
+
 def _bearing_deg(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
     """Initial great-circle bearing degrees (0..360)."""
     p1 = math.radians(lat1)
