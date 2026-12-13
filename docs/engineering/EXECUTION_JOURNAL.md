@@ -14,7 +14,9 @@ Started from verified `71b6976` on `origin/main`. Landed through `542ee81` (see 
 
 **Gateway:** optional `MERIDIAN_RATELIMIT_RESERVE` (default 1). Single-process bench: reserve=1 324 rps → reserve=8 2896 rps (n=2000).
 
-Not done: multi-worker RL load test, edge-fraction A*, spool activation, root LICENSE.
+Later in the same campaign: multi-worker RL reserve=8 allowed==limit; haversine ~40× and Dijkstra ~23× Rust vs Python; MVT encode ~227× throughput (bytes not identical); Go `meridian-acquire` local-file archive parity; `serve.route` + HTTP `/v1/routing/route` opt-in package path; snap PostGIS vs package 4/4 same-edge on DE fixtures.
+
+Still open: edge-fraction A* in Rust, MVT deterministic parity, Go HTTP acquire + policy tickets, spool activation, root LICENSE.
 
 ## 2026-12-13
 
