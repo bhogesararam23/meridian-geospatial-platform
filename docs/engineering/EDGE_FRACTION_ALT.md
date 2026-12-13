@@ -1,8 +1,8 @@
 # Edge-fraction routing + ALT — research note
 
-**Status:** design / not wired.  
-**Depends on:** `edge_route.rs` (edge-fraction Dijkstra), `alt.rs` (node ALT),
-DE ALT evidence (`de_alt_mrgbin_2026-12-13.json`).
+**Status:** research implementation landed (opt-in; not production default).  
+**Depends on:** `edge_route.rs` (edge-fraction Dijkstra + `route_objective_alt`),
+`alt.rs` (node ALT), DE ALT evidence (`de_alt_mrgbin_2026-12-13.json`).
 
 ## Problem
 
@@ -40,9 +40,16 @@ zero) heuristic inside edge-fraction search with ALT requires:
 - Node ALT on DE: cost parity 8/8, settled ≈0.16× uni.
 - Edge-fraction Rust↔Python parity suites exist for Dijkstra path.
 
+## Landed (2026-12-13)
+
+- `EdgeGraph::route_objective_alt` — Shortest objective only; admissible
+  `h(n)=min_e (lb(n,e)+residual(e))` over allowed goal entries.
+- Unit test: line graph edge-fraction cost/path matches Dijkstra.
+- Still open: DE mrgbin edge-fraction ALT settled counts; fastest/turns;
+  production wire-up.
+
 ## Next implementation slice
 
-1. Extract goal-entry residual helper from `route_objective_detailed`.
-2. Add opt-in `route_objective_alt(...)` behind a research flag.
-3. Parity tests on synthetic + DE samples.
-4. Only then consider default changes.
+1. DE edge-fraction OD sample: ALT vs Dijkstra cost parity + settled.
+2. Fastest objective / turn penalties — keep Dijkstra until measured.
+3. Only then consider default changes.

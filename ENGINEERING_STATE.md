@@ -4,10 +4,10 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (~78 commits since `ac03957`).
+**HEAD:** verify with `git rev-parse HEAD` (~81 commits since `ac03957`).
 
-**CI:** Native Go **success** on **0.1.14**. Confirm Actions on latest HEAD
-(Canonical often lags). Do not re-audit.
+**CI:** Canonical **success** through `53f8cc4` (overlay helpers). Native
+Geo/Go green on prior digraph/lease work. Confirm latest HEAD. Do not re-audit.
 
 ## Do not repeat
 
@@ -43,18 +43,18 @@
 
 ## Active next (15)
 
-1. Confirm Actions green on HEAD (Canonical + Native Geo after Rust change).
+1. Confirm Actions green on `8f5ee0c`+ (Canonical lagging pushes is normal).
 2. Owner spool vs 1.3 serving rebuild (no activate).
 3. Reserve=8 scratch trial on meridian_test (repeat / higher workers).
-4. Edge-fraction A* + ALT bound parity (open).
-5. Bidirectional settled counts on same DE OD set as ALT bench.
-6. ADR for partition artefact layout (evidence now sufficient to draft).
+4. Implement `route_objective_alt` per `EDGE_FRACTION_ALT.md` + parity tests.
+5. ~~Bidirectional settled on DE~~ done (~0.95×); RSS for landmark tables.
+6. ~~ADR-0018 drafted~~ proposed — owner acceptance still open.
 7. Actual PITR drill + TLS handshake evidence.
 8. Tile serving rebuild under 1.3 (safe env).
-9. Renderer GPU/draw profile beyond CPU decode.
+9. GPU timing beyond draw-budget CPU estimate (WebGL/WebGPU profile).
 10. ADR-0017 owner review.
 11. Distributed lease semantics across hosts (file leases are co-located FS only).
-12. Landmark RSS / table residency measurement.
+12. Publish DE quadrant overlays via MRGOVL01 into local archive (no commit blobs).
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
 15. Keep discovering integrated subsystems.

@@ -442,6 +442,216 @@ impl EdgeGraph {
             segments,
         })
     }
+
+    /// Edge-fraction shortest path using ALT node lower bounds (research).
+    ///
+    /// Same seeding/goal attachment as [`Self::route_objective_detailed`]
+    /// for ``Objective::Shortest``. Heuristic
+    /// ``h(n)=min_e (alt.lb(n,e)+residual(e))`` over allowed goal-edge
+    /// entries is admissible when ``alt`` is. Turn penalties / fastest
+    /// objective are not supported here — falls back to Dijkstra path.
+    pub fn route_objective_alt(
+        &self,
+        start_edge: usize,
+        start_frac: f64,
+        goal_edge: usize,
+        goal_frac: f64,
+        alt: &crate::AltTable,
+    ) -> Option<RouteResult> {
+        let objective = Objective::Shortest;
+        let sf = start_frac.clamp(0.0, 1.0);
+        let gf = goal_frac.clamp(0.0, 1.0);
+        if start_edge == goal_edge {
+            return self.route_objective_detailed(
+                start_edge, start_frac, goal_edge, goal_frac, objective,
+            );
+        }
+        let n = self.adj.len();
+        let mut dist = vec![f64::INFINITY; n];
+        let mut prev_edge: Vec<Option<usize>> = vec![None; n];
+        let mut prev_node: Vec<Option<usize>> = vec![None; n];
+        let mut heap = BinaryHeap::new();
+
+        let se = &self.edges[start_edge];
+        let ge = &self.edges[goal_edge];
+        let ge_full = ge.cost(objective);
+        let res_from = if matches!(ge.oneway, Oneway::No | Oneway::Forward) {
+            Some(ge_full * gf)
+        } else {
+            None
+        };
+        let res_to = if matches!(ge.oneway, Oneway::No | Oneway::Reverse) {
+            Some(ge_full * (1.0 - gf))
+        } else {
+            None
+        };
+        let heuristic = |node: usize| -> f64 {
+            let mut h = f64::INFINITY;
+            if let Some(r) = res_from {
+                h = h.min(alt.lower_bound(node, ge.from) + r);
+            }
+            if let Some(r) = res_to {
+                h = h.min(alt.lower_bound(node, ge.to) + r);
+            }
+            if h.is_finite() {
+                h
+            } else {
+                0.0
+            }
+        };
+
+        let se_full = se.cost(objective);
+        if matches!(se.oneway, Oneway::No | Oneway::Forward) {
+            let c_f = se_full * (1.0 - sf);
+            if c_f >= 0.0 {
+                dist[se.to] = c_f;
+                prev_edge[se.to] = Some(start_edge);
+                heap.push(AStarState {
+                    f: c_f + heuristic(se.to),
+                    g: c_f,
+                    node: se.to,
+                });
+            }
+        }
+        if matches!(se.oneway, Oneway::No | Oneway::Reverse) {
+            let c_b = se_full * sf;
+            if c_b >= 0.0 && c_b < dist[se.from] {
+                dist[se.from] = c_b;
+                prev_edge[se.from] = Some(start_edge);
+                heap.push(AStarState {
+                    f: c_b + heuristic(se.from),
+                    g: c_b,
+                    node: se.from,
+                });
+            }
+        }
+
+        let mut best: Option<(f64, usize, bool)> = None;
+        while let Some(AStarState { f: _, g: cost, node }) = heap.pop() {
+            if cost > dist[node] {
+                continue;
+            }
+            if let Some((b, _, _)) = best {
+                if cost > b {
+                    // g already exceeds best; with admissible h, further
+                    // expansions cannot improve when f_min >= best — checked
+                    // via heap order loosely; keep scanning for safety.
+                    let _ = b;
+                }
+            }
+            let goal_turn_ok = match prev_edge[node] {
+                Some(in_ei) if in_ei != goal_edge => !self.turn_blocked(node, in_ei, goal_edge),
+                _ => true,
+            };
+            if goal_turn_ok {
+                if node == ge.from {
+                    if let Some(r) = res_from {
+                        let finish = cost + r;
+                        if best.map(|b| finish < b.0).unwrap_or(true) {
+                            best = Some((finish, node, true));
+                        }
+                    }
+                }
+                if node == ge.to {
+                    if let Some(r) = res_to {
+                        let finish = cost + r;
+                        if best.map(|b| finish < b.0).unwrap_or(true) {
+                            best = Some((finish, node, false));
+                        }
+                    }
+                }
+            }
+            for &(ei, nxt, _fwd) in &self.adj[node] {
+                if let Some(in_ei) = prev_edge[node] {
+                    if self.turn_blocked(node, in_ei, ei) {
+                        continue;
+                    }
+                }
+                let w = self.edges[ei].cost(objective);
+                let nd = cost + w;
+                if nd < dist[nxt] {
+                    dist[nxt] = nd;
+                    prev_edge[nxt] = Some(ei);
+                    prev_node[nxt] = Some(node);
+                    heap.push(AStarState {
+                        f: nd + heuristic(nxt),
+                        g: nd,
+                        node: nxt,
+                    });
+                }
+            }
+        }
+
+        let (total, via, entered_forward) = best?;
+        let mut cur = via;
+        let mut chain = Vec::new();
+        while let Some(ei) = prev_edge[cur] {
+            chain.push(ei);
+            if ei == start_edge {
+                break;
+            }
+            cur = prev_node[cur]?;
+        }
+        chain.reverse();
+        let mut edge_indices = chain;
+        edge_indices.push(goal_edge);
+        // Reuse segment assembly from Dijkstra path via a second call when
+        // costs match — build segments inline (same as detailed).
+        let mut segments = Vec::with_capacity(edge_indices.len());
+        for (i, &ei) in edge_indices.iter().enumerate() {
+            let e = &self.edges[ei];
+            let (f0, f1) = if i == 0 && i == edge_indices.len() - 1 {
+                (sf, gf)
+            } else if i == 0 {
+                let next_node = if edge_indices.len() > 1 {
+                    let nxt_ei = edge_indices[1];
+                    let ne = &self.edges[nxt_ei];
+                    if e.to == ne.from || e.to == ne.to {
+                        e.to
+                    } else {
+                        e.from
+                    }
+                } else {
+                    via
+                };
+                if next_node == e.to {
+                    (sf, 1.0)
+                } else {
+                    (sf, 0.0)
+                }
+            } else if i == edge_indices.len() - 1 {
+                if entered_forward {
+                    (0.0, gf)
+                } else {
+                    (1.0, gf)
+                }
+            } else {
+                let prev_e = &self.edges[edge_indices[i - 1]];
+                let arrive = if prev_e.to == e.from || prev_e.from == e.from {
+                    e.from
+                } else {
+                    e.to
+                };
+                if arrive == e.from {
+                    (0.0, 1.0)
+                } else {
+                    (1.0, 0.0)
+                }
+            };
+            segments.push(RouteSegment {
+                edge_index: ei,
+                edge_id: e.id,
+                f0,
+                f1,
+            });
+        }
+        let path: Vec<u64> = segments.iter().map(|s| s.edge_id).collect();
+        Some(RouteResult {
+            cost: total,
+            path,
+            segments,
+        })
+    }
 }
 
 fn other_endpoint(e: &Edge, via: usize) -> Option<usize> {
@@ -640,6 +850,35 @@ impl PartialOrd for State {
     }
 }
 
+#[derive(Copy, Clone)]
+struct AStarState {
+    f: f64,
+    g: f64,
+    node: usize,
+}
+
+impl Eq for AStarState {}
+impl PartialEq for AStarState {
+    fn eq(&self, other: &Self) -> bool {
+        self.f == other.f && self.g == other.g && self.node == other.node
+    }
+}
+impl Ord for AStarState {
+    fn cmp(&self, other: &Self) -> Ordering {
+        other
+            .f
+            .partial_cmp(&self.f)
+            .unwrap_or(Ordering::Equal)
+            .then_with(|| other.g.partial_cmp(&self.g).unwrap_or(Ordering::Equal))
+            .then_with(|| self.node.cmp(&other.node))
+    }
+}
+impl PartialOrd for AStarState {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -653,6 +892,24 @@ mod tests {
                 Edge::bidirectional(11, 1, 2, 100.0),
             ],
         )
+    }
+
+    #[test]
+    fn alt_edge_fraction_matches_dijkstra_on_line() {
+        let g = line_graph();
+        let dig = crate::Digraph::from_edge_graph(&g);
+        let alt = crate::AltTable::build(&dig, 2, 0);
+        let dijk = g
+            .route_objective_detailed(0, 0.25, 1, 0.75, Objective::Shortest)
+            .unwrap();
+        let a = g.route_objective_alt(0, 0.25, 1, 0.75, &alt).unwrap();
+        assert!(
+            (dijk.cost - a.cost).abs() < 1e-9,
+            "dijk={} alt={}",
+            dijk.cost,
+            a.cost
+        );
+        assert_eq!(dijk.path, a.path);
     }
 
     #[test]
