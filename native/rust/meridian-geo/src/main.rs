@@ -52,6 +52,7 @@ fn main() -> ExitCode {
         Some("expand-bbox") => cmd_expand_bbox(args),
         Some("polyline-length") => cmd_polyline_length(args),
         Some("cross-track") => cmd_cross_track(args),
+        Some("interpolate-geodesic") => cmd_interpolate_geodesic(args),
         Some("point-in-ring") => cmd_point_in_ring(args),
         Some("point-in-polygon") => cmd_point_in_polygon(args),
         Some("point-on-edge") => cmd_point_on_edge(args),
@@ -98,6 +99,7 @@ fn main() -> ExitCode {
                  radius-bbox --lon F --lat F --radius-m F\n\
                  polyline-length [--routing] < [[lon,lat],...]\n\
                  cross-track --lon-a F --lat-a F --lon-b F --lat-b F --lon-p F --lat-p F\n\
+                 interpolate-geodesic --lon1 F --lat1 F --lon2 F --lat2 F --fraction F\n\
                  point-in-ring --x F --y F < [[x,y],...]\n\
                  point-in-polygon --x F --y F < {{\"exterior\":[[x,y],...],\"holes\":[[[x,y],...],...]}}\n\
                  filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]\n\
@@ -842,6 +844,40 @@ fn cmd_cross_track(mut args: impl Iterator<Item = String>) -> ExitCode {
             "closest": {"lon": clon, "lat": clat}
         })
     );
+    ExitCode::SUCCESS
+}
+
+fn cmd_interpolate_geodesic(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::interpolate_geodesic;
+
+    let mut lon1 = None;
+    let mut lat1 = None;
+    let mut lon2 = None;
+    let mut lat2 = None;
+    let mut fraction = None;
+    let usage =
+        "usage: interpolate-geodesic --lon1 F --lat1 F --lon2 F --lat2 F --fraction F";
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon1", Some(v)) => lon1 = v.parse().ok(),
+            ("--lat1", Some(v)) => lat1 = v.parse().ok(),
+            ("--lon2", Some(v)) => lon2 = v.parse().ok(),
+            ("--lat2", Some(v)) => lat2 = v.parse().ok(),
+            ("--fraction", Some(v)) => fraction = v.parse().ok(),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(lon1), Some(lat1), Some(lon2), Some(lat2), Some(fraction)) =
+        (lon1, lat1, lon2, lat2, fraction)
+    else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    let [lon, lat] = interpolate_geodesic(lon1, lat1, lon2, lat2, fraction);
+    println!("{}", serde_json::json!({"lon": lon, "lat": lat}));
     ExitCode::SUCCESS
 }
 

@@ -263,6 +263,82 @@ def _bearing_deg(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
     return (math.degrees(math.atan2(y, x)) + 360.0) % 360.0
 
 
+def cross_track_m(lon_a: float, lat_a: float,
+                  lon_b: float, lat_b: float,
+                  lon_p: float, lat_p: float) -> float:
+    """Signed cross-track distance (m) of ``p`` relative to great-circle a→b.
+
+    Positive = right of the path when travelling a→b (clockwise-from-N).
+    Parity with ``meridian_geo::cross_track_m``. Research / snap-QC helper —
+    production offline snap remains planar equirectangular.
+    """
+    from .rank import _haversine_m
+
+    d13 = _haversine_m(lon_a, lat_a, lon_p, lat_p) / _EARTH_RADIUS_M
+    b13 = math.radians(_bearing_deg(lon_a, lat_a, lon_p, lat_p))
+    b12 = math.radians(_bearing_deg(lon_a, lat_a, lon_b, lat_b))
+    return math.sin(d13) * math.sin(b13 - b12) * _EARTH_RADIUS_M
+
+
+def along_track_m(lon_a: float, lat_a: float,
+                  lon_b: float, lat_b: float,
+                  lon_p: float, lat_p: float) -> float:
+    """Along-track distance (m) from ``a`` toward ``b`` to the GC foot of ``p``.
+
+    Signed via atan2 (negative when behind ``a``). Parity with
+    ``meridian_geo::along_track_m``.
+    """
+    from .rank import _haversine_m
+
+    d13 = _haversine_m(lon_a, lat_a, lon_p, lat_p) / _EARTH_RADIUS_M
+    b13 = math.radians(_bearing_deg(lon_a, lat_a, lon_p, lat_p))
+    b12 = math.radians(_bearing_deg(lon_a, lat_a, lon_b, lat_b))
+    delta_at = math.atan2(math.sin(d13) * math.cos(b13 - b12), math.cos(d13))
+    return delta_at * _EARTH_RADIUS_M
+
+
+def closest_on_segment(lon_a: float, lat_a: float,
+                       lon_b: float, lat_b: float,
+                       lon_p: float, lat_p: float) -> tuple[float, float]:
+    """Closest point on the great-circle *segment* a→b to ``p``.
+
+    Parity with ``meridian_geo::closest_on_segment``.
+    """
+    from .rank import _haversine_m
+
+    ab = _haversine_m(lon_a, lat_a, lon_b, lat_b)
+    if ab == 0.0:
+        return lon_a, lat_a
+    along = along_track_m(lon_a, lat_a, lon_b, lat_b, lon_p, lat_p)
+    along = max(0.0, min(ab, along))
+    brg = _bearing_deg(lon_a, lat_a, lon_b, lat_b)
+    return destination_point(lon_a, lat_a, brg, along)
+
+
+def interpolate_geodesic(lon_a: float, lat_a: float,
+                         lon_b: float, lat_b: float,
+                         fraction: float) -> tuple[float, float]:
+    """Point at fraction ``t`` ∈ [0, 1] along the great-circle a→b.
+
+    Parity with ``meridian_geo::interpolate_geodesic``. ``t`` outside
+    [0, 1] is clamped. Research helper for densify / route viz.
+    """
+    from .rank import _haversine_m
+
+    if not math.isfinite(fraction):
+        raise ValueError("fraction must be finite")
+    t = max(0.0, min(1.0, fraction))
+    if t == 0.0:
+        return lon_a, lat_a
+    if t == 1.0:
+        return lon_b, lat_b
+    dist = _haversine_m(lon_a, lat_a, lon_b, lat_b)
+    if dist == 0.0:
+        return lon_a, lat_a
+    brg = _bearing_deg(lon_a, lat_a, lon_b, lat_b)
+    return destination_point(lon_a, lat_a, brg, dist * t)
+
+
 def spherical_ring_area_m2(ring: list[tuple[float, float] | list[float]]) -> float:
     """Chamberlain–Duquette spherical ring area (m²).
 
