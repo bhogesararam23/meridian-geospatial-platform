@@ -5,7 +5,7 @@
 //! meridian-geo haversine-batch   # JSON array of [lon1,lat1,lon2,lat2] on stdin
 //! ```
 
-use meridian_geo::{haversine_batch_m, haversine_m, Digraph};
+use meridian_geo::{haversine_batch_m, haversine_m, Digraph, Edge, EdgeGraph, Oneway};
 use std::env;
 use std::io::{self, Read};
 use std::process::ExitCode;
@@ -19,6 +19,7 @@ fn main() -> ExitCode {
         Some("bench-haversine") => cmd_bench_haversine(args),
         Some("bench-dijkstra") => cmd_bench_dijkstra(args),
         Some("bench-mvt") => cmd_bench_mvt(args),
+        Some("edge-route") => cmd_edge_route(),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -31,9 +32,70 @@ fn main() -> ExitCode {
                  dijkstra < {{\"nodes\":N,\"edges\":[[u,v,w],...],\"source\":S,\"target\":T}}\n\
                  bench-haversine --n N\n\
                  bench-dijkstra --side N\n\
-                 bench-mvt --features N --encodes N"
+                 bench-mvt --features N --encodes N\n\
+                 edge-route < graph.json"
             );
             ExitCode::from(2)
+        }
+    }
+}
+
+fn cmd_edge_route() -> ExitCode {
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    let nodes = v["nodes"].as_u64().unwrap_or(0) as usize;
+    let start_edge = v["start_edge"].as_u64().unwrap_or(0) as usize;
+    let goal_edge = v["goal_edge"].as_u64().unwrap_or(0) as usize;
+    let start_frac = v["start_frac"].as_f64().unwrap_or(0.0);
+    let goal_frac = v["goal_frac"].as_f64().unwrap_or(0.0);
+    let edges_v = match v["edges"].as_array() {
+        Some(a) => a,
+        None => {
+            eprintln!("missing edges");
+            return ExitCode::from(2);
+        }
+    };
+    let mut edges = Vec::new();
+    for e in edges_v {
+        let id = e["id"].as_u64().unwrap_or(0);
+        let from = e["from"].as_u64().unwrap_or(0) as usize;
+        let to = e["to"].as_u64().unwrap_or(0) as usize;
+        let length_m = e["length_m"].as_f64().unwrap_or(0.0);
+        let oneway = match e["oneway"].as_str().unwrap_or("no") {
+            "yes" | "forward" => Oneway::Forward,
+            "reverse" => Oneway::Reverse,
+            _ => Oneway::No,
+        };
+        edges.push(Edge {
+            id,
+            from,
+            to,
+            length_m,
+            oneway,
+        });
+    }
+    let g = EdgeGraph::from_edges(nodes, edges);
+    match g.route(start_edge, start_frac, goal_edge, goal_frac) {
+        Some((cost, path)) => {
+            println!(
+                "{}",
+                serde_json::json!({"ok": true, "cost": cost, "path": path})
+            );
+            ExitCode::SUCCESS
+        }
+        None => {
+            println!("{{\"ok\":false,\"error\":\"unreachable\"}}");
+            ExitCode::SUCCESS
         }
     }
 }

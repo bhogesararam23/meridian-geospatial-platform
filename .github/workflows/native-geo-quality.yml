@@ -5,11 +5,13 @@ on:
     paths:
       - "native/rust/meridian-geo/**"
       - "tests/test_meridian_geo_parity.py"
+      - "tests/test_edge_route_parity.py"
       - ".github/workflows/native-geo-quality.yml"
   pull_request:
     paths:
       - "native/rust/meridian-geo/**"
       - "tests/test_meridian_geo_parity.py"
+      - "tests/test_edge_route_parity.py"
       - ".github/workflows/native-geo-quality.yml"
 
 jobs:
@@ -25,8 +27,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Python haversine/dijkstra parity
+      - name: Python haversine/dijkstra/edge-route parity
         env:
           MERIDIAN_GEO_BIN: native/rust/meridian-geo/target/release/meridian-geo
           PYTHONPATH: .
-        run: python -m unittest tests.test_meridian_geo_parity -v
+        run: python -m unittest tests.test_meridian_geo_parity tests.test_edge_route_parity -v
