@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Local CAS operator smoke: put → has → stat → list → inventory → purge-tmp.
+"""Local CAS operator smoke: put → has → stat → list → inventory →
+read-range → integrity-audit → purge-tmp.
 
 Uses a temporary archive root. Optional Go parity when MERIDIAN_ACQUIRE_BIN
 is set. Does not touch production archives.
@@ -43,6 +44,22 @@ def main() -> int:
             "inventory_ok": inv.get("ok"),
             "tmp_leftover_count": inv.get("tmp_leftover_count"),
         })
+
+        rng = store.read_range(sha, offset=0, length=4)
+        report["checks"].append({
+            "read_range_ok": rng.get("ok") and rng.get("data") == b"cas-",
+            "ok": rng.get("ok") and rng.get("data") == b"cas-",
+        })
+        if not (rng.get("ok") and rng.get("data") == b"cas-"):
+            report["ok"] = False
+
+        audit = store.integrity_audit(sample_limit=8)
+        report["checks"].append({
+            "integrity_audit_ok": audit.get("ok"),
+            "ok": audit.get("ok"),
+        })
+        if not audit.get("ok"):
+            report["ok"] = False
 
         junk = Path(put["path"]).parent / "zzzz.tmp-smoke"
         junk.write_bytes(b"leftover")
