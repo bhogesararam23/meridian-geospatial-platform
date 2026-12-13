@@ -335,6 +335,42 @@ def geodesic_midpoint(lon1: float, lat1: float,
     return destination_point(lon1, lat1, brg, dist / 2.0)
 
 
+def coords_aabb(points: list) -> tuple[float, float, float, float] | None:
+    """Axis-aligned lon/lat bbox of a coordinate list (inclusive).
+
+    Returns ``None`` for empty input. Does not unwrap antimeridian —
+    longitudes are used as given. Parity with ``meridian_geo::coords_aabb``.
+    """
+    if not points:
+        return None
+    mnx = mxx = float(points[0][0])
+    mny = mxy = float(points[0][1])
+    for p in points[1:]:
+        lon, lat = float(p[0]), float(p[1])
+        mnx = min(mnx, lon)
+        mxx = max(mxx, lon)
+        mny = min(mny, lat)
+        mxy = max(mxy, lat)
+    return mnx, mny, mxx, mxy
+
+
+def polyline_length_m(coords: list) -> float:
+    """Sum of haversine segment lengths (search Earth radius).
+
+    Parity with ``meridian_geo::polyline_length_m``. For routing network
+    lengths use ``meridian.routing.network.path_length_m``.
+    """
+    from .rank import _haversine_m
+
+    if len(coords) < 2:
+        return 0.0
+    total = 0.0
+    for i in range(1, len(coords)):
+        a, b = coords[i - 1], coords[i]
+        total += _haversine_m(float(a[0]), float(a[1]), float(b[0]), float(b[1]))
+    return total
+
+
 def _bearing_deg(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
     """Internal alias — prefer ``initial_bearing_deg`` in new call sites."""
     return initial_bearing_deg(lon1, lat1, lon2, lat2)

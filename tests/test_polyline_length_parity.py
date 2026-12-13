@@ -12,15 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from meridian.routing.network import path_length_m  # noqa: E402
-from meridian.search.rank import _haversine_m  # noqa: E402
-
-
-def _length_search(coords):
-    if len(coords) < 2:
-        return 0.0
-    return sum(
-        _haversine_m(coords[i][0], coords[i][1], coords[i + 1][0], coords[i + 1][1])
-        for i in range(len(coords) - 1))
+from meridian.search.bboxutil import polyline_length_m as _length_search  # noqa: E402
 
 
 def _geo_bin() -> Path | None:
