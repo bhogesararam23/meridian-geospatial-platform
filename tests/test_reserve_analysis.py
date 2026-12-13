@@ -13,6 +13,7 @@ from meridian.gateway.reserve_analysis import (  # noqa: E402
     compare_worker_reserves,
     expected_db_claims,
     multi_worker_claim_model,
+    abuse_burst_model,
     fairness_score,
     summarize_trial,
     write_amplification,
@@ -80,6 +81,11 @@ class ReserveAnalysisTest(unittest.TestCase):
         fair = fairness_score([25, 25, 25, 25], fair_share_floor=25)
         self.assertEqual(fair["score"], 1.0)
         self.assertEqual(fair["workers_below_fair_share_floor"], 0)
+        burst = abuse_burst_model(
+            limit=100, reserve=8, attacker_workers=4, honest_workers=4)
+        self.assertEqual(burst["attacker_burst_capacity"], 32)
+        self.assertEqual(burst["residual_for_honest"], 68)
+        self.assertTrue(burst["production_default_unchanged"])
 
     def test_cli_reserve_trial_summarize(self):
         import json

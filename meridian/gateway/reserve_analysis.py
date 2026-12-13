@@ -176,6 +176,50 @@ def summarize_trial(trial: dict) -> dict:
     }
 
 
+def abuse_burst_model(
+        *,
+        limit: int,
+        reserve: int,
+        attacker_workers: int,
+        honest_workers: int = 0,
+        requests_per_worker: int = 100,
+) -> dict:
+    """Analytical burst capacity when attackers race for reserve claims.
+
+    Does not change production defaults. Illustrates how reserve>1 can
+    amplify a single claim into a local burst before the shared counter
+    catches up — useful for abuse-protection design discussions.
+    """
+    lim = max(0, int(limit))
+    r = max(1, int(reserve))
+    atk = max(0, int(attacker_workers))
+    hon = max(0, int(honest_workers))
+    rpw = max(0, int(requests_per_worker))
+    # Worst case: each attacker worker obtains one full reserve claim
+    # before others observe exhaustion (simplified race model).
+    attacker_burst = min(lim, atk * r)
+    remaining = max(0, lim - attacker_burst)
+    honest_share = remaining  # residual after attacker burst
+    return {
+        "ok": True,
+        "limit": lim,
+        "reserve": r,
+        "attacker_workers": atk,
+        "honest_workers": hon,
+        "requests_per_worker": rpw,
+        "attacker_burst_capacity": attacker_burst,
+        "residual_for_honest": honest_share,
+        "attacker_burst_fraction": (
+            round(attacker_burst / lim, 6) if lim else None
+        ),
+        "production_default_unchanged": True,
+        "note": (
+            "Simplified race model — not a live attack simulation; "
+            "production MERIDIAN_RATELIMIT_RESERVE stays 1 until approved."
+        ),
+    }
+
+
 def fairness_score(
         worker_allowed: list[int],
         *,
