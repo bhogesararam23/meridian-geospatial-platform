@@ -178,15 +178,24 @@ impl EdgeGraph {
                 continue;
             }
             // Can we finish onto the goal edge from this node?
+            // Match Python: turn_penalty_s when entering goal from a different edge.
             let ge_full = ge.cost(objective);
+            let turn_onto_goal = if objective == Objective::Fastest
+                && prev_edge[node].is_some()
+                && prev_edge[node] != Some(goal_edge)
+            {
+                TURN_PENALTY_CAR_S
+            } else {
+                0.0
+            };
             if node == ge.from && matches!(ge.oneway, Oneway::No | Oneway::Forward) {
-                let finish = cost + ge_full * gf;
+                let finish = cost + ge_full * gf + turn_onto_goal;
                 if best.map(|b| finish < b.0).unwrap_or(true) {
                     best = Some((finish, node, true));
                 }
             }
             if node == ge.to && matches!(ge.oneway, Oneway::No | Oneway::Reverse) {
-                let finish = cost + ge_full * (1.0 - gf);
+                let finish = cost + ge_full * (1.0 - gf) + turn_onto_goal;
                 if best.map(|b| finish < b.0).unwrap_or(true) {
                     best = Some((finish, node, false));
                 }
@@ -362,5 +371,18 @@ mod tests {
         // 50 + 50 = 100
         assert!((c - 100.0).abs() < 1e-6, "cost={c}");
         assert_eq!(path, vec![10, 11]);
+    }
+
+    #[test]
+    fn fastest_adds_turn_penalty_onto_goal() {
+        let g = line_graph();
+        let (c, path) = g
+            .route_objective(0, 0.5, 1, 0.5, Objective::Fastest)
+            .unwrap();
+        assert_eq!(path, vec![10, 11]);
+        // S1400 @ 55 km/h → 100 m = 100 / (55/3.6) s; half+half + turn 6.
+        let half = 50.0 / (car_speed_kmh("S1400", None) / 3.6);
+        let expect = half + half + TURN_PENALTY_CAR_S;
+        assert!((c - expect).abs() < 1e-6, "cost={c} expect={expect}");
     }
 }
