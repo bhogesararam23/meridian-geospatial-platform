@@ -28,13 +28,15 @@ export class MeridianError extends Error {
   readonly status: number;
   readonly code: string;
   readonly requestId?: string;
+  readonly retryAfterSec?: number;
   constructor(status: number, code: string, message: string,
-              requestId?: string) {
+              requestId?: string, retryAfterSec?: number) {
     super(`${status} ${code}: ${message}`);
     this.name = "MeridianError";
     this.status = status;
     this.code = code;
     this.requestId = requestId;
+    this.retryAfterSec = retryAfterSec;
   }
 }
 
@@ -302,8 +304,12 @@ export class MeridianClient {
     let lastErr: unknown;
     for (let i = 0; i < attempts; i++) {
       if (i > 0) {
-        await new Promise(r =>
-          setTimeout(r, this.retryDelayMs * 2 ** (i - 1)));
+        const ra = lastErr instanceof MeridianError
+          ? lastErr.retryAfterSec : undefined;
+        const delay = ra !== undefined
+          ? Math.min(Math.max(ra, 0) * 1000, 30_000)
+          : this.retryDelayMs * 2 ** (i - 1);
+        await new Promise(r => setTimeout(r, delay));
       }
       try {
         return await this._once<T>(method, url, headers, opts);
@@ -355,9 +361,16 @@ export class MeridianClient {
       const errBody = data as MeridianErrorBody | null;
       const code = errBody?.error?.code ?? "http_error";
       const msg = errBody?.error?.message ?? resp.statusText;
+      const raRaw = resp.headers.get("retry-after");
+      let retryAfterSec: number | undefined;
+      if (raRaw) {
+        const n = Number(raRaw);
+        if (Number.isFinite(n)) retryAfterSec = n;
+      }
       throw new MeridianError(resp.status, code, msg,
                               errBody?.error?.request_id ??
-                              resp.headers.get("x-request-id") ?? undefined);
+                              resp.headers.get("x-request-id") ?? undefined,
+                              retryAfterSec);
     }
     return data as T;
   }

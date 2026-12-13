@@ -56,8 +56,13 @@ token is unset). Startup logs a warning when auth is off and
 ## Rate limiting & usage
 
 Postgres fixed-window counters (`api_rate_counters`), per-key
-`rate_limit_rpm` (default 600). Exceeding returns `429` +
-`Retry-After`. Every request is metered into `api_usage_events`;
+`rate_limit_rpm` (default 600). Exceeding returns `429` with
+`Retry-After` (seconds) plus `X-RateLimit-Limit` /
+`X-RateLimit-Remaining: 0`. Successful authenticated responses send
+`X-RateLimit-Limit` and `X-RateLimit-Remaining` (`max(0, limit-used)`
+from `check_and_increment`; when `MERIDIAN_RATELIMIT_RESERVE` > 1
+this remaining value is an in-process estimate). CORS exposes those
+headers. Every request is metered into `api_usage_events`;
 `GET /v1/usage?since_hours=24` (admin token) returns the rollup.
 Fixed windows allow ~2× burst at boundaries — documented limitation.
 

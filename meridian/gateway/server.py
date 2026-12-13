@@ -153,8 +153,17 @@ AUTH_DISABLED = _auth_disabled()
 
 def _err(status: int, code: str, message: str, request_id: str,
          **extra) -> JSONResponse:
-    return JSONResponse(status_code=status, headers={
-        "x-request-id": request_id}, content={
+    headers = {"x-request-id": request_id}
+    retry_after = extra.get("retry_after")
+    if retry_after is not None:
+        headers["Retry-After"] = str(int(retry_after))
+    limit = extra.pop("rate_limit", None)
+    remaining = extra.pop("rate_remaining", None)
+    if limit is not None:
+        headers["X-RateLimit-Limit"] = str(int(limit))
+    if remaining is not None:
+        headers["X-RateLimit-Remaining"] = str(max(0, int(remaining)))
+    return JSONResponse(status_code=status, headers=headers, content={
         "error": {"code": code, "message": message,
                   "request_id": request_id, **extra}})
 
@@ -204,6 +213,15 @@ async def validation_exception_handler(request: Request,
                                        exc: RequestValidationError):
     rid = _rid_from_request(request)
     return _err(422, "validation_error", "request validation failed", rid)
+
+
+def _apply_rate_headers(resp, key: dict | None, used: int | None) -> None:
+    if key is None:
+        return
+    limit = int(key["rate_limit_rpm"])
+    resp.headers["X-RateLimit-Limit"] = str(limit)
+    if used is not None:
+        resp.headers["X-RateLimit-Remaining"] = str(max(0, limit - int(used)))
 
 
 PROXY_FAMILIES = set(FAMILY_ROUTES)
@@ -292,6 +310,7 @@ async def access_control(request: Request, call_next):
     t0 = time.time()
     conn = None
     key = None
+    rl_used: int | None = None
 
     if request.method == "OPTIONS" or path == "/health" \
             or not path.startswith("/v1/"):
@@ -331,12 +350,14 @@ async def access_control(request: Request, call_next):
                 scope = required_scope(family)
                 if (not needs_admin) and scope:
                     auth.check_scope(key, family)
-                ok, _used, retry = ratelimit.check_and_increment(
+                ok, rl_used, retry = ratelimit.check_and_increment(
                     conn, key["key_id"], family, key["rate_limit_rpm"])
                 if not ok:
                     return _err(429, "rate_limited",
                                 f"rate limit exceeded for family '{family}'",
-                                rid, retry_after=retry)
+                                rid, retry_after=retry,
+                                rate_limit=key["rate_limit_rpm"],
+                                rate_remaining=0)
                 if auth.should_touch(key["key_id"]):
                     auth.touch_key(conn, key["key_id"])
                 conn.commit()
@@ -421,8 +442,7 @@ async def access_control(request: Request, call_next):
                 _gen(), status_code=stream.status,
                 headers=stream.headers)
         resp.headers["x-request-id"] = rid
-        if key is not None:
-            resp.headers["x-ratelimit-limit"] = str(key["rate_limit_rpm"])
+        _apply_rate_headers(resp, key, rl_used)
         return resp
 
     try:
@@ -432,8 +452,7 @@ async def access_control(request: Request, call_next):
 
     _meter(resp.status_code)
     resp.headers["x-request-id"] = rid
-    if key is not None:
-        resp.headers["x-ratelimit-limit"] = str(key["rate_limit_rpm"])
+    _apply_rate_headers(resp, key, rl_used)
     return resp
 
 
@@ -543,9 +562,10 @@ app.add_middleware(
                    "Content-Type", "Range", "If-None-Match",
                    "If-Modified-Since"],
     expose_headers=["ETag", "Content-Length", "Cache-Control",
-                    "X-Request-Id", "X-RateLimit-Remaining",
-                    "Retry-After", "X-Checksum-Sha256",
-                    "X-Attribution", "X-Raster-Asset"],
+                    "X-Request-Id", "X-RateLimit-Limit",
+                    "X-RateLimit-Remaining", "Retry-After",
+                    "X-Checksum-Sha256", "X-Attribution",
+                    "X-Raster-Asset"],
     max_age=600,
 )
 

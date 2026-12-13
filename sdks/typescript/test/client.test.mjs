@@ -118,6 +118,23 @@ test("caller AbortSignal cancels request", async () => {
   await assert.rejects(p);
 });
 
+test("GET honours Retry-After on 429", async () => {
+  let n = 0;
+  const f = makeFetch(() => {
+    n++;
+    if (n === 1) {
+      return jsonResponse(429, { error: { code: "rate_limited", message: "x" } },
+                          { "Retry-After": "0" });
+    }
+    return jsonResponse(200, { ok: true });
+  });
+  const mc = client(f, { retries: 1, retryDelayMs: 60_000 });
+  const t0 = Date.now();
+  assert.deepEqual(await mc.search("x"), { ok: true });
+  assert.equal(n, 2);
+  assert.ok(Date.now() - t0 < 5_000, "Retry-After 0 must not use retryDelayMs");
+});
+
 test("GET retries on 429/503, POST never retries", async () => {
   let n = 0;
   const f = makeFetch(() => {
