@@ -31,7 +31,13 @@ class OfflineNavTest(unittest.TestCase):
             })
             self.assertTrue(r["ready"])
             self.assertTrue(r["optional_present"]["mralt"])
+            self.assertFalse(r["optional_present"]["ch_research"])
             self.assertEqual(r["generation_id"], "gen-1")
+            with_ch = ON.readiness({
+                "mrgbin": g, "mrgpkg": p, "ch_research": True,
+            })
+            self.assertTrue(with_ch["optional_present"]["ch_research"])
+            self.assertTrue(with_ch["ready"])
 
 
 if __name__ == "__main__":

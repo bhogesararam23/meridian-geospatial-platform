@@ -22,6 +22,7 @@ OPTIONAL_KINDS = (
     "restrictions",
     "nodes",
     "tileset",
+    "ch_research",  # toy CH tables — research only, never required
 )
 
 
