@@ -480,6 +480,10 @@ def cmd_route_verify(args) -> int:
                 turn_rows=_load_rows(args.turn_json),
                 oneway_rows=_load_rows(args.oneway_json),
                 disconnected_rows=_load_rows(args.disconnected_json),
+                map_match_results=_load_rows(
+                    getattr(args, "map_match_json", None)),
+                alternatives_results=_load_rows(
+                    getattr(args, "alternatives_json", None)),
             )
         except (OSError, ValueError, json.JSONDecodeError) as e:
             print(json.dumps({"ok": False, "error": str(e)}, indent=2))
@@ -1667,7 +1671,7 @@ def main(argv=None) -> int:
     rvsub = p.add_subparsers(dest="sub", required=True)
     rvp = rvsub.add_parser(
         "plan",
-        help="list turn/oneway/disconnected differential suites (no routing)",
+        help="list differential suites including map-match/alternatives",
     )
     rvp.set_defaults(fn=cmd_route_verify)
     rvc = rvsub.add_parser(
@@ -1677,6 +1681,12 @@ def main(argv=None) -> int:
     rvc.add_argument("--turn-json", default=None)
     rvc.add_argument("--oneway-json", default=None)
     rvc.add_argument("--disconnected-json", default=None)
+    rvc.add_argument(
+        "--map-match-json", default=None,
+        help="JSON list of map_match payloads or QC summaries")
+    rvc.add_argument(
+        "--alternatives-json", default=None,
+        help="JSON list of find_alternatives results or QC summaries")
     rvc.set_defaults(fn=cmd_route_verify)
 
     args = ap.parse_args(argv)
