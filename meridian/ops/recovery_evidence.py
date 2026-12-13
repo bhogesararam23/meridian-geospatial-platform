@@ -111,20 +111,76 @@ def evaluate_tls_evidence(path: str | Path | None) -> dict:
     }
 
 
+REQUIRED_SUPPLY_FIELDS = (
+    "tool",
+    "probed_at",
+    "target",
+    "outcome",
+)
+
+
+def evaluate_supply_chain_evidence(path: str | Path | None) -> dict:
+    """Judge a dependency-audit evidence file.
+
+    Lockfiles alone never suffice. ``outcome`` must be ``passed``.
+    """
+    if path is None:
+        return {
+            "complete": False,
+            "reason": "no evidence path",
+            "required_fields": list(REQUIRED_SUPPLY_FIELDS),
+        }
+    p = Path(path)
+    data = _load_mapping(p)
+    if data is None:
+        return {
+            "complete": False,
+            "reason": "missing or invalid evidence file",
+            "path": str(p),
+            "required_fields": list(REQUIRED_SUPPLY_FIELDS),
+        }
+    missing = [
+        f for f in REQUIRED_SUPPLY_FIELDS
+        if f not in data or data.get(f) in (None, "")
+    ]
+    outcome = str(data.get("outcome") or "")
+    complete = not missing and outcome == "passed"
+    return {
+        "complete": complete,
+        "path": str(p),
+        "missing_fields": missing,
+        "outcome": outcome or None,
+        "tool": data.get("tool"),
+        "reason": (
+            None if complete else
+            ("missing fields: " + ",".join(missing) if missing else
+             f"outcome={outcome!r} (need 'passed')")
+        ),
+        "note": "Lockfiles alone ≠ supply-chain audit complete",
+    }
+
+
 def ops_readiness(
         *,
         pitr_evidence: str | Path | None = None,
         tls_evidence: str | Path | None = None,
+        supply_chain_evidence: str | Path | None = None,
 ) -> dict:
-    """Combined ops readiness — both gates must pass independently."""
+    """Combined ops readiness — gates must pass independently."""
     pitr = evaluate_pitr_evidence(pitr_evidence)
     tls = evaluate_tls_evidence(tls_evidence)
+    supply = evaluate_supply_chain_evidence(supply_chain_evidence)
     return {
         "pitr": pitr,
         "tls": tls,
-        "complete": bool(pitr.get("complete") and tls.get("complete")),
+        "supply_chain": supply,
+        "complete": bool(
+            pitr.get("complete")
+            and tls.get("complete")
+            and supply.get("complete")
+        ),
         "note": (
-            "Both PITR drill and TLS handshake evidence with outcome=passed "
-            "are required; presence of config files is insufficient."
+            "PITR drill, TLS handshake, and dependency-audit evidence with "
+            "outcome=passed are required; config/lockfiles are insufficient."
         ),
     }

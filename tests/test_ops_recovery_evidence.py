@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 
 from meridian.ops.recovery_evidence import (  # noqa: E402
     evaluate_pitr_evidence,
+    evaluate_supply_chain_evidence,
     evaluate_tls_evidence,
     ops_readiness,
 )
@@ -30,6 +31,7 @@ class OpsRecoveryEvidenceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             pitr = Path(td) / "pitr.json"
             tls = Path(td) / "tls.json"
+            supply = Path(td) / "supply.json"
             pitr.write_text(json.dumps({
                 "drill_id": "d1",
                 "started_at": "2026-12-13T00:00:00Z",
@@ -43,10 +45,20 @@ class OpsRecoveryEvidenceTest(unittest.TestCase):
                 "protocol": "TLSv1.3",
                 "outcome": "passed",
             }), encoding="utf-8")
-            r = ops_readiness(pitr_evidence=pitr, tls_evidence=tls)
+            supply.write_text(json.dumps({
+                "tool": "pip-audit",
+                "probed_at": "2026-12-13T00:00:00Z",
+                "target": "requirements.txt",
+                "outcome": "passed",
+            }), encoding="utf-8")
+            r = ops_readiness(
+                pitr_evidence=pitr, tls_evidence=tls,
+                supply_chain_evidence=supply)
             self.assertTrue(r["complete"])
             self.assertTrue(r["pitr"]["complete"])
             self.assertTrue(r["tls"]["complete"])
+            self.assertTrue(r["supply_chain"]["complete"])
+            self.assertFalse(evaluate_supply_chain_evidence(None)["complete"])
 
     def test_config_outcome_failed_not_complete(self):
         with tempfile.TemporaryDirectory() as td:
