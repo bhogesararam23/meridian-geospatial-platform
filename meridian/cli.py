@@ -145,6 +145,30 @@ def cmd_archive_gc(args) -> int:
     return 0 if rep.get("ok") else 1
 
 
+def cmd_archive_retention_plan(args) -> int:
+    """Emit a dry-run CAS retention / GC plan (no deletion)."""
+    from .archive import retention as R
+
+    records = None
+    if args.protect_json:
+        doc = json.loads(Path(args.protect_json).read_text(encoding="utf-8"))
+        if isinstance(doc, list):
+            records = doc
+        elif isinstance(doc, dict):
+            records = doc.get("records") or doc.get("artifacts") or [doc]
+    plan = R.plan_gc(
+        retention_days=args.retention_days,
+        grace_s=args.grace_s,
+        records=records,
+        catalogue_path=args.protect_catalogue,
+        protect_active_routing=not args.no_protect_active_routing,
+    )
+    print(json.dumps(plan, indent=2, sort_keys=True))
+    if args.text_report:
+        print(R.summarize_plan(plan), end="")
+    return 0
+
+
 def cmd_archive_gc_protect_dump(args) -> int:
     """Dump protect digests/records from ACTIVE routing generation stats."""
     from meridian.db import connect
@@ -1001,6 +1025,18 @@ def main(argv=None) -> int:
         help="dump ACTIVE routing package/mrgbin digests for archive gc")
     pgd.add_argument("--out", default=None, help="optional output JSON path")
     pgd.set_defaults(fn=cmd_archive_gc_protect_dump)
+    prp = asub.add_parser(
+        "retention-plan",
+        help="dry-run CAS retention / GC plan (never deletes)")
+    prp.add_argument("--retention-days", type=float, default=None)
+    prp.add_argument("--grace-s", type=float, default=None)
+    prp.add_argument("--protect-json", default=None)
+    prp.add_argument("--protect-catalogue", default=None)
+    prp.add_argument(
+        "--no-protect-active-routing", action="store_true",
+        help="omit active-routing protect flag in the plan")
+    prp.add_argument("--text-report", action="store_true")
+    prp.set_defaults(fn=cmd_archive_retention_plan)
     pvb = asub.add_parser(
         "verify-blobs", help="batch re-hash CAS blobs (max 256)")
     pvb.add_argument("sha256", nargs="+")
