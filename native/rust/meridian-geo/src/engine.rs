@@ -9,7 +9,17 @@ use crate::ch::{
     contract_order_by_edge_difference, contract_with_witnesses, query_up_down,
 };
 use crate::clip::Aabb;
+use crate::connectivity::{
+    degree_stats, strongly_connected_components, undirected_components, ComponentStats,
+    DegreeStats,
+};
 use crate::edge_route::{Edge, EdgeGraph, Objective, Oneway, RouteResult};
+use crate::ring::{point_in_polygon_class, signed_area};
+use crate::terrain::{
+    aspect_deg as terrain_aspect_deg, hillshade as terrain_hillshade,
+    slope_deg as terrain_slope_deg,
+};
+use crate::webmerc::{tile_bounds_deg as webmerc_tile_bounds_deg, tile_xy as webmerc_tile_xy};
 use crate::{
     coords_aabb, corridor_aabb_geodesic, densify_geodesic, filter_points_in_aabb,
     filter_points_in_boxes, filter_points_in_radius_ex, haversine_m, overlaps_any,
@@ -178,6 +188,106 @@ pub fn route_edge_fraction_detailed(
     g.route_objective_detailed(start_edge, start_frac, goal_edge, goal_frac, objective)
 }
 
+/// Ring geometry validation (finite coords, ≥3 distinct vertices).
+///
+/// Returns `(ok, codes)` where codes may include `too_few_vertices`,
+/// `non_finite`, `zero_area`. Does not invent topology repairs.
+pub fn validate_ring(ring: &[[f64; 2]]) -> (bool, Vec<&'static str>) {
+    let mut codes = Vec::new();
+    let n = if ring.first() == ring.last() && ring.len() > 1 {
+        ring.len() - 1
+    } else {
+        ring.len()
+    };
+    if n < 3 {
+        codes.push("too_few_vertices");
+    }
+    for p in ring.iter().take(n) {
+        if !p[0].is_finite() || !p[1].is_finite() {
+            codes.push("non_finite");
+            break;
+        }
+    }
+    if n >= 3 && signed_area(&ring[..n.min(ring.len())]).abs() == 0.0 {
+        // Use full ring for shoelace (handles closed rings).
+        if signed_area(ring).abs() == 0.0 {
+            codes.push("zero_area");
+        }
+    }
+    (codes.is_empty(), codes)
+}
+
+/// PIP class facade: `"boundary"` | `"inside"` | `"outside"`.
+pub fn point_in_polygon(
+    x: f64,
+    y: f64,
+    exterior: &[[f64; 2]],
+    holes: &[&[[f64; 2]]],
+    eps: f64,
+) -> &'static str {
+    point_in_polygon_class(x, y, exterior, holes, eps)
+}
+
+/// Web Mercator tile containing ``(lon, lat)`` at zoom ``z``.
+pub fn tile_xy(lon: f64, lat: f64, z: u32) -> (u32, u32) {
+    webmerc_tile_xy(lon, lat, z)
+}
+
+/// Lon/lat bounds ``(west, south, east, north)`` for XYZ tile ``(z, x, y)``.
+pub fn tile_bounds(z: u32, x: u32, y: u32) -> Option<(f64, f64, f64, f64)> {
+    webmerc_tile_bounds_deg(z, x, y).map(|b| (b[0], b[1], b[2], b[3]))
+}
+
+/// Undirected connected-component stats (ignores oneway).
+pub fn graph_undirected_components(g: &EdgeGraph) -> ComponentStats {
+    undirected_components(g)
+}
+
+/// Strongly connected component stats (respects oneway arcs).
+pub fn graph_strongly_connected(g: &EdgeGraph) -> ComponentStats {
+    strongly_connected_components(g)
+}
+
+/// In/out degree stats over directed arcs.
+pub fn graph_degree_stats(g: &EdgeGraph) -> DegreeStats {
+    degree_stats(g)
+}
+
+/// Horn slope degrees for a dense `h×w` elevation grid (edges NODATA).
+pub fn terrain_slope(
+    elev: &[f64],
+    h: usize,
+    w: usize,
+    csx: f64,
+    csy: f64,
+) -> Vec<f32> {
+    terrain_slope_deg(elev, h, w, csx, csy)
+}
+
+/// Horn aspect degrees (clockwise from north) for a dense elevation grid.
+pub fn terrain_aspect(
+    elev: &[f64],
+    h: usize,
+    w: usize,
+    csx: f64,
+    csy: f64,
+) -> Vec<f32> {
+    terrain_aspect_deg(elev, h, w, csx, csy)
+}
+
+/// Hillshade 0..1 for a dense elevation grid (azimuth/altitude degrees).
+pub fn terrain_hillshade_grid(
+    elev: &[f64],
+    h: usize,
+    w: usize,
+    csx: f64,
+    csy: f64,
+    azimuth_deg: f64,
+    altitude_deg: f64,
+) -> Vec<f32> {
+    terrain_hillshade(elev, h, w, csx, csy, azimuth_deg, altitude_deg)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -239,5 +349,33 @@ mod tests {
         );
         // Start/goal mid-edge traveling with the oneway should succeed.
         assert!(route_edge_fraction(&g, 0, 0.0, 0, 1.0).is_some());
+    }
+
+    #[test]
+    fn validate_ring_and_pip() {
+        let square = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [0.0, 0.0]];
+        let (ok, codes) = validate_ring(&square);
+        assert!(ok, "{codes:?}");
+        assert_eq!(point_in_polygon(0.5, 0.5, &square, &[], 1e-9), "inside");
+        assert_eq!(point_in_polygon(0.0, 0.0, &square, &[], 1e-9), "boundary");
+        let bad = [[0.0, 0.0], [1.0, f64::NAN]];
+        let (ok2, c2) = validate_ring(&bad);
+        assert!(!ok2);
+        assert!(c2.contains(&"too_few_vertices") || c2.contains(&"non_finite"));
+    }
+
+    #[test]
+    fn tile_xy_and_graph_components() {
+        let (x, y) = tile_xy(0.0, 0.0, 1);
+        assert_eq!((x, y), (1, 1));
+        let (w, s, e, n) = tile_bounds(1, 1, 1).expect("in-range tile");
+        assert!(w < e && s < n);
+        assert!(w >= -180.0 && e <= 180.0);
+        let g = edge_graph_from_rows(
+            4,
+            &[(1, 0, 1, 1.0, 0), (2, 1, 2, 1.0, 0)],
+        );
+        let u = graph_undirected_components(&g);
+        assert_eq!(u.component_count, 2); // {0,1,2} and {3}
     }
 }
