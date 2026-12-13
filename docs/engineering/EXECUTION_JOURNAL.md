@@ -1,5 +1,10 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — ~192 commits continuum)
+
+HEAD `ba59201`. Spatial rank eval; temporal pairs distributed; ~188 pin
+greens. Canonical success on lease/WASM/offline/checkpoint. Blocked:
+LICENSE, spool, 1.3, live PITR/TLS. Keep discovering.
 ## 2026-12-13 (Campaign 03 — ~188 commits continuum)
 
 HEAD `3bc7f68`. Temporal raster catalogue; lease×checkpoint fold; offline
