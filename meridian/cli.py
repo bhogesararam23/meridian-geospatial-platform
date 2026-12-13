@@ -190,6 +190,40 @@ def cmd_archive_verify_blobs(args) -> int:
     return 0 if rep.get("ok") else 1
 
 
+def cmd_archive_read_range(args) -> int:
+    """Partial CAS blob read; writes bytes to --out or stdout.buffer."""
+    import base64
+    store = _store(args.root)
+    try:
+        rep = store.read_range(
+            args.sha256, offset=int(args.offset),
+            length=None if args.length is None else int(args.length))
+    except ArchiveError as e:
+        print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+        return 1
+    data = rep.pop("data")
+    meta = {k: v for k, v in rep.items()}
+    if args.out:
+        Path(args.out).write_bytes(data)
+        meta["out"] = args.out
+        print(json.dumps(meta, indent=2, sort_keys=True))
+    elif args.base64:
+        meta["data_base64"] = base64.b64encode(data).decode("ascii")
+        print(json.dumps(meta, indent=2, sort_keys=True))
+    else:
+        print(json.dumps(meta, indent=2, sort_keys=True), flush=True)
+        sys.stdout.buffer.write(data)
+    return 0
+
+
+def cmd_archive_integrity_audit(args) -> int:
+    """Inventory + capped digest sample (non-destructive)."""
+    store = _store(args.root)
+    rep = store.integrity_audit(sample_limit=int(args.sample_limit))
+    print(json.dumps(rep, indent=2, sort_keys=True))
+    return 0 if rep.get("ok") else 1
+
+
 def cmd_archive_put(args) -> int:
     store = _store(args.root)
     rep = store.put_file(args.file, meta={"cli": "archive put"})
@@ -866,6 +900,23 @@ def main(argv=None) -> int:
     pvb.add_argument("sha256", nargs="+")
     pvb.add_argument("--root", default=str(DEFAULT_ROOT))
     pvb.set_defaults(fn=cmd_archive_verify_blobs)
+    prr = asub.add_parser(
+        "read-range", help="partial CAS blob read (local Range analogue)")
+    prr.add_argument("sha256")
+    prr.add_argument("--offset", type=int, default=0)
+    prr.add_argument("--length", type=int, default=None)
+    prr.add_argument("--out", default=None, help="write bytes to file")
+    prr.add_argument(
+        "--base64", action="store_true",
+        help="emit JSON with data_base64 instead of raw stdout bytes")
+    prr.add_argument("--root", default=str(DEFAULT_ROOT))
+    prr.set_defaults(fn=cmd_archive_read_range)
+    pia = asub.add_parser(
+        "integrity-audit",
+        help="inventory + capped digest sample (never deletes)")
+    pia.add_argument("--sample-limit", type=int, default=32)
+    pia.add_argument("--root", default=str(DEFAULT_ROOT))
+    pia.set_defaults(fn=cmd_archive_integrity_audit)
     pp = asub.add_parser("put")
     pp.add_argument("file")
     pp.add_argument("--root", default=str(DEFAULT_ROOT))

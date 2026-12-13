@@ -360,6 +360,93 @@ class ArchiveStore:
             "path": str(self.root),
         }
 
+    def read_range(self, sha256: str, offset: int = 0,
+                   length: int | None = None) -> dict:
+        """Partial read of a CAS blob (HTTP Range analogue for local store).
+
+        ``offset`` is zero-based inclusive. ``length`` None means through EOF.
+        Does not re-hash the whole object — callers that need integrity should
+        ``verify`` / ``verify_blobs`` separately. Raises ``ArchiveError`` on
+        invalid digest, missing blob, or out-of-range offset.
+        """
+        if not isinstance(sha256, str) or len(sha256) != 64 or any(
+                c not in "0123456789abcdef" for c in sha256):
+            raise ArchiveError(f"invalid sha256: {sha256!r}")
+        if not isinstance(offset, int) or offset < 0:
+            raise ArchiveError(f"invalid offset: {offset!r}")
+        if length is not None and (not isinstance(length, int) or length < 0):
+            raise ArchiveError(f"invalid length: {length!r}")
+        p = self.blob_path(sha256)
+        if not p.exists():
+            raise ArchiveError(f"blob not found: {sha256}")
+        size = p.stat().st_size
+        if offset > size:
+            raise ArchiveError(
+                f"offset {offset} beyond size {size} for {sha256}")
+        end = size if length is None else min(size, offset + length)
+        with open(p, "rb") as f:
+            f.seek(offset)
+            data = f.read(end - offset)
+        return {
+            "ok": True,
+            "sha256": sha256,
+            "offset": offset,
+            "length": len(data),
+            "size_bytes": size,
+            "data": data,
+            "complete": offset == 0 and end == size,
+        }
+
+    def integrity_audit(self, *, sample_limit: int = 32) -> dict:
+        """Combine inventory with a capped random-ish digest sample.
+
+        Walks ledger↔disk inventory, then re-hashes up to ``sample_limit``
+        referenced blobs (sorted order for determinism). Reports missing,
+        unreferenced, tmp leftovers, and sample digest failures without
+        deleting anything.
+        """
+        inv = self.inventory()
+        if not inv.get("ok") and inv.get("error"):
+            return {
+                "ok": False,
+                "error": inv["error"],
+                "inventory": inv,
+                "sample_verify": None,
+            }
+        referenced = []
+        try:
+            for e in self.ledger_entries():
+                if e.get("op") in ("put", "acquire") and e.get("sha256"):
+                    sha = e["sha256"]
+                    if isinstance(sha, str) and len(sha) == 64:
+                        referenced.append(sha)
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            referenced = []
+        # Deterministic sample: sorted unique, first N
+        sample = sorted(set(referenced))[: max(0, int(sample_limit))]
+        sample_rep = None
+        if sample:
+            sample_rep = self.verify_blobs(sample)
+        ok = (
+            inv.get("missing_count", 0) == 0
+            and inv.get("tmp_leftover_count", 0) == 0
+            and (sample_rep is None or sample_rep.get("ok"))
+        )
+        return {
+            "ok": ok,
+            "inventory": {
+                "missing_count": inv.get("missing_count"),
+                "unreferenced_count": inv.get("unreferenced_count"),
+                "tmp_leftover_count": inv.get("tmp_leftover_count"),
+                "referenced_count": inv.get("referenced_count"),
+                "missing": inv.get("missing"),
+                "unreferenced": inv.get("unreferenced"),
+            },
+            "sample_limit": sample_limit,
+            "sample_verify": sample_rep,
+            "path": str(self.root),
+        }
+
     def inventory(self) -> dict:
         """Fast ledger↔disk inventory without re-hashing blob contents.
 
