@@ -1,6 +1,7 @@
 # MVT deterministic parity — design (PROPOSED)
 
 **Status:** PROPOSED. Throughput evidence exists; byte identity does not.
+Structural ring/property parity holds after y-convention normalization.
 
 ## Evidence
 
@@ -11,22 +12,35 @@
 
 Source: `benchmarks/results/mvt_encode_*_2026-12-13.json`.
 
+5-feature golden (`benchmarks/mvt_golden_compare.py`, 2026-12-13):
+
+| Check | Result |
+| --- | --- |
+| Feature count | 5 == 5 (earlier “4” was `len(FeatureCollection dict)`) |
+| Properties / ids | match |
+| Rings after `y' = extent - y` | match |
+| Raw protobuf bytes | **not** equal (176 vs 184) |
+
 ## Why bytes differ
 
-Likely causes (to verify):
+Confirmed / remaining:
 
-1. Feature/tag ordering and key dictionary packing.
-2. Geometry command encoding (close-path, delta zig-zag).
-3. Layer extent / version defaults.
-4. Property type encoding (string vs int for `id`).
+1. **Y convention:** Rust `mvt` 0.10 uses y-down tile space; Python
+   `mapbox_vector_tile` defaults to y-up on decode. Rings are equal after flip.
+2. Feature/tag ordering and key dictionary packing (likely residual of byte gap).
+3. Geometry command packing / close-path deltas.
+4. Layer extent / version defaults (both use 4096 / v2 in the demo).
 
 ## Path to parity
 
-1. Capture a golden MVT from Python for a fixed synthetic feature set (committed fixture, small).
-2. Decode both with a shared decoder (e.g. Python `mapbox_vector_tile.decode` or Rust reader).
-3. Compare: layer names, feature count, geometry rings (tolerance 0), property maps.
-4. Only then compare raw protobuf bytes; if rings/properties match but bytes differ, document encoder variance as acceptable for Meridian if the tile renderer is insensitive — **or** constrain the Rust encoder to match Python’s packing.
+1. ~~Capture golden MVT~~ — done (`benchmarks/results/mvt_golden_*_5feat.mvt`).
+2. ~~Decode both~~ — structural compare in `mvt_golden_compare.py`.
+3. Compare rings/properties — **pass** with y-flip.
+4. Raw bytes — still diverge; constrain Rust packing only if a renderer
+   requires bit-identical tiles. For Meridian, structural parity may be
+   sufficient once tile workers consume a documented coordinate convention.
 
 ## Non-goal
 
-Replacing production tile encode in this research slice. Partition workers stay Python until a golden fixture passes.
+Replacing production tile encode in this research slice. Partition workers stay
+Python until a golden fixture is accepted as the production contract.

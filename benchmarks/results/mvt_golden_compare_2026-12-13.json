@@ -1,13 +1,48 @@
 {
   "features_requested": 5,
-  "python_bytes": 166,
-  "python_layers": {
-    "places": 4
-  },
+  "python_bytes": 176,
+  "python_feature_count": 5,
   "rust_bytes": 184,
   "bytes_equal": false,
-  "rust_layers": {
-    "places": 4
-  },
-  "same_layer_names": true
+  "note": "len(layer_dict)==4 was FeatureCollection keys, not feature count",
+  "rust_feature_count": 5,
+  "same_layer_names": true,
+  "feature_count_match": true,
+  "properties_match": true,
+  "ids_match": true,
+  "rings_match_after_y_flip": true,
+  "structural_parity": true,
+  "per_feature": [
+    {
+      "name": "f0",
+      "props": true,
+      "id": true,
+      "ring_yflip": true
+    },
+    {
+      "name": "f1",
+      "props": true,
+      "id": true,
+      "ring_yflip": true
+    },
+    {
+      "name": "f2",
+      "props": true,
+      "id": true,
+      "ring_yflip": true
+    },
+    {
+      "name": "f3",
+      "props": true,
+      "id": true,
+      "ring_yflip": true
+    },
+    {
+      "name": "f4",
+      "props": true,
+      "id": true,
+      "ring_yflip": true
+    }
+  ],
+  "y_convention": "Rust mvt 0.10 encodes y-down tile space; Python mapbox_vector_tile default decode is y-up. Flip y'=extent-y before comparing rings."
 }
