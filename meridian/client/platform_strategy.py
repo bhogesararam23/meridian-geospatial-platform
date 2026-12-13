@@ -139,16 +139,25 @@ def gate_adoption(
     }
 
 
-def summarize_strategy(inventory: Mapping | None = None) -> dict:
+def summarize_strategy(
+        inventory: Mapping | None = None,
+        *,
+        include_wasm_eval: bool = True,
+) -> dict:
     inv = inventory or inventory_client_platforms()
     by_status: dict[str, int] = {}
     for c in inv.get("candidates") or []:
         st = str(c.get("status") or "unknown")
         by_status[st] = by_status.get(st, 0) + 1
+    wasm = None
+    if include_wasm_eval:
+        from .wasm_eval import inventory_wasm_candidates
+        wasm = inventory_wasm_candidates()
     return {
         "ok": True,
         "candidate_count": inv.get("candidate_count"),
         "by_status": by_status,
         "rewrite_webgl2": False,
+        "wasm_eval": wasm,
         "note": inv.get("note"),
     }
