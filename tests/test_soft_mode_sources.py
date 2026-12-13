@@ -28,6 +28,20 @@ class SoftModeSourcesTest(unittest.TestCase):
         for fillers in gaps["candidate_fillers"].values():
             self.assertNotIn("osm-highways", fillers)
 
+    def test_usgs_ntd_not_admitted_and_rights_checklist(self):
+        ntd = [c for c in src.list_candidates() if c["id"] == "usgs-ntd"]
+        self.assertEqual(len(ntd), 1)
+        self.assertEqual(ntd[0]["status"], "candidate_not_admitted")
+        self.assertIn("HERE", ntd[0]["licence_note"])
+        chk = src.rights_review_checklist("usgs-ntd")
+        self.assertTrue(chk["ok"])
+        self.assertFalse(chk["may_admit"])
+        self.assertFalse(chk["hard_blocked"])
+        self.assertEqual(chk["completed_steps"], 0)
+        osm = src.rights_review_checklist("osm-highways")
+        self.assertTrue(osm["hard_blocked"])
+        self.assertFalse(osm["may_admit"])
+
 
 if __name__ == "__main__":
     unittest.main()

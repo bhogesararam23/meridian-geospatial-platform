@@ -53,6 +53,20 @@ CANDIDATE_SOURCES: tuple[dict, ...] = (
         "status": "evaluation_only",
         "gaps": ("licence_isolation", "variable_tag_quality"),
     },
+    {
+        "id": "usgs-ntd",
+        "name": "USGS National Transportation Dataset (NTD)",
+        "geography": "United States",
+        "soft_mode_fields": (),
+        "directionality": "unknown_pending_schema_audit",
+        "licence_note": (
+            "Catalog states TIGER/Line base supplemented with HERE for "
+            "tile-cache base maps — quarantine until redistribution rights "
+            "for HERE-derived content are verified."
+        ),
+        "status": "candidate_not_admitted",
+        "gaps": ("here_lineage", "soft_mode_fields", "directionality_schema"),
+    },
 )
 
 
@@ -97,5 +111,57 @@ def soft_mode_coverage_gaps(
             "Research only. Admitting a filler requires rights review, "
             "schema mapping, and an explicit admission workflow. "
             "OSM fillers stay evaluation_only."
+        ),
+    }
+
+
+RIGHTS_REVIEW_STEPS = (
+    "confirm_publisher_and_licence_text",
+    "confirm_redistribution_and_derivative_terms",
+    "confirm_attribution_requirements",
+    "confirm_no_share_alike_conflict_with_open_product",
+    "map_schema_fields_without_invention",
+    "record_geographic_scope_and_freshness",
+    "explicit_admission_decision_recorded",
+)
+
+
+def rights_review_checklist(source_id: str) -> dict:
+    """Return a fail-closed rights review checklist for one candidate.
+
+    All steps start ``pending``. Does not admit anything.
+    """
+    row = None
+    for c in CANDIDATE_SOURCES:
+        if c.get("id") == source_id:
+            row = dict(c)
+            break
+    if row is None:
+        return {
+            "ok": False,
+            "source_id": source_id,
+            "error": "unknown_candidate",
+            "may_admit": False,
+            "steps": [],
+        }
+    status = str(row.get("status") or "")
+    steps = [
+        {"id": s, "status": "pending"}
+        for s in RIGHTS_REVIEW_STEPS
+    ]
+    return {
+        "ok": True,
+        "source_id": source_id,
+        "candidate_status": status,
+        # Checklist never auto-admits; evaluation_only is hard-blocked.
+        "may_admit": False,
+        "hard_blocked": status == "evaluation_only",
+        "licence_note": row.get("licence_note"),
+        "steps": steps,
+        "completed_steps": 0,
+        "note": (
+            "Fail-closed checklist — completing steps does not auto-admit; "
+            "OSM stays evaluation_only; municipal ADA requires per-jurisdiction "
+            "verification."
         ),
     }
