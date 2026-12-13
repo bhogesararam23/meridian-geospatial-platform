@@ -46,6 +46,11 @@ class PartitionSetLoadTest(unittest.TestCase):
                 entry, FakeStore({overlay}))
             self.assertFalse(miss["ok"])
             self.assertEqual(sorted(miss["missing"]), sorted([p0, p1]))
+            ready = P.stitch_readiness(
+                path, FakeStore({overlay, p0, p1}))
+            self.assertTrue(ready["ready"])
+            not_ready = P.stitch_readiness(path, FakeStore({overlay}))
+            self.assertFalse(not_ready["ready"])
 
 
 if __name__ == "__main__":

@@ -82,3 +82,43 @@ def verify_members_in_store(entry: Mapping, store) -> dict:
             "Presence only — does not load graphs or invent stitch costs"
         ),
     }
+
+
+def stitch_readiness(
+        catalogue_path: str | Path,
+        store,
+        *,
+        partition_set_sha256: str | None = None,
+) -> dict:
+    """Resolve a partition_set and verify CAS members for stitch research.
+
+    Does not invent overlay geometry or route costs. Reports whether
+    digests required for ADR-0018 stitch experiments are present.
+    """
+    entry = resolve_partition_set(
+        catalogue_path, partition_set_sha256=partition_set_sha256)
+    if entry is None:
+        return {
+            "ok": False,
+            "ready": False,
+            "error": "no active partition_set in catalogue",
+            "note": "Register a partition_set before stitch experiments",
+        }
+    dig = member_digests(entry)
+    ver = verify_members_in_store(entry, store)
+    ready = bool(
+        ver.get("ok")
+        and dig.get("overlay_sha256")
+        and dig.get("member_count", 0) > 0
+    )
+    return {
+        "ok": ver.get("ok"),
+        "ready": ready,
+        "entry_sha256": entry.get("sha256"),
+        "digests": dig,
+        "store": ver,
+        "note": (
+            "Research readiness for partitioned stitch — not a production "
+            "router switch and not an MRGBIN02 proposal."
+        ),
+    }
