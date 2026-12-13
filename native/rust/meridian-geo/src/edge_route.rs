@@ -153,6 +153,24 @@ impl EdgeGraph {
             .unwrap_or(false)
     }
 
+    /// Apply package-style absolute bans:
+    /// `[[via, in_edge_id, out_edge_id, kind], ...]` or
+    /// `{"restrictions":[...]}`.
+    pub fn apply_restriction_rows(
+        &mut self,
+        rows: &[(usize, u64, u64, String)],
+    ) -> usize {
+        let mut n = 0;
+        for (via, ein, eout, kind) in rows {
+            self.restrictions
+                .entry((*via, *ein, *eout))
+                .or_default()
+                .push(kind.clone());
+            n += 1;
+        }
+        n
+    }
+
     /// Shortest path by length between mid-edge snaps.
     /// `fraction` is along canonical from→to geometry in [0,1].
     pub fn route(
@@ -390,6 +408,43 @@ impl EdgeGraph {
     }
 }
 
+/// Parse JSON restriction sidecar (package-compatible rows).
+/// Accepts `[[via, in_edge_id, out_edge_id, kind], ...]` or
+/// `{"restrictions":[...]}`.
+pub fn parse_restriction_sidecar(
+    v: &serde_json::Value,
+) -> Result<Vec<(usize, u64, u64, String)>, String> {
+    let arr = if let Some(a) = v.as_array() {
+        a
+    } else if let Some(a) = v.get("restrictions").and_then(|x| x.as_array()) {
+        a
+    } else {
+        return Err("expected array or {restrictions:[...]}".into());
+    };
+    let mut out = Vec::with_capacity(arr.len());
+    for row in arr {
+        let via = row
+            .get(0)
+            .and_then(|x| x.as_u64())
+            .ok_or_else(|| "bad via".to_string())? as usize;
+        let ein = row
+            .get(1)
+            .and_then(|x| x.as_u64())
+            .ok_or_else(|| "bad in_edge".to_string())?;
+        let eout = row
+            .get(2)
+            .and_then(|x| x.as_u64())
+            .ok_or_else(|| "bad out_edge".to_string())?;
+        let kind = row
+            .get(3)
+            .and_then(|x| x.as_str())
+            .unwrap_or("no_entry")
+            .to_string();
+        out.push((via, ein, eout, kind));
+    }
+    Ok(out)
+}
+
 #[derive(Copy, Clone)]
 struct State {
     cost: f64,
@@ -527,6 +582,15 @@ mod tests {
         assert_eq!(det.segments[1].edge_id, 11);
         assert!((det.segments[1].f0 - 0.0).abs() < 1e-9);
         assert!((det.segments[1].f1 - 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn restriction_sidecar_json_applies() {
+        let mut g = line_graph();
+        let v = serde_json::json!({"restrictions": [[1, 10, 11, "no_straight_on"]]});
+        let rows = parse_restriction_sidecar(&v).unwrap();
+        assert_eq!(g.apply_restriction_rows(&rows), 1);
+        assert!(g.route(0, 0.5, 1, 0.5).is_none());
     }
 
     #[test]

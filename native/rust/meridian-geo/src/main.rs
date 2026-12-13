@@ -6,8 +6,8 @@
 //! ```
 
 use meridian_geo::{
-    haversine_batch_m, haversine_m, mrgbin, undirected_components, Digraph, Edge, EdgeGraph,
-    Objective, Oneway,
+    haversine_batch_m, haversine_m, mrgbin, parse_restriction_sidecar, undirected_components,
+    Digraph, Edge, EdgeGraph, Objective, Oneway,
 };
 use std::env;
 use std::io::{self, Read};
@@ -124,27 +124,46 @@ fn route_query_value(g: &EdgeGraph, v: &serde_json::Value) -> serde_json::Value 
     }
 }
 
+fn load_graph_with_optional_restrictions(
+    graph: &PathBuf,
+    restrictions: Option<&PathBuf>,
+) -> Result<EdgeGraph, String> {
+    let mut g = mrgbin::load_graph(graph).map_err(|e| format!("load graph: {e}"))?;
+    if let Some(path) = restrictions {
+        let txt = std::fs::read_to_string(path).map_err(|e| format!("restrictions: {e}"))?;
+        let v: serde_json::Value =
+            serde_json::from_str(txt.trim()).map_err(|e| format!("restrictions json: {e}"))?;
+        let rows = parse_restriction_sidecar(&v)?;
+        g.apply_restriction_rows(&rows);
+    }
+    Ok(g)
+}
+
 fn cmd_edge_route_bin(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut graph = None;
     let mut query = None;
+    let mut restrictions = None;
     while let Some(a) = args.next() {
         match (a.as_str(), args.next()) {
             ("--graph", Some(v)) => graph = Some(PathBuf::from(v)),
             ("--query", Some(v)) => query = Some(PathBuf::from(v)),
+            ("--restrictions", Some(v)) => restrictions = Some(PathBuf::from(v)),
             _ => {
-                eprintln!("usage: edge-route-bin --graph PATH --query PATH");
+                eprintln!(
+                    "usage: edge-route-bin --graph PATH --query PATH [--restrictions PATH]"
+                );
                 return ExitCode::from(2);
             }
         }
     }
     let (Some(graph), Some(query)) = (graph, query) else {
-        eprintln!("usage: edge-route-bin --graph PATH --query PATH");
+        eprintln!("usage: edge-route-bin --graph PATH --query PATH [--restrictions PATH]");
         return ExitCode::from(2);
     };
-    let g = match mrgbin::load_graph(&graph) {
+    let g = match load_graph_with_optional_restrictions(&graph, restrictions.as_ref()) {
         Ok(g) => g,
         Err(e) => {
-            eprintln!("load graph: {e}");
+            eprintln!("{e}");
             return ExitCode::from(1);
         }
     };
@@ -170,28 +189,39 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
     use std::io::{BufRead, Write};
 
     let mut graph = None;
+    let mut restrictions = None;
     while let Some(a) = args.next() {
         match (a.as_str(), args.next()) {
             ("--graph", Some(v)) => graph = Some(PathBuf::from(v)),
+            ("--restrictions", Some(v)) => restrictions = Some(PathBuf::from(v)),
             _ => {
-                eprintln!("usage: edge-route-bin-server --graph PATH");
+                eprintln!(
+                    "usage: edge-route-bin-server --graph PATH [--restrictions PATH]"
+                );
                 return ExitCode::from(2);
             }
         }
     }
     let Some(graph) = graph else {
-        eprintln!("usage: edge-route-bin-server --graph PATH");
+        eprintln!("usage: edge-route-bin-server --graph PATH [--restrictions PATH]");
         return ExitCode::from(2);
     };
-    let g = match mrgbin::load_graph(&graph) {
+    let g = match load_graph_with_optional_restrictions(&graph, restrictions.as_ref()) {
         Ok(g) => g,
         Err(e) => {
-            eprintln!("load graph: {e}");
+            eprintln!("{e}");
             return ExitCode::from(1);
         }
     };
     // One ready line so clients know the graph is resident.
-    println!("{}", serde_json::json!({"ready": true, "edges": g.edges.len()}));
+    println!(
+        "{}",
+        serde_json::json!({
+            "ready": true,
+            "edges": g.edges.len(),
+            "restrictions": g.restrictions.len(),
+        })
+    );
     let _ = io::stdout().flush();
     let stdin = io::stdin();
     for line in stdin.lock().lines() {

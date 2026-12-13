@@ -13,7 +13,8 @@ pub mod mrgbin;
 
 pub use connectivity::{undirected_components, ComponentStats};
 pub use edge_route::{
-    car_speed_kmh, Edge, EdgeGraph, Objective, Oneway, RouteResult, RouteSegment,
+    car_speed_kmh, parse_restriction_sidecar, Edge, EdgeGraph, Objective, Oneway, RouteResult,
+    RouteSegment,
 };
 
 use std::cmp::Ordering;

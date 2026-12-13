@@ -36,9 +36,11 @@ reloaded per query.
 
 ## Known gaps
 
-- Turn restrictions: Rust `EdgeGraph` now supports **absolute** triple bans
-  `(via, in_edge_id, out_edge_id)` in-memory (`with_restriction`). Not yet in
-  `MRGBIN01` bytes (would be `MRGBIN02` or a sidecar). DE package currently
-  has zero restrictions. Bearing-aware kinds need node coordinates.
+- Turn restrictions: Rust `EdgeGraph` supports **absolute** triple bans
+  `(via, in_edge_id, out_edge_id)` in-memory. Optional JSON sidecar via
+  `--restrictions` on `edge-route-bin` / `-server`
+  (`[[via,in,out,kind],...]` or `{"restrictions":[...]}`). Not embedded in
+  `MRGBIN01` bytes (would be `MRGBIN02`). DE package currently has zero
+  restrictions. Bearing-aware kinds need node coordinates.
 - Python shortest turn-penalty mix was fixed (`_turn_penalty`); fastest unchanged.
 - FFI / in-process embedding still future work.
