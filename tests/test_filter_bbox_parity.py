@@ -43,6 +43,19 @@ class FilterBboxParityTest(unittest.TestCase):
         hit = filter_points_in_boxes(pts, boxes)
         self.assertEqual(hit, [0, 1])
 
+    def test_rust_filter_boxes_cli(self):
+        bin_path = _geo_bin()
+        if bin_path is None:
+            self.skipTest("meridian-geo binary not built")
+        pts = [[175.0, 0.0], [-175.0, 0.0], [0.0, 0.0]]
+        boxes = split_lonlat_bbox(170.0, -10.0, -170.0, 10.0)
+        payload = {"points": pts, "boxes": [list(b) for b in boxes]}
+        proc = subprocess.run(
+            [str(bin_path), "filter-boxes"],
+            input=json.dumps(payload), check=True, capture_output=True, text=True)
+        rust = json.loads(proc.stdout)
+        self.assertEqual(rust["indices"], filter_points_in_boxes(pts, boxes))
+
     def test_inclusive_edges(self):
         bin_path = _geo_bin()
         if bin_path is None:

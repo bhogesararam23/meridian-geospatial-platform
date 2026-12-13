@@ -60,6 +60,7 @@ fn main() -> ExitCode {
         Some("point-on-edge") => cmd_point_on_edge(args),
         Some("filter-bbox") => cmd_filter_bbox(args),
         Some("filter-radius") => cmd_filter_radius(args),
+        Some("filter-boxes") => cmd_filter_boxes(),
         Some("coords-aabb") => cmd_coords_aabb(),
         Some("geohash-encode") => cmd_geohash_encode(args),
         Some("geohash-decode") => cmd_geohash_decode(args),
@@ -578,6 +579,62 @@ fn cmd_filter_radius(mut args: impl Iterator<Item = String>) -> ExitCode {
     println!("{}", serde_json::json!({
         "indices": idx, "count": idx.len(), "radius_m": radius_m
     }));
+    ExitCode::SUCCESS
+}
+
+fn cmd_filter_boxes() -> ExitCode {
+    use meridian_geo::{filter_points_in_boxes, Aabb};
+
+    // stdin: {"points":[[lon,lat],...],"boxes":[[minx,miny,maxx,maxy],...]}
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let Some(parr) = v.get("points").and_then(|x| x.as_array()) else {
+        eprintln!("usage: filter-boxes < {{\"points\":[[lon,lat],...],\"boxes\":[[minx,miny,maxx,maxy],...]}}");
+        return ExitCode::from(2);
+    };
+    let Some(barr) = v.get("boxes").and_then(|x| x.as_array()) else {
+        eprintln!("usage: filter-boxes < {{\"points\":[[lon,lat],...],\"boxes\":[[minx,miny,maxx,maxy],...]}}");
+        return ExitCode::from(2);
+    };
+    let mut pts = Vec::with_capacity(parr.len());
+    for pt in parr {
+        let p = match pt.as_array() {
+            Some(a) if a.len() >= 2 => a,
+            _ => {
+                eprintln!("bad point");
+                return ExitCode::from(2);
+            }
+        };
+        pts.push((p[0].as_f64().unwrap_or(f64::NAN), p[1].as_f64().unwrap_or(f64::NAN)));
+    }
+    let mut boxes = Vec::with_capacity(barr.len());
+    for b in barr {
+        let a = match b.as_array() {
+            Some(a) if a.len() >= 4 => a,
+            _ => {
+                eprintln!("bad box");
+                return ExitCode::from(2);
+            }
+        };
+        boxes.push(Aabb::new(
+            a[0].as_f64().unwrap_or(f64::NAN),
+            a[1].as_f64().unwrap_or(f64::NAN),
+            a[2].as_f64().unwrap_or(f64::NAN),
+            a[3].as_f64().unwrap_or(f64::NAN),
+        ));
+    }
+    let idx = filter_points_in_boxes(&pts, &boxes);
+    println!("{}", serde_json::json!({"indices": idx, "count": idx.len()}));
     ExitCode::SUCCESS
 }
 
