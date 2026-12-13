@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `44911c243cafcef7cc07f0087739cc69e031a594` (~167 commits since `ac03957`; pin after lifecycle commit).
+**Branch:** `main` = `origin/main` @ `32891b5` (~176 commits since `ac03957`).
 
-**CI:** Canonical success on generation_id / recent HEAD; docs green. Confirm Canonical on latest map-match/renderer pushes. Do not re-audit.
+**CI:** Canonical **success** on `ce7c187`. Confirm Native Go **0.1.18** + Canonical on latest. Do not re-audit.
 
 ## Do not repeat
 
