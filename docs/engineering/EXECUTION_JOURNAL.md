@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~318 commits / terrain+NDVI plans + gateway fairness)
+
+terrain_plan + ndvi_plan; fairness_score + abuse_burst CLI; CAS integrity
+evidence; sparse offline routes; Canonical green through `3671fc3`+. Still
+blocked: spool activate, LICENSE, 1.3 rebuild, live PITR/TLS. Next: keep
+integrating; confirm CI on HEAD.
+
 ## 2026-12-13 (Campaign 02 — ~308 commits / integrity evidence + sparse routes)
 
 CAS integrity-audit evidence gate; long_distance in route-verify; sparse
