@@ -1,0 +1,74 @@
+"""Offline navigation package readiness helpers (research).
+
+Checks whether a caller-supplied artifact bundle has the pieces needed
+for offline route + guidance without inventing map data or claiming
+production offline apps.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Mapping
+
+
+REQUIRED_KINDS = (
+    "mrgbin",
+    "mrgpkg",
+)
+
+
+OPTIONAL_KINDS = (
+    "mralt",
+    "mrgovl",
+    "restrictions",
+    "nodes",
+    "tileset",
+)
+
+
+def readiness(bundle: Mapping) -> dict:
+    """Score offline-nav readiness from a bundle descriptor.
+
+    Expected keys (best-effort): paths or booleans for each kind, plus
+    optional ``generation_id`` / ``sha256`` fields. Missing optional
+    pieces are reported — never invented.
+    """
+    if not isinstance(bundle, Mapping):
+        raise ValueError("bundle must be a mapping")
+    present = {}
+    missing_required = []
+    for kind in REQUIRED_KINDS:
+        val = bundle.get(kind)
+        ok = False
+        if isinstance(val, bool):
+            ok = val
+        elif isinstance(val, (str, Path)):
+            ok = Path(val).is_file() if str(val) else False
+        elif isinstance(val, Mapping):
+            ok = bool(val.get("sha256") or val.get("path") or val.get("key"))
+        present[kind] = ok
+        if not ok:
+            missing_required.append(kind)
+    optional = {}
+    for kind in OPTIONAL_KINDS:
+        val = bundle.get(kind)
+        if isinstance(val, bool):
+            optional[kind] = val
+        elif isinstance(val, (str, Path)):
+            optional[kind] = Path(val).is_file() if str(val) else False
+        elif isinstance(val, Mapping):
+            optional[kind] = bool(
+                val.get("sha256") or val.get("path") or val.get("key"))
+        else:
+            optional[kind] = False
+    ready = len(missing_required) == 0
+    return {
+        "ready": ready,
+        "required_present": present,
+        "missing_required": missing_required,
+        "optional_present": optional,
+        "generation_id": bundle.get("generation_id"),
+        "note": (
+            "Research readiness only — does not ship an offline app or "
+            "invent tiles/graphs. Prefer MRGBIN01 + verified mrgpkg."
+        ),
+    }
