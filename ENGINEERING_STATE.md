@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `e58cbf3` (~273 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `a26d7d5` (~275 commits since `ac03957`).
 
-**CI:** Canonical **success** on `ecad708` / `d97b221` / `8fd7934` (and earlier through `020452d`). Confirm `e58cbf3`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit. PG 55432/5432 unreachable locally this segment — reserve/1.3/PITR NOT RUN.
+**CI:** Canonical **success** on `ecad708` / `d97b221` / `8fd7934` (and earlier through `020452d` / `a16da46`). Confirm `a26d7d5`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit. PG 55432/5432 unreachable locally this segment — reserve/1.3/PITR NOT RUN.
 
 ## Do not repeat
 
@@ -45,15 +45,15 @@
 - Acquire: scheduler, ticket-file loop, scheduled_go bridge.
 - CAS: retention-plan, S3 multipart stale abort, lifecycle `gc_protect_plan`, catalogue orphans CLI.
 - Graph: NTD/NTAD quarantine, dangling/orphan QC, offline-nav QC fold.
-- Coverage subscription-match + soft-mode rights in intel Q&A.
-- Tile-cache residency; raster `stats_plan`; map-match transition breaks + SDKs.
+- Coverage subscription-match + soft-mode rights CLI/intel Q&A.
+- Tile-cache residency; raster `stats_plan` + `metadata_qc`; map-match transition breaks + SDKs.
 - Gateway `summarize_trial` + `usage reserve-trial-summarize` CLI.
 - Time-dependent known feed formats + multimodal coupling guard.
-- Lab `ch_native_parity`; Canonical green through `020452d` / `a16da46`.
+- Lab `ch_native_parity`; Canonical green through `8fd7934` / `020452d` / `a16da46`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `e58cbf3`+.
+1. Confirm Canonical green on `a26d7d5`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable (`usage reserve-trial-summarize` ready).
 4. ADR-0018 / ADR-0017 owner review.
