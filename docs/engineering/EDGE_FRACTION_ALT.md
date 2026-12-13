@@ -45,10 +45,11 @@ zero) heuristic inside edge-fraction search with ALT requires:
 - `EdgeGraph::route_objective_alt` — Shortest objective only; admissible
   `h(n)=min_e (lb(n,e)+residual(e))` over allowed goal entries.
 - Unit test: line graph edge-fraction cost/path matches Dijkstra.
-- DE `bench-edge-alt-mrgbin` (8 landmarks, 8 pairs): **cost_equal=8/8**
-  (path equal); preprocess ~0.25 s; query wall ALT 0.89 s vs Dijkstra
-  0.58 s — ALT not yet a wall-time win (no aggressive f-prune / settled
-  instrumentation). JSON: `de_edge_alt_mrgbin_2026-12-13.json`.
+- DE `bench-edge-alt-mrgbin` (8 landmarks, 8 pairs): **cost_equal=8/8**.
+  After admissible **f-prune** (`f >= best` stop): query wall ALT
+  **0.028 s** vs Dijkstra **0.57 s** (~0.05×) — clear research win.
+  Preprocess ~0.25 s excluded from query sums.
+  JSON: `de_edge_alt_mrgbin_2026-12-13.json`.
 
 ## Next implementation slice
 

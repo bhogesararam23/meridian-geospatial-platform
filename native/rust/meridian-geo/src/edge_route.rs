@@ -527,16 +527,14 @@ impl EdgeGraph {
         }
 
         let mut best: Option<(f64, usize, bool)> = None;
-        while let Some(AStarState { f: _, g: cost, node }) = heap.pop() {
+        while let Some(AStarState { f, g: cost, node }) = heap.pop() {
             if cost > dist[node] {
                 continue;
             }
+            // Admissible f-prune: no open node can beat the incumbent.
             if let Some((b, _, _)) = best {
-                if cost > b {
-                    // g already exceeds best; with admissible h, further
-                    // expansions cannot improve when f_min >= best — checked
-                    // via heap order loosely; keep scanning for safety.
-                    let _ = b;
+                if f >= b {
+                    break;
                 }
             }
             let goal_turn_ok = match prev_edge[node] {

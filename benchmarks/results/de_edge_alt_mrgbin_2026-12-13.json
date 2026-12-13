@@ -1,7 +1,7 @@
 {
-  "alt_query_s_sum": 0.8861017,
+  "alt_query_s_sum": 0.0279995,
   "cost_equal": 8,
-  "dijk_query_s_sum": 0.5815153,
+  "dijk_query_s_sum": 0.5723638,
   "edges": 334879,
   "graph": "data/artifacts/routing/graph/de_active.mrgbin",
   "landmarks": 8,
@@ -10,76 +10,76 @@
   "ok": true,
   "pairs_compared": 8,
   "pairs_requested": 8,
-  "preprocess_s": 0.2524425,
+  "preprocess_s": 0.2651622,
   "rows": [
     {
       "alt_cost": 5169.4284802452285,
-      "alt_s": 0.1063878,
+      "alt_s": 0.0011094,
       "dijk_cost": 5169.4284802452285,
-      "dijk_s": 0.0638836,
+      "dijk_s": 0.0622456,
       "goal_edge": 37208,
       "start_edge": 0,
       "status": "equal"
     },
     {
       "alt_cost": 40048.71512033457,
-      "alt_s": 0.1086138,
+      "alt_s": 0.0040549,
       "dijk_cost": 40048.71512033457,
-      "dijk_s": 0.0675156,
+      "dijk_s": 0.0665812,
       "goal_edge": 74416,
       "start_edge": 37208,
       "status": "equal"
     },
     {
       "alt_cost": 60694.07655140635,
-      "alt_s": 0.1024393,
+      "alt_s": 0.0052402,
       "dijk_cost": 60694.07655140635,
-      "dijk_s": 0.0670001,
+      "dijk_s": 0.0612121,
       "goal_edge": 111624,
       "start_edge": 74416,
       "status": "equal"
     },
     {
       "alt_cost": 41074.29815798405,
-      "alt_s": 0.093158,
+      "alt_s": 0.0095771,
       "dijk_cost": 41074.29815798405,
-      "dijk_s": 0.0622088,
+      "dijk_s": 0.0819237,
       "goal_edge": 148832,
       "start_edge": 111624,
       "status": "equal"
     },
     {
       "alt_cost": 126819.35683549281,
-      "alt_s": 0.1176995,
+      "alt_s": 0.0049771,
       "dijk_cost": 126819.35683549281,
-      "dijk_s": 0.1051635,
+      "dijk_s": 0.0663474,
       "goal_edge": 186040,
       "start_edge": 148832,
       "status": "equal"
     },
     {
       "alt_cost": 5479.25536338372,
-      "alt_s": 0.1410479,
+      "alt_s": 0.0006759,
       "dijk_cost": 5479.25536338372,
-      "dijk_s": 0.0729335,
+      "dijk_s": 0.0866706,
       "goal_edge": 223248,
       "start_edge": 186040,
       "status": "equal"
     },
     {
       "alt_cost": 17592.671662159104,
-      "alt_s": 0.1117493,
+      "alt_s": 0.0015167,
       "dijk_cost": 17592.671662159104,
-      "dijk_s": 0.0719188,
+      "dijk_s": 0.0735572,
       "goal_edge": 260456,
       "start_edge": 223248,
       "status": "equal"
     },
     {
       "alt_cost": 9562.466019956855,
-      "alt_s": 0.1050061,
+      "alt_s": 0.0008482,
       "dijk_cost": 9562.466019956855,
-      "dijk_s": 0.0708914,
+      "dijk_s": 0.073826,
       "goal_edge": 297664,
       "start_edge": 260456,
       "status": "equal"
