@@ -1,5 +1,19 @@
 # Execution journal
 
+## 2026-12-13 (continuation — past ~280 commits)
+
+Resumed from ENGINEERING_STATE (skip re-audit). Landed:
+
+- CAS: `ArchiveStore.list_blobs` / `inventory` / `stat` + CLI; Go acquire
+  **0.1.6** parity for list/stat/verify.
+- Rust: PIP boundary (`point_on_ring_edge`, classify); Web Mercator
+  `aggregate-cells` (parity OK; CLI slower than in-process Python @50k —
+  retain SQL); **68** cargo tests.
+- Snap research: polar_75 Δ≈253 m, polar_85 Δ≈90 m — planar offline retained.
+
+Still blocked: spool activation, root LICENSE, production flags.
+Next: owner spool; reserve=8 trial; ops CAS; H3/PITR/TLS; ADR-0017 review.
+
 ## 2026-12-13 (continuation — ~71b6976+234 → +275+)
 
 Resumed from ENGINEERING_STATE (skip re-audit). Landed (~35 commits this segment):

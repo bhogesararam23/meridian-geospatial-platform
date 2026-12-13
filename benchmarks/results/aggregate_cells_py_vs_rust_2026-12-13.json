@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-13",
+  "n_points": 50010,
+  "zoom": 8,
+  "python_s": 0.0415,
+  "rust_cli_s": 0.0752,
+  "python_cells": 31427,
+  "rust_cells": 31427,
+  "python_oor": 10,
+  "rust_oor": 10,
+  "parity_ok": true,
+  "note": "CLI includes JSON parse/spawn; in-process FFI would be faster. Research only."
+}

@@ -12,8 +12,8 @@
 | TypeScript / JavaScript | `renderer/` (WebGL2 map), `sdks/typescript/` | Browser rendering and client SDK |
 | SQL | `db/migrations/` | Schema, PostGIS spatial logic |
 | Shell / Compose | `deploy/`, scripts | Local and compose orchestration |
-| Rust | `native/rust/meridian-geo` (opt-in CLI/kernels) | Haversine/bearing/destination/midpoint, Dijkstra, edge_route, mrgbin, MVT demo, connectivity, NDVI, normalize, webmerc, RDP (GEOS faster), AABB clip/filter, PIP, geohash, Horn terrain (research) |
-| Go | `native/go/meridian-hash`, `meridian-acquire` **0.1.4** (opt-in) | Streaming SHA-256; archive publish; HTTPS SSRF-safe fetch; CAS `verify_blob` |
+| Rust | `native/rust/meridian-geo` (opt-in CLI/kernels) | Haversine/bearing/destination/midpoint, Dijkstra, edge_route, mrgbin, MVT demo, connectivity, NDVI, normalize, webmerc + aggregate-cells, RDP (GEOS faster), AABB clip/filter, PIP (+boundary class), geohash, Horn terrain, resample, grid-stats (research) |
+| Go | `native/go/meridian-hash`, `meridian-acquire` **0.1.6** (opt-in) | Streaming SHA-256; archive publish; HTTPS SSRF-safe fetch; CAS verify/list/stat |
 | C / C++ | **none in-tree** (GDAL/GEOS/PROJ consumed via PostGIS and OS packages) | Native GIS kernels remain outside the repo |
 | Zig / Java / Kotlin / C# / Swift / CUDA | **none** | — |
 
