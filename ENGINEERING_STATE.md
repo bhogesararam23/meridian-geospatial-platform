@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 03).
 
-**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **237+** since `4bdfec5`).
+**Branch:** `main` @ prefer `git rev-parse HEAD` (~420+ commits since `ac03957`; **240+** since `4bdfec5`).
 
-**CI:** Canonical **success** through HTTP Range verify (`acc6ca6`) and earlier desktop/native/search continuum (`89707a7`+); confirm latest HEAD (`2c37549`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
+**CI:** Canonical **success** through discovery-log (`f519e5a`) / HTTP Range (`acc6ca6`) continuum; confirm latest HEAD (`575f6d5`+). Native Geo **success** on `8f7e577`. Native Go **0.1.22**. PG — reserve/1.3/PITR **NOT RUN**.
 
 ## Do not repeat
 
@@ -116,11 +116,13 @@
 - deterministic_publish never activates tilesets or invents digests.
 - failure_injection_drill never invents live outages.
 - sdk_smoke_matrix never invents API results or raises reserve.
+- cas_replication_gate never copies blobs or invents digests.
+- cog_catalogue never invents pixels/licences; requires path.
 
 ## Recently verified (this segment)
 
-- Campaign 03 **237+ commits** from `4bdfec5`: post-200 through distributed/parallel schedule, worker recovery, routing gates (soft-mode/turn/partition/landmark/bakeoff), search federation/eval/cache, native geom+coord, desktop/offline compose, tiles (Range/deterministic publish), ops drills (release/storage/failure-inject), developer fixtures+SDK smoke, raster windowed pipeline, incremental locality, C03 discovery log; prior 200-stack intact.
-- Canonical **success** through `acc6ca6` / `89707a7` continuum; confirm HEAD `2c37549`+.
+- Campaign 03 **240+ commits** from `4bdfec5`: post-200 through distributed/parallel schedule, worker recovery, routing gates, search federation/eval/cache, native geom+coord, desktop/offline, tiles (Range/deterministic publish), ops drills, developer fixtures+SDK smoke, raster windowed+COG catalogue, CAS replication gate, incremental locality, C03 discovery log; prior 200-stack intact.
+- Canonical **success** through `f519e5a` / `acc6ca6` continuum; confirm HEAD `575f6d5`+.
 
 ## Active next (15)
 

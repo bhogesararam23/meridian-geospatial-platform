@@ -1,5 +1,11 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 03 — **240 commits** since `4bdfec5`)
+
+HEAD `575f6d5`. **240-commit milestone.** CAS replication gate; COG
+catalogue (+path gate); post-237 multilingual/SDK/drill/publish wave.
+Canonical greens through `f519e5a`/`acc6ca6`+; confirm HEAD. Blocked:
+LICENSE, spool, 1.3, live PITR/TLS. Keep discovering from HEAD.
 ## 2026-12-13 (Campaign 03 — **237 commits** since `4bdfec5`)
 
 HEAD `2c37549`. Post-230: multilingual eval; deterministic tile publish;

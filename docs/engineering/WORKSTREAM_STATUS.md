@@ -189,3 +189,5 @@
 | Deterministic tile publish | Manifest + regional CAS; no activate | `tile/deterministic_publish.py` |
 | Failure injection drill | Ops drill + inject framing; incomplete | `ops/failure_injection_drill.py` |
 | SDK smoke matrix | Py+TS fixture rows; reserve unchanged | `developer/sdk_smoke_matrix.py` |
+| CAS replication gate | Site gap plan; no blob copy | `archive/cas_replication_gate.py` |
+| COG catalogue | Asset cards require path; prefer GDAL | `raster/cog_catalogue.py` |
