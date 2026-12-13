@@ -10,16 +10,36 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from meridian.routing.graph_qc import report_from_edges, report_mrgbin  # noqa: E402
+from meridian.routing.graph_qc import (  # noqa: E402
+    report_from_edges, report_mrgbin, validate_edge_records,
+)
 
 
 class GraphQcTest(unittest.TestCase):
     def test_from_edges_tiger_style(self):
-        edges = [{"oneway": "unknown"} for _ in range(10)]
+        edges = [
+            {"oneway": "unknown", "coords": [(0, 0), (1, 0)], "length_m": 1.0}
+            for _ in range(10)
+        ]
         rep = report_from_edges(edges, source="tiger")
         self.assertTrue(rep["ok"])
         self.assertTrue(rep["directionality"]["all_unknown"])
+        self.assertTrue(rep["structure"]["ok"])
         self.assertIsNone(rep["native"])
+
+    def test_validate_detects_short_geom_and_dup(self):
+        edges = [
+            {"edge_id": 1, "from_node": 0, "to_node": 1, "oneway": "no",
+             "coords": [(0, 0)], "length_m": 1.0},
+            {"edge_id": 2, "from_node": 0, "to_node": 1, "oneway": "no",
+             "coords": [(0, 0), (1, 0)], "length_m": 1.0},
+            {"edge_id": 3, "from_node": 1, "to_node": 0, "oneway": "no",
+             "coords": [(1, 0), (0, 0)], "length_m": 1.0},
+        ]
+        v = validate_edge_records(edges)
+        self.assertFalse(v["ok"])
+        self.assertGreaterEqual(v["short_geom"], 1)
+        self.assertGreaterEqual(v["duplicate_undirected_keys"], 1)
 
     def test_mrgbin_optional_native(self):
         with tempfile.TemporaryDirectory() as td:

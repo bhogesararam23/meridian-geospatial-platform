@@ -40,12 +40,92 @@ def _run_json(bin_path: Path, args: list[str]) -> dict | None:
         return None
 
 
+def validate_edge_records(edges: Sequence[Mapping]) -> dict:
+    """Structural QC: duplicates, empty/invalid geometry, bad oneway.
+
+    Does not invent directionality. Reports issue counts and sample ids.
+    """
+    from .directionality import normalize_oneway
+
+    n = len(edges)
+    empty_geom = 0
+    short_geom = 0
+    nonfinite_len = 0
+    bad_oneway = 0
+    duplicate_keys = 0
+    seen: dict[tuple, int] = {}
+    samples: dict[str, list] = {
+        "empty_geom": [], "short_geom": [], "nonfinite_len": [],
+        "bad_oneway": [], "duplicate": [],
+    }
+
+    def _sample(kind: str, eid) -> None:
+        if len(samples[kind]) < 5:
+            samples[kind].append(eid)
+
+    for i, e in enumerate(edges):
+        if not isinstance(e, Mapping):
+            bad_oneway += 1
+            _sample("bad_oneway", i)
+            continue
+        eid = e.get("edge_id", e.get("id", i))
+        coords = e.get("coords")
+        if coords is None:
+            empty_geom += 1
+            _sample("empty_geom", eid)
+        elif not isinstance(coords, (list, tuple)) or len(coords) < 2:
+            short_geom += 1
+            _sample("short_geom", eid)
+        length = e.get("length_m", e.get("length"))
+        if length is not None:
+            try:
+                lf = float(length)
+                if not (lf == lf) or lf < 0:  # NaN or negative
+                    nonfinite_len += 1
+                    _sample("nonfinite_len", eid)
+            except (TypeError, ValueError):
+                nonfinite_len += 1
+                _sample("nonfinite_len", eid)
+        raw_ow = e.get("oneway", "unknown")
+        try:
+            normalize_oneway(raw_ow)
+        except Exception:
+            bad_oneway += 1
+            _sample("bad_oneway", eid)
+        # Duplicate undirected endpoint key when from/to present
+        a, b = e.get("from_node"), e.get("to_node")
+        if a is not None and b is not None:
+            key = (min(a, b), max(a, b), str(normalize_oneway(raw_ow)))
+            if key in seen:
+                duplicate_keys += 1
+                _sample("duplicate", eid)
+            else:
+                seen[key] = eid
+
+    issues = (
+        empty_geom + short_geom + nonfinite_len + bad_oneway + duplicate_keys
+    )
+    return {
+        "ok": issues == 0,
+        "edge_count": n,
+        "empty_geom": empty_geom,
+        "short_geom": short_geom,
+        "nonfinite_length": nonfinite_len,
+        "bad_oneway": bad_oneway,
+        "duplicate_undirected_keys": duplicate_keys,
+        "issue_count": issues,
+        "samples": samples,
+    }
+
+
 def report_from_edges(edges: Sequence[Mapping], *, source: str | None = None) -> dict:
     """Python-only QC from edge attribute maps."""
     d = summarize_edges(edges, source=source)
+    v = validate_edge_records(edges)
     return {
-        "ok": True,
+        "ok": bool(v.get("ok")),
         "directionality": d,
+        "structure": v,
         "native": None,
     }
 
