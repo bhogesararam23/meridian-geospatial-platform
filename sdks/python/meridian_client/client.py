@@ -233,6 +233,33 @@ class MeridianClient:
         qc = result.get("qc")
         return qc if isinstance(qc, dict) else None
 
+    @staticmethod
+    def route_alternatives_summary(result: dict) -> dict | None:
+        """Summarize penalty-method alternatives from a route response.
+
+        Uses ``meridian.routing.alternatives_qc`` when available; returns
+        None if the response has no alternatives payload.
+        """
+        if not isinstance(result, dict):
+            return None
+        alts = result.get("alternatives")
+        if not isinstance(alts, list):
+            return None
+        try:
+            from meridian.routing.alternatives_qc import summarize_alternatives
+        except ImportError:
+            return {
+                "alternative_count": len(alts),
+                "note": "alternatives_qc unavailable in this install",
+            }
+        # Build a find_alternatives-shaped dict from gateway response.
+        return summarize_alternatives({
+            "best": result.get("route") or result.get("best") or {},
+            "best_cost": result.get("cost") or result.get("best_cost"),
+            "alternatives": alts,
+            "searches": result.get("searches"),
+        })
+
     # ------------------------------------------------------ search / geocode
 
     def search(self, q: str, *, lang=None, country=None, type=None, category=None,

@@ -378,6 +378,17 @@ class HealthAndQcHelpers(unittest.TestCase):
             1.0)
         self.assertIsNone(MeridianClient.map_match_qc({"matched": 2}))
 
+    def test_route_alternatives_summary(self):
+        s = MeridianClient.route_alternatives_summary({
+            "best_cost": 100.0,
+            "alternatives": [
+                {"stretch": 1.1, "shared_fraction": 0.4},
+            ],
+        })
+        self.assertIsNotNone(s)
+        self.assertEqual(s["alternative_count"], 1)
+        self.assertIsNone(MeridianClient.route_alternatives_summary({}))
+
 
 if __name__ == "__main__":
     unittest.main()
