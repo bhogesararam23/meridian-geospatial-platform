@@ -349,6 +349,7 @@ def report_from_edges(edges: Sequence[Mapping], *,
     soft = None
     access = None
     speed = None
+    soft_gate = None
     if include_soft_mode:
         from .soft_mode_inventory import inventory_edge_fields
         from .access_inventory import (
@@ -356,6 +357,7 @@ def report_from_edges(edges: Sequence[Mapping], *,
             soft_mode_readiness,
         )
         from .speed_profile_inventory import inventory_speed_profiles
+        from .soft_mode_gate import evaluate_soft_mode_gate
         soft = inventory_edge_fields(edges)
         access_inv = inventory_edge_access(edges)
         access = {
@@ -363,6 +365,7 @@ def report_from_edges(edges: Sequence[Mapping], *,
             "readiness": soft_mode_readiness(access_inv),
         }
         speed = inventory_speed_profiles(edges)
+        soft_gate = evaluate_soft_mode_gate(edges)
     unc = None
     if include_uncertainty:
         from .uncertainty import summarize_uncertainty
@@ -386,6 +389,7 @@ def report_from_edges(edges: Sequence[Mapping], *,
         "soft_mode": soft,
         "access": access,
         "speed_profiles": speed,
+        "soft_mode_gate": soft_gate,
         "uncertainty": unc,
         "admission": {
             **admission,
