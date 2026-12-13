@@ -31,6 +31,7 @@ fn main() -> ExitCode {
         Some("graph-connectivity") => cmd_graph_connectivity(args),
         Some("bench-ndvi") => cmd_bench_ndvi(args),
         Some("normalize-name") => cmd_normalize_name(args),
+        Some("ring-area") => cmd_ring_area(),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -51,11 +52,50 @@ fn main() -> ExitCode {
                  encode-mvt-layers < layers.json > tile.mvt\n\
                  graph-connectivity --graph g.mrgbin\n\
                  bench-ndvi --n N --iters N\n\
-                 normalize-name --text STR"
+                 normalize-name --text STR\n\
+                 ring-area < [[x,y],...] "
             );
             ExitCode::from(2)
         }
     }
+}
+
+fn cmd_ring_area() -> ExitCode {
+    use meridian_geo::signed_area;
+
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let arr = match v.as_array() {
+        Some(a) => a,
+        None => {
+            eprintln!("expected [[x,y],...]");
+            return ExitCode::from(2);
+        }
+    };
+    let mut ring = Vec::with_capacity(arr.len());
+    for pt in arr {
+        let p = match pt.as_array() {
+            Some(a) if a.len() >= 2 => a,
+            _ => {
+                eprintln!("bad point");
+                return ExitCode::from(2);
+            }
+        };
+        ring.push([p[0].as_f64().unwrap_or(0.0), p[1].as_f64().unwrap_or(0.0)]);
+    }
+    let a = signed_area(&ring);
+    println!("{}", serde_json::json!({"signed_area": a, "abs_area": a.abs()}));
+    ExitCode::SUCCESS
 }
 
 fn cmd_normalize_name(mut args: impl Iterator<Item = String>) -> ExitCode {
