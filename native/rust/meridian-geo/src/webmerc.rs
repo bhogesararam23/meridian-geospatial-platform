@@ -1,5 +1,7 @@
 //! Web Mercator tile indexing matching `meridian.coverage` / XYZ math.
 
+use std::collections::BTreeMap;
+
 /// Clamp latitude for Web Mercator (degrees).
 pub const MAX_LAT: f64 = 85.051_128_779_8;
 
@@ -22,6 +24,33 @@ pub fn tile_xy(lon: f64, lat: f64, zoom: u32) -> (u32, u32) {
     )
 }
 
+/// Aggregate lon/lat points into Web Mercator cell counts at `zoom`.
+///
+/// Points with `|lat| > MAX_LAT` are counted in `out_of_range` and are not
+/// binned (parity with `meridian.coverage` build semantics). Returns a
+/// sorted map of `(x,y) → count` plus out-of-range tally. Research helper
+/// for offline coverage QC — production binning remains SQL/`append_points`.
+pub fn aggregate_cells(
+    points: &[(f64, f64)],
+    zoom: u32,
+) -> (BTreeMap<(u32, u32), u64>, u64) {
+    let mut cells: BTreeMap<(u32, u32), u64> = BTreeMap::new();
+    let mut out_of_range = 0u64;
+    for &(lon, lat) in points {
+        if !(-180.0..=180.0).contains(&lon) || !(-90.0..=90.0).contains(&lat) {
+            out_of_range += 1;
+            continue;
+        }
+        if lat.abs() > MAX_LAT {
+            out_of_range += 1;
+            continue;
+        }
+        let key = tile_xy(lon, lat, zoom);
+        *cells.entry(key).or_insert(0) += 1;
+    }
+    (cells, out_of_range)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -39,5 +68,18 @@ mod tests {
     fn clamps_polar() {
         let (x, y) = tile_xy(0.0, 89.0, 1);
         assert!(x <= 1 && y <= 1);
+    }
+
+    #[test]
+    fn aggregate_bins_and_oor() {
+        let pts = [
+            (8.54, 47.37),
+            (8.541, 47.371), // same z8 cell as above for nearby points
+            (0.0, 89.0),     // out of mercator range
+        ];
+        let (cells, oor) = aggregate_cells(&pts, 8);
+        assert_eq!(oor, 1);
+        assert_eq!(cells.values().sum::<u64>(), 2);
+        assert_eq!(cells.len(), 1);
     }
 }
