@@ -28,6 +28,26 @@ class ArchiveStreamVerifyTest(unittest.TestCase):
             bad = SV.verify_path(p, "0" * 64)
             self.assertFalse(bad["ok"])
 
+    def test_prefix_and_truncated(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "blob.bin"
+            data = b"abcdefghij" * 1000
+            p.write_bytes(data)
+            prefix = data[:4096]
+            expect = hashlib.sha256(prefix).hexdigest()
+            ok = SV.verify_prefix(p, expect, length=4096, chunk=1024)
+            self.assertTrue(ok["ok"])
+            self.assertFalse(ok["truncated"])
+            short = Path(td) / "short.bin"
+            short.write_bytes(data[:100])
+            trunc = SV.verify_prefix(short, expect, length=4096)
+            self.assertFalse(trunc["ok"])
+            self.assertTrue(trunc["truncated"])
+            digest, n = SV.sha256_range(p, offset=10, length=50)
+            self.assertEqual(n, 50)
+            self.assertEqual(
+                digest, hashlib.sha256(data[10:60]).hexdigest())
+
 
 if __name__ == "__main__":
     unittest.main()

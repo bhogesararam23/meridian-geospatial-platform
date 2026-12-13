@@ -254,10 +254,17 @@ def cmd_archive_catalogue_verify(args) -> int:
 
 def cmd_archive_stream_verify(args) -> int:
     """Stream-hash a filesystem path and compare to an expected digest."""
-    from .archive.stream_verify import verify_path
+    from .archive.stream_verify import verify_path, verify_prefix
     try:
-        rep = verify_path(args.path, args.expected_sha256,
-                          chunk=int(args.chunk))
+        if getattr(args, "prefix_length", None):
+            rep = verify_prefix(
+                args.path, args.expected_sha256,
+                length=int(args.prefix_length),
+                chunk=int(args.chunk),
+            )
+        else:
+            rep = verify_path(args.path, args.expected_sha256,
+                              chunk=int(args.chunk))
     except (OSError, ValueError) as e:
         print(json.dumps({"ok": False, "error": str(e)}, indent=2))
         return 1
@@ -1182,6 +1189,9 @@ def main(argv=None) -> int:
     psv.add_argument("path")
     psv.add_argument("expected_sha256")
     psv.add_argument("--chunk", type=int, default=1024 * 1024)
+    psv.add_argument(
+        "--prefix-length", type=int, default=None,
+        help="verify only the first N bytes (truncated/multipart resume)")
     psv.set_defaults(fn=cmd_archive_stream_verify)
     prr = asub.add_parser(
         "read-range", help="partial CAS blob read (local Range analogue)")
