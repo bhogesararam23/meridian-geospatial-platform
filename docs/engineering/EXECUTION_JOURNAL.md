@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~141 commits / shards / mralt stats)
+
+Continued: tile shard_plan + spool recovery_report; soft-mode inventory;
+COG geo window tests; `stats.mralt` attach + GC protect. Go **0.1.17**
+CI green. HEAD `47b8540`. Still blocked: spool activate, LICENSE,
+production flags, 1.3 rebuild (needs pilot 55432). Next: Canonical
+confirm; owner 1.3; PITR/TLS; GPU; opt-in parallel encode bench.
+
 ## 2026-12-13 (Campaign 02 — ~136 commits / soft-mode / COG geo)
 
 Continued: soft-mode inventory; synthetic COG geographic window tests;
