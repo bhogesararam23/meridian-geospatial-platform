@@ -44,6 +44,22 @@ class GoWorkerBridgeTest(unittest.TestCase):
             store = ArchiveStore(archive)
             self.assertEqual(store.blob_path(expect).read_bytes(), payload)
 
+    def test_use_go_requires_explicit_flag(self):
+        os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())
+        os.environ.pop("MERIDIAN_ACQUIRE_USE_GO", None)
+        self.assertFalse(go_worker.use_go_acquire())
+        os.environ["MERIDIAN_ACQUIRE_USE_GO"] = "1"
+        self.assertTrue(go_worker.use_go_acquire())
+
+    def test_file_url_to_path_roundtrip(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "x.bin"
+            p.write_bytes(b"x")
+            url = "file:///" + p.resolve().as_posix()
+            got = Path(go_worker.file_url_to_path(url))
+            self.assertTrue(got.is_file())
+            self.assertEqual(got.read_bytes(), b"x")
+
 
 if __name__ == "__main__":
     unittest.main()

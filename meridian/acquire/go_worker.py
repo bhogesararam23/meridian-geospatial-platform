@@ -1,8 +1,9 @@
-"""Optional Go acquire worker bridge (PROPOSED integration).
+"""Optional Go acquire worker bridge (opt-in integration).
 
 Python retains policy. When ``MERIDIAN_ACQUIRE_BIN`` points at the
-``meridian-acquire`` binary, local-file tickets can be published through
-Go into the same ``ArchiveStore`` layout. Default remains pure Python.
+``meridian-acquire`` binary **and** ``MERIDIAN_ACQUIRE_USE_GO`` is truthy,
+``engine.acquire`` may publish file:// or https:// tickets through Go into
+the same ``ArchiveStore`` blob layout. Default remains pure Python.
 """
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 
 def acquire_bin() -> str | None:
@@ -19,21 +21,18 @@ def acquire_bin() -> str | None:
     return None
 
 
-def publish_local_file(*, dataset_id: str, source_path: str,
-                       archive_root: str,
-                       fetcher: str = "meridian/acquire/go_worker",
-                       ) -> dict:
-    """Run a local-file ticket through the Go worker. Raises on failure."""
+def use_go_acquire() -> bool:
+    """True only when both the binary and explicit opt-in flag are set."""
+    flag = os.environ.get("MERIDIAN_ACQUIRE_USE_GO", "").strip().lower()
+    if flag not in ("1", "true", "yes", "on"):
+        return False
+    return acquire_bin() is not None
+
+
+def _run_ticket(ticket: dict) -> dict:
     bin_path = acquire_bin()
     if not bin_path:
         raise RuntimeError("MERIDIAN_ACQUIRE_BIN not set or missing")
-    ticket = {
-        "ticket_version": 1,
-        "dataset_id": dataset_id,
-        "source_path": source_path,
-        "archive_root": archive_root,
-        "fetcher": fetcher,
-    }
     out = subprocess.check_output(
         [bin_path], input=json.dumps(ticket).encode(),
         stderr=subprocess.PIPE)
@@ -41,3 +40,49 @@ def publish_local_file(*, dataset_id: str, source_path: str,
     if not res.get("ok"):
         raise RuntimeError(res.get("error") or "go acquire failed")
     return res
+
+
+def publish_local_file(*, dataset_id: str, source_path: str,
+                       archive_root: str,
+                       fetcher: str = "meridian/acquire/go_worker",
+                       ) -> dict:
+    """Run a local-file ticket through the Go worker. Raises on failure."""
+    return _run_ticket({
+        "ticket_version": 1,
+        "dataset_id": dataset_id,
+        "source_path": source_path,
+        "archive_root": archive_root,
+        "fetcher": fetcher,
+    })
+
+
+def publish_https(*, dataset_id: str, url: str, archive_root: str,
+                  max_bytes: int = 0, timeout_s: float = 120.0,
+                  fetcher: str = "meridian/acquire/go_worker",
+                  ) -> dict:
+    """Run an HTTPS ticket through the Go worker. Policy must already pass."""
+    if not url.startswith("https://"):
+        raise ValueError("go worker HTTPS path requires https:// URL")
+    ticket = {
+        "ticket_version": 1,
+        "dataset_id": dataset_id,
+        "url": url,
+        "archive_root": archive_root,
+        "fetcher": fetcher,
+        "timeout_s": timeout_s,
+    }
+    if max_bytes > 0:
+        ticket["max_bytes"] = int(max_bytes)
+    return _run_ticket(ticket)
+
+
+def file_url_to_path(url: str) -> str:
+    """Convert a validated file:// URL to a filesystem path."""
+    parsed = urlparse(url)
+    if parsed.scheme != "file":
+        raise ValueError(f"not a file URL: {url!r}")
+    path = unquote(parsed.path)
+    # Windows: file:///C:/x → /C:/x
+    if os.name == "nt" and path.startswith("/") and len(path) >= 3 and path[2] == ":":
+        path = path[1:]
+    return path

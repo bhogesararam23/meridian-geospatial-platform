@@ -85,10 +85,59 @@ def acquire(dataset_id: str, archive: ArchiveStore, *,
             f"(access_mechanism={card['access'].get('access_mechanism')!r} may need manual/API path)")
 
     started = time.time()
-    result = downloader.download(
-        url, archive, allow_http=allow_http, allow_file=allow_file,
-        max_bytes=max_bytes, timeout=timeout, opener=opener,
-        resolver=resolver, meta={"dataset_id": dataset_id})
+    from . import go_worker
+
+    used_go = False
+    if go_worker.use_go_acquire() and opener is None:
+        # Policy already passed. Go only moves bytes; Python keeps ledger/manifest.
+        if url.startswith("file://") and allow_file:
+            from .urlsafety import validate_url
+            validate_url(url, allow_file=True)
+            src = go_worker.file_url_to_path(url)
+            go_res = go_worker.publish_local_file(
+                dataset_id=dataset_id, source_path=src,
+                archive_root=str(archive.root))
+            archive.acknowledge_external_blob(
+                go_res["sha256"], size_bytes=go_res.get("size_bytes"),
+                source=url, meta={"dataset_id": dataset_id,
+                                  "fetcher": go_res.get("fetcher"),
+                                  "via": "go_worker"})
+            result = {
+                "sha256": go_res["sha256"],
+                "size_bytes": go_res["size_bytes"],
+                "deduplicated": False,
+                "path": go_res["path"],
+                "final_url": url,
+                "redirects": 0,
+                "content_type": "application/octet-stream",
+            }
+            used_go = True
+        elif url.startswith("https://"):
+            go_res = go_worker.publish_https(
+                dataset_id=dataset_id, url=url,
+                archive_root=str(archive.root),
+                max_bytes=max_bytes, timeout_s=timeout)
+            archive.acknowledge_external_blob(
+                go_res["sha256"], size_bytes=go_res.get("size_bytes"),
+                source=url, meta={"dataset_id": dataset_id,
+                                  "fetcher": go_res.get("fetcher"),
+                                  "via": "go_worker"})
+            result = {
+                "sha256": go_res["sha256"],
+                "size_bytes": go_res["size_bytes"],
+                "deduplicated": False,
+                "path": go_res["path"],
+                "final_url": url,
+                "redirects": 0,
+                "content_type": "application/octet-stream",
+            }
+            used_go = True
+
+    if not used_go:
+        result = downloader.download(
+            url, archive, allow_http=allow_http, allow_file=allow_file,
+            max_bytes=max_bytes, timeout=timeout, opener=opener,
+            resolver=resolver, meta={"dataset_id": dataset_id})
 
     profile = profile_file(result["path"])
     acquisition_id = f"{dataset_id}-{uuid.uuid4().hex[:12]}"
@@ -105,6 +154,7 @@ def acquire(dataset_id: str, archive: ArchiveStore, *,
         "deduplicated": result["deduplicated"],
         "content_type": result.get("content_type"),
         "profile": profile,
+        "fetcher": "go_worker" if used_go else "python",
         "acquired_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "elapsed_seconds": round(time.time() - started, 3),
         "licence_snapshot": {

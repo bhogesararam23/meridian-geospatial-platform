@@ -257,6 +257,39 @@ class ArchiveStore:
     def has(self, sha256: str) -> bool:
         return self.blob_path(sha256).exists()
 
+    def acknowledge_external_blob(
+            self, sha256: str, *, size_bytes: int | None = None,
+            source: str = "<external>", meta: dict | None = None,
+            op: str = "acquire") -> dict:
+        """Record a blob written by an external worker (e.g. Go acquire).
+
+        Verifies on-disk bytes match ``sha256`` before appending the ledger.
+        Does not rewrite the blob. Raises ``ArchiveError`` / ``IntegrityError``
+        if the path is missing or the digest mismatches.
+        """
+        dest = self.blob_path(sha256)
+        if not dest.exists():
+            raise ArchiveError(f"external blob missing: {sha256}")
+        actual = self._hash_file(dest)
+        if actual != sha256:
+            raise IntegrityError(
+                f"external blob {sha256} content mismatch (got {actual})")
+        n = dest.stat().st_size
+        if size_bytes is not None and int(size_bytes) != n:
+            raise IntegrityError(
+                f"external blob {sha256} size mismatch "
+                f"(claimed {size_bytes}, on disk {n})")
+        entry = self._append_ledger({
+            "op": op,
+            "sha256": sha256,
+            "size_bytes": n,
+            "source": source,
+            "deduplicated": False,
+            "meta": meta or {},
+        })
+        return {"sha256": sha256, "size_bytes": n, "path": str(dest),
+                "ledger_entry_hash": entry["entry_hash"]}
+
     # ---------- manifests ----------
 
     def write_manifest(self, acquisition_id: str, manifest: dict) -> Path:
