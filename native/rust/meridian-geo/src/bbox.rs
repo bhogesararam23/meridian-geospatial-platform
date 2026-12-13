@@ -26,14 +26,36 @@ pub fn filter_points_in_aabb(points: &[(f64, f64)], bb: Aabb) -> Vec<usize> {
 /// Indices of points within `radius_m` of `(lon, lat)` (inclusive).
 ///
 /// Uses mean-sphere haversine. Invalid / non-finite radius returns empty.
+/// When `prefilter` is true, candidates are first restricted to
+/// [`crate::radius_bbox`] (split for antimeridian) before the exact test.
 pub fn filter_points_in_radius(
     points: &[(f64, f64)],
     lon: f64,
     lat: f64,
     radius_m: f64,
 ) -> Vec<usize> {
+    filter_points_in_radius_ex(points, lon, lat, radius_m, false)
+}
+
+/// Like [`filter_points_in_radius`] with optional AABB prefilter.
+pub fn filter_points_in_radius_ex(
+    points: &[(f64, f64)],
+    lon: f64,
+    lat: f64,
+    radius_m: f64,
+    prefilter: bool,
+) -> Vec<usize> {
     if !radius_m.is_finite() || radius_m < 0.0 {
         return Vec::new();
+    }
+    if prefilter && !points.is_empty() {
+        let [w, s, e, n] = crate::radius_bbox(lon, lat, radius_m);
+        let boxes = crate::split_antimeridian_bbox(w, s, e, n);
+        let cand = filter_points_in_boxes(points, &boxes);
+        return cand
+            .into_iter()
+            .filter(|&i| haversine_m(lon, lat, points[i].0, points[i].1) <= radius_m)
+            .collect();
     }
     points
         .iter()
@@ -106,6 +128,8 @@ mod tests {
         // 0.01° ≈ 1.1 km at equator
         let hit = filter_points_in_radius(&pts, 0.0, 0.0, 2_000.0);
         assert_eq!(hit, vec![0, 2]);
+        let fast = filter_points_in_radius_ex(&pts, 0.0, 0.0, 2_000.0, true);
+        assert_eq!(hit, fast);
     }
 
     #[test]
