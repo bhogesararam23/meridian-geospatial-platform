@@ -29,6 +29,7 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Refresh → coverage | — | Python stage | Opt-in `update_coverage` after reconcile | test_freshness_snapshots | **done** (workflow) | omit flag | `build_staged` or `append_points` |
 | Geohash encode/decode | — | Rust research | Wikipedia vector `u4pruydqqvj`; does **not** replace hybrid IDs / XYZ cells | test_geohash_parity | **research** | — | Hierarchical ID experiment only |
 | AABB polyline clip / bbox filter | Shapely / Python | Rust CLI | Shapely parity for open lines; inclusive point filter | test_clip_* / test_filter_bbox_* | **research** | keep Shapely tile clip | Production `clip_to_tile` remains Shapely |
+| Terrain Horn slope | Python/numpy | Rust `terrain_slope_deg` | Ramp fixture parity; finite elevations only | test_terrain_slope_parity | **research** | keep numpy COG path | No FFI into `terrain_derivative` yet |
 
 ## Rejected / blocked
 

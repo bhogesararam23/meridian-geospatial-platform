@@ -12,6 +12,7 @@ mod bbox;
 mod clip;
 mod connectivity;
 mod geohash;
+mod terrain;
 mod edge_route;
 pub mod mrgbin;
 mod ndvi;
@@ -24,6 +25,7 @@ pub use antimeridian::{normalize_lon, split_bbox as split_antimeridian_bbox};
 pub use bbox::{filter_points_in_aabb, point_in_aabb};
 pub use clip::{clip_polyline, clip_segment, Aabb};
 pub use geohash::{decode as geohash_decode, encode as geohash_encode};
+pub use terrain::{slope_deg as terrain_slope_deg, NODATA as TERRAIN_NODATA};
 pub use connectivity::{undirected_components, ComponentStats};
 pub use edge_route::{
     bearing_deg, bearing_delta_deg, car_speed_kmh, parse_nodes_sidecar,

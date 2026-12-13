@@ -1,6 +1,6 @@
 # Workstream status
 
-**Updated:** 2026-12-13. Prefer `git rev-parse HEAD` (~197+ commits past `71b6976`).
+**Updated:** 2026-12-13. Prefer `git rev-parse HEAD` (~227+ commits past `71b6976`).
 
 | Workstream | Status | Evidence |
 | --- | --- | --- |
@@ -10,12 +10,14 @@
 | Current architecture record | Written | `docs/current/` |
 | Contributor setup without the pilot | Written and unit-tested | `docs/public/GETTING_STARTED.md` |
 | Search benchmark | Measured; haversine FFI deferred | `rank_haversine_share_*.json` |
-| Spool tileset | spool13 **built** (1.3); not activated | `SPOOL_BYTE_IDENTITY.md`; vs active 0 decode ≠; Range smoke OK |
-| Coverage incremental | `append_points` + refresh opt-in stage | `test_freshness_snapshots` / `test_coverage_cells` |
+| Search antimeridian viewbox | Landed (`bboxutil` + retrieve/rank OR) | `tests.test_bboxutil` |
+| Spool tileset | spool13 **built** (1.3); not activated | `SPOOL_BYTE_IDENTITY.md`; host :8787 health |
+| Coverage incremental | `append_points` + refresh opt-in stage | `test_freshness_snapshots` |
 | Routing artifact | DE package + mrgbin + connectivity QC | `de_graph_connectivity_*.json` |
 | Language strategy / target architecture | PROPOSED; priorities refreshed | `LANGUAGE_STRATEGY.md` |
-| Rust `meridian-geo` | +tile-xy +RDP +AABB clip +bearing | RDP 0.74× GEOS; clip Shapely parity |
-| Go acquire / hash | Opt-in + Range resume v0.1.2 | `native-go-quality` |
+| Rust `meridian-geo` | tile-xy/RDP/clip/bearing/filter/geohash/split-bbox | RDP retain Shapely; XYZ retain |
+| Go acquire / hash | Opt-in + Range resume + `head_url` **v0.1.3** | `native-go-quality` |
+| Gateway | Lifespan shutdown; native version probe | `test_gateway_version_native` |
 | Rate-limit reserve | Implemented; deny refunds aligned | Multi-worker allowed==limit |
 | MVT research | Dual-run partition harness green | `MVT_DETERMINISTIC_PARITY.md` |
 | Rust offline router wire | PROPOSED; bridge exists | `RUST_OFFLINE_ROUTER_WIRE.md` |
