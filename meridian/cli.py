@@ -517,6 +517,10 @@ def cmd_geo_compute(args) -> int:
         regions_for_bbox,
         regions_for_point,
     )
+    from .geo_compute.spatial_shard import (
+        plan_spatial_shards,
+        summarize_shard_balance,
+    )
 
     if args.sub == "plan-regions":
         try:
@@ -527,6 +531,23 @@ def cmd_geo_compute(args) -> int:
                 west=west, south=south, east=east, north=north,
                 max_regions=args.max_regions,
             )
+        except (ValueError, TypeError) as e:
+            print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+            return 2
+        print(json.dumps(rep, indent=2, sort_keys=True))
+        return 0 if rep.get("ok") else 1
+    if args.sub == "plan-shards":
+        try:
+            west, south, east, north = (
+                float(x) for x in args.bbox.split(","))
+            rep = plan_spatial_shards(
+                base_zoom=args.base_zoom,
+                west=west, south=south, east=east, north=north,
+                max_regions_per_shard=args.max_regions_per_shard,
+                max_regions=args.max_regions,
+                max_shards=args.max_shards,
+            )
+            rep = {**rep, "balance": summarize_shard_balance(rep)}
         except (ValueError, TypeError) as e:
             print(json.dumps({"ok": False, "error": str(e)}, indent=2))
             return 2
@@ -619,6 +640,23 @@ def cmd_job_protocol(args) -> int:
             if t.get("status") == "dead_letter" and args.dlq:
                 JP.append_dead_letter(args.dlq, t)
             print(json.dumps(t, indent=2, sort_keys=True))
+            return 0
+        if args.sub == "dlq-plan":
+            from .acquire.dlq_plan import plan_dlq_actions
+            tickets = []
+            root = Path(args.ticket_dir)
+            if not root.is_dir():
+                raise ValueError(f"ticket_dir not a directory: {root}")
+            for p in sorted(root.glob(args.glob)):
+                loaded = JP.read_ticket(p)
+                if loaded.get("ok") and loaded.get("ticket"):
+                    tickets.append(loaded["ticket"])
+            rep = plan_dlq_actions(
+                tickets,
+                allow_replay=bool(args.allow_replay),
+                require_owner_ack=not bool(args.allow_replay),
+            )
+            print(json.dumps(rep, indent=2, sort_keys=True))
             return 0
     except (OSError, ValueError, json.JSONDecodeError) as e:
         print(json.dumps({"ok": False, "error": str(e)}, indent=2))
@@ -1895,6 +1933,18 @@ def main(argv=None) -> int:
         help="west,south,east,north degrees")
     gcp.add_argument("--max-regions", type=int, default=65_536)
     gcp.set_defaults(fn=cmd_geo_compute)
+    gcs = gcsub.add_parser(
+        "plan-shards",
+        help="pack XYZ regions into memory-bounded shards (no H3/S2)",
+    )
+    gcs.add_argument("--base-zoom", type=int, required=True)
+    gcs.add_argument(
+        "--bbox", required=True,
+        help="west,south,east,north degrees")
+    gcs.add_argument("--max-regions-per-shard", type=int, default=64)
+    gcs.add_argument("--max-regions", type=int, default=4_096)
+    gcs.add_argument("--max-shards", type=int, default=1_024)
+    gcs.set_defaults(fn=cmd_geo_compute)
     gca = gcsub.add_parser(
         "assign-points",
         help="assign lon/lat points to XYZ regions + balance summary",
@@ -1944,6 +1994,16 @@ def main(argv=None) -> int:
     jpf.add_argument("--out", default=None)
     jpf.add_argument("--dlq", default=None, help="NDJSON dead-letter path")
     jpf.set_defaults(fn=cmd_job_protocol)
+    jpd = jpsub.add_parser(
+        "dlq-plan",
+        help="inventory dead-letter tickets; quarantine/replay plan only",
+    )
+    jpd.add_argument("--ticket-dir", required=True)
+    jpd.add_argument("--glob", default="*.json")
+    jpd.add_argument(
+        "--allow-replay", action="store_true",
+        help="mark eligible tickets for replay (still not executed)")
+    jpd.set_defaults(fn=cmd_job_protocol)
 
     p = sub.add_parser(
         "worker-registry",
