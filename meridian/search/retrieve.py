@@ -26,6 +26,15 @@ class AmbiguousGeneration(ValueError):
     """Several generations are active and the caller named none."""
 
 
+def _as_boxes(bbox) -> list[tuple]:
+    """Normalize a single box or list of boxes for SQL filters."""
+    if not bbox:
+        return []
+    if isinstance(bbox, list):
+        return list(bbox)
+    return [bbox]
+
+
 def _gen(conn, generation_id: str | None):
     """Resolve the generation to query. With several ACTIVE (regional)
     generations an unqualified call is ambiguous: picking one silently
@@ -58,7 +67,8 @@ def _docs_for_names(conn, generation_id: str, name_ids: list[str]):
 
 def retrieve(conn, query: str, *, generation_id: str | None = None,
              country: str | None = None, feature_types: list[str] | None = None,
-             bbox: tuple | None = None, limit: int = MAX_CANDIDATES,
+             bbox: tuple | list[tuple] | None = None,
+             limit: int = MAX_CANDIDATES,
              fuzzy: bool = True) -> dict:
     """Return {doc_id: {name_ids, paths}} candidate map.
 
@@ -103,10 +113,14 @@ def retrieve(conn, query: str, *, generation_id: str | None = None,
         if feature_types:
             extra += " AND d.feature_type = ANY(%s)"
             params.append(feature_types)
-        if bbox:
-            extra += (" AND d.minx <= %s AND d.maxx >= %s"
-                      " AND d.miny <= %s AND d.maxy >= %s")
-            params += [bbox[2], bbox[0], bbox[3], bbox[1]]
+        boxes = _as_boxes(bbox)
+        if boxes:
+            parts = []
+            for b in boxes:
+                parts.append("(d.minx <= %s AND d.maxx >= %s"
+                             " AND d.miny <= %s AND d.maxy >= %s)")
+                params += [b[2], b[0], b[3], b[1]]
+            extra += " AND (" + " OR ".join(parts) + ")"
         params.append(PREFIX_CANDIDATE_LIMIT)
         rows = conn.execute(
             "SELECT n.name_id, n.doc_id FROM"
@@ -189,10 +203,14 @@ def retrieve(conn, query: str, *, generation_id: str | None = None,
         if feature_types:
             sql += " AND feature_type = ANY(%s)"
             params.append(feature_types)
-        if bbox:
-            sql += (" AND minx <= %s AND maxx >= %s AND miny <= %s"
-                    " AND maxy >= %s")
-            params += [bbox[2], bbox[0], bbox[3], bbox[1]]
+        boxes = _as_boxes(bbox)
+        if boxes:
+            parts = []
+            for b in boxes:
+                parts.append("(minx <= %s AND maxx >= %s AND miny <= %s"
+                             " AND maxy >= %s)")
+                params += [b[2], b[0], b[3], b[1]]
+            sql += " AND (" + " OR ".join(parts) + ")"
         for r in conn.execute(sql, params).fetchall():
             docs[str(r[0])] = {
                 "doc_id": str(r[0]), "entity_id": str(r[1]),

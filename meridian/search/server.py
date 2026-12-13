@@ -54,6 +54,11 @@ def _limit(v: int) -> int:
 
 
 def _bbox(v: str | None):
+    """Parse ``min_lon,min_lat,max_lon,max_lat``.
+
+    Returns a list of 1–2 non-wrapping boxes. When ``min_lon > max_lon``
+    the viewbox is treated as wrapping the antimeridian.
+    """
     if not v:
         return None
     try:
@@ -63,10 +68,11 @@ def _bbox(v: str | None):
     if len(parts) != 4:
         raise HTTPException(400, "bbox needs 4 values")
     mnx, mny, mxx, mxy = parts
-    if not (-180 <= mnx <= 180 and -180 <= mxx <= 180 and
-            -90 <= mny <= 90 and -90 <= mxy <= 90) or mnx >= mxx or mny >= mxy:
+    try:
+        from .bboxutil import split_lonlat_bbox
+        return split_lonlat_bbox(mnx, mny, mxx, mxy)
+    except ValueError:
         raise HTTPException(400, "invalid bbox")
-    return (mnx, mny, mxx, mxy)
 
 
 def _proximity(v: str | None):

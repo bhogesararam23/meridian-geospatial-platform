@@ -173,9 +173,9 @@ def rank_candidates(candidates: dict, query: str, *,
                 doc["country_code"].upper()[:3] == country.upper()[:3]:
             signals["country_match"] = WEIGHTS["country_match"]
         if viewbox and doc.get("bbox"):
-            mnx, mny, mxx, mxy = doc["bbox"]
-            if mnx <= viewbox[2] and mxx >= viewbox[0] and \
-                    mny <= viewbox[3] and mxy >= viewbox[1]:
+            from .bboxutil import overlaps_any
+            boxes = viewbox if isinstance(viewbox, list) else [viewbox]
+            if overlaps_any(doc["bbox"], boxes):
                 signals["bbox_contains"] = WEIGHTS["bbox_contains"]
         if proximity and doc.get("point") is not None:
             try:
