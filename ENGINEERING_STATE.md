@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `c7e3783` — verify with `git rev-parse HEAD` (`71b6976` → **~265** commits).
+**HEAD:** `deb6ca4` — verify with `git rev-parse HEAD` (`71b6976` → **~270** commits).
 
 ## Do not repeat
 
@@ -14,7 +14,7 @@
 - No full repository re-audit after compaction — resume from this file.
 - Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3/C++/Tauri/WASM not scaffolded.
 - Do not activate 1.2/1.3 spool without owner steps.
-- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.4**).
+- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.5**).
 - Spool rebuild must pin pilot PostGIS **55432** (not deploy 55433).
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
@@ -25,17 +25,17 @@
 
 ## Recently verified (this continuation)
 
-- Rust sphere + PIP suite (63 cargo tests); Go verify_blob 0.1.4.
+- Rust sphere + PIP suite (63 cargo tests); Go acquire **0.1.5** (`verify_blob`, `list_blobs`).
 - Analytic radius_bbox in reverse-geocode; ADR-0017 proposed.
-- snap_planar_vs_sphere research; CURRENT architecture docs reconciled for native crates.
-- Point-in-polygon with holes CLI + parity.
+- snap_planar_vs_sphere research; CURRENT/TARGET architecture docs reconciled.
+- Point-in-polygon with holes.
 
 ## Active next (15)
 
 1. Owner decision: activate spool (decoded swap) vs rebuild active under 1.3.
 2. Browser smoke vs spool13 once a tileset is listed.
 3. Gateway reserve=8 ops trial (default stays 1).
-4. Ops: `head_url` + `partial_path` + `verify_blob` on large HTTPS pulls.
+4. Ops: `head_url` + `partial_path` + `verify_blob` / `list_blobs` on large pulls.
 5. Optional H3 polyfill only after licence review.
 6. NDVI/terrain/resample/cross-track/PIP FFI only if profiled.
 7. PITR / TLS drills.
