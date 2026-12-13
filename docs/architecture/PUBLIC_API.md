@@ -30,7 +30,11 @@ Keys are issued by operators only — `meridian apikey create|list|revoke`
 or `POST /v1/admin/keys` with `X-Admin-Token` (`MERIDIAN_ADMIN_TOKEN`).
 Only `sha256(key)` is stored; the raw secret is shown once at creation.
 
-`MERIDIAN_GATEWAY_AUTH=off` disables auth entirely — **dev only**.
+`MERIDIAN_GATEWAY_AUTH=off` disables **API-key** auth on data-plane
+routes — **dev only**. `/v1/admin/*`, `/v1/usage`, and `/v1/raster/cache`
+still require a valid `X-Admin-Token` matching `MERIDIAN_ADMIN_TOKEN`
+(or return 403 if that token is unset). Startup logs a warning when
+auth is off and `MERIDIAN_GATEWAY_BIND` is not loopback.
 
 ## Scopes
 
