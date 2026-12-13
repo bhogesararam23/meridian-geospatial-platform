@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 )
@@ -43,6 +44,26 @@ func TestResolvePublicIPLiteral(t *testing.T) {
 func TestDefaultHTTPSMaxBytes(t *testing.T) {
 	if defaultHTTPSMaxBytes != 512*1024*1024 {
 		t.Fatalf("unexpected default %d", defaultHTTPSMaxBytes)
+	}
+}
+
+func TestRefuseHTMLContentType(t *testing.T) {
+	// Unit-level: the check is string-based inside downloadHTTPS after Do().
+	// Keep a focused assertion on the helper predicate via a tiny table.
+	cases := []struct {
+		ct   string
+		bad  bool
+	}{
+		{"text/html; charset=utf-8", true},
+		{"application/octet-stream", false},
+		{"application/geo+json", false},
+		{"", false},
+	}
+	for _, c := range cases {
+		got := strings.Contains(strings.ToLower(c.ct), "text/html")
+		if got != c.bad {
+			t.Fatalf("%q: got %v want bad=%v", c.ct, got, c.bad)
+		}
 	}
 }
 

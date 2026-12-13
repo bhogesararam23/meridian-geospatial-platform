@@ -239,6 +239,12 @@ func downloadHTTPS(t Ticket) (string, error) {
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("http status %d", resp.StatusCode)
 	}
+	// Soft content-type check: allow empty/octet-stream/geo+json/zip; warn via error
+	// only on clearly interactive HTML (common SSRF/open-redirect footgun).
+	ct := strings.ToLower(resp.Header.Get("Content-Type"))
+	if strings.Contains(ct, "text/html") {
+		return "", fmt.Errorf("refusing text/html content-type")
+	}
 	tmp, err := os.CreateTemp("", "meridian-acquire-*")
 	if err != nil {
 		return "", err

@@ -35,8 +35,11 @@ Sources: [H3 vs S2](https://h3geo.org/docs/comparisons/s2/),
 4. S2 is interesting for spherical covering queries; PostGIS + geography
    already covers most Meridian needs — measure before introducing.
 
-## Next experiments (not started)
+## Next experiments
 
+- ~~XYZ DE bbox cell counts~~ — `benchmarks/xyz_cell_count_de.py`
+  (z7=2, z9=6, z11=66 inclusive tiles). H3 polyfill still **not** run
+  (no H3 dependency yet).
 - Microbench: H3 res-7 polyfill of Delaware bbox vs XYZ z7 cell count.
 - No dependency added until an experiment ticket owns the crate/Python
   binding and licence review (`docs/licensing/`).
