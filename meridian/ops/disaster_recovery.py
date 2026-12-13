@@ -9,6 +9,10 @@ from typing import Mapping
 
 from .backup_plan import plan_backup_pitr, score_backup_pitr
 from .deploy_plan import plan_graceful_deploy, score_deploy_evidence
+from .migration_rollback import (
+    plan_migration_rollback,
+    score_migration_rollback,
+)
 from .migration_safety import plan_migration_safety, score_migration_evidence
 from .rollback_plan import plan_graceful_rollback, score_rollback_evidence
 from .storage_recovery import plan_storage_recovery, score_storage_recovery
@@ -36,8 +40,13 @@ def plan_disaster_recovery(
     storage = plan_storage_recovery(
         archive_root=primary_archive, reason=f"dr:{incident_id}")
     migration = None
+    migration_rollback = None
     if migration_id:
         migration = plan_migration_safety(migration_id=migration_id)
+        migration_rollback = plan_migration_rollback(
+            migration_id=migration_id,
+            target_revision=f"pre:{migration_id}",
+        )
     backup = None
     if cluster_id:
         backup = plan_backup_pitr(cluster_id=cluster_id)
@@ -58,6 +67,7 @@ def plan_disaster_recovery(
         "rollback": rollback,
         "storage": storage,
         "migration": migration,
+        "migration_rollback": migration_rollback,
         "backup": backup,
         "tls": tls,
         "dr_complete": False,
@@ -93,6 +103,11 @@ def score_disaster_recovery(plan: Mapping, evidence: Mapping) -> dict:
             plan["migration"], ev.get("migration") or {})
         if not parts["migration"].get("evidence_complete"):
             missing.append("migration")
+    if plan.get("migration_rollback"):
+        parts["migration_rollback"] = score_migration_rollback(
+            plan["migration_rollback"], ev.get("migration_rollback") or {})
+        if not parts["migration_rollback"].get("complete"):
+            missing.append("migration_rollback")
     if plan.get("backup"):
         parts["backup"] = score_backup_pitr(
             plan["backup"], ev.get("backup") or {})

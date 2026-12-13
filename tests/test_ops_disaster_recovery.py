@@ -27,6 +27,7 @@ class DisasterRecoveryTest(unittest.TestCase):
         )
         self.assertFalse(plan["dr_complete"])
         self.assertIsNotNone(plan["migration"])
+        self.assertIsNotNone(plan["migration_rollback"])
         self.assertIsNotNone(plan["backup"])
         self.assertIsNotNone(plan["tls"])
         self.assertIsNotNone(plan["rollback"])
@@ -34,6 +35,7 @@ class DisasterRecoveryTest(unittest.TestCase):
         self.assertFalse(empty["evidence_complete"])
         self.assertIn("deploy", empty["missing_sections"])
         self.assertIn("rollback", empty["missing_sections"])
+        self.assertIn("migration_rollback", empty["missing_sections"])
         self.assertIn("backup", empty["missing_sections"])
         self.assertIn("tls", empty["missing_sections"])
 
