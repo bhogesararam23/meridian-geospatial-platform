@@ -92,6 +92,11 @@
 | Job bridge | meridian-job-v1 → AcquireScheduler tickets | `job_bridge.py` |
 | Rust engine facade | Ring/PIP/tile/graph/terrain over existing kernels | `engine.rs` |
 | Access inventory | unknown≠no; folded into graph_qc | `access_inventory.py` |
+| Speed profiles | Inventory without invented defaults; graph_qc | `speed_profile_inventory.py` |
+| Soft-mode gate | Never production_ready; folded into graph_qc | `soft_mode_gate.py` |
 | Multi-worker acquire | Registry + job_bridge + scheduler integration | `test_acquire_multi_worker_integration` |
 | HTTP Range / CDN | Byte-range + immutable header plans | `http_range_plan.py` |
 | SDK eval fixtures | Python + TypeScript offline cases | `meridian_client.fixtures`; `fixtures.ts` |
+| Search QueryCache | Opt-in TTL for autocomplete + /v1/search | `MERIDIAN_SEARCH_QUERY_CACHE_TTL` |
+| CAS replication verify | Local presence check (no remote copy) | `replication_verify.py` |
+| Client offline cache | Byte-budget residency plan | `client/artifact_cache_plan.py` |
