@@ -3307,8 +3307,9 @@ fn cmd_bench_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode {
         "uni_query_s_sum": uni_s_sum,
         "alt_query_s_sum": alt_s_sum,
         "bi_query_s_sum": bi_s_sum,
+        "landmark_table_bytes_est": alt.landmarks.len() * n * 8,
         "rows": rows,
-        "note": "In-process DE uni/bi/ALT research; preprocess excluded from query sums. Oneway::No expands both ways.",
+        "note": "In-process DE uni/bi/ALT research; preprocess excluded from query sums. Oneway::No expands both ways. landmark_table_bytes_est = L*N*8 (f64).",
     });
     println!("{out}");
     ExitCode::SUCCESS

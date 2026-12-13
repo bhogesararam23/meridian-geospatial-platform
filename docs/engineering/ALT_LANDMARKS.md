@@ -64,4 +64,5 @@ ALT. Results: `benchmarks/results/de_alt_mrgbin_2026-12-13.json`.
 2. ~~Query expansion reduction vs uni~~ done (~0.16× settled).
 3. Whether edge-fraction Python parity still holds if ALT replaces the haversine heuristic.
 4. ~~Bidirectional expansion counts on the same DE OD set~~ done (~0.95×).
-5. RSS during landmark table residency (~8 × 168k × 8 B ≈ 10 MiB floats).
+5. ~~RSS / table residency~~ — `landmark_table_bytes_est` = **10.24 MiB**
+   for 8 × 167,746 × 8 B (`de_alt_mrgbin_rss_est_2026-12-13.json`).

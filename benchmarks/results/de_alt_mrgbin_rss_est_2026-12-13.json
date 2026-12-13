@@ -1,0 +1,31 @@
+{
+  "alt_query_s_sum": 0.016118900000000002,
+  "alt_settled_sum": 40996,
+  "bi_query_s_sum": 0.22481019999999996,
+  "bi_settled_sum": 282372,
+  "cost_equal": 4,
+  "edges": 334879,
+  "graph": "data/artifacts/routing/graph/de_active.mrgbin",
+  "landmark_ids": [
+    0,
+    166683,
+    6844,
+    16452,
+    108682,
+    147139,
+    161260,
+    129906
+  ],
+  "landmark_table_bytes_est": 10735744,
+  "landmarks": 8,
+  "nodes": 167746,
+  "note": "In-process DE uni/bi/ALT research; preprocess excluded from query sums. Oneway::No expands both ways. landmark_table_bytes_est = L*N*8 (f64).",
+  "ok": true,
+  "pairs_compared": 4,
+  "pairs_requested": 4,
+  "preprocess_s": 0.263565,
+  "settled_ratio_alt_over_uni": 0.1311225827912005,
+  "settled_ratio_bi_over_uni": 0.9031453299813852,
+  "uni_query_s_sum": 0.0624593,
+  "uni_settled_sum": 312654
+}
