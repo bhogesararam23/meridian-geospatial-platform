@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~220 commits / CLI fairness + extract plan)
+
+ZIP extract planning; catalogue-verify CLI; usage fairness + coverage
+change-diff CLIs; Canonical green `c0e1abf`. Still blocked: spool
+activate, LICENSE, 1.3 rebuild (55432), live PITR/TLS. Next: CI on
+HEAD; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~215 commits / admission rules + catalogue CAS)
 
 Directionality admission rules; catalogue↔store verify; alternatives QC;

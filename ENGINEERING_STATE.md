@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `7b34de5` (~215 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `f855191` (~220 commits since `ac03957`).
 
-**CI:** Native Geo **success** (incl. CH parity). Native Go **0.1.19** **success** (`3e22a69`). Canonical **success** on `349da4e`; confirm later HEADs. Do not re-audit.
+**CI:** Native Geo **success** (CH). Native Go **0.1.19** **success**. Canonical **success** on `c0e1abf` / `349da4e`; confirm later HEADs. Do not re-audit.
 
 ## Do not repeat
 
@@ -38,17 +38,16 @@
 
 ## Recently verified (this segment)
 
-- Rust CH + Python↔native parity + engine-batch `ch_research`.
-- Coverage overlap/feature-gap/change-diff; second-source eval gate.
-- COG `plan_windows`; renderer `invalidateOutsideZoom`.
-- Ops PITR/TLS evidence gates; lease heartbeat; Go **0.1.19** zip list.
-- Gateway fairness heuristics; catalogue↔CAS verify; alternatives QC.
-- Directionality admission rules + fail-closed invented-`no` check.
-- Native Geo/Go CI green on recent SHAs; Canonical green on `349da4e`.
+- Rust CH + engine facade; coverage overlap/gaps/change; second-source eval.
+- COG plan_windows; renderer zoom invalidate; ops evidence gates; lease heartbeat.
+- Go **0.1.19** zip list + Python extract_plan; gateway fairness CLI.
+- Catalogue↔CAS verify + `archive catalogue-verify` CLI.
+- Alternatives QC; directionality admission rules.
+- Canonical green on `c0e1abf`; Native Go green on `3e22a69`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `7b34de5`+.
+1. Confirm Canonical green on `f855191`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
