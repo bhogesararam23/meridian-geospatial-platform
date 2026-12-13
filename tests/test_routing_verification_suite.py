@@ -20,18 +20,29 @@ class RoutingVerificationSuiteTest(unittest.TestCase):
         plan = VS.empty_plan()
         ids = {s["id"] for s in plan["suites"]}
         self.assertEqual(
-            ids, {"turn", "oneway", "disconnected", "long_distance"})
+            ids,
+            {"turn", "oneway", "disconnected", "long_distance", "map_match"})
         self.assertIn("sparse_fixtures", plan)
 
     def test_compose(self):
         turn = [TD.compare_route_costs({"cost": 1}, {"cost": 2})]
         oneway = [OD.compare_route_costs({"cost": 1}, {"error": "x"})]
         disc = [DD.compare_expect_unreachable({"error": "no_path"})]
+        mm = [{
+            "matches": [
+                {"edge_id": 1, "point": [0.0, 0.0], "distance_m": 1},
+                {"edge_id": 2, "point": [0.01, 0.0], "distance_m": 1},
+            ],
+        }]
         rep = VS.compose(
-            turn_rows=turn, oneway_rows=oneway, disconnected_rows=disc)
+            turn_rows=turn, oneway_rows=oneway, disconnected_rows=disc,
+            map_match_results=mm)
         self.assertTrue(rep["ok"])
-        self.assertEqual(rep["section_count"], 3)
+        self.assertEqual(rep["section_count"], 4)
         self.assertEqual(rep["sections"]["disconnected"]["ok_count"], 1)
+        self.assertEqual(rep["sections"]["map_match"]["result_count"], 1)
+        self.assertGreaterEqual(
+            rep["sections"]["map_match"]["snap_path_jump_total"], 1)
 
 
 if __name__ == "__main__":

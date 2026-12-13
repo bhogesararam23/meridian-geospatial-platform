@@ -259,7 +259,8 @@ def list_zip_members(*, source_path: str, dataset_id: str = "",
     """List ZIP central-directory members for extract planning (≥ 0.1.19).
 
     Does not extract. Policy authorization remains in Python acquire.
-    Pair with Go worker ≥0.1.20 for drain-reject cancelled metrics.
+    Pair with Go worker ≥0.1.20 for drain-reject cancelled metrics;
+    ≥0.1.21 exposes ``rate_limited`` in worker metrics snapshots.
     """
     return _run_ticket({
         "ticket_version": 1,
