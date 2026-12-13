@@ -21,10 +21,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-TILESET_BASE = "rel-m5-pilot-01-spool"
+# Distinct from the BUILD 1.2 candidate `rel-m5-pilot-01-spool-webmerc`
+# so register_tileset does not refuse a different sha under one key.
+TILESET_BASE = "rel-m5-pilot-01-spool13"
 ACTIVE_KEY = "rel-m5-pilot-01-adr0016-webmerc"
 RELEASE_KEY = "rel-m5-pilot-01"
 ZOOMS = list(range(0, 8))
+REQUIRED_BUILD_VERSION = "1.3"
 
 
 def _ensure_password() -> None:
@@ -79,7 +82,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--idempotency-key",
-                    default="tile-spool-candidate-m5-z0-7")
+                    default="tile-spool13-candidate-m5-z0-7-bv1.3")
     args = ap.parse_args()
     _ensure_password()
     os.environ.setdefault(
@@ -88,7 +91,13 @@ def main() -> int:
 
     from meridian.db import connect
     from meridian.pipeline import build_engine
+    from meridian.tile.engine import BUILD_VERSION
     from meridian.workflow.worker import Worker
+
+    if BUILD_VERSION != REQUIRED_BUILD_VERSION:
+        print(f"refusing: BUILD_VERSION={BUILD_VERSION!r} "
+              f"!= {REQUIRED_BUILD_VERSION!r}", flush=True)
+        return 2
 
     conn = connect()
     before = conn.execute(
@@ -107,6 +116,8 @@ def main() -> int:
         "tileset_key": TILESET_BASE,
         "skip_activate": True,
         "store_spec": os.environ["MERIDIAN_STORE"],
+        "build_meta": {"tile_build_version": BUILD_VERSION,
+                       "spool_candidate": True},
     }, idempotency_key=args.idempotency_key)
     conn.commit()
     parent = sub["workflow_id"]
