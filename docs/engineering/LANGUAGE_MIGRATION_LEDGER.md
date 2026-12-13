@@ -11,7 +11,7 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Node Dijkstra (distance) | Python heapq reference | Rust Digraph | 40k-node grid ~23× vs Python heapq | parity + bench JSON | **parity** | keep Python | Node-to-node only; not full edge-fraction A* |
 | Offline shortest-path hot loop | Python | Rust mrgbin keep-alive | DE Δ0; warm ~4.5x; OfflineRoutingService opt-in wire | test_offline_rust_optin | **parity** (opt-in) | unset env flags | `MERIDIAN_RUST_ROUTER`+`MERIDIAN_MRGBIN`; HTTP gateway not switched |
 | MVT partition encode | Python (`mapbox_vector_tile`) | Rust (`mvt` 0.10 via bench-mvt) | Throughput ~227x; structural rings match after y-flip | golden compare JSON | **research** | keep Python encode | Bytes NOT identical (176 vs 184); y-down vs y-up |
-| Coverage aggregation | Python/SQL | SQL tune then Rust if needed | Recent SQL sum(sv) fix | coverage cell tests | proposed | — | SQL path | Measure first |
+| Coverage aggregation | Python/SQL | SQL retain | 9 coverage cell/attribution tests OK on meridian_test | test_coverage_* | **retain** | — | Postgres-bound; no Rust until profiled |
 | Archive SHA-256 helper | Python hashlib | Go `meridian-hash` | Streaming digest parity | Python↔Go parity OK | **parity** | keep Python | Used by meridian-acquire |
 | Acquisition local-file publish | Python ArchiveStore | Go `meridian-acquire` | Same `blobs/sha256/<hh>/<rest>` layout | parity test OK | **parity** (file tickets) | Python acquire | HTTPS GET added; policy still Python |
 | Acquisition workers | Python | Go | Process fan-out / deploy | Opt-in engine + SSRF host guard | **in_progress** | Python acquire | `MERIDIAN_ACQUIRE_USE_GO`; policy still Python |
