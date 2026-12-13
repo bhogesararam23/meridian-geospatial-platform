@@ -90,6 +90,14 @@ def main() -> int:
         report["checks"].append({"filter_radius": fr, "ok": fr_ok})
         if not fr_ok:
             report["ok"] = False
+        nl = json.loads(subprocess.check_output(
+            [str(geo), "normalize-lon", "--lon", "-181"],
+            text=True,
+        ))
+        nl_ok = abs(nl.get("lon", 99) - 179.0) < 1e-12
+        report["checks"].append({"normalize_lon": nl, "ok": nl_ok})
+        if not nl_ok:
+            report["ok"] = False
     else:
         report["checks"].append({"bin": "meridian-geo", "skipped": True})
 
