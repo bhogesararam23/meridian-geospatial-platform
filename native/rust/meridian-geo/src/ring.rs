@@ -96,6 +96,77 @@ pub fn point_in_polygon(
     true
 }
 
+/// Squared distance from point `p` to segment `a`→`b` (planar coords).
+fn dist2_point_segment(px: f64, py: f64, ax: f64, ay: f64, bx: f64, by: f64) -> f64 {
+    let dx = bx - ax;
+    let dy = by - ay;
+    let l2 = dx * dx + dy * dy;
+    let t = if l2 == 0.0 {
+        0.0
+    } else {
+        ((px - ax) * dx + (py - ay) * dy) / l2
+    };
+    let t = t.clamp(0.0, 1.0);
+    let qx = ax + t * dx;
+    let qy = ay + t * dy;
+    let ex = px - qx;
+    let ey = py - qy;
+    ex * ex + ey * ey
+}
+
+/// True when `(x,y)` lies within `eps` (coordinate units) of any ring edge.
+///
+/// Callers that need an explicit Boundary class for PIP should check this
+/// before even-odd / winding. Planar coordinates only.
+pub fn point_on_ring_edge(x: f64, y: f64, ring: &[[f64; 2]], eps: f64) -> bool {
+    if ring.len() < 2 || !eps.is_finite() || eps < 0.0 {
+        return false;
+    }
+    let n = if ring.first() == ring.last() && ring.len() > 1 {
+        ring.len() - 1
+    } else {
+        ring.len()
+    };
+    if n < 2 {
+        return false;
+    }
+    let eps2 = eps * eps;
+    for i in 0..n {
+        let j = (i + 1) % n;
+        let d2 = dist2_point_segment(x, y, ring[i][0], ring[i][1], ring[j][0], ring[j][1]);
+        if d2 <= eps2 {
+            return true;
+        }
+    }
+    false
+}
+
+/// PIP classification: `"boundary"` | `"inside"` | `"outside"`.
+///
+/// Boundary uses [`point_on_ring_edge`] on the exterior and every hole
+/// (eps in coordinate units). Inside = even-odd exterior and not in any hole.
+pub fn point_in_polygon_class(
+    x: f64,
+    y: f64,
+    exterior: &[[f64; 2]],
+    holes: &[&[[f64; 2]]],
+    eps: f64,
+) -> &'static str {
+    if point_on_ring_edge(x, y, exterior, eps) {
+        return "boundary";
+    }
+    for h in holes {
+        if point_on_ring_edge(x, y, h, eps) {
+            return "boundary";
+        }
+    }
+    if point_in_polygon(x, y, exterior, holes) {
+        "inside"
+    } else {
+        "outside"
+    }
+}
+
 /// Signed area via shoelace (positive = counter-clockwise for y-up).
 pub fn signed_area(ring: &[[f64; 2]]) -> f64 {
     if ring.len() < 3 {
@@ -163,6 +234,31 @@ mod tests {
         assert!(point_in_polygon(1.0, 1.0, &exterior, &holes));
         assert!(!point_in_polygon(5.0, 5.0, &exterior, &holes));
         assert!(!point_in_polygon(20.0, 20.0, &exterior, &holes));
+    }
+
+    #[test]
+    fn on_edge_detects_mid_edge() {
+        let ring = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0], [0.0, 0.0]];
+        assert!(point_on_ring_edge(5.0, 0.0, &ring, 1e-9));
+        assert!(!point_on_ring_edge(5.0, 5.0, &ring, 1e-9));
+    }
+
+    #[test]
+    fn class_boundary_vs_inside() {
+        let exterior = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0], [0.0, 0.0]];
+        let holes: &[&[[f64; 2]]] = &[];
+        assert_eq!(
+            point_in_polygon_class(5.0, 0.0, &exterior, holes, 1e-9),
+            "boundary"
+        );
+        assert_eq!(
+            point_in_polygon_class(5.0, 5.0, &exterior, holes, 1e-9),
+            "inside"
+        );
+        assert_eq!(
+            point_in_polygon_class(20.0, 20.0, &exterior, holes, 1e-9),
+            "outside"
+        );
     }
 
     #[test]

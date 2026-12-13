@@ -35,6 +35,7 @@ fn main() -> ExitCode {
         Some("ring-area") => cmd_ring_area(),
         Some("flip-y") => cmd_flip_y(args),
         Some("tile-xy") => cmd_tile_xy(args),
+        Some("aggregate-cells") => cmd_aggregate_cells(args),
         Some("simplify-rdp") => cmd_simplify_rdp(args),
         Some("clip-polyline") => cmd_clip_polyline(args),
         Some("bearing") => cmd_bearing(args),
@@ -45,6 +46,7 @@ fn main() -> ExitCode {
         Some("cross-track") => cmd_cross_track(args),
         Some("point-in-ring") => cmd_point_in_ring(args),
         Some("point-in-polygon") => cmd_point_in_polygon(args),
+        Some("point-on-edge") => cmd_point_on_edge(args),
         Some("filter-bbox") => cmd_filter_bbox(args),
         Some("geohash-encode") => cmd_geohash_encode(args),
         Some("geohash-decode") => cmd_geohash_decode(args),
@@ -800,18 +802,68 @@ fn cmd_point_in_ring(mut args: impl Iterator<Item = String>) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn cmd_point_in_polygon(mut args: impl Iterator<Item = String>) -> ExitCode {
-    use meridian_geo::point_in_polygon;
+fn cmd_point_on_edge(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::point_on_ring_edge;
 
     let mut x = None;
     let mut y = None;
+    let mut eps = 1e-9;
     while let Some(a) = args.next() {
-        match (a.as_str(), args.next()) {
-            ("--x", Some(v)) => x = v.parse().ok(),
-            ("--y", Some(v)) => y = v.parse().ok(),
+        match a.as_str() {
+            "--x" => x = args.next().and_then(|v| v.parse().ok()),
+            "--y" => y = args.next().and_then(|v| v.parse().ok()),
+            "--eps" => {
+                if let Some(v) = args.next().and_then(|v| v.parse().ok()) {
+                    eps = v;
+                }
+            }
+            _ => {
+                eprintln!("usage: point-on-edge --x F --y F [--eps F] < [[x,y],...]");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(x), Some(y)) = (x, y) else {
+        eprintln!("usage: point-on-edge --x F --y F [--eps F] < [[x,y],...]");
+        return ExitCode::from(2);
+    };
+    let mut buf = String::new();
+    if io::stdin().read_to_string(&mut buf).is_err() {
+        eprintln!("failed to read stdin");
+        return ExitCode::from(2);
+    }
+    let ring: Vec<[f64; 2]> = match serde_json::from_str(&buf) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("invalid JSON: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let on = point_on_ring_edge(x, y, &ring, eps);
+    println!("{}", serde_json::json!({"on_edge": on, "eps": eps}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_point_in_polygon(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::{point_in_polygon, point_in_polygon_class};
+
+    let mut x = None;
+    let mut y = None;
+    let mut classify = false;
+    let mut eps = 1e-9;
+    while let Some(a) = args.next() {
+        match a.as_str() {
+            "--x" => x = args.next().and_then(|v| v.parse().ok()),
+            "--y" => y = args.next().and_then(|v| v.parse().ok()),
+            "--classify" => classify = true,
+            "--eps" => {
+                if let Some(v) = args.next().and_then(|v| v.parse().ok()) {
+                    eps = v;
+                }
+            }
             _ => {
                 eprintln!(
-                    "usage: point-in-polygon --x F --y F < {{\"exterior\":[...],\"holes\":[...]}}"
+                    "usage: point-in-polygon --x F --y F [--classify] [--eps F] < {{\"exterior\":[...],\"holes\":[...]}}"
                 );
                 return ExitCode::from(2);
             }
@@ -819,7 +871,7 @@ fn cmd_point_in_polygon(mut args: impl Iterator<Item = String>) -> ExitCode {
     }
     let (Some(x), Some(y)) = (x, y) else {
         eprintln!(
-            "usage: point-in-polygon --x F --y F < {{\"exterior\":[...],\"holes\":[...]}}"
+            "usage: point-in-polygon --x F --y F [--classify] [--eps F] < {{\"exterior\":[...],\"holes\":[...]}}"
         );
         return ExitCode::from(2);
     };
@@ -884,8 +936,17 @@ fn cmd_point_in_polygon(mut args: impl Iterator<Item = String>) -> ExitCode {
         }
     }
     let hole_refs: Vec<&[[f64; 2]]> = hole_owned.iter().map(|h| h.as_slice()).collect();
-    let inside = point_in_polygon(x, y, &exterior, &hole_refs);
-    println!("{}", serde_json::json!({"inside": inside}));
+    if classify {
+        let class = point_in_polygon_class(x, y, &exterior, &hole_refs, eps);
+        println!("{}", serde_json::json!({
+            "class": class,
+            "inside": class == "inside",
+            "eps": eps,
+        }));
+    } else {
+        let inside = point_in_polygon(x, y, &exterior, &hole_refs);
+        println!("{}", serde_json::json!({"inside": inside}));
+    }
     ExitCode::SUCCESS
 }
 
@@ -986,6 +1047,55 @@ fn cmd_tile_xy(mut args: impl Iterator<Item = String>) -> ExitCode {
     }
     let (x, y) = webmerc_tile_xy(lon, lat, zoom);
     println!("{}", serde_json::json!({"x": x, "y": y, "z": zoom}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_aggregate_cells(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::webmerc_aggregate_cells;
+
+    let mut zoom: Option<u32> = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--zoom", Some(v)) => zoom = v.parse().ok(),
+            _ => {
+                eprintln!("usage: aggregate-cells --zoom N < [[lon,lat],...]");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(zoom) = zoom else {
+        eprintln!("usage: aggregate-cells --zoom N < [[lon,lat],...]");
+        return ExitCode::from(2);
+    };
+    if zoom > 30 {
+        eprintln!("zoom must be 0..30");
+        return ExitCode::from(2);
+    }
+    let mut buf = String::new();
+    if io::stdin().read_to_string(&mut buf).is_err() {
+        eprintln!("failed to read stdin");
+        return ExitCode::from(2);
+    }
+    let raw: Vec<[f64; 2]> = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("invalid JSON: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let points: Vec<(f64, f64)> = raw.iter().map(|p| (p[0], p[1])).collect();
+    let (cells, oor) = webmerc_aggregate_cells(&points, zoom);
+    let listing: Vec<_> = cells
+        .iter()
+        .map(|(&(x, y), &n)| serde_json::json!({"x": x, "y": y, "count": n}))
+        .collect();
+    println!("{}", serde_json::json!({
+        "zoom": zoom,
+        "cells": listing,
+        "cell_count": listing.len(),
+        "features_binned": points.len() as u64 - oor,
+        "out_of_range": oor,
+    }));
     ExitCode::SUCCESS
 }
 

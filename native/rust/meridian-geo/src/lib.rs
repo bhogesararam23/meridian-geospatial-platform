@@ -52,10 +52,14 @@ pub use ndvi::{normalised_difference as ndvi_normalised_difference, NODATA as ND
 pub use normalize::normalize_name;
 pub use resample::bilinear as resample_bilinear;
 pub use ring::{
-    flip_y, point_in_polygon, point_in_ring, point_in_ring_winding, signed_area,
+    flip_y, point_in_polygon, point_in_polygon_class, point_in_ring,
+    point_in_ring_winding, point_on_ring_edge, signed_area,
 };
 pub use simplify::simplify_rdp;
-pub use webmerc::{tile_xy as webmerc_tile_xy, MAX_LAT as WEBMERC_MAX_LAT};
+pub use webmerc::{
+    aggregate_cells as webmerc_aggregate_cells, tile_xy as webmerc_tile_xy,
+    MAX_LAT as WEBMERC_MAX_LAT,
+};
 
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
