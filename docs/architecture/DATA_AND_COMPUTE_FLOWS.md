@@ -52,22 +52,29 @@ Warm Rust mrgbin mean route ~0.076 s vs Python ~0.344 s (Δ 0 m; opt-in).
 
 ```
 canonical entities → search index build → search generation activate → /v1/search
+reverse: point → analytic radius_bbox → GiST envelope OR → ST_DWithin geography
 ```
+
+Antimeridian viewboxes split via `bboxutil.split_lonlat_bbox`. Proximity
+envelopes use analytic δ-lat / `asin(sin δ / cos φ)` (`radius_bbox`), not
+planar 111 km boxes.
 
 ## Compute placement (CURRENT opt-in + TARGET)
 
 | Workload | Data in | Data out | Preferred compute home |
 | --- | --- | --- | --- |
 | Licence / policy gates | SQL + cards | pass/fail | Python (retain) |
-| Geometry predicates batch | WKB/GeoJSON | booleans / indexes | Rust (proposed) |
+| Geometry predicates batch | WKB/GeoJSON | booleans / indexes | Rust research (PIP even-odd/winding) |
+| Sphere buffers / XT | lon/lat | AABB / metres | Python search + Rust CLI parity |
 | Tile encode | release features | MVT bytes | Python CURRENT; Rust research (y-down) |
 | Graph edge-fraction route | mrgpkg / mrgbin | path + segments | Rust opt-in; Python default |
-| Acquisition fan-out | URLs | archive blobs | Go opt-in; Python default |
+| Acquisition fan-out | URLs | archive blobs | Go opt-in 0.1.4 (`verify_blob`); Python default |
 | Ranking | docs | hits | Python retained (haversine absolute cost low) |
 | Graph connectivity QC | mrgbin | component stats | Rust CLI (`graph-connectivity`) |
 | Restrictions | JSON sidecar (+ optional nodes lon/lat) | blocked turns | Rust opt-in (bearing-aware when coords present) |
 | Coverage cells | staged/search points | cell counts | SQL + `append_points` incremental |
 | Map render | tiles | pixels | TypeScript WebGL2 |
+| Offline snap | coords + query | fraction + distance | Planar CURRENT; sphere XT research (high-lat Δ) |
 
 ## Coverage flow (CURRENT)
 
