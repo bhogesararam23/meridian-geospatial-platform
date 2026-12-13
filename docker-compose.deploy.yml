@@ -74,6 +74,9 @@ services:
     networks: [meridian]
     ports:
       # Host publish for Range/browser smoke against candidate tilesets.
+      # Recreate with: docker compose -f docker-compose.deploy.yml --env-file .env.deploy
+      #   up -d --force-recreate --no-deps tile
+      # Unset host MERIDIAN_PG_DB first — shell exports override .env.deploy.
       - "${MERIDIAN_TILE_PORT:-8787}:8787"
     restart: unless-stopped
     healthcheck:
