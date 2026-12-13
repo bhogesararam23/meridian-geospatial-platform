@@ -9,6 +9,7 @@ on:
       - "tests/test_meridian_acquire_go.py"
       - "tests/test_acquire_go_worker.py"
       - "tests/test_acquire_go_engine.py"
+      - "tests/test_archive_has_blob.py"
       - "scripts/verify_native_cli.py"
       - ".github/workflows/native-go-quality.yml"
   pull_request:
@@ -19,6 +20,7 @@ on:
       - "tests/test_meridian_acquire_go.py"
       - "tests/test_acquire_go_worker.py"
       - "tests/test_acquire_go_engine.py"
+      - "tests/test_archive_has_blob.py"
       - "scripts/verify_native_cli.py"
       - ".github/workflows/native-go-quality.yml"
 
@@ -56,6 +58,7 @@ jobs:
           tests.test_meridian_acquire_go
           tests.test_acquire_go_worker
           tests.test_acquire_go_engine
+          tests.test_archive_has_blob
           -v
       - name: verify_native_cli
         env:
