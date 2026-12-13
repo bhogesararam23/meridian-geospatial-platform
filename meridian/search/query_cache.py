@@ -17,12 +17,19 @@ def normalize_cache_key(
         kind: str,
         query: str,
         generation_id: str | None = None,
+        generation_ids: list[str] | None = None,
         lang: str | None = None,
         country: str | None = None,
         extra: Mapping[str, Any] | None = None,
 ) -> str:
-    """Stable cache key from query parameters."""
-    payload = {
+    """Stable cache key from query parameters.
+
+    Prefer ``generation_ids`` (federated). A lone ``generation_id`` is
+    folded into the sorted list when ``generation_ids`` is omitted.
+    """
+    # Preserve legacy single-generation key shape when only generation_id
+    # is set (no generation_ids field). Federated callers pass generation_ids.
+    payload: dict[str, Any] = {
         "kind": str(kind),
         "query": str(query).casefold().strip(),
         "generation_id": generation_id,
@@ -30,6 +37,9 @@ def normalize_cache_key(
         "country": country,
         "extra": dict(extra or {}),
     }
+    if generation_ids is not None:
+        gids = sorted({str(g) for g in generation_ids if str(g).strip()})
+        payload["generation_ids"] = gids
     raw = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 

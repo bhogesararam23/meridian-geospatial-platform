@@ -1,13 +1,13 @@
-"""Search QueryCache key planning (in-process cache only).
+"""Search QueryCache key planning for federated lookups.
 
-Builds stable cache keys for autocomplete/search/reverse without
-enabling the cache (TTL default remains 0 / off).
+Wraps ``query_cache.normalize_cache_key`` with a prefixed key form for
+operators. TTL default remains 0 (off) — this module does not enable caching.
 """
 from __future__ import annotations
 
-import hashlib
-import json
 from typing import Any, Mapping
+
+from .query_cache import normalize_cache_key
 
 
 def build_cache_key(
@@ -21,26 +21,30 @@ def build_cache_key(
     if kind_s not in ("autocomplete", "search", "forward", "reverse"):
         raise ValueError(
             "kind must be autocomplete|search|forward|reverse")
-    # Normalize params: drop Nones, stringify, sort.
-    clean = {}
-    for k, v in dict(params or {}).items():
-        if v is None:
-            continue
-        clean[str(k)] = v
-    gids = sorted(str(g) for g in (generation_ids or []) if str(g).strip())
-    payload = {
-        "kind": kind_s if kind_s != "forward" else "search",
-        "params": clean,
-        "generation_ids": gids,
+    norm_kind = "search" if kind_s == "forward" else kind_s
+    query = str(params.get("q") or params.get("query") or "")
+    lang = params.get("lang")
+    country = params.get("country")
+    # Remaining params (excluding q/query/lang/country) go to extra.
+    extra = {
+        str(k): v for k, v in dict(params or {}).items()
+        if k not in ("q", "query", "lang", "country") and v is not None
     }
-    blob = json.dumps(payload, sort_keys=True, separators=(",", ":"),
-                      default=str)
-    digest = hashlib.sha256(blob.encode("utf-8")).hexdigest()
+    digest = normalize_cache_key(
+        kind=norm_kind,
+        query=query,
+        generation_ids=list(generation_ids or []),
+        lang=None if lang is None else str(lang),
+        country=None if country is None else str(country),
+        extra=extra,
+    )
     return {
         "ok": True,
-        "key": f"search:{payload['kind']}:{digest[:32]}",
+        "key": f"search:{norm_kind}:{digest[:32]}",
         "digest": digest,
-        "payload": payload,
+        "kind": norm_kind,
+        "generation_ids": sorted(
+            str(g) for g in (generation_ids or []) if str(g).strip()),
         "note": (
             "Cache key plan only — QueryCache TTL default remains 0 (off); "
             "not a distributed coherence protocol."
