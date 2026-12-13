@@ -30,3 +30,7 @@
 | 2026-12-13 | mrgbin server bench (3 OD) | cold 0.52 s; warm 0.28 s; ~1.9x | mrgbin_server_bench_2026-12-13.json |
 | 2026-12-13 | `go test` meridian-acquire (SSRF + pin) | OK | DNS-pinned dial |
 | 2026-12-13 | Warm MrgbinRouter vs Python offline DE (6 OD) | mean 0.076 vs 0.344 s; Δ 0 m | `rust_router_vs_offline_de_2026-12-13.json` |
+| 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_routing_serve_path` | 2 OK | after keep-alive close |
+| 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_coverage_cells tests.test_coverage_attribution` | 9 OK | SQL coverage retain |
+| 2026-12-13 | Warm mrgbin N=30 | 15.8 rps, mean 0.063 s | mrgbin_server_bench_n30 |
+| 2026-12-13 | `python -m unittest tests.test_offline_rust_optin` | 2 OK | OfflineRoutingService rust wire
