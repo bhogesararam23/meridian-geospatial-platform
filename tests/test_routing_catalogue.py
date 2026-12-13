@@ -68,6 +68,27 @@ class RoutingCatalogueTest(unittest.TestCase):
             self.assertEqual(len(active_ovl), 1)
             self.assertEqual(len(active_set), 1)
 
+    def test_retire_pin_and_audit(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "cat.json"
+            sha = "f" * 64
+            C.register(path, {
+                "sha256": sha, "generation_id": "g1", "size_bytes": 9,
+            }, kind="mrgbin")
+            pinned = C.pin_generation(path, "g1", kind="mrgbin")
+            self.assertIsNotNone(pinned)
+            self.assertEqual(pinned["sha256"], sha)
+            C.retire(path, sha, reason="superseded")
+            self.assertEqual(C.list_active(path, kind="mrgbin"), [])
+            self.assertIsNone(C.pin_generation(path, "g1"))
+            audit = C.audit_catalogue(path, known_shas={sha})
+            self.assertTrue(audit["ok"])
+            self.assertEqual(audit["retired"], 1)
+            self.assertEqual(audit["active"], 0)
+            missing = C.audit_catalogue(path, known_shas=set())
+            self.assertEqual(missing["missing_blobs"], [sha])
+
 
 if __name__ == "__main__":
     unittest.main()
+

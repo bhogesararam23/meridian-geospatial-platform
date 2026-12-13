@@ -109,3 +109,83 @@ def list_active(path: str | Path, *, kind: str | None = None) -> list[dict]:
             continue
         out.append(a)
     return out
+
+
+def retire(path: str | Path, sha256: str, *, reason: str | None = None) -> dict:
+    """Mark an artifact retired (soft). Does not delete CAS blobs."""
+    p = Path(path)
+    doc = load_catalogue(p)
+    sha = sha256.lower()
+    found = None
+    for a in doc.get("artifacts") or []:
+        if a.get("sha256") == sha:
+            a["retired"] = True
+            a["retired_at"] = datetime.now(timezone.utc).isoformat()
+            if reason:
+                a["retire_reason"] = reason
+            found = a
+            break
+    if found is None:
+        raise KeyError(f"artifact not in catalogue: {sha}")
+    doc["updated_at"] = found["retired_at"]
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    tmp.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n",
+                   encoding="utf-8")
+    tmp.replace(p)
+    return found
+
+
+def pin_generation(path: str | Path, generation_id: str, *,
+                   kind: str | None = "mrgbin") -> dict | None:
+    """Return the newest non-retired artifact for a generation_id."""
+    matches = [
+        a for a in list_active(path, kind=kind)
+        if a.get("generation_id") == generation_id
+        or (a.get("record") or {}).get("generation_id") == generation_id
+    ]
+    if not matches:
+        return None
+    matches.sort(key=lambda a: a.get("registered_at") or "", reverse=True)
+    return matches[0]
+
+
+def audit_catalogue(path: str | Path, *,
+                    known_shas: set[str] | None = None) -> dict:
+    """Report catalogue consistency without deleting anything.
+
+    ``known_shas`` is an optional set of CAS object digests. Missing
+    digests are reported as ``missing_blobs`` — never auto-deleted.
+    """
+    doc = load_catalogue(path)
+    arts = list(doc.get("artifacts") or [])
+    by_sha: dict[str, int] = {}
+    retired = 0
+    active = 0
+    bad_sha = []
+    for a in arts:
+        sha = a.get("sha256")
+        if not isinstance(sha, str) or len(sha) != 64:
+            bad_sha.append(a)
+            continue
+        by_sha[sha] = by_sha.get(sha, 0) + 1
+        if a.get("retired"):
+            retired += 1
+        else:
+            active += 1
+    duplicates = sorted(s for s, n in by_sha.items() if n > 1)
+    missing = []
+    if known_shas is not None:
+        known = {s.lower() for s in known_shas}
+        for sha in by_sha:
+            if sha not in known:
+                missing.append(sha)
+    return {
+        "ok": not bad_sha and not duplicates,
+        "artifact_count": len(arts),
+        "active": active,
+        "retired": retired,
+        "duplicate_shas": duplicates,
+        "invalid_sha_entries": len(bad_sha),
+        "missing_blobs": missing,
+        "note": "audit only — GC must use ArchiveStore.gc with protect set",
+    }
