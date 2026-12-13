@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `235e660` (~268 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `e58cbf3` (~273 commits since `ac03957`).
 
-**CI:** Canonical **success** on `e92c61a`…`020452d` (and earlier). Confirm `235e660`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit. PG 55432/5432 unreachable locally this segment — reserve/1.3/PITR NOT RUN.
+**CI:** Canonical **success** on `ecad708` / `d97b221` / `8fd7934` (and earlier through `020452d`). Confirm `e58cbf3`+ before claiming. Native Go **success** on `e92c61a` / `a16da46`. Do not re-audit. PG 55432/5432 unreachable locally this segment — reserve/1.3/PITR NOT RUN.
 
 ## Do not repeat
 
@@ -53,7 +53,7 @@
 
 ## Active next (15)
 
-1. Confirm Canonical green on `235e660`+.
+1. Confirm Canonical green on `e58cbf3`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable (`usage reserve-trial-summarize` ready).
 4. ADR-0018 / ADR-0017 owner review.
