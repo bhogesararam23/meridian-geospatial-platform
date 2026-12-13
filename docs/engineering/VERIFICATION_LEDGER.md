@@ -75,3 +75,7 @@
 | 2026-12-13 | sphere/PIP/acquire consolidated suite | 32 tests OK | destination→PIP + NearbyBoxes + Go 0.1.6 |
 | 2026-12-13 | `cargo test --lib` meridian-geo | **65** OK | +grid-stats |
 | 2026-12-13 | `go test` acquire 0.1.6 | OK | list_blobs + stat_blob |
+
+| 2026-12-13 | ArchiveStore.inventory/stat + Go 0.1.7 inventory_blobs | OK | CAS ledger↔disk |
+| 2026-12-13 | polar snap bench | polar75 Δ≈253 m | retain planar offline |
+| 2026-12-13 | aggregate/coarsen-cells + PIP boundary + rhumb + sphere area + densify | cargo lib + parity OK | research kernels |
