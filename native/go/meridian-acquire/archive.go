@@ -52,7 +52,7 @@ func blobPath(root, sha string) string {
 func publishLocalFile(t Ticket) Result {
 	fetcher := t.Fetcher
 	if fetcher == "" {
-		fetcher = "meridian-acquire-go/0.1"
+		fetcher = "meridian-acquire/" + AcquireVersion
 	}
 	if t.TicketVersion != 1 {
 		return Result{OK: false, Error: "unsupported ticket_version"}
