@@ -48,6 +48,10 @@ class OfflineRustOptInTest(unittest.TestCase):
             self.assertTrue(any("rust mrgbin" in w for w in r["warnings"]))
             self.assertGreater(r["distance_m"], 1000)
             self.assertEqual(r["legs"][0]["geometry"]["type"], "LineString")
+            rust = svc._maybe_rust_router()
+            if rust is not None and Path(str(MRG) + ".nodes.json").is_file():
+                self.assertTrue(rust.nodes_lonlat)
+                self.assertGreater(rust.node_count, 0)
         finally:
             svc.close()
             os.environ.pop("MERIDIAN_RUST_ROUTER", None)
