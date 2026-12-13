@@ -47,6 +47,7 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Rhumb densify | — | Rust + Python bboxutil | Loxodrome step cap | test_densify_rhumb_parity | **research** | — | Companion to densify_geodesic |
 | Haversine radius filter | — | Rust + Python bboxutil | Indices within radius_m | test_filter_radius_parity | **research** | — | Search prefilter research |
 | Archive CAS has | Python ArchiveStore.has | Go has_blob **0.1.9** | Existence without re-hash | test_archive_has_blob | **parity** (opt-in) | Python has | Missing ⇒ exists:false |
+| Archive purge_tmp | Python ArchiveStore.purge_tmp | Go purge_tmp **0.1.10** | Remove `.tmp-` leftovers only | test_archive_purge_tmp | **parity** (opt-in) | Python purge | dry_run supported |
 | Sphere vs ellipsoid distance | haversine R=6371e3 | Vincenty WGS84 (research) | Rel err ~0.1–0.4% regional; ~15 km TX | haversine_vs_vincenty JSON | **research** | keep haversine ranking | ADR-0017 option D deferred |
 
 ## Rejected / blocked

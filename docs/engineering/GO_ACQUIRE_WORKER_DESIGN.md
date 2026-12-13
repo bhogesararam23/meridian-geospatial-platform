@@ -69,6 +69,8 @@ Either `source_path` or `url` (https only).
     results with verified/failed counts.
 12. `has_blob` (acquire ≥0.1.9): existence check without re-hash (`exists` bool;
     missing is not an error). Parity with `ArchiveStore.has` / `archive has` CLI.
+13. `purge_tmp` (acquire ≥0.1.10): delete `.tmp-` crash leftovers under `blobs/`
+    (`dry_run` lists only). Never touches completed CAS objects.
 
 ## HTTPS safety (2026-12-13)
 

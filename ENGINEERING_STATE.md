@@ -14,7 +14,7 @@
 - No full repository re-audit after compaction — resume from this file.
 - Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3/C++/Tauri/WASM not scaffolded.
 - Do not activate 1.2/1.3 spool without owner steps.
-- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.9**).
+- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.10**).
 - Spool rebuild must pin pilot PostGIS **55432** (not deploy 55433).
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
@@ -30,8 +30,8 @@
 
 - Haversine vs Vincenty bench (ADR-0017 evidence; ranking unchanged).
 - Signed along-track + closest_on_segment + interpolate_geodesic (+ CLI/parity).
-- Go acquire **0.1.9** `has_blob` + Python bridge + `archive has` CLI.
-- densify_rhumb + filter_points_in_radius (+ CLI/parity).
+- Go acquire **0.1.10** `has_blob` + `purge_tmp` + Python bridges + archive CLIs.
+- densify_rhumb + filter_points_in_radius (+ CLI/parity); CI parity extended.
 - Gateway reservation_snapshot + /metrics gauges; search expand_lonlat_bbox.
 - CAS list/inventory/stat/verify_blobs + CLI + Go parity; renderer tileLonLatBounds.
 - Polar snap: polar75 Δ≈253 m; polar_diag Δ≈916 m — planar offline retained.
