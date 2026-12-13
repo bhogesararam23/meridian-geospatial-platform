@@ -1,4 +1,4 @@
-# Component boundaries
+﻿# Component boundaries
 
 **Status:** CURRENT ownership table with TARGET notes.  
 **Companions:** [TARGET_ARCHITECTURE.md](TARGET_ARCHITECTURE.md), [../current/ARCHITECTURE.md](../current/ARCHITECTURE.md).
@@ -21,7 +21,7 @@
 | Renderer | Presentation | Geographic truth | TileJSON + style |
 | Coverage index | Measured Web-Mercator cells + attribution; `append_points` deltas | Fabricating coverage; canonical geometry truth | SQL `coverage_cells` / `coverage_builds` |
 | `meridian-geo` (Rust, opt-in) | Pure compute: sphere kernels (haversine/bearing/destination/midpoint/radius_bbox/length/cross-track/rhumb/spherical-area), edge-route, MVT research, connectivity, NDVI, terrain, resample, PIP (+boundary), webmerc aggregate/coarsen | Policy, Postgres, production serve defaults | CLI / keep-alive JSON; env-gated Python bridge; optional `.nodes.json` |
-| `meridian-acquire` (Go, opt-in) | Local/HTTPS blob publish + SSRF-safe dial; check/hash/head/verify/stat/list/inventory (**0.1.7**); Range `partial_path` | Licence admission decisions | Ticket JSON stdin; `MERIDIAN_ACQUIRE_USE_GO` |
+| `meridian-acquire` (Go, opt-in) | Local/HTTPS blob publish + SSRF-safe dial; check/hash/head/verify/verify_blobs/stat/list/inventory (**0.1.8**); Range `partial_path` | Licence admission decisions | Ticket JSON stdin; `MERIDIAN_ACQUIRE_USE_GO` |
 | Search viewbox / proximity | Lon/lat filters; antimeridian wrap; analytic `radius_bbox` for reverse prefilters | Fabricating coverage | `bboxutil` + retrieve/rank OR; `_nearby_boxes` |
 
 ## Cross-language boundary (CURRENT opt-in + TARGET)
@@ -41,3 +41,4 @@ Landed opt-in examples: `meridian-acquire` (Go), `meridian-geo` / `MrgbinRouter`
 - Package bytes live in the object store under `routing/graph/<sha256>.mrgpkg.json.gz`.
 - Loaders resolve by **key**, never by a developer absolute path recorded as the contract.
 - Optional derived `MRGBIN01` under `data/artifacts/` (gitignored) for Rust search; not the archival contract.
+

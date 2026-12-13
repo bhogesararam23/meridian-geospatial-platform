@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (`71b6976` → **~310** commits this campaign).
+**HEAD:** `f26225e` — verify with `git rev-parse HEAD` (`71b6976` → **~312** commits this campaign).
 
 ## Do not repeat
 
@@ -14,7 +14,7 @@
 - No full repository re-audit after compaction — resume from this file.
 - Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3/C++/Tauri/WASM not scaffolded.
 - Do not activate 1.2/1.3 spool without owner steps.
-- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.7**).
+- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.8**).
 - Spool rebuild must pin pilot PostGIS **55432** (not deploy 55433).
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
@@ -27,9 +27,9 @@
 
 ## Recently verified (this continuation)
 
-- Rust kernels through densify/tile-bounds/coords-aabb (**82** cargo lib tests); Go acquire **0.1.7**.
+- Rust kernels through densify/tile-bounds/coords-aabb (**82** cargo lib tests); Go acquire **0.1.8** (`inventory_blobs`, `verify_blobs`).
 - Gateway: reservation_snapshot + /metrics gauges for reserve trials.
-- CAS list/inventory/stat + CLI + Go parity.
+- CAS list/inventory/stat/verify_blobs + CLI + Go parity.
 - CI native-geo-quality extended.
 - Polar snap Δ≈253 m @75° — planar offline retained.
 
@@ -37,8 +37,8 @@
 
 1. Owner decision: activate spool (decoded swap) vs rebuild active under 1.3.
 2. Browser smoke vs spool13 once a tileset is listed.
-3. Gateway reserve=8 ops trial (default stays 1) — use reservation_snapshot + metrics gauges.
-4. Ops: CAS verify/stat/list/inventory on large pulls.
+3. Gateway reserve=8 ops trial (default stays 1) — reservation_snapshot + metrics gauges.
+4. Ops: CAS verify/verify_blobs/stat/list/inventory on large pulls.
 5. Optional H3 polyfill only after licence review.
 6. Native FFI only if profiled.
 7. PITR / TLS drills.

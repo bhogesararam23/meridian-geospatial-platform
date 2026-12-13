@@ -1,4 +1,4 @@
-# Language strategy
+﻿# Language strategy
 
 **Status:** PROPOSED (evidence-backed; not an approved ADR yet).  
 **Authority:** This file is the language selection source for migration planning. Approved binding decisions still live in `decisions/adr/`.  
@@ -13,7 +13,7 @@
 | SQL | `db/migrations/` | Schema, PostGIS spatial logic |
 | Shell / Compose | `deploy/`, scripts | Local and compose orchestration |
 | Rust | `native/rust/meridian-geo` (opt-in CLI/kernels) | Haversine/bearing/destination/midpoint, Dijkstra, edge_route, mrgbin, MVT demo, connectivity, NDVI, normalize, webmerc + aggregate-cells, RDP (GEOS faster), AABB clip/filter, PIP (+boundary class), geohash, Horn terrain, resample, grid-stats (research) |
-| Go | `native/go/meridian-hash`, `meridian-acquire` **0.1.7** (opt-in) | Streaming SHA-256; archive publish; HTTPS SSRF-safe fetch; CAS verify/list/stat/inventory |
+| Go | `native/go/meridian-hash`, `meridian-acquire` **0.1.8** (opt-in) | Streaming SHA-256; archive publish; HTTPS SSRF-safe fetch; CAS verify/verify_blobs/list/stat/inventory |
 | C / C++ | **none in-tree** (GDAL/GEOS/PROJ consumed via PostGIS and OS packages) | Native GIS kernels remain outside the repo |
 | Zig / Java / Kotlin / C# / Swift / CUDA | **none** | — |
 
@@ -91,3 +91,4 @@ Evidence notes (not Meridian benchmarks):
 
 A language binding moves from PROPOSED → APPROVED via ADR.  
 An implementation moves from APPROVED → CURRENT only after parity tests and benchmarks are recorded in `docs/engineering/VERIFICATION_LEDGER.md` and the ledger row is updated.
+
