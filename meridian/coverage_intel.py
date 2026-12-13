@@ -96,6 +96,7 @@ def answer_coverage_questions(
         attribute_conflicts: Mapping[str, Any] | None = None,
         freshness: Mapping[str, Any] | None = None,
         soft_mode: Mapping[str, Any] | None = None,
+        soft_mode_rights: Mapping[str, Any] | None = None,
         spatial_subscriptions: Mapping[str, Any] | None = None,
         source_overlaps: Mapping[str, Any] | None = None,
         feature_gaps: Mapping[str, Any] | None = None,
@@ -106,6 +107,7 @@ def answer_coverage_questions(
     Optional ``attribute_conflicts`` from ``match.conflicts``,
     ``freshness`` from ``freshness_report``, ``soft_mode`` from
     ``routing.soft_mode_sources.soft_mode_coverage_gaps``,
+    ``soft_mode_rights`` from ``rights_review_checklist``,
     ``spatial_subscriptions`` from ``spatial_subscriptions.overlap_report``,
     ``source_overlaps`` from ``source_overlap_report``, and
     ``feature_gaps`` from ``expected_feature_gaps`` are folded when provided.
@@ -118,6 +120,7 @@ def answer_coverage_questions(
     fresh = freshness if isinstance(freshness, Mapping) else {}
     soft = soft_mode if isinstance(soft_mode, Mapping) else {}
     missing_soft = list(soft.get("missing_fields") or [])
+    rights = soft_mode_rights if isinstance(soft_mode_rights, Mapping) else {}
     subs = spatial_subscriptions if isinstance(spatial_subscriptions, Mapping) else {}
     overlaps = source_overlaps if isinstance(source_overlaps, Mapping) else {}
     gaps = feature_gaps if isinstance(feature_gaps, Mapping) else {}
@@ -147,6 +150,12 @@ def answer_coverage_questions(
             "evaluation_only_blocked": list(
                 soft.get("evaluation_only_blocked") or []),
         } if soft else None,
+        "soft_mode_rights": {
+            "source_id": rights.get("source_id"),
+            "may_admit": bool(rights.get("may_admit")),
+            "hard_blocked": bool(rights.get("hard_blocked")),
+            "completed_steps": int(rights.get("completed_steps") or 0),
+        } if rights else None,
         "spatial_subscriptions": {
             "subscription_count": int(subs.get("subscription_count") or 0),
             "overlap_count": int(subs.get("overlap_count") or 0),
