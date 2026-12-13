@@ -45,6 +45,30 @@ test("TileCache tracks hits misses and evicts", () => {
   assert.equal(s.hit_rate, 0.5);
 });
 
+test("TileCache invalidateWhere and clear", () => {
+  const c = new TileCache(10, () => 1);
+  c.touch("10/1/1", {});
+  c.touch("10/2/2", {});
+  c.touch("11/0/0", {});
+  const dropped = c.invalidateWhere((k) => k.startsWith("10/"));
+  assert.deepEqual(dropped, ["11/0/0"]);
+  assert.equal(c.size, 2);
+  assert.equal(c.clear(), 2);
+  assert.equal(c.size, 0);
+});
+
+test("estimateDrawBudget scales with visibleLayerIds", () => {
+  const full = estimateDrawBudget({
+    tiles: 8, fillLayers: 2, lineLayers: 2, symbolLayers: 2,
+  });
+  const half = estimateDrawBudget({
+    tiles: 8, fillLayers: 2, lineLayers: 2, symbolLayers: 2,
+    visibleLayerIds: [true, true, false, false, false, false],
+  });
+  assert.equal(half.visible_layer_scale, 1 / 3);
+  assert.ok(half.estimated_feature_passes < full.estimated_feature_passes);
+});
+
 test("geometryFingerprint is stable for same rings", () => {
   const feats = [{
     geometry: {

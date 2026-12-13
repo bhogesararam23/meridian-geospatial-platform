@@ -48,6 +48,27 @@ export class TileCache {
       hit_rate: total ? this.hits / total : null,
     };
   }
+
+  /**
+   * Drop entries whose keys fail ``keep(key)``. Returns dropped keys.
+   * Useful when layer visibility or zoom band changes invalidate tiles.
+   */
+  invalidateWhere(keep) {
+    const dropped = [];
+    for (const key of [...this.map.keys()]) {
+      if (!keep(key)) {
+        this.map.delete(key);
+        dropped.push(key);
+      }
+    }
+    return dropped;
+  }
+
+  clear() {
+    const n = this.map.size;
+    this.map.clear();
+    return n;
+  }
 }
 
 /**
@@ -115,18 +136,39 @@ export function estimateDrawBudget({
   circleLayers = 0,
   symbolLayers = 0,
   textRuns = 0,
+  visibleLayerIds = null,
 } = {}) {
-  const geometryLayers = fillLayers + lineLayers + circleLayers;
+  let fill = fillLayers;
+  let line = lineLayers;
+  let circle = circleLayers;
+  let symbol = symbolLayers;
+  if (Array.isArray(visibleLayerIds)) {
+    // When callers pass visibility, treat numeric layer counts as upper
+    // bounds and scale by the fraction of ids marked visible (research).
+    const vis = visibleLayerIds.filter(Boolean).length;
+    const total = Math.max(1, visibleLayerIds.length);
+    const scale = vis / total;
+    fill = Math.round(fill * scale);
+    line = Math.round(line * scale);
+    circle = Math.round(circle * scale);
+    symbol = Math.round(symbol * scale);
+  }
+  const geometryLayers = fill + line + circle;
   return {
     tiles,
     geometry_layers: geometryLayers,
-    symbol_layers: symbolLayers,
+    symbol_layers: symbol,
+    visible_layer_scale:
+      Array.isArray(visibleLayerIds)
+        ? visibleLayerIds.filter(Boolean).length /
+          Math.max(1, visibleLayerIds.length)
+        : 1,
     // Engine currently rebuilds one solid buffer per frame then one draw.
     solid_buffer_uploads: tiles > 0 && geometryLayers > 0 ? 1 : 0,
     solid_draw_calls: tiles > 0 && geometryLayers > 0 ? 1 : 0,
     text_draw_calls: textRuns,
     // Per-tile decode/upload pressure (CPU + possible texture uploads).
     tile_uploads_pressure: tiles,
-    estimated_feature_passes: tiles * (geometryLayers + symbolLayers),
+    estimated_feature_passes: tiles * (geometryLayers + symbol),
   };
 }
