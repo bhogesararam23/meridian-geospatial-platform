@@ -147,8 +147,10 @@ mc.tilesets(); mc.raster_tilesets(); mc.datasets(); mc.styles()
            "request_id": "..."}}
 ```
 
-`x-request-id` is echoed on every response; `x-ratelimit-limit` on
-authenticated ones.
+`x-request-id` is set on every response. A client-supplied
+`X-Request-Id` is used only if it matches `[A-Za-z0-9._-]{1,64}`;
+otherwise the gateway mints a fresh 16-hex id. `x-ratelimit-limit`
+is sent on authenticated responses.
 
 ## CORS
 

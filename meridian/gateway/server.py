@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import secrets
 import time
 import uuid
@@ -147,6 +148,17 @@ async def _read_body_limited(request: Request) -> bytes:
     return b"".join(chunks)
 
 
+_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+
+def _sanitize_request_id(value: str | None) -> str:
+    """Accept only [A-Za-z0-9._-]{1,64}; otherwise mint a fresh id (#13)."""
+    raw = (value or "").strip()
+    if _REQUEST_ID_RE.fullmatch(raw):
+        return raw
+    return uuid.uuid4().hex[:16]
+
+
 def _utf8_capped(value: str | bytes | None, *, max_len: int = 4096) -> bytes:
     """Encode a header/env token for compare_digest without raising."""
     if value is None:
@@ -185,7 +197,7 @@ async def access_control(request: Request, call_next):
     metering therefore reflects the completed transfer, and client
     disconnects still finalize correctly. Owned routes fall through
     to normal FastAPI routing."""
-    rid = request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
+    rid = _sanitize_request_id(request.headers.get("x-request-id"))
     request.state.rid = rid
     path = request.url.path
     t0 = time.time()
