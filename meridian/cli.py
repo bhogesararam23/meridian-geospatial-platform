@@ -102,6 +102,14 @@ def cmd_archive_purge_tmp(args) -> int:
     return 0 if rep.get("ok") else 1
 
 
+def cmd_archive_incoming_staleness(args) -> int:
+    """Age report for interrupted put leftovers (never deletes)."""
+    store = _store(args.root)
+    rep = store.incoming_staleness_report(grace_s=float(args.grace_s))
+    print(json.dumps(rep, indent=2, sort_keys=True, default=str))
+    return 0
+
+
 def cmd_archive_gc(args) -> int:
     """Reference-safe GC of unreferenced CAS blobs (default dry-run)."""
     store = _store(args.root)
@@ -1147,6 +1155,14 @@ def main(argv=None) -> int:
     ppt.add_argument("--root", default=str(DEFAULT_ROOT))
     ppt.add_argument("--dry-run", action="store_true")
     ppt.set_defaults(fn=cmd_archive_purge_tmp)
+    pis = asub.add_parser(
+        "incoming-staleness",
+        help="age report for .incoming- / .tmp- leftovers (never deletes)")
+    pis.add_argument("--root", default=str(DEFAULT_ROOT))
+    pis.add_argument(
+        "--grace-s", type=float, default=3600.0,
+        help="age above which leftovers are marked stale (default 3600)")
+    pis.set_defaults(fn=cmd_archive_incoming_staleness)
     pgc = asub.add_parser(
         "gc",
         help="GC unreferenced CAS blobs (dry-run by default; never deletes ledger refs)")

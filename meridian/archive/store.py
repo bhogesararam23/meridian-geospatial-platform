@@ -642,6 +642,70 @@ class ArchiveStore:
             "path": str(self.root),
         }
 
+    def incoming_staleness_report(
+            self, *, grace_s: float = 3600.0, now: float | None = None,
+    ) -> dict:
+        """Age report for interrupted ``.incoming-*`` / ``.tmp-`` leftovers.
+
+        Does **not** delete. Entries older than ``grace_s`` are marked
+        ``stale`` so ops can decide on ``purge_tmp``. Protects in-progress
+        writes within the grace window.
+        """
+        import time as _time
+        if grace_s < 0:
+            raise ValueError("grace_s must be >= 0")
+        t0 = float(now if now is not None else _time.time())
+        rows: list[dict] = []
+        candidates: list = []
+        if self.blobs.is_dir():
+            for p in sorted(self.blobs.rglob("*")):
+                if p.is_file() and ".tmp-" in p.name:
+                    candidates.append(p)
+        if self.root.is_dir():
+            for p in sorted(self.root.iterdir()):
+                if p.is_file() and p.name.startswith(".incoming-"):
+                    candidates.append(p)
+        stale = 0
+        fresh = 0
+        for p in candidates:
+            try:
+                mtime = p.stat().st_mtime
+                size = p.stat().st_size
+            except OSError as e:
+                rows.append({
+                    "path": str(p), "error": str(e), "stale": None,
+                })
+                continue
+            age = max(0.0, t0 - float(mtime))
+            is_stale = age > float(grace_s)
+            if is_stale:
+                stale += 1
+            else:
+                fresh += 1
+            rows.append({
+                "path": str(p),
+                "size_bytes": int(size),
+                "mtime": mtime,
+                "age_s": round(age, 3),
+                "stale": is_stale,
+                "kind": (
+                    "incoming" if p.name.startswith(".incoming-") else "tmp"
+                ),
+            })
+        return {
+            "ok": True,
+            "grace_s": float(grace_s),
+            "candidate_count": len(rows),
+            "stale_count": stale,
+            "fresh_count": fresh,
+            "candidates": rows,
+            "path": str(self.root),
+            "note": (
+                "Staleness report only — call purge_tmp to remove; "
+                "never deletes referenced CAS objects."
+            ),
+        }
+
     def acknowledge_external_blob(
             self, sha256: str, *, size_bytes: int | None = None,
             source: str = "<external>", meta: dict | None = None,

@@ -62,6 +62,26 @@ class ArchivePurgeTmpTest(unittest.TestCase):
             inv2 = store.inventory()
             self.assertEqual(inv2.get("incoming_leftover_count"), 0)
 
+    def test_incoming_staleness_report(self):
+        with tempfile.TemporaryDirectory() as td:
+            store = ArchiveStore(Path(td) / "archive")
+            store.put_stream(io.BytesIO(b"kept"), meta={"t": 1})
+            incoming = store.root / ".incoming-stale"
+            incoming.write_bytes(b"old")
+            # Force mtime into the past relative to grace.
+            old = 1_700_000_000.0
+            os.utime(incoming, (old, old))
+            rep = store.incoming_staleness_report(
+                grace_s=60.0, now=old + 3600.0)
+            self.assertEqual(rep["stale_count"], 1)
+            self.assertEqual(rep["fresh_count"], 0)
+            self.assertTrue(rep["candidates"][0]["stale"])
+            fresh = store.incoming_staleness_report(
+                grace_s=10_000.0, now=old + 1.0)
+            self.assertEqual(fresh["stale_count"], 0)
+            self.assertEqual(fresh["fresh_count"], 1)
+            self.assertTrue(incoming.exists())  # report never deletes
+
     def test_cli_purge_tmp(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "archive"
