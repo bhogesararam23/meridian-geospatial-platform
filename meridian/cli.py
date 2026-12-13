@@ -196,6 +196,19 @@ def cmd_archive_verify_blobs(args) -> int:
     return 0 if rep.get("ok") else 1
 
 
+def cmd_archive_stream_verify(args) -> int:
+    """Stream-hash a filesystem path and compare to an expected digest."""
+    from .archive.stream_verify import verify_path
+    try:
+        rep = verify_path(args.path, args.expected_sha256,
+                          chunk=int(args.chunk))
+    except (OSError, ValueError) as e:
+        print(json.dumps({"ok": False, "error": str(e)}, indent=2))
+        return 1
+    print(json.dumps(rep, indent=2, sort_keys=True))
+    return 0 if rep.get("ok") else 1
+
+
 def cmd_archive_read_range(args) -> int:
     """Partial CAS blob read; writes bytes to --out or stdout.buffer."""
     import base64
@@ -928,6 +941,13 @@ def main(argv=None) -> int:
     pvb.add_argument("sha256", nargs="+")
     pvb.add_argument("--root", default=str(DEFAULT_ROOT))
     pvb.set_defaults(fn=cmd_archive_verify_blobs)
+    psv = asub.add_parser(
+        "stream-verify",
+        help="chunked SHA-256 verify of a filesystem path (large artifacts)")
+    psv.add_argument("path")
+    psv.add_argument("expected_sha256")
+    psv.add_argument("--chunk", type=int, default=1024 * 1024)
+    psv.set_defaults(fn=cmd_archive_stream_verify)
     prr = asub.add_parser(
         "read-range", help="partial CAS blob read (local Range analogue)")
     prr.add_argument("sha256")
