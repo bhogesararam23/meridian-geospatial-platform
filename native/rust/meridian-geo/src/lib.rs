@@ -7,9 +7,11 @@
 //!
 //! This crate is not yet wired into production services.
 
+mod connectivity;
 mod edge_route;
 pub mod mrgbin;
 
+pub use connectivity::{undirected_components, ComponentStats};
 pub use edge_route::{
     car_speed_kmh, Edge, EdgeGraph, Objective, Oneway, RouteResult, RouteSegment,
 };

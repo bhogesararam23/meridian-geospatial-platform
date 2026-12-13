@@ -6,7 +6,8 @@
 //! ```
 
 use meridian_geo::{
-    haversine_batch_m, haversine_m, mrgbin, Digraph, Edge, EdgeGraph, Objective, Oneway,
+    haversine_batch_m, haversine_m, mrgbin, undirected_components, Digraph, Edge, EdgeGraph,
+    Objective, Oneway,
 };
 use std::env;
 use std::io::{self, Read};
@@ -27,6 +28,7 @@ fn main() -> ExitCode {
         Some("edge-route-bin-server") => cmd_edge_route_bin_server(args),
         Some("encode-mvt-demo") => cmd_encode_mvt_demo(args),
         Some("encode-mvt-layers") => cmd_encode_mvt_layers(),
+        Some("graph-connectivity") => cmd_graph_connectivity(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -44,11 +46,48 @@ fn main() -> ExitCode {
                  edge-route-bin --graph g.mrgbin --query q.json\n\
                  edge-route-bin-server --graph g.mrgbin  # JSON queries on stdin\n\
                  encode-mvt-demo --features N > tile.mvt\n\
-                 encode-mvt-layers < layers.json > tile.mvt"
+                 encode-mvt-layers < layers.json > tile.mvt\n\
+                 graph-connectivity --graph g.mrgbin"
             );
             ExitCode::from(2)
         }
     }
+}
+
+fn cmd_graph_connectivity(mut args: impl Iterator<Item = String>) -> ExitCode {
+    let mut graph: Option<PathBuf> = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--graph", Some(v)) => graph = Some(PathBuf::from(v)),
+            _ => {
+                eprintln!("usage: graph-connectivity --graph g.mrgbin");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(path) = graph else {
+        eprintln!("usage: graph-connectivity --graph g.mrgbin");
+        return ExitCode::from(2);
+    };
+    let g = match mrgbin::load_graph(&path) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("load: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    let s = undirected_components(&g);
+    let out = serde_json::json!({
+        "nodes": g.adj.len(),
+        "edges": g.edges.len(),
+        "components": s.component_count,
+        "largest_nodes": s.largest_nodes,
+        "largest_ppm": s.largest_fraction,
+        "isolated_nodes": s.isolated_nodes,
+        "top_sizes": s.top_sizes,
+    });
+    println!("{out}");
+    ExitCode::SUCCESS
 }
 
 fn route_query_value(g: &EdgeGraph, v: &serde_json::Value) -> serde_json::Value {
