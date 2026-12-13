@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -112,51 +114,77 @@ func publishLocalFile(t Ticket) Result {
 		Fetcher: fetcher, DatasetID: t.DatasetID}
 }
 
-// rejectNonPublicHost resolves the URL hostname and refuses private,
-// loopback, link-local, and unspecified addresses (SSRF guard). Full
-// DNS-pinning parity with Python urlsafety remains a later slice.
-func rejectNonPublicHost(raw string) error {
+func ipIsDenied(ip net.IP) bool {
+	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() ||
+		ip.IsLinkLocalMulticast() || ip.IsUnspecified() || !ip.IsGlobalUnicast()
+}
+
+// resolvePublicIP resolves hostname, refuses non-public addresses, returns
+// the first allowed IP for dial pinning (DNS-rebinding TOCTOU mitigation).
+func resolvePublicIP(raw string) (hostname string, pinned net.IP, err error) {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return err
+		return "", nil, err
 	}
 	host := u.Hostname()
 	if host == "" {
-		return fmt.Errorf("missing host")
+		return "", nil, fmt.Errorf("missing host")
 	}
 	if ip := net.ParseIP(host); ip != nil {
-		if !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() ||
-			ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
-			return fmt.Errorf("non-public IP literal refused")
+		if ipIsDenied(ip) {
+			return "", nil, fmt.Errorf("non-public IP literal refused")
 		}
-		return nil
+		return host, ip, nil
 	}
 	ips, err := net.LookupIP(host)
 	if err != nil {
-		return err
+		return "", nil, err
 	}
 	if len(ips) == 0 {
-		return fmt.Errorf("no A/AAAA records")
+		return "", nil, fmt.Errorf("no A/AAAA records")
 	}
 	for _, ip := range ips {
-		if ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() ||
-			ip.IsLinkLocalMulticast() || ip.IsUnspecified() || !ip.IsGlobalUnicast() {
-			return fmt.Errorf("resolved non-public address refused")
+		if ipIsDenied(ip) {
+			return "", nil, fmt.Errorf("resolved non-public address refused")
 		}
 	}
-	return nil
+	return host, ips[0], nil
 }
 
-func downloadHTTPS(t Ticket) (string, error) {
-	timeout := 120 * time.Second
-	if t.TimeoutS > 0 {
-		timeout = time.Duration(t.TimeoutS * float64(time.Second))
+func rejectNonPublicHost(raw string) error {
+	_, _, err := resolvePublicIP(raw)
+	return err
+}
+
+func pinnedHTTPSClient(timeout time.Duration) *http.Client {
+	transport := &http.Transport{
+		Proxy: nil,
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			host, port, err := net.SplitHostPort(addr)
+			if err != nil {
+				return nil, err
+			}
+			_, pinned, err := resolvePublicIP("https://" + host + "/")
+			if err != nil {
+				return nil, fmt.Errorf("url safety: %w", err)
+			}
+			d := net.Dialer{Timeout: 30 * time.Second}
+			return d.DialContext(ctx, network, net.JoinHostPort(pinned.String(), port))
+		},
+		TLSClientConfig: &tls.Config{
+			MinVersion: tls.VersionTLS12,
+			// ServerName is set from the request Host by net/http; dialing
+			// the pinned IP keeps SNI/hostname verification on the name.
+		},
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          4,
+		IdleConnTimeout:       30 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
 	}
-	if err := rejectNonPublicHost(t.URL); err != nil {
-		return "", fmt.Errorf("url safety: %w", err)
-	}
-	client := &http.Client{
-		Timeout: timeout,
+	return &http.Client{
+		Timeout:   timeout,
+		Transport: transport,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
 				return fmt.Errorf("too many redirects")
@@ -167,6 +195,17 @@ func downloadHTTPS(t Ticket) (string, error) {
 			return nil
 		},
 	}
+}
+
+func downloadHTTPS(t Ticket) (string, error) {
+	timeout := 120 * time.Second
+	if t.TimeoutS > 0 {
+		timeout = time.Duration(t.TimeoutS * float64(time.Second))
+	}
+	if err := rejectNonPublicHost(t.URL); err != nil {
+		return "", fmt.Errorf("url safety: %w", err)
+	}
+	client := pinnedHTTPSClient(timeout)
 	req, err := http.NewRequest(http.MethodGet, t.URL, nil)
 	if err != nil {
 		return "", err

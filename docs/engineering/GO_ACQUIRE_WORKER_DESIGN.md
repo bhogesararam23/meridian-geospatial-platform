@@ -49,7 +49,8 @@ Either `source_path` or `url` (https only).
 1. `meridian-hash` SHA-256 parity.
 2. `meridian-acquire` local-file + HTTPS GET into ArchiveStore blob layout.
 3. SSRF guard: refuse private/loopback/link-local literals and resolved addresses;
-   re-check on redirects (≤5). DNS-pinning TOCTOU parity with Python is deferred.
+   re-check on redirects (≤5). Dial pins to a validated public IP (TLS SNI keeps
+   the hostname) — same TOCTOU class as Python `_open_pinned`.
 4. Python opt-in: `MERIDIAN_ACQUIRE_BIN` + `MERIDIAN_ACQUIRE_USE_GO=1` in `engine.acquire`.
 
 ## Explicitly deferred

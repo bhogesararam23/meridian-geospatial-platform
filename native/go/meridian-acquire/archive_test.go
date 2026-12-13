@@ -24,3 +24,13 @@ func TestRejectNonPublicHost(t *testing.T) {
 		}
 	}
 }
+
+func TestResolvePublicIPLiteral(t *testing.T) {
+	_, ip, err := resolvePublicIP("https://93.184.216.34/x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ip.String() != "93.184.216.34" {
+		t.Fatalf("got %v", ip)
+	}
+}
