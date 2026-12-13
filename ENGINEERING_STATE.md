@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `e97eacf`+ (~292 commits since `ac03957`; prefer `git rev-parse HEAD`).
+**Branch:** `main` = `origin/main` @ `8953b81` (~296 commits since `ac03957`).
 
-**CI:** Native Go **success** on `aaa2245` (**0.1.20**). Canonical **success** through `5d0aa41` / `fed2c3d` / earlier `56fa8b7`; confirm newer HEADs when runs finish. Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
+**CI:** Native Go **success** on `aaa2245` (**0.1.20**). Canonical **success** through `f00deee` / `5d0aa41` / `fed2c3d` / `56fa8b7`; confirm `8953b81`+ when runs finish. Do not re-audit. PG 55432/5432 unreachable locally — reserve/1.3/PITR NOT RUN.
 
 ## Do not repeat
 
@@ -37,29 +37,30 @@
 - HPMS / USGS NTD / BTS NTAD / second-source eval is **not_admitted**; USGS NTD HERE lineage quarantine.
 - Never map `unknown` → asserted `no` (see `directionality.admission_rules`).
 - Acquire scheduler/worker-loop/scheduled_go never bypasses Python dataset authorization.
-- Renderer residencyReport / tile window invalidate are CPU hints — not RSS/GPU.
+- Renderer residencyReport / tile window / fingerprintDecodedTile are CPU hints — not RSS/GPU/screenshots.
 - Soft-mode rights_review_checklist never auto-admits.
 - Production `MERIDIAN_RATELIMIT_RESERVE` default stays **1**.
 - Go drain (0.1.20+) rejects new tickets with `cancelled` until quit.
-- offline-nav `verify_package_structure` is **opt-in** (presence-only paths stay light).
+- offline-nav `verify_package_structure` is **opt-in**.
 
 ## Recently verified (this segment)
 
 - Raster metadata_qc→COG/stats; catalogue `--rehash`; lifecycle content_rehash.
-- Graph coord QC; `package.verify_structure`; offline-nav opt-in fold.
-- Oneway + disconnected differentials; `route-verify` CLI; verification_suite compose.
-- Acquire summarize_run_metrics; Go **0.1.20** CI green `aaa2245`.
-- Renderer `invalidateOutsideTileWindow`; coverage package_structure_gap.
-- Canonical green through `5d0aa41` / `fed2c3d` / `56fa8b7`.
+- Graph coord QC; `package.verify_structure`; offline-nav opt-in; coverage structure gap.
+- Oneway + disconnected differentials; `route-verify` CLI; verification_suite.
+- Acquire metrics; Go **0.1.20** CI green `aaa2245`.
+- Renderer XYZ window + `fingerprintDecodedTile` + decode bench fingerprint.
+- CAS `stream-verify --prefix-length` truncated upload detection.
+- Canonical green through `f00deee`.
 
 ## Active next (15)
 
-1. Confirm Canonical green on `e97eacf`+ / HEAD.
+1. Confirm Canonical + renderer CI on `8953b81`+.
 2. Owner 1.3 serving rebuild via checklist + pilot **55432** (no activate).
 3. Reserve=8 scratch when meridian_test reachable.
 4. ADR-0018 / ADR-0017 owner review.
 5. Actual PITR drill + TLS handshake + pip-audit evidence files.
-6. GPU timing / real MVT fingerprint fixtures.
+6. GPU timing / real MVT fingerprint fixtures beyond sample.mvt.
 7. Soft-mode municipal ADA GIS rights review (per jurisdiction).
 8. Cross-host acquire leases / distributed rate counters (measure first).
 9. Opt-in multi-process encode vs sequential (scratch only).

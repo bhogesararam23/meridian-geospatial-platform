@@ -2,6 +2,10 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Native Go CI `aaa2245` (0.1.20) | **success** | drain reject cancelled |
+| 2026-12-13 | Canonical CI `f00deee` / `5d0aa41` / `fed2c3d` | **success** | state pin / structure QC |
+| 2026-12-13 | `node --test renderer/test/tile_cache.test.mjs` | 10 pass | fingerprintDecodedTile |
+| 2026-12-13 | `tests.test_archive_stream_verify` prefix | 2 OK | truncated upload detect |
 | 2026-12-13 | `go test ./...` meridian-acquire 0.1.20 | OK | drain reject cancelled |
 | 2026-12-13 | `tests.test_raster_stats_plan` + metadata_qc | OK | stats QC gate |
 | 2026-12-13 | `tests.test_package_verify_structure` | 2 OK | package structure QC |

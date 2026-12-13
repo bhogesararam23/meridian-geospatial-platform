@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~296 commits / verify suite + renderer FP + prefix CAS)
+
+route-verify CLI; package structure→coverage; fingerprintDecodedTile;
+stream-verify --prefix-length; Go 0.1.20 CI green `aaa2245`; Canonical
+green `f00deee`. Still blocked: spool activate, LICENSE, 1.3 rebuild,
+live PITR/TLS. Next: CI on HEAD; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~286 commits / structure QC + Go 0.1.20)
 
 Raster metadata_qc→COG/stats; catalogue --rehash; package.verify_structure;
