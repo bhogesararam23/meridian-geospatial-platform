@@ -4,10 +4,11 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (campaign on `main`).
+**HEAD:** verify with `git rev-parse HEAD` (campaign on `main`; ~32
+commits since recovery `ac03957`).
 
-**CI (Campaign 02):** Canonical / Registry / Docs / Native Geo / Native Go
-green through ALT / bi-Dijkstra SHAs; confirm Actions on latest HEAD.
+**CI (Campaign 02):** Canonical green through lifecycle / engine / coverage
+SHAs; Go **0.1.13** pushed — confirm Native Go + Canonical on HEAD.
 Do not re-audit the repository.
 
 ## Do not repeat
@@ -18,7 +19,7 @@ Do not re-audit the repository.
 - No full repository re-audit after compaction — resume from this file.
 - Haversine FFI / PyO3 NDVI / mrgbin memmap deferred; H3/C++/Tauri/WASM not scaffolded.
 - Do not activate 1.2/1.3 spool without owner steps.
-- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.12**).
+- Rebuild stale `meridian-acquire.exe` after Go source changes (**0.1.13**).
 - Spool rebuild must pin pilot PostGIS **55432** (not deploy 55433) — and **restore** env after tests.
 - Do not migrate tile simplify off Shapely/GEOS — Rust RDP measured **slower** (0.74×).
 - Do not replace coverage XYZ cells with geohash.
@@ -37,8 +38,9 @@ Do not re-audit the repository.
 - Directionality + graph_qc structure validation; ROAD_SOURCE_DIRECTIONALITY.
 - CAS GC protect-json / active-routing / read-range / integrity-audit / interrupted-put.
 - mrgbin_publish; engine-batch; engine `route_nodes` uni/bi/ALT.
-- Go worker **0.1.12** metrics; ALT landmarks research; HPMS schema audit (**not admitted**).
+- Go worker **0.1.13** metrics + idempotency_key; ALT landmarks research; HPMS schema audit (**not admitted**).
 - Coverage intel helpers + `coverage intel-summarize`; perf lab registry.
+- Artifact lifecycle checklist; cas_ops_smoke range/audit.
 
 ## Active next (15)
 

@@ -1,5 +1,19 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — artifacts / lab / Go 0.1.13 / engine routes)
+
+Continued (no re-audit). Landed this slice:
+
+- CAS `read_range` + `integrity_audit` + interrupted-put test; cas_ops_smoke extended.
+- Graph structural validation; routing artifact lifecycle checklist (15 stages).
+- Coverage `intel-summarize` CLI; perf lab registry + ALT grid Python reference.
+- Engine facade `route_nodes` / bidirectional / ALT; Go worker **0.1.13**
+  idempotency_key cache.
+- Canonical green through `90397ea` / `7173da9` / `0b124f9` (queue catching up).
+
+Still blocked: spool, LICENSE, production flags. Next: DE ALT scale bench;
+HPMS orientation extract; reserve=8; PITR/TLS; renderer profile.
+
 ## 2026-12-13 (Campaign 02 — GC protect / HPMS / bi-Dijkstra / ALT / Go metrics)
 
 Continued from ENGINEERING_STATE (no re-audit). Landed:

@@ -99,3 +99,8 @@
 | 2026-12-13 | `cargo test bidirectional --lib` | 2 OK | bi-Dijkstra parity |
 | 2026-12-13 | `cargo test alt --lib` | ALT tests OK | landmarks research |
 | 2026-12-13 | `go test ./...` meridian-acquire **0.1.12** | OK | TestWorkerMetricsControl |
+| 2026-12-13 | `go test ./...` meridian-acquire **0.1.13** | OK | TestWorkerIdempotencyKey |
+| 2026-12-13 | `python scripts/cas_ops_smoke.py` | ok (range+audit+purge; go_has) | CAS ops |
+| 2026-12-13 | Canonical CI `90397ea` / `7173da9` / `0b124f9` | **success** | Campaign 02 continuation |
+| 2026-12-13 | `cargo test route_nodes_uni_bi_alt` | OK | engine facade |
+| 2026-12-13 | `python benchmarks/alt_vs_dijkstra_grid.py` | side=80 cost 158 in 0.006 s | results JSON |
