@@ -12,23 +12,31 @@ HTTP gateway not switched.
 
 Source: `benchmarks/results/rust_router_vs_offline_de_2026-12-13.json`.
 
-## Proposed flag
+## Flags (landed)
 
-`MERIDIAN_RUST_ROUTER=1` + `MERIDIAN_MRGBIN=/path/to/de_active.mrgbin`
-(+ `MERIDIAN_GEO_BIN`).
+| Env | Role |
+| --- | --- |
+| `MERIDIAN_RUST_ROUTER=1` | Opt-in keep-alive Dijkstra via `.mrgbin` |
+| `MERIDIAN_MRGBIN` | Path to MRGBIN01 graph |
+| `MERIDIAN_GEO_BIN` | Optional explicit `meridian-geo` binary |
+| `MERIDIAN_RUST_ROUTER_ALT=1` | Prefers edge-fraction ALT when Shortest |
+| `MERIDIAN_RUST_ROUTER_LANDMARKS` | Landmark count (default 8); preprocess at start |
 
-When set, `OfflineRoutingService.route` would:
+When set, `OfflineRoutingService.route`:
 
 1. Snap with existing Python `_snap_one` (package index).
-2. Call `MrgbinRouter.route` with `pkg_index` + fractions.
-3. Convert Rust `segments` via `path_from_rust_result` → `service.assemble_route`
-   (helper landed; serve wire still opt-in / not default).
+2. Call `MrgbinRouter.route` with `pkg_index` + fractions
+   (`algorithm=alt` when ALT ready and objective is shortest).
+3. Convert Rust `segments` via `path_from_rust_result` → `service.assemble_route`.
+
+Fastest objective and alternatives always stay on Dijkstra / Python paths.
 
 ## Non-goals (first wire)
 
 - Replacing PostGIS online snap.
-- Turn restrictions (DE package has zero today).
+- Turn penalties inside ALT.
 - Dropping Python offline path.
+- Making ALT the production default.
 
 ## Rollback
 

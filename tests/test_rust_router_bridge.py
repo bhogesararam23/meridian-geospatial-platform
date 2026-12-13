@@ -88,7 +88,42 @@ class RustRouterBridgeTest(unittest.TestCase):
 
     def test_flag_defaults_off(self):
         os.environ.pop("MERIDIAN_RUST_ROUTER", None)
+        os.environ.pop("MERIDIAN_RUST_ROUTER_ALT", None)
         self.assertFalse(rust_router.rust_router_enabled())
+        self.assertFalse(rust_router.rust_router_alt_enabled())
+
+    def test_edge_alt_matches_dijkstra_cost(self):
+        with tempfile.TemporaryDirectory() as td:
+            gpath = Path(td) / "g.mrgbin"
+            _write_tiny(gpath)
+            with rust_router.MrgbinRouter(
+                    gpath, landmarks=2, prefer_alt=True) as r:
+                self.assertTrue(r.alt_ready)
+                self.assertEqual(r.landmark_count, 2)
+                dijk = r.route(start_edge=0, start_frac=0.5,
+                               goal_edge=1, goal_frac=0.5,
+                               objective="shortest", algorithm="dijkstra")
+                alt = r.route(start_edge=0, start_frac=0.5,
+                              goal_edge=1, goal_frac=0.5,
+                              objective="shortest", algorithm="alt")
+            self.assertTrue(dijk["ok"], dijk)
+            self.assertTrue(alt["ok"], alt)
+            self.assertEqual(alt.get("algorithm"), "edge_alt")
+            self.assertTrue(math.isclose(
+                float(dijk["cost"]), float(alt["cost"]), abs_tol=1e-6))
+            self.assertIn("settled", alt)
+
+    def test_alt_rejected_for_fastest(self):
+        with tempfile.TemporaryDirectory() as td:
+            gpath = Path(td) / "g.mrgbin"
+            _write_tiny(gpath)
+            with rust_router.MrgbinRouter(
+                    gpath, landmarks=2, prefer_alt=True) as r:
+                out = r.route(start_edge=0, start_frac=0.5,
+                              goal_edge=1, goal_frac=0.5,
+                              objective="fastest", algorithm="alt")
+            self.assertFalse(out.get("ok"))
+            self.assertEqual(out.get("error"), "alt_shortest_only")
 
     def test_path_from_rust_segments_assembles(self):
         from meridian.routing import engine, network, service

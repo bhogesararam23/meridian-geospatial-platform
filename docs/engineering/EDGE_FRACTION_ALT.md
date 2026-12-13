@@ -52,8 +52,15 @@ zero) heuristic inside edge-fraction search with ALT requires:
   `route_objective_alt_stats`). Preprocess ~0.25 s excluded.
   JSON: `de_edge_alt_mrgbin_2026-12-13.json`.
 
+## Offline wire (2026-12-13)
+
+`edge-route-bin-server --landmarks N` preprocesses `AltTable` at start.
+Query JSON may set `"algorithm":"alt"` (Shortest only). Python
+`MrgbinRouter` + `MERIDIAN_RUST_ROUTER_ALT=1` prefer ALT when ready.
+Default remains Dijkstra / Python offline.
+
 ## Next implementation slice
 
-1. DE edge-fraction OD sample: ALT vs Dijkstra cost parity + settled.
-2. Fastest objective / turn penalties — keep Dijkstra until measured.
+1. Fastest objective / turn penalties — keep Dijkstra until measured.
+2. Persist landmark tables with graph artefacts (optional MRGBIN sidecar).
 3. Only then consider default changes.

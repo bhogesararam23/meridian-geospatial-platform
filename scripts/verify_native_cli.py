@@ -164,6 +164,21 @@ def main() -> int:
         })
         if not edge_alt_ok:
             report["ok"] = False
+        # Server usage mentions landmarks (no --graph → exit 2).
+        srv = subprocess.run(
+            [str(geo), "edge-route-bin-server"],
+            capture_output=True, text=True,
+        )
+        srv_ok = (
+            srv.returncode == 2
+            and "--landmarks" in (srv.stderr + srv.stdout)
+        )
+        report["checks"].append({
+            "edge_route_bin_server_landmarks": {"returncode": srv.returncode},
+            "ok": srv_ok,
+        })
+        if not srv_ok:
+            report["ok"] = False
     else:
         report["checks"].append({"bin": "meridian-geo", "skipped": True})
 

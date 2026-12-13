@@ -96,7 +96,7 @@ fn main() -> ExitCode {
                  bench-mvt --features N --encodes N\n\
                  edge-route < graph.json\n\
                  edge-route-bin --graph g.mrgbin --query q.json\n\
-                 edge-route-bin-server --graph g.mrgbin  # JSON queries on stdin\n\
+                 edge-route-bin-server --graph g.mrgbin [--landmarks N]\n\
                  encode-mvt-demo --features N > tile.mvt\n\
                  encode-mvt-layers < layers.json > tile.mvt\n\
                  graph-connectivity --graph g.mrgbin\n\
@@ -2336,7 +2336,11 @@ fn cmd_graph_degrees(mut args: impl Iterator<Item = String>) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn route_query_value(g: &EdgeGraph, v: &serde_json::Value) -> serde_json::Value {
+fn route_query_value(
+    g: &EdgeGraph,
+    v: &serde_json::Value,
+    alt: Option<&meridian_geo::AltTable>,
+) -> serde_json::Value {
     let start_edge = v["start_edge"].as_u64().unwrap_or(0) as usize;
     let goal_edge = v["goal_edge"].as_u64().unwrap_or(0) as usize;
     let start_frac = v["start_frac"].as_f64().unwrap_or(0.0);
@@ -2345,8 +2349,31 @@ fn route_query_value(g: &EdgeGraph, v: &serde_json::Value) -> serde_json::Value 
         "fastest" => Objective::Fastest,
         _ => Objective::Shortest,
     };
-    match g.route_objective_detailed(start_edge, start_frac, goal_edge, goal_frac, objective) {
-        Some(r) => {
+    let want_alt = matches!(
+        v["algorithm"].as_str().unwrap_or(""),
+        "alt" | "edge_alt" | "edge-alt"
+    ) || v["alt"].as_bool() == Some(true);
+    let result = if want_alt {
+        if !matches!(objective, Objective::Shortest) {
+            return serde_json::json!({
+                "ok": false,
+                "error": "alt_shortest_only",
+            });
+        }
+        let Some(table) = alt else {
+            return serde_json::json!({
+                "ok": false,
+                "error": "alt_not_preprocessed",
+            });
+        };
+        g.route_objective_alt_stats(start_edge, start_frac, goal_edge, goal_frac, table)
+            .map(|(r, settled)| (r, Some(settled), "edge_alt"))
+    } else {
+        g.route_objective_detailed(start_edge, start_frac, goal_edge, goal_frac, objective)
+            .map(|r| (r, None, "dijkstra"))
+    };
+    match result {
+        Some((r, settled, algo)) => {
             let segs: Vec<_> = r
                 .segments
                 .iter()
@@ -2359,12 +2386,17 @@ fn route_query_value(g: &EdgeGraph, v: &serde_json::Value) -> serde_json::Value 
                     })
                 })
                 .collect();
-            serde_json::json!({
+            let mut out = serde_json::json!({
                 "ok": true,
                 "cost": r.cost,
                 "path": r.path,
                 "segments": segs,
-            })
+                "algorithm": algo,
+            });
+            if let Some(s) = settled {
+                out["settled"] = serde_json::json!(s);
+            }
+            out
         }
         None => serde_json::json!({"ok": false, "error": "unreachable"}),
     }
@@ -2452,7 +2484,7 @@ fn cmd_edge_route_bin(mut args: impl Iterator<Item = String>) -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    println!("{}", route_query_value(&g, &v));
+    println!("{}", route_query_value(&g, &v, None));
     ExitCode::SUCCESS
 }
 
@@ -2462,15 +2494,36 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
     let mut graph = None;
     let mut restrictions = None;
     let mut nodes = None;
+    let mut landmarks: usize = 0;
+    let mut landmark_seed: usize = 0;
     while let Some(a) = args.next() {
         match (a.as_str(), args.next()) {
             ("--graph", Some(v)) => graph = Some(PathBuf::from(v)),
             ("--restrictions", Some(v)) => restrictions = Some(PathBuf::from(v)),
             ("--nodes", Some(v)) => nodes = Some(PathBuf::from(v)),
+            ("--landmarks", Some(v)) => {
+                landmarks = match v.parse() {
+                    Ok(n) => n,
+                    Err(_) => {
+                        eprintln!("bad --landmarks");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
+            ("--landmark-seed", Some(v)) => {
+                landmark_seed = match v.parse() {
+                    Ok(n) => n,
+                    Err(_) => {
+                        eprintln!("bad --landmark-seed");
+                        return ExitCode::from(2);
+                    }
+                };
+            }
             _ => {
                 eprintln!(
                     "usage: edge-route-bin-server --graph PATH \
-                     [--restrictions PATH] [--nodes PATH]"
+                     [--restrictions PATH] [--nodes PATH] \
+                     [--landmarks N] [--landmark-seed N]"
                 );
                 return ExitCode::from(2);
             }
@@ -2479,7 +2532,8 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
     let Some(graph) = graph else {
         eprintln!(
             "usage: edge-route-bin-server --graph PATH \
-             [--restrictions PATH] [--nodes PATH]"
+             [--restrictions PATH] [--nodes PATH] \
+             [--landmarks N] [--landmark-seed N]"
         );
         return ExitCode::from(2);
     };
@@ -2494,6 +2548,15 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
             return ExitCode::from(1);
         }
     };
+    let t_pre = std::time::Instant::now();
+    let alt = if landmarks > 0 && !g.adj.is_empty() {
+        let dig = Digraph::from_edge_graph(&g);
+        let seed = landmark_seed.min(dig.adj.len().saturating_sub(1));
+        Some(meridian_geo::AltTable::build(&dig, landmarks, seed))
+    } else {
+        None
+    };
+    let preprocess_s = t_pre.elapsed().as_secs_f64();
     // One ready line so clients know the graph is resident.
     println!(
         "{}",
@@ -2503,6 +2566,13 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
             "nodes": g.adj.len(),
             "restrictions": g.restrictions.len(),
             "nodes_lonlat": g.node_lonlat.is_some(),
+            "landmarks": alt.as_ref().map(|a| a.landmarks.len()).unwrap_or(0),
+            "alt_ready": alt.is_some(),
+            "alt_preprocess_s": if alt.is_some() {
+                (preprocess_s * 1000.0).round() / 1000.0
+            } else {
+                0.0
+            },
         })
     );
     let _ = io::stdout().flush();
@@ -2521,7 +2591,7 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
         }
         match serde_json::from_str::<serde_json::Value>(t) {
             Ok(v) => {
-                println!("{}", route_query_value(&g, &v));
+                println!("{}", route_query_value(&g, &v, alt.as_ref()));
                 let _ = io::stdout().flush();
             }
             Err(e) => {

@@ -295,8 +295,14 @@ class OfflineRoutingService:
         alts, alt_w = service.alternatives_for(g, snaps, alternatives)
         warnings = self._warnings(g, alternatives) + alt_w
         if used_rust:
-            warnings.append(
-                "route search via rust mrgbin keep-alive (opt-in)")
+            if (rr is not None and getattr(rr, "prefer_alt", False)
+                    and getattr(rr, "alt_ready", False)):
+                warnings.append(
+                    "route search via rust mrgbin edge-ALT keep-alive "
+                    "(opt-in; shortest only)")
+            else:
+                warnings.append(
+                    "route search via rust mrgbin keep-alive (opt-in)")
         return {
             "generation_id": self.generation_id, "profile": profile,
             "objective": objective,

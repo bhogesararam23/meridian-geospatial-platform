@@ -3,6 +3,10 @@
 Python remains the production offline router. When ``MERIDIAN_GEO_BIN`` and
 ``MERIDIAN_RUST_ROUTER=1`` are set, callers can open a keep-alive process
 against an ``.mrgbin`` and issue edge-fraction queries. Default: unused.
+
+Optional edge-fraction ALT: set ``MERIDIAN_RUST_ROUTER_ALT=1`` (and optionally
+``MERIDIAN_RUST_ROUTER_LANDMARKS``, default 8). Preprocess happens at server
+start; queries use ``algorithm=alt`` for Shortest only.
 """
 from __future__ import annotations
 
@@ -31,18 +35,42 @@ def rust_router_enabled() -> bool:
     return flag in ("1", "true", "yes", "on") and geo_bin() is not None
 
 
+def rust_router_alt_enabled() -> bool:
+    flag = os.environ.get("MERIDIAN_RUST_ROUTER_ALT", "").strip().lower()
+    return flag in ("1", "true", "yes", "on")
+
+
+def rust_router_landmarks() -> int:
+    raw = os.environ.get("MERIDIAN_RUST_ROUTER_LANDMARKS", "").strip()
+    if not raw:
+        return 8
+    try:
+        n = int(raw)
+    except ValueError:
+        return 8
+    return max(0, n)
+
+
 class MrgbinRouter:
     """Keep-alive client for ``edge-route-bin-server``."""
 
     def __init__(self, graph_path: str | os.PathLike, *, bin_path: str | None = None,
                  restrictions_path: str | os.PathLike | None = None,
-                 nodes_path: str | os.PathLike | None = None):
+                 nodes_path: str | os.PathLike | None = None,
+                 landmarks: int | None = None,
+                 landmark_seed: int = 0,
+                 prefer_alt: bool | None = None):
         self.graph_path = str(graph_path)
         self.bin_path = bin_path or geo_bin()
         if not self.bin_path:
             raise RuntimeError("MERIDIAN_GEO_BIN / meridian-geo missing")
         if not Path(self.graph_path).is_file():
             raise FileNotFoundError(self.graph_path)
+        if landmarks is None:
+            landmarks = rust_router_landmarks() if rust_router_alt_enabled() else 0
+        if prefer_alt is None:
+            prefer_alt = rust_router_alt_enabled() and landmarks > 0
+        self.prefer_alt = bool(prefer_alt)
         # Auto-discover export_mrgbin sidecars
         side = restrictions_path
         if side is None:
@@ -67,6 +95,9 @@ class MrgbinRouter:
             if not Path(nodes).is_file():
                 raise FileNotFoundError(nodes)
             cmd.extend(["--nodes", nodes])
+        if landmarks and landmarks > 0:
+            cmd.extend(["--landmarks", str(int(landmarks)),
+                        "--landmark-seed", str(int(landmark_seed))])
         self.restrictions_path = side
         self.nodes_path = nodes
         self._proc = subprocess.Popen(
@@ -93,17 +124,31 @@ class MrgbinRouter:
         self.restriction_count = int(ready.get("restrictions") or 0)
         self.node_count = int(ready.get("nodes") or 0)
         self.nodes_lonlat = bool(ready.get("nodes_lonlat"))
+        self.landmark_count = int(ready.get("landmarks") or 0)
+        self.alt_ready = bool(ready.get("alt_ready"))
+        self.alt_preprocess_s = float(ready.get("alt_preprocess_s") or 0.0)
+        if self.prefer_alt and not self.alt_ready:
+            # Fall back silently — Dijkstra still works.
+            self.prefer_alt = False
 
     def route(self, *, start_edge: int, start_frac: float,
               goal_edge: int, goal_frac: float,
-              objective: str = "shortest") -> dict:
+              objective: str = "shortest",
+              algorithm: str | None = None) -> dict:
         assert self._proc.stdin is not None and self._proc.stdout is not None
+        if algorithm is None:
+            if (self.prefer_alt and self.alt_ready
+                    and objective == "shortest"):
+                algorithm = "alt"
+            else:
+                algorithm = "dijkstra"
         q = {
             "start_edge": start_edge,
             "start_frac": start_frac,
             "goal_edge": goal_edge,
             "goal_frac": goal_frac,
             "objective": objective,
+            "algorithm": algorithm,
         }
         self._proc.stdin.write(json.dumps(q) + "\n")
         self._proc.stdin.flush()
@@ -162,9 +207,10 @@ def path_from_rust_result(g, rust: dict) -> dict | None:
             "f0": f0,
             "f1": f1,
         })
+    router = "rust_mrgbin_alt" if rust.get("algorithm") == "edge_alt" else "rust_mrgbin"
     return {
         "segments": segments,
         "cost": float(rust["cost"]),
-        "expanded": 0,
-        "router": "rust_mrgbin",
+        "expanded": int(rust.get("settled") or 0),
+        "router": router,
     }
