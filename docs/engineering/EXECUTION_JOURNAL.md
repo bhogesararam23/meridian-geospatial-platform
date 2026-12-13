@@ -1,5 +1,12 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — **300** commits / sparse offline routes)
+
+Sparse fixtures + OfflineRoutingService disconnect/polar tests;
+extract resume/batch; stream-verify prefix; renderer fingerprint;
+route-verify; Go 0.1.20 CI green. Still blocked: spool activate, LICENSE,
+1.3 rebuild (55432), live PITR/TLS. Next: CI on HEAD; keep integrating.
+
 ## 2026-12-13 (Campaign 02 — ~296 commits / verify suite + renderer FP + prefix CAS)
 
 route-verify CLI; package structure→coverage; fingerprintDecodedTile;
