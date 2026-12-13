@@ -38,6 +38,8 @@ fn main() -> ExitCode {
         Some("simplify-rdp") => cmd_simplify_rdp(args),
         Some("clip-polyline") => cmd_clip_polyline(args),
         Some("bearing") => cmd_bearing(args),
+        Some("destination") => cmd_destination(args),
+        Some("point-in-ring") => cmd_point_in_ring(args),
         Some("filter-bbox") => cmd_filter_bbox(args),
         Some("geohash-encode") => cmd_geohash_encode(args),
         Some("geohash-decode") => cmd_geohash_decode(args),
@@ -73,6 +75,8 @@ fn main() -> ExitCode {
                  bench-simplify-rdp --points N --iters N --tol F\n\
                  clip-polyline --minx F --miny F --maxx F --maxy F < [[x,y],...]\n\
                  bearing --lon1 F --lat1 F --lon2 F --lat2 F\n\
+                 destination --lon F --lat F --bearing F --distance-m F\n\
+                 point-in-ring --x F --y F < [[x,y],...]\n\
                  filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]\n\
                  geohash-encode --lon F --lat F --precision N\n\
                  geohash-decode --hash STR\n\
@@ -411,6 +415,95 @@ fn cmd_bearing(mut args: impl Iterator<Item = String>) -> ExitCode {
     };
     let b = bearing_deg(lon1, lat1, lon2, lat2);
     println!("{}", serde_json::json!({"bearing_deg": b}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_destination(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::destination_point;
+
+    let mut lon = None;
+    let mut lat = None;
+    let mut bearing = None;
+    let mut distance_m = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon", Some(v)) => lon = v.parse().ok(),
+            ("--lat", Some(v)) => lat = v.parse().ok(),
+            ("--bearing", Some(v)) => bearing = v.parse().ok(),
+            ("--distance-m", Some(v)) => distance_m = v.parse().ok(),
+            _ => {
+                eprintln!(
+                    "usage: destination --lon F --lat F --bearing F --distance-m F"
+                );
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(lon), Some(lat), Some(bearing), Some(distance_m)) =
+        (lon, lat, bearing, distance_m)
+    else {
+        eprintln!("usage: destination --lon F --lat F --bearing F --distance-m F");
+        return ExitCode::from(2);
+    };
+    let [olon, olat] = destination_point(lon, lat, bearing, distance_m);
+    println!("{}", serde_json::json!({"lon": olon, "lat": olat}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_point_in_ring(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::point_in_ring;
+
+    let mut x = None;
+    let mut y = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--x", Some(v)) => x = v.parse().ok(),
+            ("--y", Some(v)) => y = v.parse().ok(),
+            _ => {
+                eprintln!("usage: point-in-ring --x F --y F < [[x,y],...]");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(x), Some(y)) = (x, y) else {
+        eprintln!("usage: point-in-ring --x F --y F < [[x,y],...]");
+        return ExitCode::from(2);
+    };
+    let mut buf = String::new();
+    if io::stdin().read_to_string(&mut buf).is_err() {
+        eprintln!("failed to read stdin");
+        return ExitCode::from(2);
+    }
+    let raw: serde_json::Value = match serde_json::from_str(&buf) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("invalid JSON: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let arr = match raw.as_array() {
+        Some(a) => a,
+        None => {
+            eprintln!("expected JSON array of [x,y]");
+            return ExitCode::from(2);
+        }
+    };
+    let mut ring: Vec<[f64; 2]> = Vec::with_capacity(arr.len());
+    for p in arr {
+        let pair = match p.as_array() {
+            Some(a) if a.len() >= 2 => a,
+            _ => {
+                eprintln!("expected [x,y] pairs");
+                return ExitCode::from(2);
+            }
+        };
+        ring.push([
+            pair[0].as_f64().unwrap_or(f64::NAN),
+            pair[1].as_f64().unwrap_or(f64::NAN),
+        ]);
+    }
+    let inside = point_in_ring(x, y, &ring);
+    println!("{}", serde_json::json!({"inside": inside}));
     ExitCode::SUCCESS
 }
 

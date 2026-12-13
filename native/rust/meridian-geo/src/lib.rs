@@ -11,6 +11,7 @@ mod antimeridian;
 mod bbox;
 mod clip;
 mod connectivity;
+mod destination;
 mod geohash;
 mod terrain;
 mod edge_route;
@@ -24,6 +25,7 @@ mod webmerc;
 pub use antimeridian::{normalize_lon, split_bbox as split_antimeridian_bbox};
 pub use bbox::{filter_points_in_aabb, point_in_aabb};
 pub use clip::{clip_polyline, clip_segment, Aabb};
+pub use destination::destination_point;
 pub use geohash::{decode as geohash_decode, encode as geohash_encode};
 pub use terrain::{
     aspect_deg as terrain_aspect_deg, hillshade as terrain_hillshade,
@@ -37,7 +39,7 @@ pub use edge_route::{
 };
 pub use ndvi::{normalised_difference as ndvi_normalised_difference, NODATA as NDVI_NODATA};
 pub use normalize::normalize_name;
-pub use ring::{flip_y, signed_area};
+pub use ring::{flip_y, point_in_ring, signed_area};
 pub use simplify::simplify_rdp;
 pub use webmerc::{tile_xy as webmerc_tile_xy, MAX_LAT as WEBMERC_MAX_LAT};
 

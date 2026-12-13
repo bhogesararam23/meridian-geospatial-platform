@@ -1,5 +1,43 @@
 //! Polygon ring helpers for MVT / geometry parity.
 
+/// Even-odd point-in-ring (ray casting) with half-open vertex rule.
+///
+/// Treats the ring as a planar polygon in the ring's coordinate units
+/// (lon/lat degrees or projected metres). Boundary points may return
+/// either true or false depending on edge orientation — callers that
+/// need an explicit Boundary result should add a separate on-edge test.
+///
+/// Exterior rings: odd crossings ⇒ inside. Does not handle holes; test
+/// holes separately and XOR / subtract.
+pub fn point_in_ring(x: f64, y: f64, ring: &[[f64; 2]]) -> bool {
+    if ring.len() < 3 {
+        return false;
+    }
+    let n = if ring.first() == ring.last() && ring.len() > 1 {
+        ring.len() - 1
+    } else {
+        ring.len()
+    };
+    if n < 3 {
+        return false;
+    }
+    let mut inside = false;
+    let mut j = n - 1;
+    for i in 0..n {
+        let (xi, yi) = (ring[i][0], ring[i][1]);
+        let (xj, yj) = (ring[j][0], ring[j][1]);
+        // Half-open: cross only when the edge straddles y with the
+        // upper vertex exclusive — avoids double-counting vertices.
+        let crosses = ((yi > y) != (yj > y))
+            && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+        if crosses {
+            inside = !inside;
+        }
+        j = i;
+    }
+    inside
+}
+
 /// Signed area via shoelace (positive = counter-clockwise for y-up).
 pub fn signed_area(ring: &[[f64; 2]]) -> f64 {
     if ring.len() < 3 {
@@ -31,6 +69,14 @@ mod tests {
     fn unit_square_ccw_positive_y_up() {
         let ring = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [0.0, 0.0]];
         assert!(signed_area(&ring) > 0.0);
+    }
+
+    #[test]
+    fn point_in_unit_square() {
+        let ring = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [0.0, 0.0]];
+        assert!(point_in_ring(0.5, 0.5, &ring));
+        assert!(!point_in_ring(1.5, 0.5, &ring));
+        assert!(!point_in_ring(-0.1, 0.5, &ring));
     }
 
     #[test]
