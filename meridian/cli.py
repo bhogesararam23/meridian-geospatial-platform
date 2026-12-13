@@ -106,11 +106,23 @@ def cmd_archive_gc(args) -> int:
     """Reference-safe GC of unreferenced CAS blobs (default dry-run)."""
     store = _store(args.root)
     protect = set(args.protect or [])
+    if args.protect_json:
+        from .archive.gc_protect import protect_set_from_records, sha_from_record
+        raw = Path(args.protect_json).read_text(encoding="utf-8")
+        doc = json.loads(raw)
+        if isinstance(doc, list):
+            protect |= protect_set_from_records(doc)
+        elif isinstance(doc, dict):
+            if "records" in doc and isinstance(doc["records"], list):
+                protect |= protect_set_from_records(doc["records"])
+            else:
+                protect |= sha_from_record(doc)
     rep = store.gc_unreferenced(
         dry_run=not bool(args.execute),
         protect_sha256=protect,
         min_age_s=float(args.min_age_s),
     )
+    rep["protect_count"] = len(protect)
     print(json.dumps(rep, indent=2, sort_keys=True))
     return 0 if rep.get("ok") else 1
 
@@ -783,6 +795,9 @@ def main(argv=None) -> int:
     pgc.add_argument(
         "--protect", action="append", default=[],
         help="sha256 to keep even if unreferenced (repeatable)")
+    pgc.add_argument(
+        "--protect-json", default=None,
+        help="JSON file of locator records (package/mrgbin) to protect")
     pgc.add_argument(
         "--min-age-s", type=float, default=3600.0,
         help="grace period; skip blobs newer than this many seconds")
