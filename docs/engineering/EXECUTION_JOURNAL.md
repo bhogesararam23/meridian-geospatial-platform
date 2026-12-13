@@ -1,5 +1,13 @@
 # Execution journal
 
+## 2026-12-13 (Campaign 02 — ~148 commits / DB budget)
+
+Continued: opt-in `MERIDIAN_PG_BUDGET` connection exhaustion guard;
+supply-chain probe; visual fingerprint lab; tile shards; MRALT CAS.
+Go **0.1.17** CI green. HEAD `1f3f505`. Still blocked: spool activate,
+LICENSE, production flags, 1.3 rebuild (needs pilot 55432). Next:
+Canonical confirm; owner 1.3; PITR/TLS; GPU; budget metrics wire.
+
 ## 2026-12-13 (Campaign 02 — ~145 commits / visual FP / supply-chain)
 
 Continued: renderer visual fingerprint lab entry; supply-chain probe

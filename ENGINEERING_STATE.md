@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-13 (Campaign 02 continuation).
 
-**Branch:** `main` = `origin/main` @ `e882f6a` (~145 commits since `ac03957`).
+**Branch:** `main` = `origin/main` @ `1f3f505` (~148 commits since `ac03957`).
 
 **CI:** Native Go **0.1.17** success. Native Geo success on MRALT01.
 Confirm latest HEAD Canonical. Do not re-audit.
@@ -29,6 +29,7 @@ Confirm latest HEAD Canonical. Do not re-audit.
 - meridian_test probe can hang — do not block on unreachable PG.
 - 1.3 serving checklist dry only unless port=55432.
 - Tile parallel shards are research-only — production encode stays sequential.
+- `MERIDIAN_PG_BUDGET` default off — do not enable in production without review.
 
 ## Recently verified (this segment)
 
@@ -36,9 +37,9 @@ Confirm latest HEAD Canonical. Do not re-audit.
 - Go **0.1.16** rate-table; **0.1.17** `.incoming-` purge (CI green).
 - Accessibility / terrain / multimodal / map-match QC / soft-mode inventory.
 - Catalogue retire/pin/audit; coverage conflict+freshness Q&A.
-- Renderer TileCache + visual fingerprint lab entry (20).
+- Renderer TileCache + visual fingerprint lab (20 entries).
 - Tile spool recovery_report + shard_plan; COG geo window tests.
-- `supply_chain_probe.py` honesty gate (exit 2 without real audit).
+- Supply-chain probe honesty gate; process-local DB connection budget (opt-in).
 
 ## Active next (15)
 
@@ -52,7 +53,7 @@ Confirm latest HEAD Canonical. Do not re-audit.
 8. Soft-mode admitted source research (not OSM product merge).
 9. Cross-host acquire leases / distributed rate counters.
 10. Opt-in multi-process encode bench vs sequential (scratch only).
-11. Time-dependent / transit research only with admitted feeds.
+11. Wire budget gauges into gateway `/metrics` when opted in.
 12. DE ALT publish end-to-end with mralt attach (local CAS only).
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
