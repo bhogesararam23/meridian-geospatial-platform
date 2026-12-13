@@ -25,6 +25,17 @@ class GcProtectTest(unittest.TestCase):
             sha_from_text(f"routing/graph/{sha}.mrgpkg.json.gz"), {sha})
         self.assertEqual(
             sha_from_text(f"routing/mrgbin/{sha}.mrgbin"), {sha})
+        self.assertEqual(
+            sha_from_text(f"routing/alt/{sha}.mralt"), {sha})
+
+    def test_mralt_record_protects_graph_and_sidecar(self):
+        g, a = "9" * 64, "8" * 64
+        rec = {"mralt": {
+            "sha256": a, "graph_sha256": g,
+            "key": f"routing/alt/{a}.mralt",
+        }}
+        self.assertEqual(sha_from_record(rec), {a, g})
+
 
     def test_record_nested_package(self):
         sha = "b" * 64

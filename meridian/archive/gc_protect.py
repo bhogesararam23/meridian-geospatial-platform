@@ -11,7 +11,7 @@ from typing import Iterable, Mapping
 
 _SHA_RE = re.compile(r"\b([a-fA-F0-9]{64})\b")
 _KEY_SHA_RE = re.compile(
-    r"(?:^|/)(?:routing/(?:graph|mrgbin|overlay|partition_set)|tiles?|archive)"
+    r"(?:^|/)(?:routing/(?:graph|mrgbin|overlay|partition_set|alt)|tiles?|archive)"
     r"/([a-fA-F0-9]{64})(?:\.|$)"
 )
 
@@ -35,7 +35,7 @@ def sha_from_record(rec: Mapping | None) -> set[str]:
     out: set[str] = set()
     for key in (
         "sha256", "payload_sha256", "digest", "content_sha256",
-        "overlay_sha256", "partition_set_sha256",
+        "overlay_sha256", "partition_set_sha256", "graph_sha256",
     ):
         v = rec.get(key)
         if isinstance(v, str) and len(v) == 64:
@@ -49,7 +49,8 @@ def sha_from_record(rec: Mapping | None) -> set[str]:
         out |= sha_from_text(rec.get(key) if isinstance(rec.get(key), str) else None)
     nested = (
         rec.get("package") or rec.get("mrgbin") or rec.get("artifact")
-        or rec.get("mrgovl") or rec.get("overlay")
+        or rec.get("mrgovl") or rec.get("overlay") or rec.get("mralt")
+        or rec.get("alt")
     )
     if isinstance(nested, dict):
         out |= sha_from_record(nested)
