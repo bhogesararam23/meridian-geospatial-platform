@@ -22,12 +22,18 @@ class DisasterRecoveryTest(unittest.TestCase):
             standby_release_id="rel-standby",
             failed_release_id="rel-failed",
             migration_id="m1",
+            cluster_id="pilot",
+            tls_endpoint="https://localhost:8443/health",
         )
         self.assertFalse(plan["dr_complete"])
         self.assertIsNotNone(plan["migration"])
+        self.assertIsNotNone(plan["backup"])
+        self.assertIsNotNone(plan["tls"])
         empty = score_disaster_recovery(plan, {})
         self.assertFalse(empty["evidence_complete"])
         self.assertIn("deploy", empty["missing_sections"])
+        self.assertIn("backup", empty["missing_sections"])
+        self.assertIn("tls", empty["missing_sections"])
 
 
 if __name__ == "__main__":

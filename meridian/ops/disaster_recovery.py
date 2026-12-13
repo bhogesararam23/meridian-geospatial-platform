@@ -7,9 +7,11 @@ from __future__ import annotations
 
 from typing import Mapping
 
+from .backup_plan import plan_backup_pitr, score_backup_pitr
 from .deploy_plan import plan_graceful_deploy, score_deploy_evidence
 from .migration_safety import plan_migration_safety, score_migration_evidence
 from .storage_recovery import plan_storage_recovery, score_storage_recovery
+from .tls_plan import plan_tls_deployment, score_tls_deployment
 
 
 def plan_disaster_recovery(
@@ -19,6 +21,8 @@ def plan_disaster_recovery(
         standby_release_id: str,
         failed_release_id: str,
         migration_id: str | None = None,
+        cluster_id: str | None = None,
+        tls_endpoint: str | None = None,
 ) -> dict:
     """Compose DR sub-plans for an incident."""
     if not str(incident_id).strip():
@@ -32,12 +36,20 @@ def plan_disaster_recovery(
     migration = None
     if migration_id:
         migration = plan_migration_safety(migration_id=migration_id)
+    backup = None
+    if cluster_id:
+        backup = plan_backup_pitr(cluster_id=cluster_id)
+    tls = None
+    if tls_endpoint:
+        tls = plan_tls_deployment(endpoint=tls_endpoint)
     return {
         "ok": True,
         "incident_id": str(incident_id),
         "deploy": deploy,
         "storage": storage,
         "migration": migration,
+        "backup": backup,
+        "tls": tls,
         "dr_complete": False,
         "note": (
             "DR composition only — execute sub-plans with live evidence; "
@@ -47,7 +59,7 @@ def plan_disaster_recovery(
 
 
 def score_disaster_recovery(plan: Mapping, evidence: Mapping) -> dict:
-    """Score nested DR evidence maps: deploy / storage / migration."""
+    """Score nested DR evidence maps: deploy / storage / migration / backup / tls."""
     ev = dict(evidence or {})
     parts = {}
     missing = []
@@ -66,6 +78,16 @@ def score_disaster_recovery(plan: Mapping, evidence: Mapping) -> dict:
             plan["migration"], ev.get("migration") or {})
         if not parts["migration"].get("evidence_complete"):
             missing.append("migration")
+    if plan.get("backup"):
+        parts["backup"] = score_backup_pitr(
+            plan["backup"], ev.get("backup") or {})
+        if not parts["backup"].get("complete"):
+            missing.append("backup")
+    if plan.get("tls"):
+        parts["tls"] = score_tls_deployment(
+            plan["tls"], ev.get("tls") or {})
+        if not parts["tls"].get("complete"):
+            missing.append("tls")
     return {
         "ok": len(missing) == 0 and bool(parts),
         "evidence_complete": len(missing) == 0 and bool(parts),
