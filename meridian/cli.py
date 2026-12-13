@@ -570,6 +570,28 @@ def cmd_coverage(args) -> int:
                 snapshot_sha256=args.snapshot_sha256,
                 feature_classes=args.feature_class or None,
                 base_zoom=args.base_zoom)
+        elif args.sub == "append-points":
+            from pathlib import Path
+            pts = []
+            text = Path(args.points_file).read_text(encoding="utf-8")
+            for line in text.splitlines():
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.startswith("{"):
+                    import json as _json
+                    o = _json.loads(line)
+                    pts.append((float(o["lon"]), float(o["lat"]),
+                                str(o.get("cc") or o.get("country_code")
+                                    or "")))
+                else:
+                    parts = [p.strip() for p in line.split(",")]
+                    pts.append((float(parts[0]), float(parts[1]),
+                                parts[2] if len(parts) > 2 else ""))
+            res = coverage.append_points(
+                conn, layer=args.layer, dataset_id=args.dataset_id,
+                snapshot_sha256=args.snapshot_sha256, points=pts,
+                base_zoom=args.base_zoom)
         elif args.sub == "build-search":
             res = coverage.build_search_layers(conn,
                                                base_zoom=args.base_zoom)
@@ -853,6 +875,16 @@ def main(argv=None) -> int:
                     help="restrict to feature classes (repeatable)")
     cb.add_argument("--base-zoom", type=int, default=8)
     cb.set_defaults(fn=cmd_coverage)
+    cap = csub.add_parser(
+        "append-points",
+        help="incrementally upsert lon/lat points into an existing snapshot")
+    cap.add_argument("--layer", default="staged")
+    cap.add_argument("--dataset-id", default="geonames")
+    cap.add_argument("--snapshot-sha256", required=True)
+    cap.add_argument("--points-file", required=True,
+                     help="NDJSON {lon,lat,cc} or CSV lon,lat[,cc] lines")
+    cap.add_argument("--base-zoom", type=int, default=8)
+    cap.set_defaults(fn=cmd_coverage)
     cs = csub.add_parser("build-search",
                          help="index every ACTIVE search generation")
     cs.add_argument("--base-zoom", type=int, default=8)
