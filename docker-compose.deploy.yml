@@ -8,9 +8,11 @@
 # compose project (default `meridian-geospatial-platform`) — separate
 # containers, networks AND volumes. Dev pilot data is never touched.
 #
-# Only the `web` service publishes a host port. All Meridian services
-# communicate over the internal `meridian` network; the gateway is the
-# single public API surface (/v1/* is proxied to web -> gateway).
+# Only the `web` service publishes a non-loopback host port. PostGIS and
+# (optionally) the tile service bind 127.0.0.1 for operator/CLI smoke.
+# All Meridian services communicate over the internal `meridian` network;
+# the gateway is the single public API surface (/v1/* is proxied to
+# web -> gateway). Do not publish tile/search/routing/raster on 0.0.0.0.
 #
 # Data persistence:
 #   pgdata      -> PostGIS (canonical data, api_keys, usage, rate counters)
@@ -73,11 +75,12 @@ services:
         condition: service_completed_successfully
     networks: [meridian]
     ports:
-      # Host publish for Range/browser smoke against candidate tilesets.
+      # Loopback-only host publish for operator Range/browser smoke.
+      # Not a public surface — the gateway remains the only non-loopback API.
       # Recreate with: docker compose -f docker-compose.deploy.yml --env-file .env.deploy
       #   up -d --force-recreate --no-deps tile
       # Unset host MERIDIAN_PG_DB first — shell exports override .env.deploy.
-      - "${MERIDIAN_TILE_PORT:-8787}:8787"
+      - "127.0.0.1:${MERIDIAN_TILE_PORT:-8787}:8787"
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8787/health',timeout=3).status==200 else 1)\""]

@@ -1,7 +1,10 @@
 # Self-Hosted Deployment (M8 / GEO-0010)
 
 Meridian deploys as one Docker image with per-service commands, fronted
-by a single nginx origin. Only the `web` service publishes a host port.
+by a single nginx origin. Only the `web` service publishes a **non-loopback**
+host port. PostGIS (and the tile service, for operator Range smoke) bind
+`127.0.0.1` only. The unauthenticated tile process must not be reachable
+from other hosts.
 
 ## Architecture
 

@@ -88,5 +88,13 @@ jobs:
           MERIDIAN_ADMIN_TOKEN: ci-only-not-a-secret
         run: >-
           docker compose -f docker-compose.deploy.yml config --quiet
+      - name: Host ports — only web may bind non-loopback
+        env:
+          MERIDIAN_PG_PASSWORD: ci-only-not-a-secret
+          MERIDIAN_ADMIN_TOKEN: ci-only-not-a-secret
+        run: |
+          docker compose -f docker-compose.deploy.yml config --format json > /tmp/compose.json
+          python scripts/check_deploy_host_ports.py /tmp/compose.json
+          python scripts/check_deploy_host_ports.py docker-compose.deploy.yml
       - name: Dockerfile builds (web stage smoke)
         run: docker build -f Dockerfile --target webbuild -t meridian-webbuild-ci .
