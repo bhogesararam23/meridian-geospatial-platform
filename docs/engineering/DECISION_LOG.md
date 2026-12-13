@@ -34,6 +34,18 @@ should keep **y-down** (MVT native). Do not force byte identity with Python
 encoders unless a renderer requires it. Structural parity + documented
 convention is the activation gate, not protobuf bit-identity.
 
+## 2026-12-13 — Defer Rust haversine FFI for search ranking
+
+Synthetic 5000-candidate probe (`benchmarks/rank_haversine_share.py`):
+haversine loop ~2.9 ms (high share vs text sort, low absolute). Retain
+Python `_haversine_m` until real ranking p99 or larger N justifies FFI.
+
+## 2026-12-13 — MVT dual-run activation criterion
+
+Multi-layer partition dual-run (`encode-mvt-layers` + harness) confirms
+structural parity. Production tile encode stays Python until a worker
+migration ADR; dual-run is the regression gate, not byte identity.
+
 ## 2026-12-13 — Shortest excludes turn_penalty seconds
 
 Python ``RoutingGraph`` mixed ``turn_penalty_s`` into ``objective=shortest``

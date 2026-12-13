@@ -36,7 +36,11 @@ Confirmed / remaining:
 1. ~~Capture golden MVT~~ — done (`benchmarks/results/mvt_golden_*_5feat.mvt`).
 2. ~~Decode both~~ — structural compare in `mvt_golden_compare.py`.
 3. Compare rings/properties — **pass** with y-flip.
-4. Raw bytes — still diverge; constrain Rust packing only if a renderer
+4. ~~Dual-run multi-layer partition~~ — `benchmarks/mvt_partition_dual_run.py`
+   (roads/places/water). Structural parity **pass** for both
+   default-Python+y-flip vs Rust and Python `y_coord_down=True` vs Rust
+   (no flip). Bytes still diverge (~249 / 248 / 251).
+5. Raw bytes — still diverge; constrain Rust packing only if a renderer
    requires bit-identical tiles. For Meridian, structural parity may be
    sufficient once tile workers consume a documented coordinate convention.
 
