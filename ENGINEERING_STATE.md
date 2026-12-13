@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** `e9c4f4d` — verify with `git rev-parse HEAD` (`71b6976` → **124** commits).
+**HEAD:** `b14dccb` — verify with `git rev-parse HEAD` (`71b6976` → **128** commits).
 
 ## Do not repeat
 
@@ -14,11 +14,12 @@
 - No full repository re-audit after compaction — resume from this file.
 - Haversine FFI / PyO3 NDVI deferred; H3 dependency not added.
 - Do not activate old 1.2 spool candidate; rebuild under tile build **1.3** first.
+- Rebuild stale `meridian-acquire.exe` after Go source changes (`go build`).
 
 ## Recently verified (continuation)
 
 - Spool MVT property-key byte identity (BUILD 1.3); still not activated.
-- MrgbinRouter auto-loads restrictions sidecar; flip-y / ring-area CLIs.
+- MrgbinRouter restrictions sidecar; flip-y / ring-area; native CLI smoke script.
 - MVT dual-run CI; rate-limit deny refunds; DE connectivity; Go SSRF hardening.
 - NDVI/normalize parity; XYZ DE baseline; H3 note PROPOSED; roadmap waves updated.
 
