@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 !.env.deploy.example
+!.env.integration.example
 *.pem
 *.key
 secrets/
