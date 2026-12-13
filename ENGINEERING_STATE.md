@@ -4,10 +4,10 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (~81 commits since `ac03957`).
+**HEAD:** verify with `git rev-parse HEAD` (~84 commits since `ac03957`).
 
-**CI:** Canonical **success** through `53f8cc4` (overlay helpers). Native
-Geo/Go green on prior digraph/lease work. Confirm latest HEAD. Do not re-audit.
+**CI:** Native Geo **success** on edge-fraction ALT bench (`dd9365e`).
+Canonical green through overlay helpers. Confirm latest HEAD. Do not re-audit.
 
 ## Do not repeat
 
@@ -29,32 +29,32 @@ Geo/Go green on prior digraph/lease work. Confirm latest HEAD. Do not re-audit.
 - HPMS Facility Type one-way ≠ geometry orientation — do not invent yes/reverse.
 - TLS/PITR: config files alone ≠ complete (need handshake / drill evidence).
 - Digraph CLI wall spawn-dominated; undirected grid: uni beats bi/ALT.
-- **DE mrgbin ALT**: settled ratio **0.16×** vs uni; cost parity — grid result does not generalize.
-- No fake global graph coverage; DE quadrant border **0.078%**; stitch protocol **equal=10** on reachable sample.
+- **DE mrgbin ALT (nodes):** settled **0.16×** uni; bi **0.95×**; cost parity.
+- **DE edge-fraction ALT:** cost/path equal 8/8; query wall ALT **slower** than Dijkstra (no f-prune yet).
+- No fake global graph coverage; DE border **0.078%**; stitch equal=10; MRGOVL01 local CAS `7e405fef…`.
 
 ## Recently verified (Campaign 02)
 
-- CI gate; directionality + uncertainty; GC; mrgbin CAS; engine uni/bi/ALT.
-- Go **0.1.14** durable `--idempo-file` + Python file leases + worker-batch lease skip.
-- DE quadrant partition + crosscut + **same-OD stitch** (10 equal / 0 worse / 2 missing).
-- DE ALT preprocess ~0.23–0.28 s (8 L); expansion win recorded.
-- HPMS orientation/LRS field inventory (still not admitted).
-- Coverage intel; renderer decode; TileSpool resume; turn QC.
+- CI gate; directionality + uncertainty; GC concurrent-put; mrgbin CAS.
+- Go **0.1.14** + file leases + worker-batch lease skip.
+- DE partition stitch; ADR-0018 proposed; MRGOVL01 overlay publish (local).
+- DE node ALT + edge-fraction ALT parity benches; renderer draw-budget.
+- HPMS orientation inventory (not admitted).
 
 ## Active next (15)
 
-1. Confirm Actions green on `8f5ee0c`+ (Canonical lagging pushes is normal).
+1. Confirm Actions green on `787f48c`+.
 2. Owner spool vs 1.3 serving rebuild (no activate).
-3. Reserve=8 scratch trial on meridian_test (repeat / higher workers).
-4. Implement `route_objective_alt` per `EDGE_FRACTION_ALT.md` + parity tests.
-5. ~~Bidirectional settled on DE~~ done (~0.95×); RSS for landmark tables.
-6. ~~ADR-0018 drafted~~ proposed — owner acceptance still open.
+3. Reserve=8 scratch when meridian_test is reachable (probe hung earlier).
+4. Edge-fraction ALT f-prune + settled counts (wall time still loses).
+5. Landmark table RSS measurement.
+6. ADR-0018 owner acceptance.
 7. Actual PITR drill + TLS handshake evidence.
 8. Tile serving rebuild under 1.3 (safe env).
-9. GPU timing beyond draw-budget CPU estimate (WebGL/WebGPU profile).
+9. GPU timing beyond draw-budget CPU estimate.
 10. ADR-0017 owner review.
-11. Distributed lease semantics across hosts (file leases are co-located FS only).
-12. Publish DE quadrant overlays via MRGOVL01 into local archive (no commit blobs).
+11. Cross-host acquire leases (file leases are co-located FS only).
+12. Catalogue registration for MRGOVL01 + partition set digests.
 13. LICENSE blocked.
 14. Do not activate spool / LICENSE / production flags.
 15. Keep discovering integrated subsystems.
