@@ -19,3 +19,5 @@
 | 2026-12-13 | Haversine 500k in-process | Python 0.531 s (0.94M rps); Rust release 0.013 s (38.3M rps); ~40× | `benchmarks/results/haversine_py_vs_rust_2026-12-13.json` |
 | 2026-12-13 | Dijkstra grid side=200 | Python 0.106 s; Rust 0.0045 s; cost 398 both; ~23× | `benchmarks/results/dijkstra_grid_py_vs_rust_2026-12-13.json` |
 | 2026-12-13 | `python benchmarks/mvt_encode_baseline.py` | 11.7 encodes/s, 200 features, mean 8250 B | `benchmarks/results/mvt_encode_python_baseline_2026-12-13.json` |
+| 2026-12-13 | `python -m unittest tests.test_meridian_acquire_go` | OK | Go local-file acquire |
+| 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_routing_serve_path` | 2 tests OK | package serve path opt-in |

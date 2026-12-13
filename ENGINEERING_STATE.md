@@ -4,9 +4,9 @@
 
 **Branch:** `main`.
 
-**HEAD:** `d9615800eca8dc91d4403e37e6c9fa5a206b9c57` on `origin/main` when written. Prefer `git rev-parse HEAD`.
+**HEAD:** lands with this file’s commit; verify `git rev-parse HEAD` == `origin/main`.
 
-**Working tree:** clean after this commit.
+**Working tree:** clean after that push.
 
 ## Do not repeat
 
@@ -24,7 +24,7 @@
 
 | Id | State | Next |
 | --- | --- | --- |
-| Delaware package | published | Online prefer-package optional |
+| Delaware package | published | `serve.route` + `MERIDIAN_ROUTING_FROM_PACKAGE` |
 | Rate-limit reserve | default 1; multi-worker OK at 8 | Ops enablement decision |
 | Rust haversine/Dijkstra | ~40× / ~23× | Edge-fraction A* |
 | Rust MVT bench | ~227× throughput, bytes differ | Deterministic parity design |
