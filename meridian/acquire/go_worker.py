@@ -45,7 +45,7 @@ def probe_health() -> dict | None:
         return None
 
 
-def _run_ticket(ticket: dict) -> dict:
+def _run_ticket(ticket: dict, *, require_ok: bool = True) -> dict:
     bin_path = acquire_bin()
     if not bin_path:
         raise RuntimeError("MERIDIAN_ACQUIRE_BIN not set or missing")
@@ -60,7 +60,7 @@ def _run_ticket(ticket: dict) -> dict:
         res = json.loads(proc.stdout)
     except json.JSONDecodeError as e:
         raise RuntimeError(f"go acquire returned non-JSON: {e}") from e
-    if not res.get("ok"):
+    if require_ok and not res.get("ok"):
         raise RuntimeError(res.get("error") or "go acquire failed")
     return res
 
@@ -182,6 +182,25 @@ def stat_blob(*, archive_root: str, expected_sha: str,
         "expected_sha": expected_sha,
         "fetcher": fetcher,
     })
+
+
+def inventory_blobs(*, archive_root: str, dataset_id: str = "",
+                    fetcher: str = "meridian/acquire/go_worker") -> dict:
+    """Fast ledger↔disk inventory without re-hash (meridian-acquire ≥ 0.1.7).
+
+    ``ok`` may be false when missing/unreferenced/tmp leftovers exist; that
+    is a successful inventory report, not a transport failure.
+    """
+    res = _run_ticket({
+        "ticket_version": 1,
+        "op": "inventory_blobs",
+        "dataset_id": dataset_id,
+        "archive_root": archive_root,
+        "fetcher": fetcher,
+    }, require_ok=False)
+    if res.get("error") and "ledger_blob_count" not in res:
+        raise RuntimeError(res["error"])
+    return res
 
 
 def file_url_to_path(url: str) -> str:

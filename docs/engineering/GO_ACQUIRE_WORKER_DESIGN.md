@@ -63,6 +63,8 @@ Either `source_path` or `url` (https only).
    listing (inventory without ledger parse).
 9. `stat_blob` (acquire ≥0.1.6): `os.Stat` a path-derived blob without re-hash
    (fast size check; use `verify_blob` for integrity).
+10. `inventory_blobs` (acquire ≥0.1.7): parse `ledger.jsonl` put/acquire SHAs vs
+    on-disk listing; report missing/unreferenced/tmp leftovers (no re-hash).
 
 ## HTTPS safety (2026-12-13)
 

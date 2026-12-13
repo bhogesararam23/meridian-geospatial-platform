@@ -9,15 +9,16 @@ class GatewayVersionNativeTest(unittest.TestCase):
     def test_native_acquire_when_probe_ok(self):
         from meridian.gateway import server
 
-        fake = {"ok": True, "version": "0.1.6",
+        fake = {"ok": True, "version": "0.1.7",
                 "ops": ["publish", "check_url", "hash_file", "head_url",
-                        "verify_blob", "stat_blob", "list_blobs"]}
+                        "verify_blob", "stat_blob", "list_blobs",
+                        "inventory_blobs"]}
         with mock.patch("meridian.acquire.go_worker.probe_health",
                         return_value=fake):
             out = server.version()
         self.assertEqual(out["api"], "v1")
-        self.assertEqual(out["native"]["acquire"]["version"], "0.1.6")
-        self.assertIn("stat_blob", out["native"]["acquire"]["ops"])
+        self.assertEqual(out["native"]["acquire"]["version"], "0.1.7")
+        self.assertIn("inventory_blobs", out["native"]["acquire"]["ops"])
 
     def test_native_empty_when_probe_none(self):
         from meridian.gateway import server

@@ -58,6 +58,7 @@ class GoWorkerBridgeTest(unittest.TestCase):
         self.assertIn("verify_blob", h.get("ops") or [])
         self.assertIn("list_blobs", h.get("ops") or [])
         self.assertIn("stat_blob", h.get("ops") or [])
+        self.assertIn("inventory_blobs", h.get("ops") or [])
 
     def test_verify_blob_after_publish(self):
         os.environ["MERIDIAN_ACQUIRE_BIN"] = str(_bin())

@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -18,7 +19,7 @@ import (
 )
 
 // AcquireVersion is reported by `version`/`health` and the HTTPS User-Agent.
-const AcquireVersion = "0.1.6"
+const AcquireVersion = "0.1.7"
 
 // Ticket is an acquire job. v1 supports local files; v1.1 adds HTTPS GET
 // when URL is set (policy still decided by Python before ticketing).
@@ -58,8 +59,19 @@ type Result struct {
 	ContentType   string `json:"content_type,omitempty"`
 	ETag          string `json:"etag,omitempty"`
 	// BlobCount / Listing are set by list_blobs.
-	BlobCount int              `json:"blob_count,omitempty"`
-	Listing   []BlobListEntry  `json:"listing,omitempty"`
+	BlobCount int             `json:"blob_count,omitempty"`
+	Listing   []BlobListEntry `json:"listing,omitempty"`
+	// Inventory fields (inventory_blobs, acquire ≥0.1.7) — no content re-hash.
+	// Counts omit omitempty so zeros survive JSON (Python inventory parity).
+	LedgerBlobCount   *int     `json:"ledger_blob_count,omitempty"`
+	DiskBlobCount     *int     `json:"disk_blob_count,omitempty"`
+	ReferencedCount   *int     `json:"referenced_count,omitempty"`
+	MissingCount      *int     `json:"missing_count,omitempty"`
+	UnreferencedCount *int     `json:"unreferenced_count,omitempty"`
+	TmpLeftoverCount  *int     `json:"tmp_leftover_count,omitempty"`
+	Missing           []string `json:"missing,omitempty"`
+	Unreferenced      []string `json:"unreferenced,omitempty"`
+	TmpLeftovers      []string `json:"tmp_leftovers,omitempty"`
 }
 
 // BlobListEntry is one CAS blob discovered under archive_root.
@@ -265,6 +277,88 @@ func statBlobTicket(t Ticket, fetcher string) Result {
 	}
 }
 
+func inventoryBlobsTicket(t Ticket, fetcher string) Result {
+	if t.ArchiveRoot == "" {
+		return Result{OK: false, Error: "archive_root required for inventory_blobs"}
+	}
+	referenced := map[string]struct{}{}
+	ledgerPath := filepath.Join(t.ArchiveRoot, "ledger.jsonl")
+	if data, err := os.ReadFile(ledgerPath); err == nil {
+		for _, line := range strings.Split(string(data), "\n") {
+			line = strings.TrimSpace(line)
+			if line == "" {
+				continue
+			}
+			var e struct {
+				Op     string `json:"op"`
+				SHA256 string `json:"sha256"`
+			}
+			if json.Unmarshal([]byte(line), &e) != nil {
+				continue
+			}
+			if (e.Op == "put" || e.Op == "acquire") && len(e.SHA256) == 64 {
+				referenced[strings.ToLower(e.SHA256)] = struct{}{}
+			}
+		}
+	} else if !os.IsNotExist(err) {
+		return Result{OK: false, Error: err.Error()}
+	}
+
+	listed := listBlobsTicket(t, fetcher)
+	if !listed.OK {
+		return listed
+	}
+	onDisk := map[string]struct{}{}
+	for _, e := range listed.Listing {
+		onDisk[e.SHA256] = struct{}{}
+	}
+
+	var tmpLeftovers []string
+	root := filepath.Join(t.ArchiveRoot, "blobs", "sha256")
+	_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if strings.Contains(d.Name(), ".tmp-") {
+			tmpLeftovers = append(tmpLeftovers, path)
+		}
+		return nil
+	})
+
+	var missing, unreferenced []string
+	for sha := range referenced {
+		if _, ok := onDisk[sha]; !ok {
+			missing = append(missing, sha)
+		}
+	}
+	for sha := range onDisk {
+		if _, ok := referenced[sha]; !ok {
+			unreferenced = append(unreferenced, sha)
+		}
+	}
+	// Stable order for parity with Python sorted() output.
+	sort.Strings(missing)
+	sort.Strings(unreferenced)
+	sort.Strings(tmpLeftovers)
+
+	present := 0
+	for sha := range referenced {
+		if _, ok := onDisk[sha]; ok {
+			present++
+		}
+	}
+	ok := len(missing) == 0 && len(unreferenced) == 0 && len(tmpLeftovers) == 0
+	lb, db, rc := len(referenced), len(onDisk), present
+	mc, uc, tc := len(missing), len(unreferenced), len(tmpLeftovers)
+	return Result{
+		OK: ok, Fetcher: fetcher, DatasetID: t.DatasetID,
+		Path: t.ArchiveRoot,
+		LedgerBlobCount: &lb, DiskBlobCount: &db, ReferencedCount: &rc,
+		MissingCount: &mc, UnreferencedCount: &uc, TmpLeftoverCount: &tc,
+		Missing: missing, Unreferenced: unreferenced, TmpLeftovers: tmpLeftovers,
+	}
+}
+
 func publishLocalFile(t Ticket) Result {
 	fetcher := t.Fetcher
 	if fetcher == "" {
@@ -290,6 +384,8 @@ func publishLocalFile(t Ticket) Result {
 		return statBlobTicket(t, fetcher)
 	case "list_blobs":
 		return listBlobsTicket(t, fetcher)
+	case "inventory_blobs":
+		return inventoryBlobsTicket(t, fetcher)
 	case "publish":
 		// fall through
 	default:

@@ -20,7 +20,7 @@ func main() {
 				"status":  "ready",
 				"ops": []string{
 					"publish", "check_url", "hash_file", "head_url",
-					"verify_blob", "stat_blob", "list_blobs",
+					"verify_blob", "stat_blob", "list_blobs", "inventory_blobs",
 				},
 			})
 			return
