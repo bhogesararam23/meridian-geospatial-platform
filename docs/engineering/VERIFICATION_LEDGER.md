@@ -2,6 +2,7 @@
 
 | Date | Command | Result | Commit context |
 | --- | --- | --- | --- |
+| 2026-12-13 | Canonical CI `7bf1c1a` / `1ac43e4` | **success** | route-verify suites + NBR test |
 | 2026-12-13 | `engine-batch` op `ch_research` (4-node line) | OK cost=3.0 research_only | release binary smoke |
 | 2026-12-13 | `cargo test --lib ch:: --release` + release build | 2/2 OK | toy CH path/triangle parity |
 | 2026-12-13 | `cargo build --release` + `dijkstra` bi/alt smoke | OK cost=3.0 both | release meridian-geo |
