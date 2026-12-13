@@ -91,6 +91,8 @@ class MrgbinRouter:
             raise RuntimeError(f"server not ready: {ready}")
         self.edge_count = int(ready.get("edges") or 0)
         self.restriction_count = int(ready.get("restrictions") or 0)
+        self.node_count = int(ready.get("nodes") or 0)
+        self.nodes_lonlat = bool(ready.get("nodes_lonlat"))
 
     def route(self, *, start_edge: int, start_frac: float,
               goal_edge: int, goal_frac: float,

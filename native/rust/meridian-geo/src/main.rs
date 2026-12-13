@@ -407,7 +407,9 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
         serde_json::json!({
             "ready": true,
             "edges": g.edges.len(),
+            "nodes": g.adj.len(),
             "restrictions": g.restrictions.len(),
+            "nodes_lonlat": g.node_lonlat.is_some(),
         })
     );
     let _ = io::stdout().flush();

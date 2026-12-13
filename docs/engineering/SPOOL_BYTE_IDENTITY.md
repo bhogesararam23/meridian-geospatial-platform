@@ -81,3 +81,17 @@ Report: `benchmarks/results/tile_spool13r_candidate.json`.
 Conclusion: under BUILD 1.3 the release+matrix encode is content-stable.
 Activation still requires a 1.3 serving rebuild or owner decoded-swap
 approval against the pre-1.3 active archive.
+
+## spool12 vs spool13 tile payloads
+
+`compare_pmtiles_archives.py --decode` on the 1.2 candidate vs spool13:
+
+- `byte_identical_tiles`: **true** (0 compressed payload mismatches)
+- `archive_bytes_equal`: **false** (PMTiles container / metadata differ)
+- Report: `benchmarks/results/spool12_vs_spool13_compare.json`
+
+So BUILD 1.3 did not change this release’s spool tile *payloads* vs the
+1.2 spool candidate — both go through `TileSpool` (`sort_keys=True`).
+The remaining gap to the **active** ADR-0016 archive is still the
+direct-encode property order difference that 1.3 canonicalizes for new
+direct↔spool fixtures; swapping active still needs owner approval.
