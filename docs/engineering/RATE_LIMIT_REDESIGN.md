@@ -46,6 +46,12 @@ headroom is insufficient.
 (`reserve_size`, `units_held`, per-slot remaining). Included under
 `usage_summary()["local_reservations"]` for ops trials; does not read Postgres.
 
+## Stale bucket hygiene (2026-12-13)
+
+When `MERIDIAN_RATELIMIT_RESERVE>1`, `check_and_increment` drops process-local
+buckets whose `window_epoch` is not the current window before claiming. Prevents
+unbounded `_RESERVE` growth across successive minutes on long-lived workers.
+
 ## Options (history)
 
 | Option | Verdict |

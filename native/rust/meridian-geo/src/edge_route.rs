@@ -454,6 +454,12 @@ fn other_endpoint(e: &Edge, via: usize) -> Option<usize> {
     }
 }
 
+/// Final (arrival) bearing degrees 0..360 of the great-circle a→b,
+/// measured at `b`. Equivalent to `(bearing_deg(b, a) + 180) % 360`.
+pub fn final_bearing_deg(lon1: f64, lat1: f64, lon2: f64, lat2: f64) -> f64 {
+    (bearing_deg(lon2, lat2, lon1, lat1) + 180.0) % 360.0
+}
+
 /// Initial bearing degrees 0..360 from a→b (lon,lat). Matches Python `_bearing`.
 pub fn bearing_deg(lon1: f64, lat1: f64, lon2: f64, lat2: f64) -> f64 {
     let (lon1, lat1, lon2, lat2) = (
@@ -769,6 +775,12 @@ mod tests {
         // (no node coords → absolute ban)
         let g = line_graph().with_restriction(1, 10, 11, "no_straight_on");
         assert!(g.route(0, 0.5, 1, 0.5).is_none());
+    }
+
+    #[test]
+    fn final_bearing_equator_east() {
+        let b = final_bearing_deg(0.0, 0.0, 1.0, 0.0);
+        assert!((b - 90.0).abs() < 1e-9, "b={b}");
     }
 
     #[test]

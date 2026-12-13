@@ -54,9 +54,9 @@ pub use terrain::{
 };
 pub use connectivity::{undirected_components, ComponentStats};
 pub use edge_route::{
-    bearing_deg, bearing_delta_deg, car_speed_kmh, parse_nodes_sidecar,
-    parse_restriction_sidecar, turn_kind, Edge, EdgeGraph, Objective, Oneway, RouteResult,
-    RouteSegment,
+    bearing_deg, bearing_delta_deg, car_speed_kmh, final_bearing_deg,
+    parse_nodes_sidecar, parse_restriction_sidecar, turn_kind, Edge, EdgeGraph, Objective,
+    Oneway, RouteResult, RouteSegment,
 };
 pub use ndvi::{normalised_difference as ndvi_normalised_difference, NODATA as NDVI_NODATA};
 pub use normalize::normalize_name;

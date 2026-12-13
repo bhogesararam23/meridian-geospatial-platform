@@ -44,6 +44,7 @@ fn main() -> ExitCode {
         Some("simplify-rdp") => cmd_simplify_rdp(args),
         Some("clip-polyline") => cmd_clip_polyline(args),
         Some("bearing") => cmd_bearing(args),
+        Some("final-bearing") => cmd_final_bearing(args),
         Some("destination") => cmd_destination(args),
         Some("rhumb-destination") => cmd_rhumb_destination(args),
         Some("rhumb-bearing") => cmd_rhumb_bearing(args),
@@ -609,6 +610,35 @@ fn cmd_coords_aabb() -> ExitCode {
             ExitCode::SUCCESS
         }
     }
+}
+
+fn cmd_final_bearing(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::final_bearing_deg;
+
+    let mut lon1 = None;
+    let mut lat1 = None;
+    let mut lon2 = None;
+    let mut lat2 = None;
+    let usage = "usage: final-bearing --lon1 F --lat1 F --lon2 F --lat2 F";
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--lon1", Some(v)) => lon1 = v.parse().ok(),
+            ("--lat1", Some(v)) => lat1 = v.parse().ok(),
+            ("--lon2", Some(v)) => lon2 = v.parse().ok(),
+            ("--lat2", Some(v)) => lat2 = v.parse().ok(),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(lon1), Some(lat1), Some(lon2), Some(lat2)) = (lon1, lat1, lon2, lat2) else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    let b = final_bearing_deg(lon1, lat1, lon2, lat2);
+    println!("{}", serde_json::json!({"bearing_deg": b}));
+    ExitCode::SUCCESS
 }
 
 fn cmd_bearing(mut args: impl Iterator<Item = String>) -> ExitCode {

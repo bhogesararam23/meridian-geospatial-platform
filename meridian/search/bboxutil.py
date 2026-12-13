@@ -310,6 +310,15 @@ def initial_bearing_deg(lon1: float, lat1: float,
     return (math.degrees(math.atan2(y, x)) + 360.0) % 360.0
 
 
+def final_bearing_deg(lon1: float, lat1: float,
+                      lon2: float, lat2: float) -> float:
+    """Arrival bearing degrees 0..360 of great-circle a→b at ``b``.
+
+    Parity with ``meridian_geo::final_bearing_deg``.
+    """
+    return (initial_bearing_deg(lon2, lat2, lon1, lat1) + 180.0) % 360.0
+
+
 def _bearing_deg(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
     """Internal alias — prefer ``initial_bearing_deg`` in new call sites."""
     return initial_bearing_deg(lon1, lat1, lon2, lat2)
