@@ -110,6 +110,61 @@ def check_handoff_fields():
             errors.append(f"handoff template missing expected field '{field}'")
 
 
+MIB = 1024 * 1024
+ALLOW_OVERSIZE_EXACT = frozenset({
+    "docs/api/openapi.json",
+})
+ALLOW_OVERSIZE_PREFIXES = (
+    "benchmarks/results/",
+)
+
+
+def oversized_tracked_paths(
+        entries: list[tuple[str, int]],
+        *,
+        limit: int = MIB,
+        allow_exact: frozenset[str] | None = None,
+        allow_prefixes: tuple[str, ...] | None = None,
+) -> list[tuple[str, int]]:
+    """Return (path, size) for tracked files over ``limit`` outside the allowlist."""
+    exact = allow_exact if allow_exact is not None else ALLOW_OVERSIZE_EXACT
+    prefixes = allow_prefixes if allow_prefixes is not None else ALLOW_OVERSIZE_PREFIXES
+    bad: list[tuple[str, int]] = []
+    for path, size in entries:
+        relpath = path.replace("\\", "/")
+        if relpath in exact:
+            continue
+        if any(relpath.startswith(p) for p in prefixes):
+            continue
+        if int(size) > int(limit):
+            bad.append((relpath, int(size)))
+    return bad
+
+
+def check_tracked_file_sizes():
+    import subprocess
+    try:
+        out = subprocess.check_output(
+            ["git", "ls-files", "-z"], cwd=ROOT, timeout=60)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        errors.append(f"git ls-files failed: {exc}")
+        return
+    entries: list[tuple[str, int]] = []
+    for raw in out.split(b"\0"):
+        if not raw:
+            continue
+        relpath = raw.decode("utf-8", errors="replace")
+        p = ROOT / relpath
+        try:
+            size = p.stat().st_size
+        except OSError:
+            continue
+        entries.append((relpath.replace("\\", "/"), size))
+    for relpath, size in oversized_tracked_paths(entries):
+        errors.append(
+            f"tracked file exceeds 1 MiB ({size} bytes): {relpath}")
+
+
 def check_placeholders():
     for md in all_markdown():
         if "templates" in md.parts:
@@ -127,6 +182,7 @@ def main():
     check_task_statuses()
     check_handoff_fields()
     check_placeholders()
+    check_tracked_file_sizes()
     for w in warnings:
         print(f"WARN  {w}")
     for e in errors:

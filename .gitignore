@@ -15,6 +15,7 @@ data/staging/
 data/derived/
 data/archive/
 data/releases/
+data/roadpilot/
 *.pbf
 *.osm.pbf
 *.mbtiles
