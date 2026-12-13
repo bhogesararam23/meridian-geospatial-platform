@@ -1,0 +1,134 @@
+{
+  "fixture_layers": [
+    "roads",
+    "places",
+    "water"
+  ],
+  "fixture_feature_total": 5,
+  "python_default_bytes": 249,
+  "python_ydown_bytes": 248,
+  "python_encode_pair_s": 0.3898,
+  "rust_bytes": 251,
+  "rust_encode_s": 0.1769,
+  "bytes_equal_default_vs_rust": false,
+  "bytes_equal_ydown_vs_rust": false,
+  "note": "Structural parity is the activation criterion; raw protobuf identity is not required for partition dual-run.",
+  "vs_default_flip_rust": {
+    "same_layer_names": true,
+    "layer_names": [
+      "places",
+      "roads",
+      "water"
+    ],
+    "layers": {
+      "places": {
+        "feature_count_match": true,
+        "ok": true,
+        "per_feature": [
+          {
+            "id": 10,
+            "props": true,
+            "id_match": true,
+            "geom": true
+          },
+          {
+            "id": 11,
+            "props": true,
+            "id_match": true,
+            "geom": true
+          }
+        ]
+      },
+      "roads": {
+        "feature_count_match": true,
+        "ok": true,
+        "per_feature": [
+          {
+            "id": 1,
+            "props": true,
+            "id_match": true,
+            "geom": true
+          },
+          {
+            "id": 2,
+            "props": true,
+            "id_match": true,
+            "geom": true
+          }
+        ]
+      },
+      "water": {
+        "feature_count_match": true,
+        "ok": true,
+        "per_feature": [
+          {
+            "id": 20,
+            "props": true,
+            "id_match": true,
+            "geom": true
+          }
+        ]
+      }
+    },
+    "structural_parity": true
+  },
+  "vs_ydown_no_flip": {
+    "same_layer_names": true,
+    "layer_names": [
+      "places",
+      "roads",
+      "water"
+    ],
+    "layers": {
+      "places": {
+        "feature_count_match": true,
+        "ok": true,
+        "per_feature": [
+          {
+            "id": 10,
+            "props": true,
+            "id_match": true,
+            "geom": true
+          },
+          {
+            "id": 11,
+            "props": true,
+            "id_match": true,
+            "geom": true
+          }
+        ]
+      },
+      "roads": {
+        "feature_count_match": true,
+        "ok": true,
+        "per_feature": [
+          {
+            "id": 1,
+            "props": true,
+            "id_match": true,
+            "geom": true
+          },
+          {
+            "id": 2,
+            "props": true,
+            "id_match": true,
+            "geom": true
+          }
+        ]
+      },
+      "water": {
+        "feature_count_match": true,
+        "ok": true,
+        "per_feature": [
+          {
+            "id": 20,
+            "props": true,
+            "id_match": true,
+            "geom": true
+          }
+        ]
+      }
+    },
+    "structural_parity": true
+  }
+}
