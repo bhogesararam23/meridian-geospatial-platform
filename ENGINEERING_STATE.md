@@ -4,7 +4,7 @@
 
 **Branch:** `main` = `origin/main`.
 
-**HEAD:** verify with `git rev-parse HEAD` (`71b6976` → **167+** commits).
+**HEAD:** `d7da82b` — verify with `git rev-parse HEAD` (`71b6976` → **171** commits).
 
 ## Do not repeat
 
@@ -21,6 +21,7 @@
 
 - spool13 + spool13r identical sha `b33c8ed0…`; spool12↔spool13 tile payloads
   identical; vs active 459 byte ≠ / 0 decode ≠; local Range 206 OK. **Not activated.**
+- Deploy compose now publishes tile `${MERIDIAN_TILE_PORT:-8787}` (recreate to apply).
 - Rust bearing-aware restrictions + nodes sidecar; DE `.nodes.json` export.
 - Go acquire v0.1.1 check_url/hash_file; Python bridge.
 - `coverage.append_points` incremental upsert (meridian_test OK).
@@ -28,7 +29,7 @@
 ## Active next (15)
 
 1. Owner decision: activate spool (decoded swap) vs rebuild active under 1.3.
-2. Publish deploy tile host port for in-compose Range smoke / browser check.
+2. Recreate deploy stack to pick up tile host port; browser smoke vs spool13.
 3. Wire append_points into staged ingest delta path when snapshots grow.
 4. Differential DE route: Rust mrgbin+nodes vs Python OfflineRoutingService.
 5. Optional H3 polyfill only after licence review.
