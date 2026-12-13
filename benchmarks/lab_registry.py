@@ -204,6 +204,14 @@ ENTRIES = [
             "fixtures; not a timed bench"
         ),
     },
+    {
+        "id": "raster_terrain_plan",
+        "subsystem": "raster",
+        "script": "tests/test_raster_terrain_plan.py",
+        "metrics": ["ok"],
+        "results_glob": "raster_terrain_plan_*.json",
+        "note": "unittest harness — windowed hillshade/slope/aspect planner",
+    },
 ]
 
 
