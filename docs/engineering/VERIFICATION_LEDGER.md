@@ -22,3 +22,4 @@
 | 2026-12-13 | `python -m unittest tests.test_meridian_acquire_go` | OK | Go local-file acquire |
 | 2026-12-13 | `MERIDIAN_PG_DB=meridian_test python -m unittest tests.test_routing_serve_path` | 2 tests OK | package serve path opt-in |
 | 2026-12-13 | Snap PostGIS vs package on 5 DE points | 4 same-edge matches; max distance_delta_m 0.734; 1 both-null | `benchmarks/results/snap_postgis_vs_package_de_2026-12-13.json` |
+| 2026-12-13 | Route parity matrix 6 DE OD pairs | max Δ 19.8 m; offline faster warm | `benchmarks/results/route_parity_matrix_de_2026-12-13.json` |

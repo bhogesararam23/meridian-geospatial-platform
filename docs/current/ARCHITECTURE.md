@@ -2,9 +2,9 @@
 
 **Purpose:** Name the processes and the data they are allowed to own.
 
-**Last verified:** 2026-12-13, code at `1528af6`.
+**Last verified:** 2026-12-13, code near `e2675af` (prefer `git rev-parse HEAD`).
 
-**Related:** [DATA_MODEL.md](DATA_MODEL.md), [API.md](API.md), [ADR_AUDIT.md](ADR_AUDIT.md).
+**Related:** [DATA_MODEL.md](DATA_MODEL.md), [API.md](API.md), [ADR_AUDIT.md](ADR_AUDIT.md). Evolution (PROPOSED): [../architecture/LANGUAGE_STRATEGY.md](../architecture/LANGUAGE_STRATEGY.md), [../architecture/TARGET_ARCHITECTURE.md](../architecture/TARGET_ARCHITECTURE.md).
 
 ## Planes
 

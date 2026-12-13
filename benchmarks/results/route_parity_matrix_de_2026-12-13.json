@@ -1,0 +1,109 @@
+{
+  "generation_id": "8bfb4d19-fbca-460b-a47a-78735c7d1109",
+  "pairs": 6,
+  "max_delta_m": 19.8,
+  "rows": [
+    {
+      "from": [
+        -75.55,
+        39.75
+      ],
+      "to": [
+        -75.52,
+        39.16
+      ],
+      "online_distance_m": 84564.6,
+      "offline_distance_m": 84551.0,
+      "delta_m": 13.6,
+      "online_s": 14.278,
+      "offline_s": 7.075,
+      "online_error": null,
+      "offline_error": null
+    },
+    {
+      "from": [
+        -75.55,
+        39.75
+      ],
+      "to": [
+        -75.57,
+        39.45
+      ],
+      "online_distance_m": 47561.4,
+      "offline_distance_m": 47559.1,
+      "delta_m": 2.3,
+      "online_s": 2.936,
+      "offline_s": 1.179,
+      "online_error": null,
+      "offline_error": null
+    },
+    {
+      "from": [
+        -75.55,
+        39.75
+      ],
+      "to": [
+        -75.6,
+        39.7
+      ],
+      "online_distance_m": 13115.9,
+      "offline_distance_m": 13105.2,
+      "delta_m": 10.7,
+      "online_s": 2.196,
+      "offline_s": 0.478,
+      "online_error": null,
+      "offline_error": null
+    },
+    {
+      "from": [
+        -75.52,
+        39.16
+      ],
+      "to": [
+        -75.57,
+        39.45
+      ],
+      "online_distance_m": 54035.9,
+      "offline_distance_m": 54024.5,
+      "delta_m": 11.4,
+      "online_s": 3.438,
+      "offline_s": 1.266,
+      "online_error": null,
+      "offline_error": null
+    },
+    {
+      "from": [
+        -75.52,
+        39.16
+      ],
+      "to": [
+        -75.6,
+        39.7
+      ],
+      "online_distance_m": 72994.5,
+      "offline_distance_m": 72974.7,
+      "delta_m": 19.8,
+      "online_s": 3.177,
+      "offline_s": 1.326,
+      "online_error": null,
+      "offline_error": null
+    },
+    {
+      "from": [
+        -75.57,
+        39.45
+      ],
+      "to": [
+        -75.6,
+        39.7
+      ],
+      "online_distance_m": 35991.3,
+      "offline_distance_m": 35982.8,
+      "delta_m": 8.5,
+      "online_s": 2.69,
+      "offline_s": 0.844,
+      "online_error": null,
+      "offline_error": null
+    }
+  ]
+}
