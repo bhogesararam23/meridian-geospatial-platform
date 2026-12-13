@@ -21,6 +21,8 @@ from .hierarchical_index import (
     dirty_ancestors,
     plan_hierarchy,
 )
+from .artifact_replication import plan_artifact_replication
+from .cross_region_aggregate import aggregate_region_results
 
 __all__ = [
     "plan_xyz_regions",
@@ -37,4 +39,6 @@ __all__ = [
     "plan_hierarchy",
     "child_region_ids",
     "dirty_ancestors",
+    "plan_artifact_replication",
+    "aggregate_region_results",
 ]
