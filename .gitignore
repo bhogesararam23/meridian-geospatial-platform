@@ -55,3 +55,5 @@ native/go/meridian-hash/meridian-hash
 native/go/meridian-hash/meridian-hash.exe
 native/go/meridian-hash/cmd/meridian-hash/meridian-hash
 native/go/meridian-hash/cmd/meridian-hash/meridian-hash.exe
+native/go/meridian-acquire/meridian-acquire
+native/go/meridian-acquire/meridian-acquire.exe

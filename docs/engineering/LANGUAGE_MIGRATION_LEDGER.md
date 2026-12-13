@@ -12,8 +12,9 @@ Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`
 | Offline shortest-path hot loop | Python | Rust | Delaware load 11.5 s + route 3.6 s on package | measured 2026-12-13 | proposed | — | keep OfflineRoutingService | Next: edge-fraction A* parity |
 | MVT partition encode | Python (`mapbox_vector_tile`) | Rust (`mvt` 0.10 via bench-mvt) | Throughput ~227× on synthetic (11.7→2662 enc/s) | benches JSON | **research** | keep Python encode | Bytes NOT identical; no production wire until deterministic parity |
 | Coverage aggregation | Python/SQL | SQL tune then Rust if needed | Recent SQL sum(sv) fix | coverage cell tests | proposed | — | SQL path | Measure first |
-| Archive SHA-256 helper | Python hashlib | Go `meridian-hash` | Streaming digest parity | Python↔Go parity OK | **parity** | keep Python | First Go module; not wired into acquire yet |
-| Acquisition workers | Python | Go | Process fan-out / deploy | hash helper landed | proposed | — | Python acquire | Same checksum contract |
+| Archive SHA-256 helper | Python hashlib | Go `meridian-hash` | Streaming digest parity | Python↔Go parity OK | **parity** | keep Python | Used by meridian-acquire |
+| Acquisition local-file publish | Python ArchiveStore | Go `meridian-acquire` | Same `blobs/sha256/<hh>/<rest>` layout | parity test OK | **parity** (file tickets only) | Python acquire | No HTTP/policy yet |
+| Acquisition workers | Python | Go | Process fan-out / deploy | file slice landed | proposed | — | Python acquire | URL fetch + policy still Python |
 | Gateway rate-limit counter | Python+PG | Python+PG reserve batches | Optional `MERIDIAN_RATELIMIT_RESERVE` claims K per upsert; default 1 | single-process ~9×; 4 workers reserve=8 allowed==limit | **parity** (flag still default 1) | set reserve=1 | Multi-worker JSON under benchmarks/results/ |
 | Renderer geometry prep | TypeScript | Rust WASM | Unprofiled | — | proposed | — | TS path | Optional |
 | Canonical / workflow / policy | Python | Python | Orchestration fit | — | **retain** | — | — | No migration |

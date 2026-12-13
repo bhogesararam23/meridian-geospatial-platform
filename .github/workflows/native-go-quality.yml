@@ -15,24 +15,26 @@ on:
 jobs:
   go-parity:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: native/go/meridian-hash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22.x"
-      - name: go test
+      - name: go test hash
+        working-directory: native/go/meridian-hash
         run: go test ./...
-      - name: go build
+      - name: go build hash
+        working-directory: native/go/meridian-hash
         run: go build -o meridian-hash ./cmd/meridian-hash
+      - name: go build acquire
+        working-directory: native/go/meridian-acquire
+        run: go build -o meridian-acquire .
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Python hash parity
-        working-directory: ${{ github.workspace }}
+      - name: Python Go parity
         env:
           MERIDIAN_HASH_BIN: native/go/meridian-hash/meridian-hash
+          MERIDIAN_ACQUIRE_BIN: native/go/meridian-acquire/meridian-acquire
           PYTHONPATH: .
-        run: python -m unittest tests.test_meridian_hash_parity -v
+        run: python -m unittest tests.test_meridian_hash_parity tests.test_meridian_acquire_go -v

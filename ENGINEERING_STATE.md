@@ -4,9 +4,9 @@
 
 **Branch:** `main`.
 
-**HEAD:** `d5581b3282b6439fc6835492da9fb3b6ddf25a9e` on `origin/main` when written. Prefer `git rev-parse HEAD`.
+**HEAD:** `d9615800eca8dc91d4403e37e6c9fa5a206b9c57` on `origin/main` when written. Prefer `git rev-parse HEAD`.
 
-**Working tree:** clean after that commit unless noted.
+**Working tree:** clean after this commit.
 
 ## Do not repeat
 
@@ -14,44 +14,37 @@
 - Do not activate `rel-m5-pilot-01-spool-webmerc`.
 - Do not run `truncate_canonical` against pilot `meridian` on 55432.
 - Do not delete Docker volumes.
-- Do not treat 114,631 entities as the local pilot (pilot was 51,246).
-- Do not re-implement landed work: licence SQL gate, tile spool, gateway conn release, coverage cell fix, OSM registry fail-closed, routing package publish, Rust haversine/Dijkstra, Go meridian-hash, rate-limit reserve.
-- Do not store routing graphs in JSONB; use `stats.package.key`.
-- Do not ignore `native/go/meridian-hash/` module directory (binaries only).
-- Do not treat CLI-with-JSON timings as in-process kernel speed.
+- Do not treat 114,631 entities as the local pilot (51,246).
+- Do not re-implement landed work listed in prior checkpoints (package publish, Rust kernels, Go hash, RL reserve, MVT benches).
+- Do not store routing graphs in JSONB.
+- Do not claim MVT byte parity — Rust `mvt` throughput is research-only until deterministic parity exists.
+- Do not treat CLI+JSON timings as in-process speed.
 
 ## Active workstreams
 
 | Id | State | Next |
 | --- | --- | --- |
-| Delaware package | published | Optional online prefer-package |
-| Rate-limit reserve | default 1; multi-worker OK at 8 | Ops may enable 8 after review |
-| Rust kernels | haversine ~40×, Dijkstra ~23× vs Python | Edge-fraction A* + FFI/service wire |
-| Go hash | parity | Acquire worker design |
-| Spool tileset | inactive | Leave inactive |
-| Root LICENSE | blocked | Owners only |
-
-## Measured
-
-- Haversine 500k: Rust 38.3M rps vs Python 0.94M rps.
-- Dijkstra 40k-node grid: Rust 4.5 ms vs Python 106 ms; cost 398 both.
-- RL reserve=8 × 4 workers: allowed == limit 100.
-- DE package online vs offline Δ 13.6 m.
+| Delaware package | published | Online prefer-package optional |
+| Rate-limit reserve | default 1; multi-worker OK at 8 | Ops enablement decision |
+| Rust haversine/Dijkstra | ~40× / ~23× | Edge-fraction A* |
+| Rust MVT bench | ~227× throughput, bytes differ | Deterministic parity design |
+| Go hash + acquire design | design written | Implement file-ticket worker |
+| Spool / LICENSE | blocked/inactive | Leave |
 
 ## Next 15
 
-1. Edge-fraction A* Rust parity vs `RoutingGraph.route`.
-2. FFI or subprocess contract for search proximity / routing preprocess.
-3. Go acquire worker design note + thin binary.
+1. Implement Go acquire file-ticket worker per `GO_ACQUIRE_WORKER_DESIGN.md`.
+2. Edge-fraction A* Rust parity.
+3. MVT deterministic parity plan (same command stream as Python).
 4. Online serve-from-package flag.
-5. Tile-encode Python baseline JSON before Rust tile work.
+5. Wire haversine FFI only if search ranking profiles hot.
 6. Do not activate spool.
-7. Keep OSM evaluation-only.
+7. OSM evaluation-only stays fail-closed.
 8. No root LICENSE.
-9. Update current ARCHITECTURE verified SHA.
+9. Update `docs/current/ARCHITECTURE.md` SHA.
 10. No release tag.
-11. Re-read this file after compaction.
-12. Prefer measured bottlenecks over language fashion.
-13. Consider C++ only if Rust+bindings fail a written bar.
-14. Keep LANGUAGE_STRATEGY labelled PROPOSED until ADR.
+11. Re-read after compaction.
+12. Prefer measured bottlenecks.
+13. C++ only if Rust+bindings fail a written bar.
+14. Keep LANGUAGE_STRATEGY PROPOSED until ADR.
 15. Continue.
