@@ -49,7 +49,9 @@ pub use edge_route::{
 pub use ndvi::{normalised_difference as ndvi_normalised_difference, NODATA as NDVI_NODATA};
 pub use normalize::normalize_name;
 pub use resample::bilinear as resample_bilinear;
-pub use ring::{flip_y, point_in_ring, point_in_ring_winding, signed_area};
+pub use ring::{
+    flip_y, point_in_polygon, point_in_ring, point_in_ring_winding, signed_area,
+};
 pub use simplify::simplify_rdp;
 pub use webmerc::{tile_xy as webmerc_tile_xy, MAX_LAT as WEBMERC_MAX_LAT};
 

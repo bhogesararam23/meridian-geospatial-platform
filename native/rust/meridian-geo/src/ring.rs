@@ -75,6 +75,27 @@ fn is_left(x0: f64, y0: f64, x1: f64, y1: f64, x: f64, y: f64) -> f64 {
     (x1 - x0) * (y - y0) - (x - x0) * (y1 - y0)
 }
 
+/// Even-odd point-in-polygon with optional holes.
+///
+/// Inside the exterior and outside every hole ⇒ true. Hole rings are
+/// assumed valid (contained, non-overlapping) and are not validated.
+pub fn point_in_polygon(
+    x: f64,
+    y: f64,
+    exterior: &[[f64; 2]],
+    holes: &[&[[f64; 2]]],
+) -> bool {
+    if !point_in_ring(x, y, exterior) {
+        return false;
+    }
+    for h in holes {
+        if point_in_ring(x, y, h) {
+            return false;
+        }
+    }
+    true
+}
+
 /// Signed area via shoelace (positive = counter-clockwise for y-up).
 pub fn signed_area(ring: &[[f64; 2]]) -> f64 {
     if ring.len() < 3 {
@@ -126,6 +147,22 @@ mod tests {
                 "at ({x},{y})"
             );
         }
+    }
+
+    #[test]
+    fn polygon_with_hole() {
+        let exterior = [
+            [0.0, 0.0],
+            [10.0, 0.0],
+            [10.0, 10.0],
+            [0.0, 10.0],
+            [0.0, 0.0],
+        ];
+        let hole = [[4.0, 4.0], [6.0, 4.0], [6.0, 6.0], [4.0, 6.0], [4.0, 4.0]];
+        let holes: [&[[f64; 2]]; 1] = [&hole];
+        assert!(point_in_polygon(1.0, 1.0, &exterior, &holes));
+        assert!(!point_in_polygon(5.0, 5.0, &exterior, &holes));
+        assert!(!point_in_polygon(20.0, 20.0, &exterior, &holes));
     }
 
     #[test]

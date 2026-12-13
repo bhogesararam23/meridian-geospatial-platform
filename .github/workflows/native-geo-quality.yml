@@ -31,6 +31,7 @@ on:
       - "tests/test_radius_bbox_parity.py"
       - "tests/test_polyline_length_parity.py"
       - "tests/test_cross_track_parity.py"
+      - "tests/test_point_in_polygon_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -66,6 +67,7 @@ on:
       - "tests/test_radius_bbox_parity.py"
       - "tests/test_polyline_length_parity.py"
       - "tests/test_cross_track_parity.py"
+      - "tests/test_point_in_polygon_parity.py"
       - "benchmarks/graph_connectivity_parity.py"
       - "benchmarks/mvt_partition_dual_run.py"
       - "meridian/routing/rust_router.py"
@@ -120,4 +122,5 @@ jobs:
           tests.test_radius_bbox_parity
           tests.test_polyline_length_parity
           tests.test_cross_track_parity
+          tests.test_point_in_polygon_parity
           -v

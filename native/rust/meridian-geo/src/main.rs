@@ -44,6 +44,7 @@ fn main() -> ExitCode {
         Some("polyline-length") => cmd_polyline_length(args),
         Some("cross-track") => cmd_cross_track(args),
         Some("point-in-ring") => cmd_point_in_ring(args),
+        Some("point-in-polygon") => cmd_point_in_polygon(args),
         Some("filter-bbox") => cmd_filter_bbox(args),
         Some("geohash-encode") => cmd_geohash_encode(args),
         Some("geohash-decode") => cmd_geohash_decode(args),
@@ -86,6 +87,7 @@ fn main() -> ExitCode {
                  polyline-length [--routing] < [[lon,lat],...]\n\
                  cross-track --lon-a F --lat-a F --lon-b F --lat-b F --lon-p F --lat-p F\n\
                  point-in-ring --x F --y F < [[x,y],...]\n\
+                 point-in-polygon --x F --y F < {{\"exterior\":[[x,y],...],\"holes\":[[[x,y],...],...]}}\n\
                  filter-bbox --minx F --miny F --maxx F --maxy F < [[lon,lat],...]\n\
                  geohash-encode --lon F --lat F --precision N\n\
                  geohash-decode --hash STR\n\
@@ -744,6 +746,95 @@ fn cmd_point_in_ring(mut args: impl Iterator<Item = String>) -> ExitCode {
             "winding": winding
         })
     );
+    ExitCode::SUCCESS
+}
+
+fn cmd_point_in_polygon(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::point_in_polygon;
+
+    let mut x = None;
+    let mut y = None;
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--x", Some(v)) => x = v.parse().ok(),
+            ("--y", Some(v)) => y = v.parse().ok(),
+            _ => {
+                eprintln!(
+                    "usage: point-in-polygon --x F --y F < {{\"exterior\":[...],\"holes\":[...]}}"
+                );
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(x), Some(y)) = (x, y) else {
+        eprintln!(
+            "usage: point-in-polygon --x F --y F < {{\"exterior\":[...],\"holes\":[...]}}"
+        );
+        return ExitCode::from(2);
+    };
+    let mut buf = String::new();
+    if io::stdin().read_to_string(&mut buf).is_err() {
+        eprintln!("failed to read stdin");
+        return ExitCode::from(2);
+    }
+    let raw: serde_json::Value = match serde_json::from_str(&buf) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("invalid JSON: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let ext_raw = match raw.get("exterior").and_then(|v| v.as_array()) {
+        Some(a) => a,
+        None => {
+            eprintln!("expected exterior array");
+            return ExitCode::from(2);
+        }
+    };
+    let mut exterior: Vec<[f64; 2]> = Vec::with_capacity(ext_raw.len());
+    for p in ext_raw {
+        let pair = match p.as_array() {
+            Some(a) if a.len() >= 2 => a,
+            _ => {
+                eprintln!("expected [x,y] in exterior");
+                return ExitCode::from(2);
+            }
+        };
+        exterior.push([
+            pair[0].as_f64().unwrap_or(f64::NAN),
+            pair[1].as_f64().unwrap_or(f64::NAN),
+        ]);
+    }
+    let mut hole_owned: Vec<Vec<[f64; 2]>> = Vec::new();
+    if let Some(holes) = raw.get("holes").and_then(|v| v.as_array()) {
+        for h in holes {
+            let arr = match h.as_array() {
+                Some(a) => a,
+                None => {
+                    eprintln!("expected hole ring array");
+                    return ExitCode::from(2);
+                }
+            };
+            let mut ring = Vec::with_capacity(arr.len());
+            for p in arr {
+                let pair = match p.as_array() {
+                    Some(a) if a.len() >= 2 => a,
+                    _ => {
+                        eprintln!("expected [x,y] in hole");
+                        return ExitCode::from(2);
+                    }
+                };
+                ring.push([
+                    pair[0].as_f64().unwrap_or(f64::NAN),
+                    pair[1].as_f64().unwrap_or(f64::NAN),
+                ]);
+            }
+            hole_owned.push(ring);
+        }
+    }
+    let hole_refs: Vec<&[[f64; 2]]> = hole_owned.iter().map(|h| h.as_slice()).collect();
+    let inside = point_in_polygon(x, y, &exterior, &hole_refs);
+    println!("{}", serde_json::json!({"inside": inside}));
     ExitCode::SUCCESS
 }
 
