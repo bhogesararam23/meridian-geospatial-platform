@@ -71,6 +71,36 @@ pub fn aspect_deg(elev: &[f64], h: usize, w: usize, csx: f64, csy: f64) -> Vec<f
     out
 }
 
+/// Hillshade 0..1 (azimuth/altitude degrees, clockwise from north).
+pub fn hillshade(
+    elev: &[f64],
+    h: usize,
+    w: usize,
+    csx: f64,
+    csy: f64,
+    azimuth_deg: f64,
+    altitude_deg: f64,
+) -> Vec<f32> {
+    assert_eq!(elev.len(), h.saturating_mul(w));
+    let mut out = vec![NODATA; h * w];
+    if h < 3 || w < 3 || !(csx.is_finite() && csy.is_finite()) || csx == 0.0 || csy == 0.0 {
+        return out;
+    }
+    let alt = altitude_deg.to_radians();
+    let az = azimuth_deg.to_radians();
+    for r in 1..h - 1 {
+        for c in 1..w - 1 {
+            if let Some((dzdx, dzdy)) = horn_grads(elev, h, w, r, c, csx, csy) {
+                let slope = (dzdx.hypot(dzdy)).atan();
+                let aspect = (-dzdx).atan2(dzdy);
+                let hs = alt.sin() * slope.cos() + alt.cos() * slope.sin() * (az - aspect).cos();
+                out[r * w + c] = hs.clamp(0.0, 1.0) as f32;
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

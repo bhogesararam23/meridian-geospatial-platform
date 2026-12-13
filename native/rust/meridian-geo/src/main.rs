@@ -44,6 +44,7 @@ fn main() -> ExitCode {
         Some("split-bbox") => cmd_split_bbox(args),
         Some("terrain-slope") => cmd_terrain_slope(args),
         Some("terrain-aspect") => cmd_terrain_aspect(args),
+        Some("terrain-hillshade") => cmd_terrain_hillshade(args),
         Some("version") => {
             println!("meridian-geo {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -77,7 +78,8 @@ fn main() -> ExitCode {
                  geohash-decode --hash STR\n\
                  split-bbox --minx F --miny F --maxx F --maxy F\n\
                  terrain-slope --h N --w N --csx F --csy F < [e00,e01,...]\n\
-                 terrain-aspect --h N --w N --csx F --csy F < [e00,e01,...]"
+                 terrain-aspect --h N --w N --csx F --csy F < [e00,e01,...]\n\
+                 terrain-hillshade --h N --w N --csx F --csy F [--azimuth F --altitude F] < [..]"
             );
             ExitCode::from(2)
         }
@@ -156,6 +158,65 @@ fn cmd_terrain_aspect(args: impl Iterator<Item = String>) -> ExitCode {
     };
     let out = terrain_aspect_deg(&elev, h, w, csx, csy);
     println!("{}", serde_json::json!({"aspect_deg": out, "h": h, "w": w}));
+    ExitCode::SUCCESS
+}
+
+fn cmd_terrain_hillshade(mut args: impl Iterator<Item = String>) -> ExitCode {
+    use meridian_geo::terrain_hillshade;
+
+    let mut h = None;
+    let mut w = None;
+    let mut csx = 1.0_f64;
+    let mut csy = 1.0_f64;
+    let mut azimuth = 315.0_f64;
+    let mut altitude = 45.0_f64;
+    let usage = "usage: terrain-hillshade --h N --w N --csx F --csy F [--azimuth F --altitude F] < [..]";
+    while let Some(a) = args.next() {
+        match (a.as_str(), args.next()) {
+            ("--h", Some(v)) => h = v.parse().ok(),
+            ("--w", Some(v)) => w = v.parse().ok(),
+            ("--csx", Some(v)) => csx = v.parse().unwrap_or(csx),
+            ("--csy", Some(v)) => csy = v.parse().unwrap_or(csy),
+            ("--azimuth", Some(v)) => azimuth = v.parse().unwrap_or(azimuth),
+            ("--altitude", Some(v)) => altitude = v.parse().unwrap_or(altitude),
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let (Some(h), Some(w)) = (h, w) else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    let mut buf = String::new();
+    if let Err(e) = io::stdin().read_to_string(&mut buf) {
+        eprintln!("stdin: {e}");
+        return ExitCode::from(1);
+    }
+    let v: serde_json::Value = match serde_json::from_str(buf.trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("json: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let arr = match v.as_array() {
+        Some(a) if a.len() == h * w => a,
+        _ => {
+            eprintln!("expected flat elevation array of length {}", h * w);
+            return ExitCode::from(2);
+        }
+    };
+    let elev: Vec<f64> = arr.iter().map(|x| x.as_f64().unwrap_or(f64::NAN)).collect();
+    let out = terrain_hillshade(&elev, h, w, csx, csy, azimuth, altitude);
+    println!(
+        "{}",
+        serde_json::json!({
+            "hillshade": out, "h": h, "w": w,
+            "azimuth": azimuth, "altitude": altitude
+        })
+    );
     ExitCode::SUCCESS
 }
 
