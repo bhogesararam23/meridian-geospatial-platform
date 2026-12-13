@@ -10,6 +10,7 @@ from typing import Mapping
 from .backup_plan import plan_backup_pitr, score_backup_pitr
 from .deploy_plan import plan_graceful_deploy, score_deploy_evidence
 from .migration_safety import plan_migration_safety, score_migration_evidence
+from .rollback_plan import plan_graceful_rollback, score_rollback_evidence
 from .storage_recovery import plan_storage_recovery, score_storage_recovery
 from .tls_plan import plan_tls_deployment, score_tls_deployment
 
@@ -23,6 +24,7 @@ def plan_disaster_recovery(
         migration_id: str | None = None,
         cluster_id: str | None = None,
         tls_endpoint: str | None = None,
+        include_rollback: bool = True,
 ) -> dict:
     """Compose DR sub-plans for an incident."""
     if not str(incident_id).strip():
@@ -42,10 +44,18 @@ def plan_disaster_recovery(
     tls = None
     if tls_endpoint:
         tls = plan_tls_deployment(endpoint=tls_endpoint)
+    rollback = None
+    if include_rollback:
+        rollback = plan_graceful_rollback(
+            failed_release_id=failed_release_id,
+            rollback_release_id=standby_release_id,
+            reason=f"dr:{incident_id}",
+        )
     return {
         "ok": True,
         "incident_id": str(incident_id),
         "deploy": deploy,
+        "rollback": rollback,
         "storage": storage,
         "migration": migration,
         "backup": backup,
@@ -59,7 +69,7 @@ def plan_disaster_recovery(
 
 
 def score_disaster_recovery(plan: Mapping, evidence: Mapping) -> dict:
-    """Score nested DR evidence maps: deploy / storage / migration / backup / tls."""
+    """Score nested DR evidence maps including optional rollback."""
     ev = dict(evidence or {})
     parts = {}
     missing = []
@@ -68,6 +78,11 @@ def score_disaster_recovery(plan: Mapping, evidence: Mapping) -> dict:
             plan["deploy"], ev.get("deploy") or {})
         if not parts["deploy"].get("complete"):
             missing.append("deploy")
+    if plan.get("rollback"):
+        parts["rollback"] = score_rollback_evidence(
+            plan["rollback"], ev.get("rollback") or {})
+        if not parts["rollback"].get("complete"):
+            missing.append("rollback")
     if plan.get("storage"):
         parts["storage"] = score_storage_recovery(
             plan["storage"], ev.get("storage") or {})
