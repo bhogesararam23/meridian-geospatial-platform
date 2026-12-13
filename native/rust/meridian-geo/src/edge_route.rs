@@ -14,6 +14,9 @@ pub enum Oneway {
     Reverse,
 }
 
+/// Turn penalty seconds matching `meridian.routing.costing.TURN_PENALTY_S` car.
+pub const TURN_PENALTY_CAR_S: f64 = 6.0;
+
 /// Car class speeds (km/h) matching `meridian.routing.costing.CAR_SPEEDS`.
 pub fn car_speed_kmh(road_class: &str, maxspeed_kmh: Option<f64>) -> f64 {
     let base: f64 = match road_class {
@@ -192,7 +195,15 @@ impl EdgeGraph {
                 if ei == start_edge && (node == se.from || node == se.to) {
                     // do not immediately re-traverse start as expansion seed artifact
                 }
-                let w = self.edges[ei].cost(objective);
+                let mut w = self.edges[ei].cost(objective);
+                // Apply car turn penalty when leaving a previous edge
+                // (not when expanding from the start seed).
+                if objective == Objective::Fastest
+                    && prev_edge[node].is_some()
+                    && prev_edge[node] != Some(ei)
+                {
+                    w += TURN_PENALTY_CAR_S;
+                }
                 let nd = cost + w;
                 if nd < dist[nxt] {
                     dist[nxt] = nd;
