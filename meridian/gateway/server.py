@@ -518,32 +518,33 @@ def metrics(request: Request):
     from . import ratelimit
     purged = ratelimit.purge_stale_reservations()
     snap = ratelimit.reservation_snapshot()
+    wlab = f'{{worker="{os.getpid()}"}}'
     body += (
         "# HELP meridian_ratelimit_reserve_size Configured claim size.\n"
         "# TYPE meridian_ratelimit_reserve_size gauge\n"
-        f"meridian_ratelimit_reserve_size {snap['reserve_size']}\n"
+        f"meridian_ratelimit_reserve_size{wlab} {snap['reserve_size']}\n"
         "# HELP meridian_ratelimit_units_held Local reserved units held.\n"
         "# TYPE meridian_ratelimit_units_held gauge\n"
-        f"meridian_ratelimit_units_held {snap['units_held']}\n"
+        f"meridian_ratelimit_units_held{wlab} {snap['units_held']}\n"
         "# HELP meridian_ratelimit_bucket_count Local reservation buckets.\n"
         "# TYPE meridian_ratelimit_bucket_count gauge\n"
-        f"meridian_ratelimit_bucket_count {snap['bucket_count']}\n"
+        f"meridian_ratelimit_bucket_count{wlab} {snap['bucket_count']}\n"
         "# HELP meridian_ratelimit_stale_purged Buckets dropped this scrape.\n"
         "# TYPE meridian_ratelimit_stale_purged gauge\n"
-        f"meridian_ratelimit_stale_purged {purged.get('removed', 0)}\n"
+        f"meridian_ratelimit_stale_purged{wlab} {purged.get('removed', 0)}\n"
     )
     from meridian import db_budget
     bud = db_budget.DEFAULT_BUDGET.snapshot()
     body += (
         "# HELP meridian_pg_budget_limit Process-local client connection budget.\n"
         "# TYPE meridian_pg_budget_limit gauge\n"
-        f"meridian_pg_budget_limit {bud['limit']}\n"
+        f"meridian_pg_budget_limit{wlab} {bud['limit']}\n"
         "# HELP meridian_pg_budget_open Open client connections in budget.\n"
         "# TYPE meridian_pg_budget_open gauge\n"
-        f"meridian_pg_budget_open {bud['open']}\n"
+        f"meridian_pg_budget_open{wlab} {bud['open']}\n"
         "# HELP meridian_pg_budget_rejected Refused connects under budget.\n"
         "# TYPE meridian_pg_budget_rejected counter\n"
-        f"meridian_pg_budget_rejected {bud['rejected']}\n"
+        f"meridian_pg_budget_rejected{wlab} {bud['rejected']}\n"
     )
     snap_n = native_probe_snapshot()
     native_up = 1 if snap_n and snap_n.get("ok") else 0
@@ -551,7 +552,7 @@ def metrics(request: Request):
         "# HELP meridian_native_acquire_up Cached Go acquire worker probe "
         "(1=ok). Refreshed off the request path every 30s.\n"
         "# TYPE meridian_native_acquire_up gauge\n"
-        f"meridian_native_acquire_up {native_up}\n"
+        f"meridian_native_acquire_up{wlab} {native_up}\n"
     )
     return Response(content=body,
                     media_type="text/plain; version=0.0.4; charset=utf-8")
