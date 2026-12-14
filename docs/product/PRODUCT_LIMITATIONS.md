@@ -5,6 +5,8 @@
 
 This document is the honest counterpart to the capability matrix. UI and README must not contradict it.
 
+Tracked GitHub issues for these and related gaps: [docs/known-limitations.md](../known-limitations.md) (parent [#43](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/43)). Linking there does not mean any item is fixed.
+
 ## Data and licensing
 
 - OSM-derived material remains **evaluation_only** and isolated (ADR-0008). It is not an open-product road source.
