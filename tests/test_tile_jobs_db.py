@@ -171,7 +171,8 @@ class TileJobsTest(unittest.TestCase):
         self.assertTrue(s2["idempotent_replay"])
         self.assertEqual(s1["workflow_id"], s2["workflow_id"])
         # conflicting input under same key must fail loudly
-        with self.assertRaises(Exception):
+        from meridian.workflow.errors import WorkflowError
+        with self.assertRaises(WorkflowError):
             e1.submit("tile_build",
                       {**inp, "zooms": [1]}, idempotency_key="tb-dup")
 

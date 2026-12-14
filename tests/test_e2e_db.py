@@ -96,7 +96,7 @@ class TestExtractionStaging(unittest.TestCase):
         self.assertEqual(r["records_accepted"], 2)
 
     def test_extraction_failure_recorded(self):
-        with self.assertRaises(Exception):
+        with self.assertRaises(json.JSONDecodeError):
             run_extraction(self.conn, b"not json{{{", dataset_id="synth-ds",
                            licence_domain="open", actor="test")
         row = self.conn.execute(

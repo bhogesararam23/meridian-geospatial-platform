@@ -169,7 +169,8 @@ class SearchLifecycleTest(unittest.TestCase):
             "UPDATE search_index_generations SET status='failed'"
             " WHERE generation_id=%s", (gid,))
         self.conn.commit()
-        with self.assertRaises(Exception):
+        from meridian.search.index import SearchIndexError
+        with self.assertRaises(SearchIndexError):
             self.search.activate_generation(gid)
 
     def test_single_active_generation(self):
