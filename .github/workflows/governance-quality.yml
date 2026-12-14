@@ -1,0 +1,26 @@
+name: governance-quality
+
+on:
+  pull_request:
+  push:
+    branches: [main, "task/**", "fix/**"]
+    paths:
+      - "meridian/**"
+      - "scripts/reachability_inventory.py"
+      - "scripts/reachability_allowlist.txt"
+      - "tests/test_reachability_inventory.py"
+      - "docs/engineering/REACHABILITY_INVENTORY.md"
+      - ".github/workflows/governance-quality.yml"
+
+jobs:
+  reachability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Reachability inventory CI gate
+        run: python scripts/reachability_inventory.py --check
+      - name: Reachability inventory tests
+        run: python -m unittest tests.test_reachability_inventory -v
