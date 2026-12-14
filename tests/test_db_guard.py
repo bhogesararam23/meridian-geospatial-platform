@@ -36,6 +36,64 @@ class _FakeResult:
         return (self._v,)
 
 
+_PG_KEYS = (
+    "MERIDIAN_PG_HOST",
+    "MERIDIAN_PG_PORT",
+    "MERIDIAN_PG_USER",
+    "MERIDIAN_PG_DB",
+    "MERIDIAN_PG_PASSWORD",
+)
+
+
+def _pg_env_snapshot() -> dict[str, str | None]:
+    return {k: os.environ.get(k) for k in _PG_KEYS}
+
+
+def _restore_pg_env(snap: dict[str, str | None]) -> None:
+    for k, v in snap.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
+
+
+class DsnFromEnvQuotingTest(unittest.TestCase):
+    """DSN values with libpq metacharacters must round-trip via conninfo_to_dict."""
+
+    def setUp(self):
+        self._saved = _pg_env_snapshot()
+        os.environ.setdefault("MERIDIAN_PG_HOST", "127.0.0.1")
+        os.environ.setdefault("MERIDIAN_PG_PORT", "5432")
+        os.environ.setdefault("MERIDIAN_PG_USER", "meridian")
+        os.environ.setdefault("MERIDIAN_PG_DB", "meridian")
+
+    def tearDown(self):
+        _restore_pg_env(self._saved)
+
+    def _assert_password_roundtrip(self, password: str) -> None:
+        import psycopg
+        from meridian import db
+
+        os.environ["MERIDIAN_PG_PASSWORD"] = password
+        parsed = psycopg.conninfo.conninfo_to_dict(db.dsn_from_env())
+        self.assertEqual(parsed.get("password"), password)
+
+    def test_password_space(self):
+        self._assert_password_roundtrip("pa ss word")
+
+    def test_password_single_quote(self):
+        self._assert_password_roundtrip("pa'ss")
+
+    def test_password_backslash(self):
+        self._assert_password_roundtrip(r"pa\ss")
+
+    def test_password_equals_hash(self):
+        self._assert_password_roundtrip("p=a#ss")
+
+    def test_password_unicode(self):
+        self._assert_password_roundtrip("päßwörd")
+
+
 class ScratchGuardTest(unittest.TestCase):
     def test_refuses_production_name(self):
         conn = _FakeConn("meridian")
