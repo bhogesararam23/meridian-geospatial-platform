@@ -201,10 +201,10 @@ services:
     entrypoint: ["sh", "-c"]
     command:
       - >-
-        printf 'window.MERIDIAN_CONFIG={apiUrl:"${MERIDIAN_PUBLIC_API_URL:-}",apiKey:"${MERIDIAN_BROWSER_API_KEY:-}"};\n'
-        > /app/web/config.js &&
+        python /app/scripts/render_browser_config.py &&
         cp -r /app/web/. /out/
     environment:
+      MERIDIAN_CONFIG_OUT: /out/config.js
       MERIDIAN_PUBLIC_API_URL: ${MERIDIAN_PUBLIC_API_URL:-}
       MERIDIAN_BROWSER_API_KEY: ${MERIDIAN_BROWSER_API_KEY:-}
     volumes:
