@@ -21,4 +21,4 @@ after SSRF pin. `verify_blob` re-hashes one path; `verify_blobs` batches up to 2
 `MERIDIAN_ACQUIRE_BIN` + `MERIDIAN_ACQUIRE_USE_GO=1`; optional
 `MERIDIAN_ACQUIRE_PARTIAL_DIR` for `{dataset_id}.partial` resume files.
 
-Policy gates remain Python. See `docs/engineering/GO_ACQUIRE_WORKER_DESIGN.md`.
+Policy gates remain Python (SSRF SoT: `meridian/acquire/urlsafety.py`). Experimental; excluded from the product image (ADR-0019). See `docs/engineering/GO_ACQUIRE_WORKER_DESIGN.md` and `docs/engineering/NATIVE_KERNEL_DISPOSITION.md`.

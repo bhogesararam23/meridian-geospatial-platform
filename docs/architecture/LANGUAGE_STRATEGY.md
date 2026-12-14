@@ -1,8 +1,8 @@
-﻿# Language strategy
+# Language strategy
 
-**Status:** PROPOSED (evidence-backed; not an approved ADR yet).  
+**Status:** PROPOSED technical preference. Binding product-image / promote / sunset policy is **accepted** in [ADR-0019](../../decisions/adr/ADR-0019-native-kernel-promotion-policy.md).  
 **Authority:** This file is the language selection source for migration planning. Approved binding decisions still live in `decisions/adr/`.  
-**Companions:** [TARGET_ARCHITECTURE.md](TARGET_ARCHITECTURE.md), [../roadmap/TECHNOLOGY_EVOLUTION.md](../roadmap/TECHNOLOGY_EVOLUTION.md), [../engineering/LANGUAGE_MIGRATION_LEDGER.md](../engineering/LANGUAGE_MIGRATION_LEDGER.md).
+**Companions:** [TARGET_ARCHITECTURE.md](TARGET_ARCHITECTURE.md), [../roadmap/TECHNOLOGY_EVOLUTION.md](../roadmap/TECHNOLOGY_EVOLUTION.md), [../engineering/LANGUAGE_MIGRATION_LEDGER.md](../engineering/LANGUAGE_MIGRATION_LEDGER.md), [../engineering/NATIVE_KERNEL_DISPOSITION.md](../engineering/NATIVE_KERNEL_DISPOSITION.md).
 
 ## CURRENT language inventory (verified in-repo)
 
@@ -89,6 +89,7 @@ Evidence notes (not Meridian benchmarks):
 
 ## How this becomes CURRENT
 
+Binding policy for experimental natives (image exclusion, promote/sunset, SSRF SoT) is ADR-0019; per-component rows live in `NATIVE_KERNEL_DISPOSITION.md`.
 A language binding moves from PROPOSED → APPROVED via ADR.  
 An implementation moves from APPROVED → CURRENT only after parity tests and benchmarks are recorded in `docs/engineering/VERIFICATION_LEDGER.md` and the ledger row is updated.
 

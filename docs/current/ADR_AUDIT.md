@@ -22,5 +22,6 @@
 | ADR-0014 | proposed | `meridian/gateway/server.py` is the public `/v1` process. |
 | ADR-0015 | proposed | API keys, scopes, and `api_rate_counters` are implemented. |
 | ADR-0016 | accepted for tile reads only | `meridian/tile/spatial.py`. Does not partition canonical tables. |
+| ADR-0019 | accepted (policy) | Native kernels keep-opt-in/sunset; product `Dockerfile` excludes Rust/Go; CI `check_native_kernels_image.py`. |
 
 An ADR that says proposed can still be the behaviour of the code. The next engineer should not "implement the ADR" a second time without reading the module named above.
