@@ -57,7 +57,9 @@ jobs:
       - name: Bootstrap guard unit tests
         run: |
           pip install -q pytest
-          python -m pytest -q -p no:cacheprovider tests/test_integration_bootstrap_guard.py
+          python -m pytest -q -p no:cacheprovider \
+            tests/test_integration_bootstrap_guard.py \
+            tests/test_integration_load_fixture_guard.py
 
   # Opt-in until fixture ingest + renderer dist are wired in CI.
   live-stack:
