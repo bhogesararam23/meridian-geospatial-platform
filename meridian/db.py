@@ -2,8 +2,13 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
+import threading
 from pathlib import Path
+from typing import Any, Callable
+
+log = logging.getLogger("meridian.db")
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 
@@ -65,6 +70,109 @@ def connect(dsn: str | None = None):
         conn.close = _close_and_release  # type: ignore[method-assign]
         return conn
     return psycopg.connect(dsn or dsn_from_env(), autocommit=False)
+
+
+def env_pool_size(env_key: str, default: str, *, cap: int = 32) -> int:
+    try:
+        return max(1, min(cap, int(os.environ.get(env_key, default))))
+    except ValueError:
+        return max(1, min(cap, int(default)))
+
+
+class ProcessLocalPool:
+    """Bounded process-local pool around ``connect()`` (#10, #58).
+
+    Semaphore + idle list — no extra dependency. Blocking acquire; safe for
+    worker threads (federated search fan-out, gateway auth metering).
+    """
+
+    def __init__(self, factory: Callable[[], Any], size: int):
+        self._factory = factory
+        self.size = size
+        self._sem = threading.BoundedSemaphore(self.size)
+        self._idle: list = []
+        self._lock = threading.Lock()
+
+    def acquire(self, timeout: float = 5.0):
+        if not self._sem.acquire(timeout=timeout):
+            raise RuntimeError(
+                f"connection pool exhausted ({self.size} connections)")
+        with self._lock:
+            if self._idle:
+                return self._idle.pop()
+        try:
+            return self._factory()
+        except BaseException:
+            self._sem.release()
+            raise
+
+    def drain_idle(self) -> None:
+        with self._lock:
+            leftover = list(self._idle)
+            self._idle.clear()
+        for c in leftover:
+            try:
+                c.close()
+            except Exception:
+                pass
+
+    def release(self, conn, *, discard: bool = False) -> None:
+        if conn is None:
+            self._sem.release()
+            return
+        if type(conn).__module__ in ("unittest.mock", "mock"):
+            discard = True
+        if discard:
+            try:
+                conn.close()
+            except Exception:
+                pass
+            self._sem.release()
+            return
+        try:
+            conn.rollback()
+        except Exception:
+            try:
+                conn.close()
+            except Exception:
+                pass
+            self._sem.release()
+            return
+        with self._lock:
+            self._idle.append(conn)
+        self._sem.release()
+
+    def snapshot(self) -> dict:
+        with self._lock:
+            idle = len(self._idle)
+        return {"size": self.size, "idle": idle}
+
+
+_SEARCH_FED_POOL: ProcessLocalPool | None = None
+_SEARCH_FED_POOL_LOCK = threading.Lock()
+
+
+def search_federation_pool_size() -> int:
+    return env_pool_size("MERIDIAN_SEARCH_FEDERATION_POOL_SIZE", "4")
+
+
+def search_federation_pool() -> ProcessLocalPool:
+    global _SEARCH_FED_POOL
+    if _SEARCH_FED_POOL is None:
+        with _SEARCH_FED_POOL_LOCK:
+            if _SEARCH_FED_POOL is None:
+                _SEARCH_FED_POOL = ProcessLocalPool(
+                    connect, size=search_federation_pool_size())
+    return _SEARCH_FED_POOL
+
+
+def reset_search_federation_pool_for_tests() -> None:
+    """Drop the singleton so unit tests can substitute a custom pool."""
+    global _SEARCH_FED_POOL
+    with _SEARCH_FED_POOL_LOCK:
+        if _SEARCH_FED_POOL is not None:
+            _SEARCH_FED_POOL.drain_idle()
+        _SEARCH_FED_POOL = None
 
 
 _SCHEMA_MIGRATIONS_DDL = (

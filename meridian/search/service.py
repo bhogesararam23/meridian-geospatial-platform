@@ -64,25 +64,29 @@ class SearchService:
             return fn(self.conn, *args, generation_id=targets[0], **kw)
         parts = self._query_regions(fn, targets, args, kw)
         ok_parts = []
-        failures = 0
+        failed_ids: list[str] = []
         for p_, t in zip(parts, targets):
             if p_ is None:
-                failures += 1
+                failed_ids.append(t)
                 continue
             ok_parts.append(p_)
             for r in p_.get("results") or p_.get("suggestions") or []:
                 r["generation_id"] = t
+        failures = len(failed_ids)
         if not ok_parts:
             base = {"generation_id": None, "results": [],
                     "query": args[0] if isinstance(args[0], str) else None,
                     "warnings": ["partial regional failure"],
-                    "generation_ids": targets}
+                    "generation_ids": targets,
+                    "failed_generation_ids": failed_ids}
             if kind == "autocomplete":
                 base["suggestions"] = []
                 base.pop("results", None)
             incr("search.federation", mode="failed", outcome="error")
             return base
         parts = ok_parts
+        # Alert on search.federation{outcome=partial}: incomplete results
+        # when any region times out or errors (see failed_generation_ids).
         incr("search.federation",
              mode="parallel" if len(targets) > 1 else "single",
              outcome="partial" if failures else "ok")
@@ -116,6 +120,7 @@ class SearchService:
             warnings.add("top match is low-confidence")
         if failures:
             warnings.add("partial regional failure")
+            out["failed_generation_ids"] = failed_ids
         out["warnings"] = sorted(warnings)
         return out
 
@@ -133,10 +138,12 @@ class SearchService:
         workers = _federation_workers()
         parallel = (workers > 1 and len(targets) > 1
                     and _conn_is_idle(self.conn))
+        timeout_ms = _statement_timeout_ms()
         if not parallel:
             out = []
             for t in targets:
                 try:
+                    _apply_statement_timeout(self.conn, timeout_ms)
                     out.append(fn(self.conn, *args, generation_id=t,
                                   **dict(kw)))
                 except Exception:
@@ -147,27 +154,31 @@ class SearchService:
                     raise
             return out
         from concurrent.futures import ThreadPoolExecutor
-        from ..db import connect
-        timeout_ms = _statement_timeout_ms()
+        from ..db import search_federation_pool
+
+        pool = search_federation_pool()
 
         def run(gid):
-            conn = connect()
+            conn = None
+            discard = False
             try:
-                if timeout_ms:
-                    conn.execute(
-                        "SELECT set_config('statement_timeout', %s, false)",
-                        (str(timeout_ms),))
+                conn = pool.acquire()
+                _apply_statement_timeout(conn, timeout_ms)
                 return fn(conn, *args, generation_id=gid, **dict(kw))
             except Exception as exc:
+                discard = True
                 log.warning("regional search failed",
-                            extra={"error_category": type(exc).__name__})
-                try:
-                    conn.rollback()
-                except Exception:
-                    pass
+                            extra={"error_category": type(exc).__name__,
+                                   "generation_id": gid})
+                if conn is not None:
+                    try:
+                        conn.rollback()
+                    except Exception:
+                        pass
                 return None
             finally:
-                conn.close()
+                if conn is not None:
+                    pool.release(conn, discard=discard)
 
         with ThreadPoolExecutor(max_workers=min(workers, len(targets))) as ex:
             return list(ex.map(run, targets))
@@ -271,12 +282,24 @@ def _federation_workers() -> int:
     return max(1, min(MAX_FEDERATION_WORKERS, n))
 
 
+DEFAULT_STATEMENT_TIMEOUT_MS = 8000
+
+
 def _statement_timeout_ms() -> int:
-    raw = os.environ.get("MERIDIAN_SEARCH_STATEMENT_TIMEOUT_MS", "0")
+    raw = os.environ.get("MERIDIAN_SEARCH_STATEMENT_TIMEOUT_MS",
+                         str(DEFAULT_STATEMENT_TIMEOUT_MS))
     try:
         return max(0, int(raw))
     except ValueError:
-        return 0
+        return DEFAULT_STATEMENT_TIMEOUT_MS
+
+
+def _apply_statement_timeout(conn, timeout_ms: int) -> None:
+    if not timeout_ms:
+        return
+    conn.execute(
+        "SELECT set_config('statement_timeout', %s, false)",
+        (str(timeout_ms),))
 
 
 def _conn_is_idle(conn) -> bool:

@@ -49,7 +49,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from ..db import connect
 from ..observability import incr, observe_timing, prometheus_text
 from . import auth, catalogue, ratelimit
-from .pgpool import GatewayPool, UsageBuffer
+from .pgpool import GatewayPool, UsageBuffer, pool_size
 from .proxy import (FAMILY_ROUTES, UPSTREAMS, UpstreamError,
                     aclose_client, get_client, open_request,
                     required_scope)
@@ -157,7 +157,7 @@ AUTH_DISABLED = _auth_disabled()
 
 # Process-local pool: factory looks up ``connect`` at checkout so tests
 # that patch ``server.connect`` still intercept. Size: MERIDIAN_GATEWAY_POOL_SIZE.
-POOL = GatewayPool(factory=lambda: connect())
+POOL = GatewayPool(lambda: connect(), pool_size())
 USAGE = UsageBuffer(POOL)
 
 
