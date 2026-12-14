@@ -102,19 +102,17 @@ def _requires_pg_class(cls: type) -> type:
 
     original = cls.__dict__.get("setUpClass")
 
-    @classmethod
-    def setUpClass(klass):
+    def _setUpClass(klass):
         _assert_pg_available()
         migrate_scratch_schema()
-        if original is not None:
-            if isinstance(original, classmethod):
-                original.__func__(klass)
-            else:
-                original(klass)
+        if original is None:
+            return
+        if isinstance(original, classmethod):
+            original.__func__(klass)
         else:
-            super(cls, klass).setUpClass()
+            original(klass)
 
-    cls.setUpClass = setUpClass
+    cls.setUpClass = classmethod(_setUpClass)
     return cls
 
 
