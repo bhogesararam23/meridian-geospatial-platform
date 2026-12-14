@@ -1,6 +1,6 @@
 # GEO-0014 — Campaign 04: productization & platform maturity
 
-**Status:** in_progress  
+**Status:** in_progress
 **Priority:** critical  
 **Integration owner:** repository owner  
 **Assigned agent/role:** autonomous engineering agent  

@@ -57,7 +57,7 @@ follows immediately.
 - Benchmarks (`benchmarks/RESULTS_M4.md`): geometry prep ~10.9 ms/feat;
   archive range p50 ~25–54 ms; conditional GET p50 ~29 ms; dynamic MVT
   p50 ~2.0 s; JS decode ~0.40 ms/tile @13.8 MB/s.
-- Reviews: `tasks/active/GEO-0006/REVIEWS.md` — 19 findings, all
+- Reviews: `tasks/done/GEO-0006/REVIEWS.md` — 19 findings, all
   HIGH/MED fixed with regression tests; residuals listed honestly.
 
 ## Known limitations (carried forward)

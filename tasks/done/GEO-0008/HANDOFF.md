@@ -28,7 +28,7 @@
 | migrations | `0010_routing.sql`, `0011_routing_oneway_unknown.sql` |
 | rebuild driver | `benchmarks/rebuild_m5_m6.py` |
 | benchmarks | `benchmarks/RESULTS_M6.md` |
-| reviews | `tasks/active/GEO-0008/REVIEWS.md` (3 passes, dispositioned) |
+| reviews | `tasks/done/GEO-0008/REVIEWS.md` (3 passes, dispositioned) |
 
 ## Verification evidence
 
@@ -54,7 +54,7 @@
 ## Next actions
 
 - M7 (GEO-0009) continues: raster/terrain engine, style spec v2,
-  integrated app — see `tasks/active/GEO-0009/TASK.md`.
+  integrated app — see `tasks/done/GEO-0009/TASK.md`.
 - OSM road source (when legally cleared, ADR-0008 L1–L12) would
   populate real oneway/access/turn-restriction data and replace the
   `unknown` disclosures.

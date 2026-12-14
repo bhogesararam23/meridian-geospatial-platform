@@ -92,12 +92,53 @@ def check_adr_refs():
                 errors.append(f"{rel(md)}: references {m.group(0)} but no such ADR file")
 
 
+# Accepts `Status: x`, `**Status:** x`, `**Status**: x`, optional note after em dash.
+TASK_STATUS_LINE = re.compile(
+    r"(?m)^\s*(?:\*\*)?Status(?:\*\*)?\s*:\s*(?:\*\*)?\s*`?([a-z_]+)`?"
+)
+
+
 def check_task_statuses():
-    for task_md in (ROOT / "tasks").rglob("TASK.md") if (ROOT / "tasks").exists() else []:
+    tasks_root = ROOT / "tasks"
+    if not tasks_root.exists():
+        return
+    for task_md in tasks_root.rglob("TASK.md"):
         text = task_md.read_text(encoding="utf-8", errors="replace")
-        m = re.search(r"^\s*(?:\*\*)?Status(?:\*\*)?\s*[:|]\s*`?([a-z_]+)`?", text, re.M)
-        if m and m.group(1) not in VALID_TASK_STATUSES:
-            errors.append(f"{rel(task_md)}: status '{m.group(1)}' not in {sorted(VALID_TASK_STATUSES)}")
+        m = TASK_STATUS_LINE.search(text)
+        if not m:
+            errors.append(
+                f"{rel(task_md)}: missing required Status line "
+                f"(allowed: {sorted(VALID_TASK_STATUSES)})"
+            )
+            continue
+        status = m.group(1)
+        if status not in VALID_TASK_STATUSES:
+            errors.append(
+                f"{rel(task_md)}: status '{status}' not in "
+                f"{sorted(VALID_TASK_STATUSES)}"
+            )
+
+
+def check_project_status_stale_phrases():
+    """Fail closed on known stale claims that previously drifted on main."""
+    path = ROOT / "PROJECT_STATUS.md"
+    if not path.exists():
+        return
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if "pending final CI" in text:
+        errors.append(
+            "PROJECT_STATUS.md: stale phrase 'pending final CI' "
+            "(GEO-0010 CI is no longer pending)"
+        )
+    for branch in (
+        "task/GEO-0011-global-expansion",
+        "task/GEO-0011-m9-remaining",
+    ):
+        # Allow historical mention only when clearly marked merged/checkpoint.
+        if branch in text and "merged" not in text.lower():
+            errors.append(
+                f"PROJECT_STATUS.md: mentions branch '{branch}' without merge context"
+            )
 
 
 def check_handoff_fields():
@@ -180,6 +221,7 @@ def main():
     check_links()
     check_adr_refs()
     check_task_statuses()
+    check_project_status_stale_phrases()
     check_handoff_fields()
     check_placeholders()
     check_tracked_file_sizes()

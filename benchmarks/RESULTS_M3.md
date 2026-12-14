@@ -60,7 +60,7 @@ Raw: `benchmarks/results/blocking_bench.json`. Summary:
 
 ## Real-source pilot (not synthetic)
 
-`tasks/active/GEO-0005/pilot/RESULTS.md`: Natural Earth 10m admin-0
+`tasks/done/GEO-0005/pilot/RESULTS.md`: Natural Earth 10m admin-0
 countries — real 4.9 MB zip → 258 source_records → 257 country entities
 with geometry, 1 deterministic policy rejection (Egypt self-intersecting
 ring). Full 8-stage workflow `b314cbfb-e33d-49af-8fcc-3aa5a627a6ef`.

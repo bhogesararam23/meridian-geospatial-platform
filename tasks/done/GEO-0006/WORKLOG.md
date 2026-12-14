@@ -132,7 +132,7 @@ results in `benchmarks/RESULTS_M4.md`):
 Ops: `meridian/ops.py::summarize` gained a tilesets section.
 
 Adversarial reviews: three structured passes dispositioned in
-`tasks/active/GEO-0006/REVIEWS.md` — 19 findings, all HIGH/MED fixed
+`tasks/done/GEO-0006/REVIEWS.md` — 19 findings, all HIGH/MED fixed
 (part-file bounds checks, capped-feature stats, S3 error
 classification, renderer geometry-type guards, tileid precision
 bounds), residuals documented.
