@@ -757,8 +757,11 @@ class ArchiveStore:
         tmp = p.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         os.replace(tmp, p)
-        self._append_ledger({"op": "manifest", "acquisition_id": acquisition_id,
-                             "sha256": manifest.get("blob_sha256")})
+        ledger_row = {"op": "manifest", "acquisition_id": acquisition_id,
+                      "sha256": manifest.get("blob_sha256")}
+        if manifest.get("rights_card_sha256"):
+            ledger_row["acquisition_card_sha256"] = manifest["rights_card_sha256"]
+        self._append_ledger(ledger_row)
         return p
 
     def read_manifest(self, acquisition_id: str) -> dict:

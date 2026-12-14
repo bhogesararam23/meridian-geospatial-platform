@@ -262,6 +262,20 @@
         "last_verified": { "type": ["string", "null"], "format": "date" }
       }
     },
+    "admitted_unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit_key", "basis", "decided_at", "assembled_at", "index_sha256"],
+      "description": "Present only on synthesized per-unit acquisition cards built from unit_admissions (rule-based; not independent licence verification).",
+      "properties": {
+        "unit_key": { "type": "string", "pattern": "^[A-Z]{3}-ADM[0-5]$" },
+        "basis": { "const": "rule_based" },
+        "decided_at": { "type": "string", "format": "date", "description": "When the publisher index was surveyed and the admission row recorded." },
+        "assembled_at": { "type": "string", "format": "date", "description": "When this acquisition card was assembled for the download gate." },
+        "index_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "index_url": { "type": "string", "format": "uri" }
+      }
+    },
     "evidence": {
       "type": "array",
       "minItems": 1,

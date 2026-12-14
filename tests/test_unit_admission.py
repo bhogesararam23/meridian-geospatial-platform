@@ -207,6 +207,28 @@ class AdmissionGateTest(unittest.TestCase):
         self.assertEqual(card["licence"]["spdx_id"], "CC-BY-4.0")
         self.assertEqual(card["licence"]["scope"], "asset")
         self.assertEqual(card["admission_status"], "accepted_with_restrictions")
+        adm = U.current_admission(self.conn, "geoboundaries", "NZL-ADM1")
+        decided = adm["decided_at"].strftime("%Y-%m-%d")
+        self.assertEqual(card["licence"]["verification"]["status"], "unverified")
+        self.assertEqual(card["evaluation_status"], "under_evaluation")
+        self.assertEqual(card["admitted_unit"]["basis"], "rule_based")
+        self.assertEqual(card["licence"]["verification"]["evaluated_at"], decided)
+        self.assertEqual(card["admitted_unit"]["decided_at"], decided)
+        lic_ev = [e for e in card["evidence"]
+                  if e.get("result") == "ok" and "licence" in (e.get("supports") or [])]
+        self.assertTrue(lic_ev)
+        self.assertEqual(lic_ev[-1]["checked_at"], decided)
+        self.assertNotEqual(card["admitted_unit"]["assembled_at"], "")
+
+    def test_stale_admission_forces_resurvey(self):
+        self._record(NZL)
+        self.conn.execute(
+            "UPDATE unit_admissions SET decided_at = decided_at - interval '120 days'"
+            " WHERE unit_key='NZL-ADM1'")
+        self.conn.commit()
+        with self.assertRaises(PermissionError) as cm:
+            U.admitted_unit_card(self.conn, self.base, "NZL-ADM1", GJ.format("NZL"))
+        self.assertIn("re-run", str(cm.exception).lower())
 
     def test_quarantined_and_unknown_units_are_refused(self):
         self._record(CHE, JPN)
@@ -237,6 +259,67 @@ class AdmissionGateTest(unittest.TestCase):
             with self.assertRaises(PolicyDenied):
                 acquire("geoboundaries", ArchiveStore(t), card=self.base,
                         url_override=GJ.format("NZL"))
+
+
+class RuleBasedCardOfflineTest(unittest.TestCase):
+    """Policy / ledger behaviour without Postgres."""
+
+    def _rule_based_card(self, *, decided_at: str = "2026-12-05") -> dict:
+        card = json.loads((ROOT / "source-manifests/datasets/geoboundaries.json").read_text())
+        card["licence_domain"] = "open"
+        card["admission_status"] = "accepted_with_restrictions"
+        card["evaluation_status"] = "under_evaluation"
+        card["licence"] = {
+            "name": NZL["boundaryLicense"], "spdx_id": "CC-BY-4.0", "scope": "asset",
+            "licence_url": "https://x/ALL/ADM1/",
+            "attribution": "geoBoundaries: NZL-ADM1",
+            "restrictions": ["Attribution to the unit's national source required"],
+            "verification": {"status": "unverified", "method": U.METHOD,
+                             "evaluated_at": decided_at, "reviewed_by": "meridian-admission-rules"},
+        }
+        card["admitted_unit"] = {
+            "unit_key": "NZL-ADM1", "basis": "rule_based",
+            "decided_at": decided_at, "assembled_at": "2026-12-15",
+            "index_sha256": "a" * 64, "index_url": "https://x/ALL/ADM1/",
+        }
+        card["evidence"] = [{
+            "url": "https://x/ALL/ADM1/", "supports": ["licence"], "result": "ok",
+            "checked_at": decided_at,
+        }]
+        card["access"] = dict(card.get("access") or {},
+                              download_urls=[{"url": GJ.format("NZL"), "format": "GeoJSON",
+                                               "access": "direct"}],
+                              availability="available", auth_required="none")
+        return card
+
+    def test_rule_based_card_passes_without_verified_label(self):
+        from meridian.acquire.policy import check_eligibility
+        card = self._rule_based_card()
+        self.assertEqual(check_eligibility(card), [])
+
+    def test_stale_rule_based_card_denied_by_policy(self):
+        from meridian.acquire.policy import check_eligibility
+        card = self._rule_based_card(decided_at="2020-01-01")
+        reasons = check_eligibility(card)
+        self.assertTrue(any("re-survey" in r for r in reasons))
+
+    def test_acquire_ledgers_rights_card_hash(self):
+        import tempfile
+        from meridian.acquire.engine import acquire
+        from meridian.archive.store import ArchiveStore
+        card = self._rule_based_card()
+        digest = U.card_digest(card)
+        body = json.dumps({"type": "FeatureCollection", "features": []}).encode()
+        with tempfile.TemporaryDirectory() as t:
+            gj = Path(t) / "u.geojson"
+            gj.write_bytes(body)
+            store = ArchiveStore(t)
+            out = acquire("geoboundaries", store, card=card, allow_file=True,
+                          url_override=gj.as_uri())
+            self.assertEqual(out["manifest"]["rights_card_sha256"], digest)
+            ops = [e for e in store.ledger_entries() if e.get("op") in ("put", "acquire")]
+            self.assertTrue(ops)
+            self.assertEqual(ops[-1].get("meta", {}).get("acquisition_card_sha256"), digest)
 
 
 if __name__ == "__main__":

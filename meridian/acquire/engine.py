@@ -85,7 +85,15 @@ def acquire(dataset_id: str, archive: ArchiveStore, *,
             f"(access_mechanism={card['access'].get('access_mechanism')!r} may need manual/API path)")
 
     started = time.time()
+    from ..admission.units import card_digest
     from . import go_worker
+
+    acquire_meta = {"dataset_id": dataset_id}
+    rights_digest = None
+    if card.get("admitted_unit"):
+        rights_digest = card_digest(card)
+        acquire_meta["acquisition_card_sha256"] = rights_digest
+        acquire_meta["unit_key"] = card["admitted_unit"]["unit_key"]
 
     used_go = False
     if go_worker.use_go_acquire() and opener is None:
@@ -99,7 +107,7 @@ def acquire(dataset_id: str, archive: ArchiveStore, *,
                 archive_root=str(archive.root))
             archive.acknowledge_external_blob(
                 go_res["sha256"], size_bytes=go_res.get("size_bytes"),
-                source=url, meta={"dataset_id": dataset_id,
+                source=url, meta={**acquire_meta,
                                   "fetcher": go_res.get("fetcher"),
                                   "via": "go_worker"})
             result = {
@@ -126,7 +134,7 @@ def acquire(dataset_id: str, archive: ArchiveStore, *,
                 partial_path=partial)
             archive.acknowledge_external_blob(
                 go_res["sha256"], size_bytes=go_res.get("size_bytes"),
-                source=url, meta={"dataset_id": dataset_id,
+                source=url, meta={**acquire_meta,
                                   "fetcher": go_res.get("fetcher"),
                                   "via": "go_worker"})
             result = {
@@ -144,7 +152,7 @@ def acquire(dataset_id: str, archive: ArchiveStore, *,
         result = downloader.download(
             url, archive, allow_http=allow_http, allow_file=allow_file,
             max_bytes=max_bytes, timeout=timeout, opener=opener,
-            resolver=resolver, meta={"dataset_id": dataset_id})
+            resolver=resolver, meta=acquire_meta)
 
     profile = profile_file(result["path"])
     acquisition_id = f"{dataset_id}-{uuid.uuid4().hex[:12]}"
@@ -171,6 +179,9 @@ def acquire(dataset_id: str, archive: ArchiveStore, *,
             "admission_status": card.get("admission_status"),
         },
     }
+    if rights_digest:
+        manifest["rights_card_sha256"] = rights_digest
+        manifest["admitted_unit"] = dict(card.get("admitted_unit") or {})
     manifest_path = archive.write_manifest(acquisition_id, manifest)
     return {"manifest": manifest, "manifest_path": str(manifest_path),
             "profile": profile, "sha256": result["sha256"]}
