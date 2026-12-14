@@ -43,11 +43,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import (JSONResponse, Response,
                                StreamingResponse)
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ..db import connect
 from ..observability import incr, observe_timing, prometheus_text
 from . import auth, catalogue, ratelimit
+from .pgpool import GatewayPool, UsageBuffer
 from .proxy import (FAMILY_ROUTES, UPSTREAMS, UpstreamError,
                     aclose_client, get_client, open_request,
                     required_scope)
@@ -133,7 +135,10 @@ async def _lifespan(_app: FastAPI):
     threading.Thread(
         target=_native_refresher, name="native-probe", daemon=True,
     ).start()
+    USAGE.record = ratelimit.record_usage
+    USAGE.start()
     yield
+    USAGE.stop()
     _native_stop.set()
     from . import drain as gateway_drain
     gateway_drain.begin_drain()
@@ -149,6 +154,11 @@ app = FastAPI(title="Meridian API", version=GATEWAY_VERSION,
               lifespan=_lifespan)
 # Back-compat alias; prefer _auth_disabled() so env changes are visible.
 AUTH_DISABLED = _auth_disabled()
+
+# Process-local pool: factory looks up ``connect`` at checkout so tests
+# that patch ``server.connect`` still intercept. Size: MERIDIAN_GATEWAY_POOL_SIZE.
+POOL = GatewayPool(factory=lambda: connect())
+USAGE = UsageBuffer(POOL)
 
 
 def _err(status: int, code: str, message: str, request_id: str,
@@ -295,6 +305,36 @@ def _admin_ok(request: Request) -> bool:
         return False
 
 
+def _sync_auth(raw: str | None, family: str, needs_admin: bool,
+               headers: dict):
+    """Blocking auth + rate-limit on a pooled connection (not the loop)."""
+    conn = POOL.acquire()
+    discard = False
+    try:
+        key = auth.verify_key(conn, raw)
+        scope = required_scope(family)
+        if (not needs_admin) and scope:
+            auth.check_scope(key, family)
+        auth.check_origin(key, headers)
+        auth.check_daily_quota(conn, key)
+        ok, rl_used, retry = ratelimit.check_and_increment(
+            conn, key["key_id"], family, key["rate_limit_rpm"])
+        if not ok:
+            return ("limited", key, retry)
+        if auth.should_touch(key["key_id"]):
+            auth.touch_key(conn, key["key_id"])
+        conn.commit()
+        # Do not hold this connection while upstream work runs.
+        return ("ok", key, rl_used)
+    except auth.AuthError as exc:
+        return ("auth", exc)
+    except Exception:
+        discard = True
+        raise
+    finally:
+        POOL.release(conn, discard=discard)
+
+
 @app.middleware("http")
 async def access_control(request: Request, call_next):
     """Request-id, auth, scope, rate limit, usage metering.
@@ -308,7 +348,6 @@ async def access_control(request: Request, call_next):
     request.state.rid = rid
     path = request.url.path
     t0 = time.time()
-    conn = None
     key = None
     rl_used: int | None = None
 
@@ -360,71 +399,42 @@ async def access_control(request: Request, call_next):
                             rid, retry_after=60)
             return _err(401, "unauthorized", "invalid API key", rid)
         try:
-            try:
-                conn = connect()
-                key = auth.verify_key(conn, raw)
-                scope = required_scope(family)
-                if (not needs_admin) and scope:
-                    auth.check_scope(key, family)
-                auth.check_origin(key, request.headers)
-                auth.check_daily_quota(conn, key)
-                ok, rl_used, retry = ratelimit.check_and_increment(
-                    conn, key["key_id"], family, key["rate_limit_rpm"])
-                if not ok:
+            hdrs = {k.lower(): v for k, v in request.headers.items()}
+            outcome = await run_in_threadpool(
+                _sync_auth, raw, family, needs_admin, hdrs)
+        except Exception:
+            log.warning("gateway auth database error", exc_info=True)
+            return _err(503, "upstream_unavailable",
+                        "database unavailable", rid)
+        kind = outcome[0]
+        if kind == "auth":
+            exc = outcome[1]
+            if exc.status == 401:
+                auth.negative_put(digest)
+                if not auth.failed_auth_allow(ip):
                     return _err(429, "rate_limited",
-                                f"rate limit exceeded for family '{family}'",
-                                rid, retry_after=retry,
-                                rate_limit=key["rate_limit_rpm"],
-                                rate_remaining=0)
-                if auth.should_touch(key["key_id"]):
-                    auth.touch_key(conn, key["key_id"])
-                conn.commit()
-                # Do not hold this connection while upstream work runs.
-                conn.close()
-                conn = None
-            except auth.AuthError as exc:
-                if exc.status == 401:
-                    auth.negative_put(digest)
-                    if not auth.failed_auth_allow(ip):
-                        return _err(429, "rate_limited",
-                                    "too many failed authentication attempts",
-                                    rid, retry_after=60)
-                code = "unauthorized" if exc.status == 401 else "forbidden"
-                return _err(exc.status, code, str(exc), rid)
-            except Exception:
-                log.warning("gateway auth database error", exc_info=True)
-                return _err(503, "upstream_unavailable",
-                            "database unavailable", rid)
-        finally:
-            if conn is not None:
-                try:
-                    conn.close()
-                except Exception:
-                    pass
-                conn = None
+                                "too many failed authentication attempts",
+                                rid, retry_after=60)
+            code = "unauthorized" if exc.status == 401 else "forbidden"
+            return _err(exc.status, code, str(exc), rid)
+        if kind == "limited":
+            key, retry = outcome[1], outcome[2]
+            return _err(429, "rate_limited",
+                        f"rate limit exceeded for family '{family}'",
+                        rid, retry_after=retry,
+                        rate_limit=key["rate_limit_rpm"],
+                        rate_remaining=0)
+        key, rl_used = outcome[1], outcome[2]
 
     def _meter(status: int) -> None:
         if key is None:
             return
         ms = int((time.time() - t0) * 1000)
-        meter = None
-        try:
-            meter = connect()
-            ratelimit.record_usage(
-                meter, key_id=key["key_id"],
-                key_prefix=key["prefix"],
-                family=family, method=request.method,
-                path=path, status=status, duration_ms=ms)
-            meter.commit()
-        except Exception:
-            if meter is not None:
-                try:
-                    meter.rollback()
-                except Exception:
-                    pass
-        finally:
-            if meter is not None:
-                meter.close()
+        USAGE.enqueue(
+            key_id=key["key_id"],
+            key_prefix=key["prefix"],
+            family=family, method=request.method,
+            path=path, status=status, duration_ms=ms)
 
     if family in PROXY_FAMILIES:
         try:
