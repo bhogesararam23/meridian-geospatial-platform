@@ -2,7 +2,8 @@
 
 Owns the raster asset lifecycle:
 
-    source file/URL -> inspect -> COG conversion -> checksum ->
+    source file/URL -> rights/SSRF admission -> archive snapshot ->
+    inspect -> COG conversion -> checksum ->
     immutable object-store put -> raster_assets row (validated) ->
     raster_tilesets config -> activate
 
@@ -11,13 +12,13 @@ Invariants:
 - All outputs are content-addressed in the object store.
 - Clients never supply arbitrary URLs to the tile server — only
   registered asset locators are resolved (SSRF boundary).
-- Remote sources use GDAL /vsicurl/ range access; nothing is fully
-  downloaded unless it is small enough for a bounded buffer.
+- Ingest never opens unvalidated remote URLs via /vsicurl/; remotes
+  are fetched through acquire.downloader (pinned-IP + urlsafety) into
+  the immutable archive first (issue #29).
 """
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import tempfile
 from datetime import datetime, timezone
@@ -25,6 +26,10 @@ from pathlib import Path
 
 from psycopg.types.json import Jsonb
 
+from ..acquire.engine import DATASETS_DIR, load_card
+from ..acquire.policy import PolicyDenied, require_eligible
+from ..acquire.urlsafety import UrlSafetyError
+from ..archive.store import ArchiveStore
 from ..canonical import ids
 from ..storage import content_key, open_store, read_ref
 from . import cog as rcog
@@ -35,10 +40,122 @@ from .model import (RASTER_METADATA_SCHEMA_VERSION, RasterMetadataError,
 MAX_INGEST_BYTES = 8 * 1024 ** 3        # 8 GiB input ceiling
 MAX_COG_PIXELS = 2 ** 33                # ~8.6 GPx sanity bound
 ALLOWED_REMOTE_SCHEMES = ("https://", "http://")
+DEFAULT_ARCHIVE_ROOT = "data/archive"
 
 
 class RasterError(Exception):
     pass
+
+
+def resolve_raster_rights(card: dict, *, licence_domains,
+                          attribution) -> dict:
+    """Derive licence_domains/attribution from the dataset card.
+
+    Caller may only narrow ``licence_domains`` to a subset of the card's
+    ``licence_domain`` — never widen or launder into another domain.
+    Attribution defaults to the card; an explicit caller value is kept
+    (derivative workflows often need 'Contains modified …' text).
+    """
+    card_domain = card.get("licence_domain")
+    if not isinstance(card_domain, str) or not card_domain:
+        raise RasterError("dataset card missing licence_domain")
+    if licence_domains is None:
+        domains = [card_domain]
+    else:
+        domains = list(licence_domains)
+        unknown = [d for d in domains if d != card_domain]
+        if unknown:
+            raise RasterError(
+                f"licence_domains {domains!r} widen beyond card "
+                f"licence_domain={card_domain!r}")
+    lic = card.get("licence") or {}
+    card_attr = lic.get("attribution") or card.get("attribution")
+    if attribution is None:
+        attribution = card_attr
+    return {"licence_domains": domains, "attribution": attribution}
+
+
+def _normalize_fetch_url(source: str) -> str:
+    """Map an ingest source to a fetchable URL or local path string."""
+    src = (source or "").strip()
+    if not src:
+        raise RasterError("ingest source is empty")
+    # Unwrap GDAL VSI wrappers so urlsafety/downloader see the real URL.
+    for prefix in ("/vsicurl/", "/vsis3/"):
+        if src.startswith(prefix):
+            return src[len(prefix):]
+    if src.startswith("/vsicurl?"):
+        raise RasterError(
+            "parameterized /vsicurl paths are not admitted for ingest")
+    if src.startswith(("/vsizip/", "/vsigzip/")):
+        raise RasterError(
+            f"GDAL virtual path {src.split('/', 2)[1]!r} is not admitted; "
+            "pass an https URL or local path")
+    return src
+
+
+def admit_raster_source(
+        source: str, *, dataset_id: str, archive: ArchiveStore,
+        opener=None, resolver=None, allow_http: bool = False,
+        max_bytes: int = MAX_INGEST_BYTES) -> dict:
+    """Fetch ``source`` through urlsafety + pinned-IP downloader into archive.
+
+    Local paths are archived via ``file://`` (always allowed for snapshotting).
+    Remote http(s) URLs require SSRF validation; ``allow_http`` defaults off.
+    Returns ``{path, sha256, size_bytes, final_url, original_source}``.
+    """
+    from ..acquire import downloader
+
+    original = source
+    fetch = _normalize_fetch_url(source)
+    meta = {"dataset_id": dataset_id, "role": "raster_source",
+            "original_source": original}
+
+    try:
+        if fetch.startswith(("https://", "http://")):
+            result = downloader.download(
+                fetch, archive, allow_http=allow_http, allow_file=False,
+                max_bytes=max_bytes, opener=opener, resolver=resolver,
+                meta=meta)
+        else:
+            # Local path or file:// — snapshot into the immutable archive.
+            if fetch.startswith("file://"):
+                file_url = fetch
+            else:
+                path = Path(fetch)
+                if not path.is_file():
+                    raise RasterError(f"source file not found: {fetch}")
+                size = path.stat().st_size
+                if size > max_bytes:
+                    raise RasterError(
+                        f"source too large: {size} bytes > {max_bytes}")
+                file_url = path.resolve().as_uri()
+            result = downloader.download(
+                file_url, archive, allow_file=True, max_bytes=max_bytes,
+                meta=meta)
+    except UrlSafetyError:
+        raise
+    except downloader.DownloadTooLarge as exc:
+        raise RasterError(str(exc)) from exc
+    except downloader.DownloadError as exc:
+        raise RasterError(f"raster source fetch failed: {exc}") from exc
+
+    path = result.get("path")
+    sha = result.get("sha256")
+    size = result.get("size_bytes")
+    if not path or not sha or size is None:
+        raise RasterError("archive did not return path/sha256/size_bytes")
+    if size > max_bytes:
+        raise RasterError(
+            f"source too large: {size} bytes > {max_bytes}")
+    return {
+        "path": str(path),
+        "sha256": sha,
+        "size_bytes": int(size),
+        "final_url": result.get("final_url") or fetch,
+        "original_source": original,
+        "deduplicated": bool(result.get("deduplicated")),
+    }
 
 
 def _sha256_file(path: str | Path) -> str:
@@ -160,10 +277,12 @@ def _bounds_to_lonlat(info: dict, path: str) -> dict:
 
 class RasterService:
     def __init__(self, conn, actor: str = "meridian/raster",
-                 store=None):
+                 store=None, datasets_dir=None, archive_root=None):
         self.conn = conn
         self.actor = actor
         self._store = store
+        self._datasets_dir = datasets_dir
+        self._archive_root = archive_root
 
     # ---------------- ingestion ----------------
 
@@ -171,27 +290,63 @@ class RasterService:
                version: int = 1, licence_domains=None, attribution=None,
                acquired_at=None, source_meta=None,
                processing_params=None, extra_meta=None,
-               convert_cog: bool = True) -> dict:
+               convert_cog: bool = True,
+               datasets_dir=None, archive_root=None,
+               opener=None, resolver=None, allow_http: bool = False,
+               max_bytes: int | None = None) -> dict:
         """Ingest a raster source into an immutable validated asset.
 
-        ``source`` may be a local path, file:// URI, https?:// URL
-        (range-read via /vsicurl/), or an existing GDAL /vsi path.
-        Remote https URLs are operator-supplied only — never client input.
+        Rights/SSRF gate (issue #29):
+        - resolves the dataset card and refuses unless acquisition-eligible
+        - ``licence_domains`` / attribution derive from the card (narrow only)
+        - remote sources are fetched via ``acquire.downloader`` into the
+          immutable archive; GDAL reads only the archived local copy
         """
         store = self._store or open_store()
-        gpath = gdal_path_for_source(source)
-        size = _remote_size(gpath) if gpath.startswith("/vsicurl/") \
-            else Path(gpath).stat().st_size
-        if size and size > MAX_INGEST_BYTES:
-            raise RasterError(
-                f"source too large: {size} bytes > {MAX_INGEST_BYTES}")
+        ds_dir = datasets_dir or self._datasets_dir or DATASETS_DIR
+        arc_root = archive_root or self._archive_root or DEFAULT_ARCHIVE_ROOT
+        cap = MAX_INGEST_BYTES if max_bytes is None else int(max_bytes)
 
-        # inspect the ORIGINAL first (bounds/metadata), then convert
+        try:
+            card = load_card(ds_dir, dataset_id)
+            require_eligible(card)
+        except PolicyDenied as exc:
+            raise RasterError(str(exc)) from exc
+        except Exception as exc:
+            # AcquisitionError / missing card — fail closed
+            from ..acquire.engine import AcquisitionError
+            if isinstance(exc, AcquisitionError):
+                raise RasterError(str(exc)) from exc
+            raise
+
+        rights = resolve_raster_rights(
+            card, licence_domains=licence_domains, attribution=attribution)
+
+        archive = ArchiveStore(arc_root)
+        try:
+            snap = admit_raster_source(
+                source, dataset_id=dataset_id, archive=archive,
+                opener=opener, resolver=resolver, allow_http=allow_http,
+                max_bytes=cap)
+        except UrlSafetyError as exc:
+            raise RasterError(f"raster source URL denied: {exc}") from exc
+
+        gpath = snap["path"]
+        # inspect the archived ORIGINAL first (bounds/metadata), then convert
         meta = build_metadata(
             gpath, acquired_at=acquired_at, source=source_meta,
             processing_params=processing_params, extra=extra_meta)
-        meta["source"] = {**(source_meta or {}),
-                          "original_locator": source}
+        prior_locator = (source_meta or {}).get("original_locator")
+        meta["source"] = {
+            **(source_meta or {}),
+            "original_locator": prior_locator or snap["original_source"],
+            "source_snapshot": {
+                "sha256": snap["sha256"],
+                "size_bytes": snap["size_bytes"],
+                "final_url": snap["final_url"],
+                "archive_path": snap["path"],
+            },
+        }
 
         with tempfile.TemporaryDirectory(prefix="meridian-raster-") as td:
             if convert_cog and not _is_probably_cog(gpath):
@@ -205,8 +360,7 @@ class RasterService:
                                     if not c["ok"]))
                 in_path = cog_path
             else:
-                in_path = gpath if not gpath.startswith("/vsicurl/") \
-                    else _download_bounded(gpath, td)
+                in_path = gpath
             data = _read_all_local(in_path)
             sha = hashlib.sha256(data).hexdigest()
             ref = store.put(content_key("raster", data, "tif"), data,
@@ -216,8 +370,8 @@ class RasterService:
         return self._register_asset(
             asset_key=asset_key, dataset_id=dataset_id, version=version,
             locator=str(ref), sha256=ref.sha256, size_bytes=len(data),
-            metadata=meta, licence_domains=licence_domains,
-            attribution=attribution)
+            metadata=meta, licence_domains=rights["licence_domains"],
+            attribution=rights["attribution"])
 
     def _register_asset(self, *, asset_key, dataset_id, version,
                         locator, sha256, size_bytes, metadata,
@@ -447,35 +601,28 @@ class RasterService:
                 "attribution": r[13]}
 
 
-def _remote_size(gpath: str) -> int | None:
-    """Best-effort FILE size for /vsicurl/https paths via HTTP HEAD;
-    falls back to uncompressed pixel estimate only when HEAD fails.
-    The pixel estimate undercounts compressed sources, so it is a
-    last resort — callers must treat None as 'unknown, proceed'."""
-    if gpath.startswith("/vsicurl/http"):
-        url = gpath[len("/vsicurl/"):]
-        try:
-            import urllib.request
-            req = urllib.request.Request(url, method="HEAD")
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                cl = resp.headers.get("Content-Length")
-                if cl and cl.isdigit():
-                    return int(cl)
-        except Exception:
-            pass
+def _remote_size(gpath: str) -> int:
+    """Return a definitive byte size or raise (fail closed).
+
+    Ingest no longer uses this for remotes (archive/download enforces the
+    cap while streaming). Kept for callers that still size a local path;
+    unknown size is never treated as 'proceed'.
+    """
+    if gpath.startswith("/vsicurl/") or gpath.startswith("/vsi"):
+        raise RasterError(
+            "cannot size unvalidated remote /vsi path — archive the "
+            "source through admit_raster_source first")
     try:
-        import rasterio
-        with rasterio.open(gpath) as ds:
-            return int(ds.width * ds.height * len(ds.dtypes))
-    except Exception:
-        return None
+        return Path(gpath).stat().st_size
+    except OSError as exc:
+        raise RasterError(f"cannot determine source size: {exc}") from exc
 
 
 def _is_probably_cog(path: str) -> bool:
     """True when the source already looks COG-structured (tiled +
-    overviews) so conversion can be skipped. Remote paths are always
-    converted into a local COG for stable pinning."""
-    if path.startswith("/vsicurl/"):
+    overviews) so conversion can be skipped. Remote /vsi paths are never
+    treated as COG (ingest archives to a local blob first)."""
+    if path.startswith("/vsicurl/") or path.startswith("/vsi"):
         return False
     try:
         rep = rcog.validate_cog(path)
@@ -484,27 +631,8 @@ def _is_probably_cog(path: str) -> bool:
         return False
 
 
-def _download_bounded(gpath: str, td: str) -> str:
-    """Copy a remote COG window-source to a bounded local temp file.
-    Only used when conversion is skipped for a remote source — the
-    full object is fetched, so callers must have size-checked first."""
-    import shutil
-    import subprocess
-    # rasterio can't 'download'; use GDAL translate via /vsicurl -> GTiff
-    out = str(Path(td) / "src.tif")
-    import rasterio
-    with rasterio.open(gpath) as src:
-        profile = src.profile.copy()
-        profile.update(driver="GTiff", tiled=True, blockxsize=512,
-                       blockysize=512, compress="deflate")
-        with rasterio.open(out, "w", **profile) as dst:
-            for i in range(1, src.count + 1):
-                dst.write(src.read(i), i)
-    return out
-
-
 def _read_all_local(path: str) -> bytes:
     if path.startswith("/vsicurl/") or path.startswith("/vsi"):
         raise RasterError("cannot read remote source as bytes — "
-                          "convert_to_cog must run first")
+                          "admit_raster_source must archive first")
     return Path(path).read_bytes()
