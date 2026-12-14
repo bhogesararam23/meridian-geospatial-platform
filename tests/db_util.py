@@ -107,7 +107,10 @@ def _requires_pg_class(cls: type) -> type:
         _assert_pg_available()
         migrate_scratch_schema()
         if original is not None:
-            original(klass)
+            if isinstance(original, classmethod):
+                original.__func__(klass)
+            else:
+                original(klass)
         else:
             super(cls, klass).setUpClass()
 

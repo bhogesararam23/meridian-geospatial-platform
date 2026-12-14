@@ -29,7 +29,9 @@ _ALLOWED_SKIP_MARKERS = (
     "meridian-hash binary not built",
     "meridian-geo release binary not built",
     "DE package/mrgbin missing",
+    "DE package missing",
     "MERIDIAN_GEO_BIN",
+    "botocore is not installed",
 )
 
 
