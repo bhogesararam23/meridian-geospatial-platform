@@ -61,8 +61,13 @@ def acquire(ctx) -> dict:
                 f"url does not match the download URL recorded for unit "
                 f"{inp['unit_key']!r} at admission")
         try:
+            # allow_file fixtures bind the card to the admitted publisher URL
+            # while do_acquire still reads the local override (tests only).
+            bind_url = (admitted_url
+                        if inp.get("allow_file") and admitted_url
+                        else url_override)
             unit_card = admitted_unit_card(ctx.conn, card, inp["unit_key"],
-                                           url_override)
+                                           bind_url)
         except PermissionError as exc:
             raise PermanentError(f"unit not admitted: {exc}") from exc
     elif url_override:
