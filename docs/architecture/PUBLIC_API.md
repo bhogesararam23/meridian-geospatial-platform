@@ -169,12 +169,17 @@ sanitized — no locators/stack traces):
 
 ## Python SDK
 
+`sdks/python/` — stdlib-only `meridian_client.MeridianClient` (path-segment
+encoding, redirect refusal, idempotent retries). Not published to PyPI.
+The old `meridian.gateway.client` import is a deprecated shim that
+re-exports this package.
+
 ```python
-from meridian.gateway.client import MeridianClient
-mc = MeridianClient("http://127.0.0.1:8800", api_key="mrk_d_...")
+from meridian_client import MeridianClient
+mc = MeridianClient("http://127.0.0.1:8800", "mrk_d_...")
 mc.search("bern")
 mc.geocode_forward("Bern", limit=5)
-mc.route({"profile": "...", "coordinates": [...]})
+mc.route([(7.44, 46.95), (8.54, 47.37)], profile="car")
 mc.tilesets(); mc.raster_tilesets(); mc.datasets(); mc.styles()
 ```
 

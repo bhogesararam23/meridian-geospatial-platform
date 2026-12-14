@@ -27,7 +27,7 @@ Identifiers below are the existing task ids. No new GEO id is opened here.
 | Delaware routing generation in Postgres | Rows exist (167,746 nodes, 334,879 edges). Package artifact published to object store (`stats.package`); online path still uses rows. Offline route measured ~84.5 km Wilmington→Dover. |
 | Raster catalogue and Sentinel-2 path | Code is in `meridian/raster/`. Scale and offset were not re-checked against the official product metadata. |
 | Self-hosted compose | `docker-compose.deploy.yml` and `docs/deployment/SELF_HOSTED.md`. The deploy stack on port 8080 was observed earlier and was not rebuilt for this audit. |
-| SDKs | `meridian/gateway/client.py`, `sdks/typescript`. Not published. |
+| SDKs | `sdks/python` (`meridian_client`), `sdks/typescript`. Not published. |
 | `tests/test_coverage_cells.py` | Updated for the new served count. Not executed, because it truncates canonical tables. |
 
 ## 3. Partially implemented

@@ -36,7 +36,7 @@ GNIS ingestion — see `PROJECT_STATUS.md`. A unified public API gateway
 routing and raster services under one `/v1` namespace with API-key auth,
 scopes and Postgres rate limiting: `uvicorn meridian.gateway.server:app
 --port 8800` — see `docs/architecture/PUBLIC_API.md`. SDKs: Python
-(`meridian.gateway.client`) and TypeScript (`sdks/typescript`).
+(`sdks/python`, `meridian_client`) and TypeScript (`sdks/typescript`).
 Self-hosted deployment: `docker compose -f docker-compose.deploy.yml
 --env-file .env.deploy up -d --build` — see
 `docs/deployment/SELF_HOSTED.md`. The browser map

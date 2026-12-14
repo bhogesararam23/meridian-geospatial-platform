@@ -57,4 +57,4 @@ A tileset key is served whether its status is `built` or `active`. The renderer 
 
 ## Clients
 
-`meridian/gateway/client.py` is the Python client. `sdks/typescript` is the TypeScript package. Neither was published to a public registry in this audit.
+`sdks/python` (`meridian_client`) is the Python client. `sdks/typescript` is the TypeScript package. Neither was published to a public registry in this audit. `meridian.gateway.client` remains only as a deprecated re-export shim.
