@@ -34,11 +34,14 @@ class NginxDeployHardeningTest(unittest.TestCase):
         """nginx -t with our conf.d snippet (matches deployment-config CI)."""
         if subprocess.run(["docker", "version"], capture_output=True).returncode != 0:
             self.skipTest("docker not available")
+        # Compose resolves `gateway` on the meridian network; offline `nginx -t`
+        # needs a stub host so upstream names resolve at config-check time.
         r = subprocess.run(
             [
                 "docker",
                 "run",
                 "--rm",
+                "--add-host=gateway:127.0.0.1",
                 "-v",
                 f"{NGINX_CONF}:/etc/nginx/conf.d/default.conf:ro",
                 "nginx:1.27-alpine",
