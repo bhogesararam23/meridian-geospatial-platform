@@ -33,10 +33,10 @@ type Ticket struct {
 	// SourcePath is a local file to ingest.
 	SourcePath string `json:"source_path"`
 	// URL is an https URL to download when SourcePath is empty.
-	URL         string `json:"url"`
-	ArchiveRoot string `json:"archive_root"`
-	Fetcher     string `json:"fetcher"`
-	MaxBytes    int64  `json:"max_bytes"`
+	URL         string  `json:"url"`
+	ArchiveRoot string  `json:"archive_root"`
+	Fetcher     string  `json:"fetcher"`
+	MaxBytes    int64   `json:"max_bytes"`
 	TimeoutS    float64 `json:"timeout_s"`
 	// PartialPath, when set for HTTPS publish, resumes into that file via
 	// HTTP Range (bytes=N-). Empty means always download to a new temp file.
@@ -58,20 +58,20 @@ type Ticket struct {
 const MaxVerifyBatch = 256
 
 type Result struct {
-	OK            bool   `json:"ok"`
-	SHA256        string `json:"sha256,omitempty"`
-	SizeBytes     int64  `json:"size_bytes,omitempty"`
-	Path          string `json:"path,omitempty"`
-	Fetcher       string `json:"fetcher,omitempty"`
-	Error         string `json:"error,omitempty"`
-	DatasetID     string `json:"dataset_id,omitempty"`
+	OK        bool   `json:"ok"`
+	SHA256    string `json:"sha256,omitempty"`
+	SizeBytes int64  `json:"size_bytes,omitempty"`
+	Path      string `json:"path,omitempty"`
+	Fetcher   string `json:"fetcher,omitempty"`
+	Error     string `json:"error,omitempty"`
+	DatasetID string `json:"dataset_id,omitempty"`
 	// IdempotentReplay is set when a worker returns a cached idempotency hit.
-	IdempotentReplay bool `json:"idempotent_replay,omitempty"`
-	ContentLength int64  `json:"content_length,omitempty"`
-	AcceptRanges  string `json:"accept_ranges,omitempty"`
-	StatusCode    int    `json:"status_code,omitempty"`
-	ContentType   string `json:"content_type,omitempty"`
-	ETag          string `json:"etag,omitempty"`
+	IdempotentReplay bool   `json:"idempotent_replay,omitempty"`
+	ContentLength    int64  `json:"content_length,omitempty"`
+	AcceptRanges     string `json:"accept_ranges,omitempty"`
+	StatusCode       int    `json:"status_code,omitempty"`
+	ContentType      string `json:"content_type,omitempty"`
+	ETag             string `json:"etag,omitempty"`
 	// BlobCount / Listing are set by list_blobs.
 	BlobCount int             `json:"blob_count,omitempty"`
 	Listing   []BlobListEntry `json:"listing,omitempty"`
@@ -93,11 +93,11 @@ type Result struct {
 	// has_blob (≥0.1.9) — pointer so false is still emitted.
 	Exists *bool `json:"exists,omitempty"`
 	// purge_tmp (≥0.1.10)
-	DryRun     bool     `json:"dry_run,omitempty"`
-	TmpFound   *int     `json:"tmp_found,omitempty"`
-	TmpRemoved *int     `json:"tmp_removed,omitempty"`
-	Found      []string `json:"found,omitempty"`
-	Removed    []string `json:"removed,omitempty"`
+	DryRun      bool     `json:"dry_run,omitempty"`
+	TmpFound    *int     `json:"tmp_found,omitempty"`
+	TmpRemoved  *int     `json:"tmp_removed,omitempty"`
+	Found       []string `json:"found,omitempty"`
+	Removed     []string `json:"removed,omitempty"`
 	PurgeErrors []string `json:"purge_errors,omitempty"`
 	// list_zip_members (≥0.1.19) — streaming extract planning; no extraction.
 	ZipMembers     []ZipMemberEntry `json:"zip_members,omitempty"`
@@ -106,11 +106,11 @@ type Result struct {
 
 // ZipMemberEntry is one central-directory entry from list_zip_members.
 type ZipMemberEntry struct {
-	Name               string `json:"name"`
-	CompressedSize     uint64 `json:"compressed_size"`
-	UncompressedSize   uint64 `json:"uncompressed_size"`
-	Method             uint16 `json:"method"`
-	IsDir              bool   `json:"is_dir"`
+	Name             string `json:"name"`
+	CompressedSize   uint64 `json:"compressed_size"`
+	UncompressedSize uint64 `json:"uncompressed_size"`
+	Method           uint16 `json:"method"`
+	IsDir            bool   `json:"is_dir"`
 }
 
 // BlobListEntry is one CAS blob discovered under archive_root.
@@ -524,7 +524,7 @@ func inventoryBlobsTicket(t Ticket, fetcher string) Result {
 	mc, uc, tc := len(missing), len(unreferenced), len(tmpLeftovers)
 	return Result{
 		OK: ok, Fetcher: fetcher, DatasetID: t.DatasetID,
-		Path: t.ArchiveRoot,
+		Path:            t.ArchiveRoot,
 		LedgerBlobCount: &lb, DiskBlobCount: &db, ReferencedCount: &rc,
 		MissingCount: &mc, UnreferencedCount: &uc, TmpLeftoverCount: &tc,
 		Missing: missing, Unreferenced: unreferenced, TmpLeftovers: tmpLeftovers,

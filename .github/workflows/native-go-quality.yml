@@ -34,6 +34,21 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22.x"
+      - name: gofmt check
+        run: |
+          # Fail if any Go source is not gofmt-clean (issue #22 native gate).
+          bad="$(gofmt -l native/go)"
+          if [ -n "$bad" ]; then
+            echo "gofmt needed on:" >&2
+            echo "$bad" >&2
+            exit 1
+          fi
+      - name: go vet hash
+        working-directory: native/go/meridian-hash
+        run: go vet ./...
+      - name: go vet acquire
+        working-directory: native/go/meridian-acquire
+        run: go vet ./...
       - name: go test hash
         working-directory: native/go/meridian-hash
         run: go test ./...
