@@ -80,14 +80,15 @@ class TileRejectionGateTest(unittest.TestCase):
         self.conn.commit()
 
     def test_gate_blocks_high_rejection_ratio(self):
-        self._insert_tileset("ts-high", _reject_manifest(30, 100))
+        # Threshold is exclusive (`>`): 0.30 exactly is allowed.
+        self._insert_tileset("ts-high", _reject_manifest(31, 100))
         svc = TileBuildService(self.conn, actor="test")
         with self.assertRaises(TileBuildError) as ctx:
             svc.activate_tileset("ts-high")
         self.assertIn("rejection ratio", str(ctx.exception).lower())
 
     def test_override_records_audit_and_activates(self):
-        self._insert_tileset("ts-override", _reject_manifest(30, 100))
+        self._insert_tileset("ts-override", _reject_manifest(31, 100))
         svc = TileBuildService(self.conn, actor="test")
         res = svc.activate_tileset(
             "ts-override", rejection_override_reason="qa waiver")
