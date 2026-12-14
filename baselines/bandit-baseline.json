@@ -1,17 +1,17 @@
 {
   "errors": [],
-  "generated_at": "2026-12-14T22:02:46Z",
+  "generated_at": "2026-12-14T22:08:00Z",
   "metrics": {
     "_totals": {
-      "CONFIDENCE.HIGH": 82,
+      "CONFIDENCE.HIGH": 79,
       "CONFIDENCE.LOW": 6,
       "CONFIDENCE.MEDIUM": 29,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
-      "SEVERITY.LOW": 80,
-      "SEVERITY.MEDIUM": 37,
+      "SEVERITY.LOW": 78,
+      "SEVERITY.MEDIUM": 36,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 50056,
+      "loc": 50222,
       "nosec": 0,
       "skipped_tests": 1
     },
@@ -687,7 +687,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 416,
+      "loc": 485,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -1329,15 +1329,15 @@
       "skipped_tests": 0
     },
     "meridian\\gateway\\client.py": {
-      "CONFIDENCE.HIGH": 1,
+      "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
       "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
-      "SEVERITY.LOW": 1,
+      "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 96,
+      "loc": 38,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -2416,7 +2416,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 223,
+      "loc": 267,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -2538,15 +2538,15 @@
       "skipped_tests": 0
     },
     "meridian\\raster\\service.py": {
-      "CONFIDENCE.HIGH": 2,
+      "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 2,
       "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
-      "SEVERITY.LOW": 1,
-      "SEVERITY.MEDIUM": 3,
+      "SEVERITY.LOW": 0,
+      "SEVERITY.MEDIUM": 2,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 452,
+      "loc": 568,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -4379,7 +4379,7 @@
       "SEVERITY.LOW": 1,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 618,
+      "loc": 617,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -4392,7 +4392,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 165,
+      "loc": 136,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -4916,6 +4916,19 @@
       "nosec": 0,
       "skipped_tests": 0
     },
+    "scripts\\render_browser_config.py": {
+      "CONFIDENCE.HIGH": 0,
+      "CONFIDENCE.LOW": 0,
+      "CONFIDENCE.MEDIUM": 0,
+      "CONFIDENCE.UNDEFINED": 0,
+      "SEVERITY.HIGH": 0,
+      "SEVERITY.LOW": 0,
+      "SEVERITY.MEDIUM": 0,
+      "SEVERITY.UNDEFINED": 0,
+      "loc": 25,
+      "nosec": 0,
+      "skipped_tests": 0
+    },
     "scripts\\s2_index.py": {
       "CONFIDENCE.HIGH": 1,
       "CONFIDENCE.LOW": 0,
@@ -5290,7 +5303,7 @@
       "test_name": "hardcoded_sql_expressions"
     },
     {
-      "code": "398     def list_assets(self, status: str | None = None) -> list[dict]:\n399         q = (\"SELECT asset_id FROM raster_assets\"\n400              + (\" WHERE status=%s\" if status else \"\")\n401              + \" ORDER BY created_at DESC\")\n",
+      "code": "553     def list_assets(self, status: str | None = None) -> list[dict]:\n554         q = (\"SELECT asset_id FROM raster_assets\"\n555              + (\" WHERE status=%s\" if status else \"\")\n556              + \" ORDER BY created_at DESC\")\n",
       "col_offset": 13,
       "end_col_offset": 49,
       "filename": "meridian\\raster\\service.py",
@@ -5301,17 +5314,17 @@
       },
       "issue_severity": "MEDIUM",
       "issue_text": "Possible SQL injection vector through string-based query construction.",
-      "line_number": 399,
+      "line_number": 554,
       "line_range": [
-        399,
-        400
+        554,
+        555
       ],
       "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html",
       "test_id": "B608",
       "test_name": "hardcoded_sql_expressions"
     },
     {
-      "code": "406     def list_tilesets(self, status: str | None = None) -> list[dict]:\n407         q = (\"SELECT t.tileset_key, t.generation, t.asset_id, t.config,\"\n408              \" t.min_zoom, t.max_zoom, t.status, t.manifest,\"\n409              \" a.attribution\"\n410              \" FROM raster_tilesets t JOIN raster_assets a\"\n411              \"  ON a.asset_id=t.asset_id\"\n412              + (\" WHERE t.status=%s\" if status else \"\")\n413              + \" ORDER BY t.created_at DESC\")\n",
+      "code": "561     def list_tilesets(self, status: str | None = None) -> list[dict]:\n562         q = (\"SELECT t.tileset_key, t.generation, t.asset_id, t.config,\"\n563              \" t.min_zoom, t.max_zoom, t.status, t.manifest,\"\n564              \" a.attribution\"\n565              \" FROM raster_tilesets t JOIN raster_assets a\"\n566              \"  ON a.asset_id=t.asset_id\"\n567              + (\" WHERE t.status=%s\" if status else \"\")\n568              + \" ORDER BY t.created_at DESC\")\n",
       "col_offset": 13,
       "end_col_offset": 41,
       "filename": "meridian\\raster\\service.py",
@@ -5322,38 +5335,18 @@
       },
       "issue_severity": "MEDIUM",
       "issue_text": "Possible SQL injection vector through string-based query construction.",
-      "line_number": 407,
+      "line_number": 562,
       "line_range": [
-        407,
-        408,
-        409,
-        410,
-        411,
-        412
+        562,
+        563,
+        564,
+        565,
+        566,
+        567
       ],
       "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html",
       "test_id": "B608",
       "test_name": "hardcoded_sql_expressions"
-    },
-    {
-      "code": "457             req = urllib.request.Request(url, method=\"HEAD\")\n458             with urllib.request.urlopen(req, timeout=15) as resp:\n459                 cl = resp.headers.get(\"Content-Length\")\n",
-      "col_offset": 17,
-      "end_col_offset": 56,
-      "filename": "meridian\\raster\\service.py",
-      "issue_confidence": "HIGH",
-      "issue_cwe": {
-        "id": 22,
-        "link": "https://cwe.mitre.org/data/definitions/22.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
-      "line_number": 458,
-      "line_range": [
-        458
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b310-urllib-urlopen",
-      "test_id": "B310",
-      "test_name": "blacklist"
     },
     {
       "code": "158         rows = self.conn.execute(\n159             f\"SELECT e.entity_id, e.entity_class, e.licence_domains, e.public_id\"\n160             f\" FROM entities e WHERE {where} ORDER BY e.entity_id\",\n161             params).fetchall()\n",

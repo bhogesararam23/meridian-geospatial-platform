@@ -27,7 +27,7 @@ import threading
 import pyproj
 
 from ..canonical.geometry import _has_antimeridian_edge, cut_antimeridian
-from .matrix import TileMatrix, WEBMERC_MAX_LAT
+from .matrix import TileMatrix
 
 GEOM_PREP_VERSION = "1.1"
 
@@ -177,7 +177,6 @@ def to_mvt_coords(geom: BaseGeometry, matrix: TileMatrix, z: int, x: int,
         qy = (py - by) / res * scale
         return (qx, qy) + tuple(rest)
 
-    from shapely.ops import transform as shp_transform
     return shp_transform(_q, geom)
 
 
