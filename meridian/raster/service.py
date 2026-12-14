@@ -15,11 +15,14 @@ Invariants:
 - Ingest never opens unvalidated remote URLs via /vsicurl/; remotes
   are fetched through acquire.downloader (pinned-IP + urlsafety) into
   the immutable archive first (issue #29).
+- Object-store publish and any local raster materialization stream by
+  windows/chunks — never hold the whole COG as one bytes object (issue #30).
 """
 from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,7 +34,7 @@ from ..acquire.policy import PolicyDenied, require_eligible
 from ..acquire.urlsafety import UrlSafetyError
 from ..archive.store import ArchiveStore
 from ..canonical import ids
-from ..storage import content_key, open_store, read_ref
+from ..storage import open_store, read_ref
 from . import cog as rcog
 from .model import (RASTER_METADATA_SCHEMA_VERSION, RasterMetadataError,
                     KNOWN_COLORMAPS, KNOWN_RESAMPLING, KNOWN_TILE_FORMATS,
@@ -41,6 +44,10 @@ MAX_INGEST_BYTES = 8 * 1024 ** 3        # 8 GiB input ceiling
 MAX_COG_PIXELS = 2 ** 33                # ~8.6 GPx sanity bound
 ALLOWED_REMOTE_SCHEMES = ("https://", "http://")
 DEFAULT_ARCHIVE_ROOT = "data/archive"
+COG_CONTENT_TYPE = ("image/tiff; application=geotiff; "
+                    "profile=cloud-optimized")
+# Default copy window when source block size is missing/unusable.
+_DOWNLOAD_BLOCK = 512
 
 
 class RasterError(Exception):
@@ -349,6 +356,11 @@ class RasterService:
         }
 
         with tempfile.TemporaryDirectory(prefix="meridian-raster-") as td:
+            # Conversion writes into td; require enough free space for one
+            # full-size local copy when the archived size is known.
+            size = snap.get("size_bytes") or 0
+            if size:
+                _require_temp_space(td, size)
             if convert_cog and not _is_probably_cog(gpath):
                 cog_path = str(Path(td) / "out.tif")
                 rep = rcog.convert_to_cog(gpath, cog_path)
@@ -360,16 +372,19 @@ class RasterService:
                                     if not c["ok"]))
                 in_path = cog_path
             else:
-                in_path = gpath
-            data = _read_all_local(in_path)
-            sha = hashlib.sha256(data).hexdigest()
-            ref = store.put(content_key("raster", data, "tif"), data,
-                            content_type="image/tiff; "
-                                         "application=geotiff; "
-                                         "profile=cloud-optimized")
+                # Remotes are already archived locally by admit_raster_source.
+                in_path = gpath if not gpath.startswith(("/vsicurl/", "/vsi")) \
+                    else _download_bounded(gpath, td)
+            if in_path.startswith("/vsicurl/") or in_path.startswith("/vsi"):
+                raise RasterError("cannot publish remote source — "
+                                  "admit_raster_source must archive first")
+            # Stream hash + publish; O(chunk) RAM regardless of COG size.
+            ref = store.put_file(
+                "raster", in_path, ext="tif",
+                content_type=COG_CONTENT_TYPE)
         return self._register_asset(
             asset_key=asset_key, dataset_id=dataset_id, version=version,
-            locator=str(ref), sha256=ref.sha256, size_bytes=len(data),
+            locator=str(ref), sha256=ref.sha256, size_bytes=ref.size_bytes,
             metadata=meta, licence_domains=rights["licence_domains"],
             attribution=rights["attribution"])
 
@@ -631,8 +646,54 @@ def _is_probably_cog(path: str) -> bool:
         return False
 
 
-def _read_all_local(path: str) -> bytes:
-    if path.startswith("/vsicurl/") or path.startswith("/vsi"):
-        raise RasterError("cannot read remote source as bytes — "
-                          "admit_raster_source must archive first")
-    return Path(path).read_bytes()
+def _require_temp_space(path: str, needed_bytes: int) -> None:
+    """Fail closed when the temp volume cannot hold ``needed_bytes``."""
+    if needed_bytes <= 0:
+        return
+    free = shutil.disk_usage(path).free
+    if free < needed_bytes:
+        raise RasterError(
+            f"insufficient temp space: need {needed_bytes} bytes, "
+            f"have {free} free under {path}")
+
+
+def _download_bounded(gpath: str, td: str) -> str:
+    """Copy a raster to a local temp file by block windows.
+
+    Kept for defensive materialization of any residual /vsi path and for
+    bounded-memory tests. Normal ingest archives remotes via
+    ``admit_raster_source`` first (issue #29), so this is rarely on the
+    hot path. Peak RAM is O(block × bands), not O(raster).
+    """
+    import rasterio
+    from rasterio.windows import Window
+
+    out = str(Path(td) / "download.tif")
+    with rasterio.open(gpath) as src:
+        block_x = _DOWNLOAD_BLOCK
+        block_y = _DOWNLOAD_BLOCK
+        try:
+            bx, by = src.block_shapes[0]
+            if bx and by and bx <= 4096 and by <= 4096:
+                block_x, block_y = int(bx), int(by)
+        except Exception:
+            pass
+        profile = src.profile.copy()
+        profile.update(driver="GTiff", tiled=True,
+                       blockxsize=block_x, blockysize=block_y,
+                       compress="deflate")
+        with rasterio.open(out, "w", **profile) as dst:
+            for row in range(0, src.height, block_y):
+                for col in range(0, src.width, block_x):
+                    h = min(block_y, src.height - row)
+                    w = min(block_x, src.width - col)
+                    win = Window(col, row, w, h)
+                    data = src.read(window=win)
+                    dst.write(data, window=win)
+            dst.update_tags(**src.tags())
+            for i in range(1, src.count + 1):
+                dst.update_tags(i, **src.tags(i))
+                desc = src.descriptions[i - 1]
+                if desc:
+                    dst.set_band_description(i, desc)
+    return out
