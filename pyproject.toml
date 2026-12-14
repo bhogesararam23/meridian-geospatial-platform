@@ -32,3 +32,8 @@ meridian = [
     "canonical/schema/*.schema.json",
     "migrations/*.sql",
 ]
+
+[tool.pytest.ini_options]
+markers = [
+    "meridian_db: PostGIS-backed unittest classes decorated with requires_pg",
+]
