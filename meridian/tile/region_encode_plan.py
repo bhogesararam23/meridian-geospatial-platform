@@ -6,7 +6,7 @@ opt-in path is enabled — this module only emits plans.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from typing import Mapping
 
 from meridian.geo_compute.region_plan import plan_xyz_regions
 

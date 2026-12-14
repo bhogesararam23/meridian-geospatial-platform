@@ -147,7 +147,7 @@ def terrain_compute(ctx) -> dict:
     size; nodata propagates one pixel."""
     import os
     import tempfile
-    from .service import RasterService, RasterError, gdal_path_for_locator
+    from .service import gdal_path_for_locator
     from . import terrain as tr
     inp = ctx.input or {}
     asset_id = inp.get("asset_id")

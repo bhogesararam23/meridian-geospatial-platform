@@ -1,8 +1,6 @@
 """GEO-0011 M9-C: bounded-memory resumable GeoNames staging.
 DB-backed; skips without PostGIS."""
 import hashlib
-import io
-import json
 import tempfile
 import unittest
 import zipfile

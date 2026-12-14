@@ -5,7 +5,6 @@ planet feature set into one process. Production encode stays sequential.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
 
 from .spatial_shard import plan_spatial_shards
 

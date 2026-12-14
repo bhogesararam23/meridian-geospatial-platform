@@ -15,11 +15,9 @@ Design rules (from the task):
 from __future__ import annotations
 
 import math
-from datetime import date
 
 from ..observability import get_logger, incr
 from . import normalize as nz
-from .documents import RANKING_VERSION
 
 _log = get_logger(__name__)
 _proximity_score_warned = False
@@ -108,7 +106,7 @@ def rank_candidates(candidates: dict, query: str, *,
     qfold = nz.fold_text(query)
     qtoks = set(q.split())
     qscript = nz.script_of(query)
-    qlang = lang or nz._SCRIPT_LANG.get(qscript, "und")
+    lang or nz._SCRIPT_LANG.get(qscript, "und")
 
     scored = []
     for did, c in candidates.items():

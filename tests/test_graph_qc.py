@@ -128,7 +128,6 @@ class GraphQcTest(unittest.TestCase):
     def test_mrgbin_optional_native(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "g.mrgbin"
-            edges = [(0, 1)]
             rec = struct.pack("<QIId", 1, 0, 1, 10.0)
             rec += struct.pack("<B", 0) + b"\x00\x00\x00" + b"S1400\x00\x00\x00"
             rec += struct.pack("<d", float("nan"))

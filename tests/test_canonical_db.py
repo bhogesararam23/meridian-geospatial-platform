@@ -1,13 +1,12 @@
 """DB-backed domain tests: identity lifecycle, bitemporal history,
 external IDs, merge/split, provenance. Requires local PostGIS."""
 import unittest
-from datetime import date, datetime, timedelta, timezone
+from datetime import date
 
 from tests.db_util import requires_pg, fresh_conn, truncate_canonical
 from meridian.canonical.service import CanonicalService, DomainError
 from meridian.canonical.proposals import ProposalService
 from meridian.canonical import ids
-from meridian.canonical.geometry import GeometryInput
 
 
 def _mk_entity(ps, cls="city", domains=("open",), key=None, attrs=None):

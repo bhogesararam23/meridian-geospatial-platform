@@ -6,7 +6,7 @@ invents elevation units.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping
 
 from .mosaic_plan import attach_path
 from .stats_plan import build_stats_plan

@@ -18,13 +18,11 @@ policy/1.1 changes vs 1.0 (adversarial review remediation):
 """
 from __future__ import annotations
 
-import json
 import uuid as _uuid
 from dataclasses import dataclass, field
 from datetime import date
 
 import psycopg
-from psycopg.types.json import Jsonb
 
 from .ids import POLICY_VERSION, RELATIONSHIP_TYPES, VALID_ENTITY_CLASSES
 from .geometry import GeometryInput, normalize_geometry

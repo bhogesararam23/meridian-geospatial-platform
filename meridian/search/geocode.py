@@ -12,8 +12,6 @@ Honesty rules enforced here:
 """
 from __future__ import annotations
 
-import math
-from datetime import date
 
 from . import normalize as nz
 from . import retrieve, rank

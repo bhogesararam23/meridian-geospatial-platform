@@ -100,7 +100,7 @@ class TestReviewRegressions(unittest.TestCase):
             ["osm"], agent_id="a", idempotency_key="rev-domunion")
         d = _accept(self.ps, r["proposal_id"])
         self.assertEqual(d["decision"], "accept", d)
-        aid = self.conn.execute(
+        self.conn.execute(
             "SELECT affected_ids->>0 FROM change_events"
             " WHERE proposal_id=%s", (r["proposal_id"],)).fetchone()
         # find the assertion via origin_id

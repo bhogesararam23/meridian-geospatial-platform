@@ -7,7 +7,6 @@ the full generation lifecycle and every query surface: forward,
 structured, reverse, autocomplete. Also covers the search_index
 workflow pipeline end-to-end through real workers.
 """
-import json
 import sys
 import tempfile
 import unittest
@@ -147,7 +146,7 @@ class SearchLifecycleTest(unittest.TestCase):
     def test_build_is_idempotent(self):
         gid = self._gen()
         s1 = self.search.build_generation(gid)
-        s2 = self.search.build_generation(gid)
+        self.search.build_generation(gid)
         # second pass: docs already exist -> ON CONFLICT skips; counts
         # reflect newly inserted rows only, never duplicates
         rows = self.conn.execute(
@@ -324,7 +323,7 @@ class SearchWorkflowTest(unittest.TestCase):
         self.conn.close()
 
     def test_search_index_workflow(self):
-        import threading, time as _t
+        import time as _t
         from meridian.pipeline import build_engine
         from meridian.workflow.worker import Worker
         e = build_engine(fresh_conn())

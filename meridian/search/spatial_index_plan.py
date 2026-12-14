@@ -5,7 +5,6 @@ or inventing geometries. PostGIS GiST remains the production default.
 """
 from __future__ import annotations
 
-from typing import Sequence
 
 
 STRATEGIES = (

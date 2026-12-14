@@ -12,9 +12,8 @@ Rollback is not a separate destructive op: activating any prior
 """
 from __future__ import annotations
 
-import json
 
-from ..workflow.errors import PermanentError, RetryableError
+from ..workflow.errors import PermanentError
 
 
 def _release_id(ctx) -> str:

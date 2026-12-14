@@ -16,8 +16,8 @@ from typing import Any
 import psycopg
 from psycopg.types.json import Jsonb
 
-from . import ids, schema_check
-from .geometry import GeometryInput, normalize_geometry, repair_geometry, wkb_to_geojson
+from . import ids
+from .geometry import GeometryInput, normalize_geometry
 
 
 def utcnow() -> datetime:

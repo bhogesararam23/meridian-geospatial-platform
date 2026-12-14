@@ -4,7 +4,6 @@
 Run: python -m unittest discover -s tests -v   (from repo root)
 Stdlib only; fully offline.
 """
-import copy
 import json
 import sys
 import tempfile

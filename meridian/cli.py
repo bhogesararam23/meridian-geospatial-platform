@@ -915,7 +915,6 @@ def cmd_db_status(args) -> int:
 
 
 def cmd_extract(args) -> int:
-    from .canonical.service import CanonicalService
     from .extract.runner import run_extraction
     conn = _pg()
     try:

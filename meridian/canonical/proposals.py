@@ -7,7 +7,6 @@ Everything runs inside one transaction per decision.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -248,7 +247,7 @@ class ProposalService:
                      POLICY_VERSION),
                 )
             self.conn.commit()
-        except _ApplyFailed as exc:
+        except _ApplyFailed:
             # apply-time failure: the inner transaction() savepoint was already
             # rolled back; record an explicit 'failed' decision + status in a
             # fresh savepoint instead of leaving silent limbo. Do NOT call

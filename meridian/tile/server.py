@@ -15,13 +15,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from datetime import date
-from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response, JSONResponse, FileResponse
+from fastapi.responses import Response, FileResponse
 
 from ..db import connect
 from ..storage import open_store_from_locator, read_ref

@@ -13,7 +13,7 @@ from pathlib import Path
 from ..archive.store import ArchiveStore
 from ..profiler.profiler import profile_file
 from . import downloader
-from .policy import PolicyDenied, require_eligible
+from .policy import require_eligible
 
 DATASETS_DIR = Path(__file__).resolve().parents[2] / "source-manifests" / "datasets"
 DATASET_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,127}$")

@@ -18,7 +18,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from meridian.db import connect, migrate
 from meridian.canonical.service import CanonicalService
 from meridian.canonical.proposals import ProposalService
-from meridian.canonical import ids
 from meridian.canonical.geometry import GeometryInput
 from meridian.extract.runner import run_extraction
 

@@ -7,7 +7,6 @@ same-edge route, multi-leg path, profile access rules.
 """
 from __future__ import annotations
 
-import math
 import unittest
 
 from meridian.routing import engine, network
@@ -63,7 +62,7 @@ class TestTopology(unittest.TestCase):
             feat([(D, -D), (D, D)], "V Ave"),
         ]
         topo = network.build_topology(feats)
-        g = engine.RoutingGraph.from_topology(topo, "car")
+        engine.RoutingGraph.from_topology(topo, "car")
         # crossing point (D,0) is interior to both -> only endpoints are
         # nodes: 4 nodes, 2 edges, no shared node
         self.assertEqual(topo["stats"]["nodes"], 4)
@@ -149,7 +148,7 @@ class TestRouting(unittest.TestCase):
             feat([(0, 0), (D, 0)], "Stub"),
         ]
         topo = network.build_topology(feats)
-        g = engine.RoutingGraph.from_topology(topo, "car")
+        engine.RoutingGraph.from_topology(topo, "car")
         # route from middle back toward start on same edge: same-edge
         # shortcut handles; route out-and-back needs two edges — build
         # a lollipop: edge in + stub

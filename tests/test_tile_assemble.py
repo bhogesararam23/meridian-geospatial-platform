@@ -190,7 +190,6 @@ class ArchiveRoundTripTests(unittest.TestCase):
     def test_archive_has_all_zoom_entries(self):
         from pmtiles.reader import MemorySource
         from pmtiles import reader as pmr
-        from pmtiles.tile import tileid_to_zxy
         parts = [
             _pack_part([(_zxy_tileid(6, 1, 1), b"a")]),
             _pack_part([(_zxy_tileid(7, 2, 2), b"b")]),

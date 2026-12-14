@@ -15,7 +15,6 @@ from __future__ import annotations
 import hashlib
 import http.client
 import os
-import socket
 import ssl
 import time
 import urllib.error

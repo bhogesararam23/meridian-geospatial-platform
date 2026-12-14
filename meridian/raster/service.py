@@ -33,8 +33,7 @@ from ..archive.store import ArchiveStore
 from ..canonical import ids
 from ..storage import content_key, open_store, read_ref
 from . import cog as rcog
-from .model import (RASTER_METADATA_SCHEMA_VERSION, RasterMetadataError,
-                    KNOWN_COLORMAPS, KNOWN_RESAMPLING, KNOWN_TILE_FORMATS,
+from .model import (RASTER_METADATA_SCHEMA_VERSION, KNOWN_COLORMAPS, KNOWN_RESAMPLING, KNOWN_TILE_FORMATS,
                     software_versions, validate_raster_metadata)
 
 MAX_INGEST_BYTES = 8 * 1024 ** 3        # 8 GiB input ceiling
@@ -362,7 +361,7 @@ class RasterService:
             else:
                 in_path = gpath
             data = _read_all_local(in_path)
-            sha = hashlib.sha256(data).hexdigest()
+            hashlib.sha256(data).hexdigest()
             ref = store.put(content_key("raster", data, "tif"), data,
                             content_type="image/tiff; "
                                          "application=geotiff; "
