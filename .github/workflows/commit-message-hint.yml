@@ -1,0 +1,24 @@
+name: commit-message-hint
+
+# Warn-only hygiene for PR subjects. Does not rewrite history and does not
+# fail the required check set until the owner opts into --strict (see #64 / #25).
+
+on:
+  pull_request:
+
+jobs:
+  hint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests for commit-message checker
+        run: python -m unittest tests.test_check_commit_messages -v
+      - name: Warn on non-conforming PR commit subjects
+        run: |
+          python scripts/check_commit_messages.py \
+            --range "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"

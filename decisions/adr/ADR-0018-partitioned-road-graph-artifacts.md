@@ -3,7 +3,7 @@
 - **Status:** proposed
 - **Date:** 2026-12-13
 - **Decision owner:** Meridian architecture (Campaign 02)
-- **Related tasks:** Campaign 02 road-graph infrastructure; `GLOBAL_GRAPH_PARTITION.md`; ADR-0005 (cells) is orthogonal
+- **Related tasks:** GEO-C02 / #135 (Campaign 02 road-graph infrastructure); `GLOBAL_GRAPH_PARTITION.md`; ADR-0005 (cells) is orthogonal
 
 ## Context
 
