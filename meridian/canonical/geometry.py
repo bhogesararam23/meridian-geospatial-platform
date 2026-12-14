@@ -4,6 +4,10 @@ Canonical storage semantics: WGS84 datum, longitude-first axis order
 (CRS84 behaviour). PostGIS ``geometry(Geometry,4326)`` stores coordinates
 in the order given; we always feed lon/lat and record the declaration
 explicitly. Unknown CRS stays ``unknown`` and is excluded from spatial ops.
+
+Antimeridian-crossing geometries are cut at ±180 on ingest
+(``derivation='antimeridian_cut'``); the verbatim payload remains in
+``source_geometry_wkb``. Fail-closed quarantine if the cut is unsafe.
 """
 from __future__ import annotations
 
@@ -398,14 +402,38 @@ def normalize_geometry(gi: GeometryInput) -> NormalizedGeometry:
         out.geom_wkb = shapely_wkb.dumps(geom)
         return out
 
-    # ---- antimeridian / extent sanity (record, do not silently cut) ----
-    minx, miny, maxx, maxy = _bbox(geom)
+    # ---- antimeridian: cut at ±180 for canonical storage (issue #44) ----
+    # Uncut crossings are ~358°-wide planar envelopes; never flag them valid.
+    # Verbatim original remains in source_wkb / source_geometry_wkb.
     if _detect_antimeridian(geom):
+        cut, cut_err = _try_cut_antimeridian(geom)
+        if cut is None:
+            out.validity = "invalid_quarantined"
+            out.validity_detail = (
+                "antimeridian-crossing geometry could not be cut safely; "
+                f"quarantined uncut ({cut_err or 'empty or residual crossing'})"
+            )
+            out.notes.append(
+                "antimeridian crossing left uncut; fail-closed quarantine — "
+                "verbatim original preserved in source_geometry_wkb"
+            )
+            out.warnings.append(
+                "antimeridian-crossing geometry quarantined (cut failed)"
+            )
+            out.warnings.extend(warnings)
+            out.geom_wkb = shapely_wkb.dumps(geom)
+            return out
+        geom = cut
+        out.derivation = "antimeridian_cut"
         out.notes.append(
-            "geometry spans >350° longitude; likely antimeridian crossing or "
-            "unwrapped coords — stored as declared; consumers must cut before tiling"
+            "antimeridian crossing cut at ±180 into Multi geometry; "
+            "verbatim original preserved in source_geometry_wkb"
         )
-        out.warnings.append("antimeridian-suspect extent preserved verbatim")
+        out.warnings.append(
+            "antimeridian crossing normalized via cut at ±180"
+        )
+
+    minx, miny, maxx, maxy = _bbox(geom)
     if miny < -90 or maxy > 90 or minx < -180 or maxx > 180:
         # Out-of-domain coordinates cannot be stored meaningfully in the
         # canonical EPSG:4326 geometry column — planar ops and GeoJSON
@@ -459,21 +487,78 @@ def repair_geometry(wkb_bytes: bytes) -> tuple[bytes, str]:
     return shapely_wkb.dumps(fixed), "shapely.make_valid(GEOSMakeValid)"
 
 
+def _max_part_lon_span(geom: BaseGeometry) -> float:
+    """Largest planar longitude span of any leaf geometry part."""
+    if geom.is_empty:
+        return 0.0
+    gt = geom.geom_type
+    if gt.startswith("Multi") or gt == "GeometryCollection":
+        spans = [_max_part_lon_span(g) for g in geom.geoms if not g.is_empty]
+        return max(spans) if spans else 0.0
+    minx, _, maxx, _ = geom.bounds
+    return maxx - minx
+
+
+def _try_cut_antimeridian(geom: BaseGeometry) -> tuple[BaseGeometry | None, str]:
+    """Cut antimeridian-crossing geometry; None + reason on failure."""
+    try:
+        cut = cut_antimeridian(geom)
+    except Exception as exc:  # noqa: BLE001 - boundary must fail closed
+        return None, f"cut raised: {exc}"
+    if cut is None or cut.is_empty:
+        return None, "cut produced empty geometry"
+    if _has_antimeridian_edge(cut):
+        return None, "cut left residual antimeridian edge jump"
+    # Union envelope of ±180 parts is still ~360° wide; require each part
+    # to be a narrow strip (<180°), not a globe-spanning smear.
+    if _max_part_lon_span(cut) >= 180.0:
+        return None, (f"cut part longitude span {_max_part_lon_span(cut):.1f}° "
+                      "still spans ≥180°")
+    if not cut.is_valid:
+        return None, f"cut geometry invalid: {shapely_validation_reason(cut)}"
+    return cut, ""
+
+
 def cut_antimeridian(geom: BaseGeometry) -> BaseGeometry:
     """Split a geometry crossing the antimeridian into lon∈[-180,180] parts.
 
-    Returns MultiPolygon/GeometryCollection of pieces clipped to the
-    canonical domain. Used for tile/serving derivations, NOT to rewrite
-    the stored canonical geometry.
+    Handles both in-range edge jumps (e.g. 179→−179) and unwrapped
+    longitudes (|lon|>180). Returns MultiPolygon / MultiLineString /
+    GeometryCollection of world-clipped pieces suitable for canonical
+    storage (``derivation='antimeridian_cut'``) and tile prep.
     """
     from shapely.geometry import box
-    from shapely.ops import unary_union
+    from shapely.ops import transform as shp_transform, unary_union
 
+    # In-range ±180 edge jumps: unwrap negative longitudes, clip both
+    # sides of the 180° meridian, then rewrap the overflow (same approach
+    # as the former tile._split_antimeridian helper).
+    if _has_antimeridian_edge(geom):
+        def _shift_neg(x, y, z=None):
+            nx = x + 360.0 if x < 0 else x
+            return (nx, y) if z is None else (nx, y, z)
+
+        g_shift = shp_transform(_shift_neg, geom)
+        world = box(-180.0, -90.0, 180.0, 90.0)
+        east = g_shift.intersection(world)
+        overflow = g_shift.intersection(box(180.0, -90.0, 540.0, 90.0))
+        if overflow.is_empty:
+            return geom if east.is_empty else east
+
+        def _shift_back(x, y, z=None):
+            nx = x - 360.0 if x >= 180.0 else x
+            return (nx, y) if z is None else (nx, y, z)
+
+        west = shp_transform(_shift_back, overflow)
+        parts = [p for p in (east, west) if not p.is_empty]
+        if not parts:
+            return geom
+        return unary_union(parts)
+
+    # Unwrapped longitudes outside [-180,180]: clip to world and merge
+    # the shifted copy that lands back in-domain.
     world = box(-180.0, -90.0, 180.0, 90.0)
     clipped = geom.intersection(world)
-    if clipped.is_empty:
-        return geom
-    # If input used unwrapped longitudes (>180 or <-180), shift copies back
     minx, _, maxx, _ = geom.bounds
     if maxx > 180:
         shifted = _shift_longitude(geom, -360)
@@ -481,6 +566,8 @@ def cut_antimeridian(geom: BaseGeometry) -> BaseGeometry:
     elif minx < -180:
         shifted = _shift_longitude(geom, 360)
         clipped = unary_union([clipped, shifted.intersection(world)])
+    if clipped.is_empty:
+        return geom
     return clipped
 
 

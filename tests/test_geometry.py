@@ -202,27 +202,78 @@ class TestValidity(unittest.TestCase):
             payload_format="geojson", source_crs="OGC:CRS84", axis_order="lon_lat"))
         self.assertEqual(out.validity, "valid")
 
-    def test_antimeridian_extent_flagged(self):
-        # polygon crossing antimeridian stored verbatim + noted
+    def test_antimeridian_polygon_cut_on_ingest(self):
+        # CRS84 probe from issue #44: must not stay valid while uncut.
         poly = {"type": "Polygon", "coordinates": [[
-            [179, -10], [-179, -10], [-179, 10], [179, 10], [179, -10]]]}
+            [179, 0], [-179, 0], [-179, 5], [179, 5], [179, 0]]]}
         out = normalize_geometry(GeometryInput(
             payload=poly, payload_format="geojson",
             source_crs="OGC:CRS84", axis_order="lon_lat"))
         self.assertEqual(out.validity, "valid")
-        # extent check: shapely sees it as ~358° wide -> note recorded
-        self.assertTrue(out.notes or out.warnings)
+        self.assertEqual(out.derivation, "antimeridian_cut")
+        self.assertIsNotNone(out.source_wkb)
+        cut = shapely_wkb.loads(out.geom_wkb)
+        self.assertIn(cut.geom_type, ("MultiPolygon", "GeometryCollection"))
+        from meridian.canonical.geometry import (
+            _has_antimeridian_edge, _max_part_lon_span,
+        )
+        self.assertFalse(_has_antimeridian_edge(cut))
+        self.assertLess(_max_part_lon_span(cut), 180.0)
+        # True seam width is ~2°×5° → area 10; uncut smear is 1790.
+        self.assertAlmostEqual(cut.area, 10.0, places=5)
+        self.assertTrue(any("cut" in w for w in out.warnings))
 
-    def test_antimeridian_edge_jump_flagged(self):
+    def test_antimeridian_linestring_cut_on_ingest(self):
+        out = normalize_geometry(GeometryInput(
+            payload={"type": "LineString",
+                     "coordinates": [[179, 0], [-179, 1]]},
+            payload_format="geojson",
+            source_crs="OGC:CRS84", axis_order="lon_lat"))
+        self.assertEqual(out.validity, "valid")
+        self.assertEqual(out.derivation, "antimeridian_cut")
+        cut = shapely_wkb.loads(out.geom_wkb)
+        self.assertEqual(cut.geom_type, "MultiLineString")
+        from meridian.canonical.geometry import (
+            _has_antimeridian_edge, _max_part_lon_span,
+        )
+        self.assertFalse(_has_antimeridian_edge(cut))
+        self.assertLess(_max_part_lon_span(cut), 180.0)
+        # Uncut planar length ~358°; cut parts are ~2° seam strips.
+        self.assertLess(cut.length, 5.0)
+
+    def test_antimeridian_edge_jump_cut_on_ingest(self):
         # 340° span misses the >350° bbox check, but the 170->-170 edge
-        # jump is still an uncut antimeridian crossing (review 2)
+        # jump must still be cut (not flagged valid while uncut).
         out = normalize_geometry(GeometryInput(
             payload={"type": "LineString",
                      "coordinates": [[170, 0], [-170, 0]]},
             payload_format="geojson",
             source_crs="OGC:CRS84", axis_order="lon_lat"))
         self.assertEqual(out.validity, "valid")
-        self.assertTrue(any("antimeridian" in w for w in out.warnings))
+        self.assertEqual(out.derivation, "antimeridian_cut")
+        cut = shapely_wkb.loads(out.geom_wkb)
+        from meridian.canonical.geometry import _has_antimeridian_edge
+        self.assertFalse(_has_antimeridian_edge(cut))
+        self.assertLess(cut.length, 25.0)  # ~20° true span, not ~340°
+
+    def test_fiji_style_fixture_parts_narrow(self):
+        # Fiji / Chatham-style coastal strip across ±180.
+        poly = {"type": "Polygon", "coordinates": [[
+            [178.5, -19.0], [-178.5, -19.0], [-178.5, -16.0],
+            [178.5, -16.0], [178.5, -19.0]]]}
+        out = normalize_geometry(GeometryInput(
+            payload=poly, payload_format="geojson",
+            source_crs="OGC:CRS84", axis_order="lon_lat"))
+        self.assertEqual(out.validity, "valid", out.validity_detail)
+        self.assertEqual(out.derivation, "antimeridian_cut")
+        cut = shapely_wkb.loads(out.geom_wkb)
+        from meridian.canonical.geometry import _max_part_lon_span
+        self.assertLess(_max_part_lon_span(cut), 180.0)
+        # 3° lon × 3° lat across the seam → area 9.
+        self.assertAlmostEqual(cut.area, 9.0, places=5)
+        # Verbatim uncut original preserved separately.
+        src = shapely_wkb.loads(out.source_wkb)
+        self.assertAlmostEqual(src.bounds[2] - src.bounds[0], 357.0, places=5)
 
     def test_cut_antimeridian_produces_world_clipped(self):
         poly = shp_shape({"type": "Polygon", "coordinates": [[
@@ -231,6 +282,8 @@ class TestValidity(unittest.TestCase):
         minx, _, maxx, _ = cut.bounds
         self.assertLessEqual(maxx, 180.0)
         self.assertGreaterEqual(minx, -180.0)
+        from meridian.canonical.geometry import _max_part_lon_span
+        self.assertLess(_max_part_lon_span(cut), 180.0)
 
     def test_geometry_collection_supported(self):
         gc = {"type": "GeometryCollection", "geometries": [

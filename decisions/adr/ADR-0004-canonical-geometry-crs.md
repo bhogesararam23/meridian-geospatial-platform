@@ -40,6 +40,7 @@ Option A is the only choice that is simultaneously lossless, globally singular, 
 - Trade-offs: planar operations require per-region projection discipline; canonical geometry cannot answer "distance" directly (must cast to geography) — documented and tested.
 - Migration/compatibility: changing canonical CRS later is extremely expensive — hence prototype validation before freeze.
 - Security/licensing/operations: none.
+- **Antimeridian storage (issue #44):** canonical `geom` is cut at ±180 into MultiPolygon/MultiLineString (`derivation='antimeridian_cut'`); the verbatim source payload stays in `source_geometry_wkb`. Uncut crossings must not be stored as `validity='valid'`; if the cut fails, quarantine fail-closed.
 
 ## Validation plan
 
