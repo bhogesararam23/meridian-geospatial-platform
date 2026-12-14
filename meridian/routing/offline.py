@@ -225,7 +225,10 @@ class OfflineRoutingService:
     # ------------------------------------------------------------- route
 
     def route(self, coordinates: list, profile: str = "car",
-              objective: str = "fastest", alternatives: int = 0) -> dict:
+              objective: str = "fastest", alternatives: int = 0,
+              **kwargs) -> dict:
+        # kwargs may include strict_direction (#46); package path still
+        # uses exploratory graph unless rebuilt — disclose via online path.
         if profile not in costing.PROFILES:
             return {"error": "unsupported_profile",
                     "message": f"profile must be one of "

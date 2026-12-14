@@ -151,10 +151,22 @@ export interface RegionInfo {
 
 export interface SystemCapabilities {
   version: string;
-  families: Record<string, { scope?: string; description?: string }>;
+  families: Record<string, {
+    scope?: string;
+    description?: string;
+    /** Routing family advertises exploratory quality (#46). */
+    quality?: string;
+  }>;
   scopes: string[];
   auth: string;
   [k: string]: unknown;
+}
+
+/** Machine-readable routing assumption (#46). */
+export interface RoutingAssumption {
+  code: string;
+  detail: string;
+  unknown_direction_share?: number | null;
 }
 
 export interface TilesetInfo {
@@ -233,24 +245,40 @@ export interface RouteRequest {
   profile?: string;            // car | bicycle | pedestrian
   objective?: "fastest" | "shortest";
   alternatives?: number;       // 0..3
+  /** Refuse unknown-direction edges instead of both-ways assumption. */
+  strict_direction?: boolean;
 }
 
 export interface MatrixRequest {
   sources: LonLat[];
   targets: LonLat[];
   profile?: string;
+  strict_direction?: boolean;
 }
 
 export interface IsochroneRequest {
   coordinate: LonLat;
   profile?: string;
   cost_s?: number;
+  strict_direction?: boolean;
 }
 
 export interface MapMatchRequest {
   points: Array<LonLat | { lon: number; lat: number }>;
   profile?: string;
   radius_m?: number;
+  strict_direction?: boolean;
+}
+
+export interface RouteResponse {
+  distance_m?: number;
+  duration_s?: number;
+  warnings?: string[];
+  assumptions?: RoutingAssumption[];
+  unknown_direction_share?: number | null;
+  routing_quality?: string;
+  strict_direction?: boolean;
+  [k: string]: unknown;
 }
 
 const IDEMPOTENT = new Set(["GET", "HEAD"]);
@@ -466,7 +494,7 @@ export class MeridianClient {
 
   // ---------------- routing ----------------
 
-  route(req: RouteRequest, signal?: AbortSignal): Promise<unknown> {
+  route(req: RouteRequest, signal?: AbortSignal): Promise<RouteResponse> {
     return this.post("/v1/routing/route", req, signal);
   }
 

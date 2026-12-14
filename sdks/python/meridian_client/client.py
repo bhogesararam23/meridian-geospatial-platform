@@ -303,18 +303,22 @@ class MeridianClient:
     # --------------------------------------------------------------- routing
 
     def route(self, coordinates: Iterable, *, profile=None, objective=None,
-              alternatives=None) -> dict:
+              alternatives=None, strict_direction=None) -> dict:
         body = {"coordinates": [list(c) for c in coordinates]}
         for k, v in (("profile", profile), ("objective", objective),
-                     ("alternatives", alternatives)):
+                     ("alternatives", alternatives),
+                     ("strict_direction", strict_direction)):
             if v is not None:
                 body[k] = v
         return self._post("/v1/routing/route", body)
 
-    def matrix(self, sources: Iterable, targets: Iterable, *, profile=None) -> dict:
+    def matrix(self, sources: Iterable, targets: Iterable, *, profile=None,
+               strict_direction=None) -> dict:
         body = {"sources": [list(c) for c in sources], "targets": [list(c) for c in targets]}
         if profile is not None:
             body["profile"] = profile
+        if strict_direction is not None:
+            body["strict_direction"] = strict_direction
         return self._post("/v1/routing/matrix", body)
 
     def nearest(self, lon: float, lat: float, **params) -> dict:
