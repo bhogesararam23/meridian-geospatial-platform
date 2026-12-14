@@ -5,7 +5,7 @@ import hashlib
 import os
 from pathlib import Path
 
-MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "db" / "migrations"
+MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 
 
 def dsn_from_env(**kwargs) -> str:

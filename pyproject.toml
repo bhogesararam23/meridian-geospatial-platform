@@ -2,11 +2,23 @@
 name = "meridian"
 version = "0.1.0"
 description = "Meridian geospatial platform — source intelligence, acquisition, archive, profiling"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = ["jsonschema==4.23.0", "psycopg[binary]==3.2.9", "shapely==2.1.2"]
 
 [project.optional-dependencies]
-extract = ["pyarrow==24.0.0", "pyshp==2.3.1"]  # GeoParquet + Shapefile adapters
+extract = ["pyarrow==24.0.0", "pyshp==2.3.1"]
+tiles = [
+    "pyproj==3.8.0",
+    "mapbox-vector-tile==2.2.0",
+    "pmtiles==3.8.1",
+]
+serve = [
+    "fastapi==0.135.1",
+    "uvicorn==0.43.0",
+    "httpx==0.28.1",
+]
+raster = ["rasterio==1.5.2", "pillow==12.0.0"]
+bench = ["h3==4.2.1", "s2sphere==0.2.5"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -14,3 +26,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["meridian*"]
+
+[tool.setuptools.package-data]
+meridian = [
+    "canonical/schema/*.schema.json",
+    "migrations/*.sql",
+]
