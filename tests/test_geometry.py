@@ -93,6 +93,70 @@ class TestCRSEdgeCases(unittest.TestCase):
         self.assertTrue(wkb_to_geojson(out.geom_wkb)["coordinates"][2] == 100)
 
 
+class TestCoordinateBoundary(unittest.TestCase):
+    """Issue #32: reject non-numeric coords and unclosed rings before Shapely coercion."""
+
+    _CRS = dict(payload_format="geojson", source_crs="OGC:CRS84", axis_order="lon_lat")
+
+    def test_boolean_coordinates_quarantined(self):
+        out = normalize_geometry(GeometryInput(
+            payload={"type": "Point", "coordinates": [True, False]},
+            **self._CRS))
+        self.assertEqual(out.validity, "invalid_quarantined")
+        self.assertIn("boolean", out.validity_detail.lower())
+
+    def test_string_coordinates_quarantined(self):
+        out = normalize_geometry(GeometryInput(
+            payload={"type": "Point", "coordinates": ["10", "20"]},
+            **self._CRS))
+        self.assertEqual(out.validity, "invalid_quarantined")
+        self.assertIn("string", out.validity_detail.lower())
+
+    def test_unclosed_polygon_ring_quarantined(self):
+        ring = [[0, 0], [10, 0], [10, 10], [0, 10]]  # first != last
+        out = normalize_geometry(GeometryInput(
+            payload={"type": "Polygon", "coordinates": [ring]},
+            **self._CRS))
+        self.assertEqual(out.validity, "invalid_quarantined")
+        self.assertIn("not closed", out.validity_detail.lower())
+
+    def test_invalid_coordinate_forms(self):
+        cases = [
+            ("bool lon", {"type": "Point", "coordinates": [True, 1.0]}),
+            ("bool lat", {"type": "Point", "coordinates": [1.0, False]}),
+            ("str lon", {"type": "Point", "coordinates": ["1", 2.0]}),
+            ("str lat", {"type": "Point", "coordinates": [1.0, "2"]}),
+            ("bool in line", {"type": "LineString", "coordinates": [[0, 0], [1, True]]}),
+            ("str in multipoint", {"type": "MultiPoint", "coordinates": [[0, 0], ["1", 2]]}),
+            ("unclosed exterior", {
+                "type": "Polygon",
+                "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 1]]],
+            }),
+            ("unclosed hole", {
+                "type": "Polygon",
+                "coordinates": [
+                    [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]],
+                    [[2, 2], [4, 2], [4, 4], [2, 4]],
+                ],
+            }),
+            ("unclosed multipolygon", {
+                "type": "MultiPolygon",
+                "coordinates": [[[[0, 0], [1, 0], [1, 1], [0, 1]]]],
+            }),
+        ]
+        for label, geom in cases:
+            with self.subTest(label):
+                out = normalize_geometry(GeometryInput(payload=geom, **self._CRS))
+                self.assertEqual(out.validity, "invalid_quarantined", label)
+                self.assertTrue(out.validity_detail, label)
+
+    def test_integer_coordinates_still_valid(self):
+        out = normalize_geometry(GeometryInput(
+            payload={"type": "Point", "coordinates": [10, 20]},
+            **self._CRS))
+        self.assertEqual(out.validity, "valid")
+
+
 class TestValidity(unittest.TestCase):
     def test_bowtie_invalid_preserved(self):
         bowtie = {"type": "Polygon", "coordinates": [[[0,0],[2,2],[2,0],[0,2],[0,0]]]}

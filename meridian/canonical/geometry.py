@@ -76,6 +76,135 @@ class NormalizedGeometry:
 
 # ---------------- parsing ----------------
 
+def _geojson_geometry_dict(gj: Any) -> dict | None:
+    """Extract a GeoJSON geometry object from payload / Feature wrapper."""
+    if not isinstance(gj, dict):
+        return None
+    if gj.get("type") == "Feature" and isinstance(gj.get("geometry"), dict):
+        return gj["geometry"]
+    if "geometry" in gj and gj.get("type") != "Feature":
+        # Non-Feature wrapper with a geometry key — still attempt geometry child.
+        child = gj.get("geometry")
+        return child if isinstance(child, dict) else None
+    if "coordinates" in gj or gj.get("type") == "GeometryCollection":
+        return gj
+    return None
+
+
+def _is_geojson_numeric(value: Any) -> bool:
+    """True for JSON numbers only — bool is excluded though it is a Python int subclass."""
+    if type(value) is bool:
+        return False
+    return isinstance(value, (int, float))
+
+
+def _positions_equivalent(a: Any, b: Any) -> bool:
+    if not isinstance(a, (list, tuple)) or not isinstance(b, (list, tuple)):
+        return False
+    if len(a) != len(b):
+        return False
+    return all(_is_geojson_numeric(x) and _is_geojson_numeric(y) and x == y for x, y in zip(a, b))
+
+
+def _validate_position(pos: Any, where: str) -> str | None:
+    if not isinstance(pos, (list, tuple)):
+        return f"{where}: position must be an array"
+    if len(pos) < 2:
+        return f"{where}: position must have at least two coordinate values"
+    for idx, comp in enumerate(pos):
+        if type(comp) is bool:
+            return (f"{where}: coordinate component {idx} is boolean; "
+                    "GeoJSON requires numeric coordinates")
+        if isinstance(comp, str):
+            return (f"{where}: coordinate component {idx} is string; "
+                    "GeoJSON requires numeric coordinates")
+        if not _is_geojson_numeric(comp):
+            return (f"{where}: coordinate component {idx} has non-numeric "
+                    f"type {type(comp).__name__}")
+    return None
+
+
+def _validate_linear_ring(ring: Any, where: str) -> str | None:
+    if not isinstance(ring, (list, tuple)):
+        return f"{where}: ring must be an array of positions"
+    for pi, pos in enumerate(ring):
+        err = _validate_position(pos, f"{where} position {pi}")
+        if err:
+            return err
+    if ring and not _positions_equivalent(ring[0], ring[-1]):
+        return f"{where}: linear ring is not closed (RFC 7946 §3.1.6)"
+    return None
+
+
+def _validate_geojson_coordinates(geom: dict) -> str | None:
+    """Pre-validate coordinate arrays before Shapely coercion. Returns reason or None."""
+    gtype = geom.get("type")
+    if not gtype:
+        return "missing GeoJSON type"
+    if gtype == "GeometryCollection":
+        for gi, child in enumerate(geom.get("geometries") or []):
+            if not isinstance(child, dict):
+                return f"GeometryCollection item {gi}: not an object"
+            err = _validate_geojson_coordinates(child)
+            if err:
+                return err
+        return None
+
+    coords = geom.get("coordinates")
+    if coords is None and gtype != "GeometryCollection":
+        return f"{gtype}: missing coordinates"
+
+    if gtype == "Point":
+        return _validate_position(coords, "Point")
+    if gtype == "MultiPoint":
+        if not isinstance(coords, (list, tuple)):
+            return "MultiPoint: coordinates must be an array"
+        for pi, pos in enumerate(coords):
+            err = _validate_position(pos, f"MultiPoint position {pi}")
+            if err:
+                return err
+        return None
+    if gtype == "LineString":
+        if not isinstance(coords, (list, tuple)):
+            return "LineString: coordinates must be an array"
+        for pi, pos in enumerate(coords):
+            err = _validate_position(pos, f"LineString position {pi}")
+            if err:
+                return err
+        return None
+    if gtype == "MultiLineString":
+        if not isinstance(coords, (list, tuple)):
+            return "MultiLineString: coordinates must be an array"
+        for li, line in enumerate(coords):
+            if not isinstance(line, (list, tuple)):
+                return f"MultiLineString line {li}: must be an array"
+            for pi, pos in enumerate(line):
+                err = _validate_position(pos, f"MultiLineString line {li} position {pi}")
+                if err:
+                    return err
+        return None
+    if gtype == "Polygon":
+        if not isinstance(coords, (list, tuple)):
+            return "Polygon: coordinates must be an array"
+        for ri, ring in enumerate(coords):
+            err = _validate_linear_ring(ring, f"Polygon ring {ri}")
+            if err:
+                return err
+        return None
+    if gtype == "MultiPolygon":
+        if not isinstance(coords, (list, tuple)):
+            return "MultiPolygon: coordinates must be an array"
+        for pi, poly in enumerate(coords):
+            if not isinstance(poly, (list, tuple)):
+                return f"MultiPolygon polygon {pi}: must be an array"
+            for ri, ring in enumerate(poly):
+                err = _validate_linear_ring(ring, f"MultiPolygon polygon {pi} ring {ri}")
+                if err:
+                    return err
+        return None
+    return None
+
+
 def _to_shapely(gi: GeometryInput) -> tuple[BaseGeometry | None, bytes | None, str]:
     """Parse payload to shapely geom + verbatim WKB. Returns (geom, source_wkb, err)."""
     try:
@@ -83,7 +212,13 @@ def _to_shapely(gi: GeometryInput) -> tuple[BaseGeometry | None, bytes | None, s
             gj = gi.payload
             if isinstance(gj, str):
                 gj = json.loads(gj)
-            geom = shp_shape(gj.get("geometry", gj) if isinstance(gj, dict) and "geometry" in gj else gj)
+            geom_dict = _geojson_geometry_dict(gj)
+            if geom_dict is None:
+                return None, None, "geojson payload is not a geometry or Feature"
+            coord_err = _validate_geojson_coordinates(geom_dict)
+            if coord_err:
+                return None, None, coord_err
+            geom = shp_shape(geom_dict)
             return geom, shapely_wkb.dumps(geom), ""
         if gi.payload_format == "wkb":
             p = gi.payload
