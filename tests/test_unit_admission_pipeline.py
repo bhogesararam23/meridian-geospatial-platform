@@ -96,7 +96,7 @@ class UnitPipelineTest(unittest.TestCase):
         st, err = self.conn.execute("SELECT status, error FROM workflows WHERE workflow_id=%s",
                                     (sub["workflow_id"],)).fetchone()
         self.assertEqual(st, "failed")
-        self.assertIn("not the file of unit", err["error"])
+        self.assertIn("does not match the download URL recorded", err["error"])
         arc = self.root / "arc"
         files = [str(p) for p in arc.rglob("*") if p.is_file() and p.name != "ledger.jsonl"] if arc.exists() else []
         if arc.exists() and (arc / "ledger.jsonl").exists():

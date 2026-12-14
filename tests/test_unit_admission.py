@@ -3,6 +3,7 @@ from the live geoBoundaries ADM1 index (fetched 2026-12-05), trimmed."""
 import json
 import sys
 import unittest
+import urllib.error
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -10,9 +11,12 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from db_util import requires_pg, truncate_canonical, fresh_conn  # noqa: E402
+from meridian.acquire import downloader  # noqa: E402
+from meridian.acquire.urlsafety import UrlSafetyError  # noqa: E402
 from meridian.admission import units as U  # noqa: E402
 
 GJ = "https://www.geoboundaries.org/data/snapshots/x/gbOpen/{}/ADM1/g.geojson"
+PUBLIC_RESOLVER = lambda host, port: ["93.184.216.34"]
 
 
 def rec(iso, lic, source, detail="", url=True):
@@ -105,13 +109,60 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(self.d(rec("XNC", NZL["boundaryLicense"], "x", "Non-commercial use only"))["decision"],
                          "quarantined")
 
-    def test_unit_url_must_be_that_units_own_file(self):
-        ok = GJ.format("NZL").replace("/x/", "/snap/")
-        self.assertTrue(U.unit_url_matches("NZL-ADM1", ok))
-        self.assertFalse(U.unit_url_matches("NZL-ADM1", GJ.format("CHE")))
-        self.assertFalse(U.unit_url_matches("NZL-ADM2", ok))
-        self.assertFalse(U.unit_url_matches("NZL", ok))
-        self.assertFalse(U.unit_url_matches("nzl-ADM1", ok))
+    def test_download_url_must_match_admitted_url_exactly(self):
+        admitted = GJ.format("NZL")
+        self.assertTrue(U.admission_url_matches(admitted, admitted))
+        self.assertFalse(U.admission_url_matches(GJ.format("CHE"), admitted))
+        self.assertFalse(U.admission_url_matches(
+            "https://www.geoboundaries.org/x?y=/gbOpen/NZL/ADM1/", admitted))
+        self.assertFalse(U.admission_url_matches(
+            "https://www.geoboundaries.org/a/../b/gbOpen/NZL/ADM1/x.geojson",
+            admitted))
+        self.assertFalse(U.admission_url_matches(
+            "https://evil.example/gbOpen/NZL/ADM1/", admitted))
+
+    def test_index_fetch_rejects_oversize_and_bad_redirect(self):
+        body = json.dumps([NZL]).encode()
+        huge = body * ((U.GEOBOUNDARIES_INDEX_MAX_BYTES // len(body)) + 1)
+
+        with self.assertRaises(downloader.DownloadTooLarge):
+            U.fetch_geoboundaries_index("ADM1", fetch=lambda u: huge)
+
+        class _FakeStream:
+            def __init__(self, data):
+                self._data = data
+
+            def read(self, n=-1):
+                if not self._data:
+                    return b""
+                if n < 0:
+                    out, self._data = self._data, b""
+                else:
+                    out, self._data = self._data[:n], self._data[n:]
+                return out
+
+            def close(self):
+                pass
+
+        def redirect_opener(url, timeout):
+            raise urllib.error.HTTPError(
+                url, 302, "Found",
+                {"Location": "https://192.168.0.1/x"}, None)
+
+        with self.assertRaises(UrlSafetyError):
+            downloader.fetch_bytes("https://example.com/start",
+                                   opener=redirect_opener,
+                                   resolver=PUBLIC_RESOLVER,
+                                   max_bytes=U.GEOBOUNDARIES_INDEX_MAX_BYTES)
+
+        def ok_opener(url, timeout):
+            return _FakeStream(body), {"Content-Type": "application/json"}
+
+        got = downloader.fetch_bytes(
+            "https://example.com/index.json",
+            opener=ok_opener, resolver=PUBLIC_RESOLVER,
+            max_bytes=U.GEOBOUNDARIES_INDEX_MAX_BYTES)
+        self.assertEqual(got, body)
 
     def test_survey_counts(self):
         dec = [self.d(r) for r in (NZL, CHE, JPN, FRA)]
@@ -162,6 +213,11 @@ class AdmissionGateTest(unittest.TestCase):
         for unit in ("CHE-ADM1", "JPN-ADM1", "ZZZ-ADM1"):
             with self.assertRaises(PermissionError, msg=unit):
                 U.admitted_unit_card(self.conn, self.base, unit, GJ.format("X"))
+
+    def test_wrong_download_url_refused_for_admitted_unit(self):
+        self._record(NZL)
+        with self.assertRaises(PermissionError):
+            U.admitted_unit_card(self.conn, self.base, "NZL-ADM1", GJ.format("CHE"))
 
     def test_latest_decision_rules_history_is_kept(self):
         self._record(CHE)
