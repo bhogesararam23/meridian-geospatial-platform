@@ -1,0 +1,47 @@
+# Build context hygiene — keep host trees, bulk data, and docs out of images.
+.git
+**/.git
+**/.gitignore
+**/.gitattributes
+
+# Host node_modules must never clobber `npm ci` in the webbuild stage.
+**/node_modules
+
+# Repository bulk / non-runtime trees (AGENTS.md §4, ADR-0014)
+data/
+tests/
+benchmarks/
+tasks/
+docs/
+research/
+decisions/
+scripts/
+e2e/
+sdks/
+
+# Markdown and planning (not needed at runtime)
+*.md
+
+# Local env and CI
+.env
+.env.*
+!.env.deploy.example
+.github/
+pyproject.toml
+pytest.ini
+.ruff_cache
+.mypy_cache
+.pytest_cache
+__pycache__
+**/__pycache__
+**/*.py[cod]
+**/*$py.class
+
+# Compose / deploy host wiring (mounted at run time, not copied)
+docker-compose*.yml
+deploy/
+
+# Archives and large artifacts
+**/*.zip
+**/*.tar
+**/*.tar.gz
