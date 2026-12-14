@@ -1,11 +1,15 @@
 # GEO-0014 / Campaign 04 — real-stack integration (incremental).
-# Full image + browser E2E is expensive; this workflow grows in stages.
+# Full browser e2e/run.mjs is expensive and needs fixture ingest.
 # Stage 0: validate compose + guard unit tests (every PR touching stack).
-# Stage 1 (workflow_dispatch): build image, start compose, bootstrap, health.
+# Stage 1 (#23): build image, start compose, bootstrap, authenticated health
+# on PR/push/schedule/dispatch. Browser E2E remains a later stage.
 
 name: integration-stack
 
 on:
+  schedule:
+    # Nightly cover even when path filters would skip PR/push (#23).
+    - cron: "47 4 * * *"
   workflow_dispatch:
   pull_request:
     paths:
@@ -23,6 +27,7 @@ on:
       - ".env.integration.example"
       - "fixtures/integration/**"
       - "scripts/integration_bootstrap.py"
+      - "Dockerfile"
       - ".github/workflows/integration-stack.yml"
 
 permissions:
@@ -61,9 +66,9 @@ jobs:
             tests/test_integration_bootstrap_guard.py \
             tests/test_integration_load_fixture_guard.py
 
-  # Opt-in until fixture ingest + renderer dist are wired in CI.
+  # #23: run on PR/push/schedule/dispatch (was workflow_dispatch-only).
+  # Full e2e/run.mjs still waits on fixture ingest + web dist wiring.
   live-stack:
-    if: github.event_name == 'workflow_dispatch'
     needs: compose-validate
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -75,7 +80,8 @@ jobs:
           echo "MERIDIAN_ADMIN_TOKEN=ci-admin-$(openssl rand -hex 16)" >> .env.integration
       - name: Build and start
         run: |
-          docker compose -f docker-compose.integration.yml --env-file .env.integration up -d --build postgis migrate tile search routing gateway
+          docker compose -f docker-compose.integration.yml --env-file .env.integration \
+            up -d --build postgis migrate tile search routing gateway
       - name: Wait for gateway
         run: |
           for i in $(seq 1 60); do
@@ -90,6 +96,26 @@ jobs:
           export MERIDIAN_PG_HOST=127.0.0.1 MERIDIAN_PG_PORT=55434
           pip install -e . -q
           python scripts/integration_bootstrap.py | tee /tmp/bootstrap.json
+          python - <<'PY'
+          import json, pathlib
+          data = json.loads(pathlib.Path("/tmp/bootstrap.json").read_text())
+          assert data.get("ok") and data.get("api_key"), data
+          print("bootstrap ok", data.get("key_id"))
+          PY
+      - name: Authenticated system health
+        run: |
+          KEY=$(python -c "import json; print(json.load(open('/tmp/bootstrap.json'))['api_key'])")
+          # Bootstrap issues a publishable key bound to CORS origins.
+          curl -sf \
+            -H "Authorization: Bearer ${KEY}" \
+            -H "Origin: http://127.0.0.1:18080" \
+            http://127.0.0.1:18800/v1/system/health | tee /tmp/sys-health.json
+          python - <<'PY'
+          import json, pathlib
+          data = json.loads(pathlib.Path("/tmp/sys-health.json").read_text())
+          assert data.get("ok") is True, data
+          print("services", sorted((data.get("services") or {}).keys()))
+          PY
       - name: Collect logs on failure
         if: failure()
         run: docker compose -f docker-compose.integration.yml --env-file .env.integration logs --no-color > /tmp/integration-logs.txt
