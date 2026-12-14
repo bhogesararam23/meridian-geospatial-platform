@@ -25,6 +25,23 @@ function makeFetch(impl) {
   return f;
 }
 
+function neverResolvingBodyResponse(status = 200, headers = {}) {
+  return new Response(new ReadableStream({
+    pull() { /* stall — headers only */ },
+  }), { status, headers: { "content-type": "application/json", ...headers } });
+}
+
+function midStreamStallResponse(firstChunk, stallAfterEnqueue = true) {
+  return new Response(new ReadableStream({
+  async pull(controller) {
+      controller.enqueue(firstChunk);
+      if (stallAfterEnqueue) {
+        await new Promise(() => {});
+      }
+    },
+  }), { status: 200, headers: { "content-type": "application/json" } });
+}
+
 function client(fetchImpl, opts = {}) {
   return new MeridianClient({
     baseUrl: "http://gw.test", apiKey: KEY,
@@ -116,6 +133,56 @@ test("caller AbortSignal cancels request", async () => {
   const p = mc.search("x", {}, ctl.signal);
   ctl.abort();
   await assert.rejects(p);
+});
+
+test("timeout covers stalled response body after headers", async () => {
+  const f = makeFetch(() => neverResolvingBodyResponse());
+  const mc = client(f, { timeoutMs: 40 });
+  const t0 = Date.now();
+  await assert.rejects(mc.search("x"), MeridianTimeoutError);
+  assert.ok(Date.now() - t0 < 500, "body stall must not wait forever");
+});
+
+test("caller AbortSignal cancels mid body read", async () => {
+  const enc = new TextEncoder();
+  const f = makeFetch(() => midStreamStallResponse(enc.encode('{"par')));
+  const mc = client(f, { timeoutMs: 5000 });
+  const ctl = new AbortController();
+  const p = mc.search("x", {}, ctl.signal);
+  await new Promise((r) => setTimeout(r, 5));
+  ctl.abort();
+  await assert.rejects(p);
+});
+
+test("fetchBinary timeout covers stalled body stream", async () => {
+  const f = makeFetch(() => neverResolvingBodyResponse(206));
+  const mc = client(f, { timeoutMs: 40 });
+  const resp = await mc.fetchBinary("/v1/data/artifacts/x");
+  const t0 = Date.now();
+  await assert.rejects(resp.arrayBuffer(), MeridianTimeoutError);
+  assert.ok(Date.now() - t0 < 500);
+});
+
+test("fetchBinary caller signal cancels body read", async () => {
+  const enc = new TextEncoder();
+  const f = makeFetch(() => midStreamStallResponse(enc.encode("bytes")));
+  const mc = client(f, { timeoutMs: 5000 });
+  const ctl = new AbortController();
+  const resp = await mc.fetchBinary("/v1/data/artifacts/x",
+                                    { signal: ctl.signal });
+  const p = resp.arrayBuffer();
+  await new Promise((r) => setTimeout(r, 5));
+  ctl.abort();
+  await assert.rejects(p);
+});
+
+test("artifactPath and rasterTileUrl encode path segments", () => {
+  const mc = client(makeFetch(() => jsonResponse(200, {})));
+  assert.equal(mc.artifactPath("a/b"), "/v1/data/artifacts/a%2Fb");
+  assert.equal(
+    mc.rasterTileUrl("tile set", 1, 2, 3, "png"),
+    "http://gw.test/v1/raster/tilesets/tile%20set/1/2/3.png",
+  );
 });
 
 test("GET honours Retry-After on 429", async () => {
