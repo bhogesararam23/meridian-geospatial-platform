@@ -29,6 +29,8 @@ from .urlsafety import (UrlSafetyError, resolve_host_ips, validate_redirect,
 
 DEFAULT_MAX_BYTES = 2 * 1024 ** 3  # 2 GiB hard cap
 DEFAULT_TIMEOUT = 60.0
+DEFAULT_MIN_THROUGHPUT_BPS = 1024.0  # 1 KiB/s floor over the measurement window
+DEFAULT_THROUGHPUT_WINDOW_S = 30.0
 MAX_REDIRECTS = 5
 USER_AGENT = "meridian-acquire/0.1 (+https://github.com/bhogesararam23/meridian-geospatial-platform)"
 REDIRECT_STATUSES = {301, 302, 303, 307, 308}
@@ -60,13 +62,8 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
             self.sock, server_hostname=self._pinned_sni)
 
 
-def _open_pinned(info: dict, timeout: float):
-    """Open a connection to a validated URL. Returns (conn, response).
-
-    Caller must read response then conn.close(). Response supports .read(n),
-    .status, .getheader(), .getheaders().
-    """
-    ip = info["ips"][0]
+def _connect_pinned(ip: str, info: dict, timeout: float):
+    """Single pinned-IP connection attempt. Returns (conn, response)."""
     host, port = info["host"], info["port"]
     if info["scheme"] == "https":
         conn = _PinnedHTTPSConnection(ip, server_hostname=host, port=port,
@@ -83,6 +80,36 @@ def _open_pinned(info: dict, timeout: float):
     })
     resp = conn.getresponse()
     return conn, resp
+
+
+def _open_pinned(info: dict, timeout: float) -> tuple:
+    """Try each validated address in order. Returns (conn, response, pinned_ip).
+
+    Caller must read response then conn.close(). Response supports .read(n),
+    .status, .getheader(), .getheaders().
+    """
+    ips = info.get("ips") or []
+    if not ips:
+        raise DownloadError(f"no validated addresses for {info.get('host')!r}")
+    errors: list[str] = []
+    for ip in ips:
+        try:
+            conn, resp = _connect_pinned(ip, info, timeout)
+            return conn, resp, ip
+        except (OSError, ssl.SSLError, http.client.HTTPException) as e:
+            errors.append(f"{ip}: {e}")
+    raise DownloadError(
+        f"connect failed for all {len(ips)} address(es): "
+        + "; ".join(errors))
+
+
+def _socket_timeout(timeout: float, deadline_mono: float | None) -> float:
+    if deadline_mono is None:
+        return timeout
+    remaining = deadline_mono - time.monotonic()
+    if remaining <= 0:
+        raise DownloadError("download deadline exceeded")
+    return max(0.1, min(timeout, remaining))
 
 
 # ---------------- injected opener transport (tests/dev) ----------------
@@ -114,7 +141,10 @@ def urllib_opener(url: str, timeout: float) -> tuple[BinaryIO, dict]:
 
 def _ingest_stream(stream, headers: dict, archive, *, meta: dict,
                    source_url: str, final_url: str, redirects: int,
-                   content_type, max_bytes: int) -> dict:
+                   content_type, max_bytes: int,
+                   deadline_mono: float | None = None,
+                   min_throughput_bps: float = DEFAULT_MIN_THROUGHPUT_BPS,
+                   throughput_window_s: float = DEFAULT_THROUGHPUT_WINDOW_S) -> dict:
     cl = headers.get("content-length")
     if cl and cl.isdigit() and int(cl) > max_bytes:
         try:
@@ -125,13 +155,26 @@ def _ingest_stream(stream, headers: dict, archive, *, meta: dict,
     tmp = archive.root / f".incoming-{os.getpid()}-{time.time_ns()}"
     h = hashlib.sha256()
     n = 0
+    window_start = time.monotonic()
+    window_bytes = 0
     try:
         with open(tmp, "wb") as fout:
             while True:
+                now = time.monotonic()
+                if deadline_mono is not None and now >= deadline_mono:
+                    raise DownloadError("download deadline exceeded")
+                elapsed = now - window_start
+                if (min_throughput_bps > 0 and elapsed >= throughput_window_s
+                        and window_bytes < min_throughput_bps * elapsed):
+                    rate = window_bytes / elapsed if elapsed > 0 else 0.0
+                    raise DownloadError(
+                        f"throughput {rate:.1f} B/s below minimum "
+                        f"{min_throughput_bps:.1f} B/s over {throughput_window_s}s window")
                 chunk = stream.read(1024 * 1024)
                 if not chunk:
                     break
                 n += len(chunk)
+                window_bytes += len(chunk)
                 if n > max_bytes:
                     raise DownloadTooLarge(f"download exceeded cap {max_bytes}")
                 h.update(chunk)
@@ -182,6 +225,9 @@ def _ingest_stream(stream, headers: dict, archive, *, meta: dict,
 
 def download(url: str, archive, *, allow_http: bool = False, allow_file: bool = False,
              max_bytes: int = DEFAULT_MAX_BYTES, timeout: float = DEFAULT_TIMEOUT,
+             deadline: float | None = None,
+             min_throughput_bps: float = DEFAULT_MIN_THROUGHPUT_BPS,
+             throughput_window_s: float = DEFAULT_THROUGHPUT_WINDOW_S,
              opener=None, meta: dict | None = None,
              resolver=None) -> dict:
     """Download `url` into `archive` (ArchiveStore).
@@ -195,12 +241,19 @@ def download(url: str, archive, *, allow_http: bool = False, allow_file: bool = 
     if allow_file:
         return _download_file(url, archive, meta=meta, max_bytes=max_bytes)
 
+    deadline_mono = (time.monotonic() + deadline) if deadline is not None else None
     if opener is not None:
         return _download_via_opener(url, archive, opener=opener,
                                     allow_http=allow_http, max_bytes=max_bytes,
-                                    timeout=timeout, meta=meta, resolver=resolver)
+                                    timeout=timeout, deadline_mono=deadline_mono,
+                                    min_throughput_bps=min_throughput_bps,
+                                    throughput_window_s=throughput_window_s,
+                                    meta=meta, resolver=resolver)
     return _download_pinned(url, archive, allow_http=allow_http,
                             max_bytes=max_bytes, timeout=timeout,
+                            deadline_mono=deadline_mono,
+                            min_throughput_bps=min_throughput_bps,
+                            throughput_window_s=throughput_window_s,
                             meta=meta, resolver=resolver)
 
 
@@ -220,18 +273,19 @@ def _download_file(url: str, archive, *, meta, max_bytes: int) -> dict:
 
 
 def _download_pinned(url: str, archive, *, allow_http, max_bytes, timeout,
+                     deadline_mono, min_throughput_bps, throughput_window_s,
                      meta, resolver) -> dict:
     current = url
     redirects = 0
     first_url = url
     while True:
+        if deadline_mono is not None and time.monotonic() >= deadline_mono:
+            raise DownloadError("download deadline exceeded")
         info = validate_url(current, allow_http=allow_http, resolver=resolver)
         if info["scheme"] == "file":
             raise UrlSafetyError("file scheme requires allow_file=True")
-        try:
-            conn, resp = _open_pinned(info, timeout)
-        except (OSError, ssl.SSLError, http.client.HTTPException) as e:
-            raise DownloadError(f"connect failed for {current}: {e}") from e
+        sock_to = _socket_timeout(timeout, deadline_mono)
+        conn, resp, pinned_ip = _open_pinned(info, sock_to)
         status = resp.status
         headers = {k.lower(): v for k, v in resp.getheaders()}
         if status in REDIRECT_STATUSES:
@@ -250,26 +304,35 @@ def _download_pinned(url: str, archive, *, allow_http, max_bytes, timeout,
         if status >= 400:
             conn.close()
             raise DownloadError(f"HTTP {status} for {current}")
+        ingest_meta = dict(meta or {})
+        ingest_meta["pinned_ip"] = pinned_ip
         try:
-            return _ingest_stream(resp, headers, archive, meta=meta,
+            return _ingest_stream(resp, headers, archive, meta=ingest_meta,
                                   source_url=first_url, final_url=current,
                                   redirects=redirects,
                                   content_type=headers.get("content-type"),
-                                  max_bytes=max_bytes)
+                                  max_bytes=max_bytes,
+                                  deadline_mono=deadline_mono,
+                                  min_throughput_bps=min_throughput_bps,
+                                  throughput_window_s=throughput_window_s)
         finally:
             conn.close()
 
 
 def _download_via_opener(url: str, archive, *, opener, allow_http, max_bytes,
-                         timeout, meta, resolver) -> dict:
+                         timeout, deadline_mono, min_throughput_bps,
+                         throughput_window_s, meta, resolver) -> dict:
     """Injected-opener path (tests/dev). HTTPError 3xx = redirect, re-validated."""
     current = url
     redirects = 0
     first_url = url
     while True:
+        if deadline_mono is not None and time.monotonic() >= deadline_mono:
+            raise DownloadError("download deadline exceeded")
         validate_url(current, allow_http=allow_http, resolver=resolver)
+        sock_to = _socket_timeout(timeout, deadline_mono)
         try:
-            stream, headers = opener(current, timeout)
+            stream, headers = opener(current, sock_to)
         except urllib.error.HTTPError as e:
             try:
                 if e.code in REDIRECT_STATUSES and e.headers.get("Location"):
@@ -294,4 +357,7 @@ def _download_via_opener(url: str, archive, *, opener, allow_http, max_bytes,
                               source_url=first_url, final_url=current,
                               redirects=redirects,
                               content_type=headers.get("content-type"),
-                              max_bytes=max_bytes)
+                              max_bytes=max_bytes,
+                              deadline_mono=deadline_mono,
+                              min_throughput_bps=min_throughput_bps,
+                              throughput_window_s=throughput_window_s)
