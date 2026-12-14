@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 from shapely.geometry import shape as shp_shape
 from shapely.geometry.base import BaseGeometry
+from shapely import transform as shp_coord_transform
 from shapely.ops import transform as shp_transform
 import threading
 
@@ -73,14 +74,11 @@ def _transformer(src_crs: str, dst_crs: str):
 
 def _to_projected(geom: BaseGeometry, matrix: TileMatrix) -> BaseGeometry:
     """Transform a lon/lat shapely geom into the matrix projected CRS.
-    lon/lat order enforced via always_xy transformer."""
+
+    Uses ``shapely.transform`` with one vectorised pyproj call per geometry
+    part (not a per-vertex Python callback). lon/lat order via always_xy."""
     t = _transformer(matrix.lonlat_crs, matrix.proj_crs)
-
-    def _fwd(x, y, z=None):
-        xx, yy = t.transform(x, y)
-        return (xx, yy) if z is None else (xx, yy, z)
-
-    return shp_transform(_fwd, geom)
+    return shp_coord_transform(geom, t.transform, interleaved=False)
 
 
 def prepare_feature(feat: dict, matrix: TileMatrix) -> PreparedFeature | None:

@@ -67,8 +67,9 @@ class TileMatrix:
                 maxy)
 
     def lonlat_to_proj(self, lon: float, lat: float):
-        t = pyproj.Transformer.from_crs(self.lonlat_crs, self.proj_crs,
-                                        always_xy=True)
+        from .geom import _transformer
+
+        t = _transformer(self.lonlat_crs, self.proj_crs)
         return t.transform(lon, lat)
 
     def contains_latlon(self, lon: float, lat: float) -> bool:

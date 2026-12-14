@@ -719,7 +719,7 @@ def _stable_feature_id(feat: dict) -> int:
 
 
 def pyproj_Transformer_inv(matrix: TileMatrix):
-    import pyproj
-    t = pyproj.Transformer.from_crs(matrix.proj_crs, matrix.lonlat_crs,
-                                    always_xy=True)
+    from .geom import _transformer
+
+    t = _transformer(matrix.proj_crs, matrix.lonlat_crs)
     return t.transform
