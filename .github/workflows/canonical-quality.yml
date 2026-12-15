@@ -23,6 +23,7 @@ jobs:
           --health-cmd "pg_isready -U meridian -d meridian_test"
           --health-interval 5s --health-timeout 3s --health-retries 20
     env:
+      MERIDIAN_REQUIRE_DB: "1"
       MERIDIAN_PG_USER: meridian
       MERIDIAN_PG_PASSWORD: ci-only-password
       MERIDIAN_PG_DB: meridian_test
@@ -36,7 +37,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -r requirements.txt
-          pip install -r requirements-raster.txt
+          pip install -r requirements-raster.txt pytest
       - name: Wheel install smoke (package data + CLI)
         run: |
           pip wheel . --no-deps -w /tmp/wheels
@@ -47,6 +48,9 @@ jobs:
       - name: Apply migrations
         run: python -m meridian db migrate
       - name: Canonical test suite (offline + PostGIS)
-        run: python -m unittest discover -s tests -v
+        run: |
+          python -m pytest tests -v -rs -p no:cacheprovider --tb=short \
+            --junitxml=pytest-junit.xml
+          python scripts/ci_assert_db_tests_ran.py pytest-junit.xml
       - name: Schema contract check
         run: python -c "from meridian.canonical import schema_check; print(schema_check.schema_names())"
