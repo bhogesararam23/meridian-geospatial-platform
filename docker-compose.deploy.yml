@@ -196,6 +196,8 @@ services:
   # renders config.js from env (no secrets baked into the image)
   webdist:
     <<: *app-service
+    # One-shot copy into the webroot volume; runs as root so an empty volume is writable.
+    user: "0:0"
     entrypoint: ["sh", "-c"]
     command:
       - >-
