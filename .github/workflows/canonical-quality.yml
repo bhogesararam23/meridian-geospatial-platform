@@ -37,6 +37,13 @@ jobs:
         run: |
           pip install -r requirements.txt
           pip install -r requirements-raster.txt
+      - name: Wheel install smoke (package data + CLI)
+        run: |
+          pip wheel . --no-deps -w /tmp/wheels
+          pip install --force-reinstall /tmp/wheels/meridian-*.whl
+          python -m meridian db migrate --help
+          python -c "from meridian.canonical import schema_check; assert len(schema_check.schema_names()) >= 18"
+          python -c "from importlib.resources import files; m=list(files('meridian').joinpath('migrations').iterdir()); assert any(p.name.endswith('.sql') for p in m)"
       - name: Apply migrations
         run: python -m meridian db migrate
       - name: Canonical test suite (offline + PostGIS)

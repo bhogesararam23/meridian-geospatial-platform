@@ -69,7 +69,8 @@ def main() -> None:
         names = zf.namelist()
     required = [
         "AGENTS.md", "README.md", "meridian/search/geocode.py",
-        "meridian/archive/store.py", "db/migrations/0001_canonical_core.sql",
+        "meridian/archive/store.py",
+        "meridian/migrations/0001_canonical_core.sql",
         "renderer/public/index.html", "renderer/src/main.js",
         "renderer/src/session.js",
     ]

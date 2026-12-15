@@ -23,7 +23,6 @@ COPY requirements.txt requirements-raster.txt ./
 RUN pip install -r requirements.txt -r requirements-raster.txt
 
 COPY meridian ./meridian
-COPY db ./db
 COPY --from=webbuild /web/dist ./web
 
 # Default: API gateway on 8000. Compose overrides `command` per role.
