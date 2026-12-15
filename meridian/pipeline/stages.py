@@ -8,15 +8,77 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from pathlib import Path
 
+from ..archive.store import ArchiveError
+from ..observability import get_logger, incr
 from ..workflow.errors import PermanentError, RetryableError
+
+_log = get_logger(__name__)
+
+# Bounds for legacy archive-root scan when content-addressed lookup misses.
+_ARCHIVE_FALLBACK_MAX_FILES = 10_000
+_ARCHIVE_FALLBACK_MAX_BYTES = 512 * 1024 * 1024
+_ARCHIVE_FALLBACK_MAX_SECONDS = 30.0
 
 
 def _require(ctx, *keys):
     missing = [k for k in keys if k not in (ctx.input or {})]
     if missing:
         raise PermanentError(f"workflow input missing keys: {missing}")
+
+
+def _scan_archive_for_sha(root: str | Path, sha: str) -> Path | None:
+    """Slow fallback: find a file under *root* whose SHA-256 matches *sha*."""
+    root_path = Path(root)
+    deadline = time.monotonic() + _ARCHIVE_FALLBACK_MAX_SECONDS
+    files_scanned = 0
+    bytes_hashed = 0
+    incr("pipeline.archive_fallback_scan")
+    _log.warning(
+        "archive blob lookup missed sha256=%s…; scanning under %s",
+        sha[:12],
+        root_path,
+    )
+    for path in root_path.rglob("*"):
+        if time.monotonic() > deadline:
+            incr("pipeline.archive_fallback_scan_timeout")
+            _log.warning(
+                "archive fallback scan timed out after %.0fs (sha256=%s…)",
+                _ARCHIVE_FALLBACK_MAX_SECONDS,
+                sha[:12],
+            )
+            break
+        if not path.is_file():
+            continue
+        files_scanned += 1
+        if files_scanned > _ARCHIVE_FALLBACK_MAX_FILES:
+            incr("pipeline.archive_fallback_scan_limit")
+            _log.warning(
+                "archive fallback scan stopped after %s files (sha256=%s…)",
+                _ARCHIVE_FALLBACK_MAX_FILES,
+                sha[:12],
+            )
+            break
+        try:
+            raw = path.read_bytes()
+        except OSError as exc:
+            _log.debug("archive fallback: unreadable %s: %s", path, exc)
+            continue
+        bytes_hashed += len(raw)
+        if bytes_hashed > _ARCHIVE_FALLBACK_MAX_BYTES:
+            incr("pipeline.archive_fallback_scan_limit")
+            _log.warning(
+                "archive fallback scan exceeded byte budget (%s bytes)",
+                _ARCHIVE_FALLBACK_MAX_BYTES,
+            )
+            break
+        if hashlib.sha256(raw).hexdigest() == sha:
+            _log.info("archive fallback scan located blob at %s", path)
+            incr("pipeline.archive_fallback_scan_hit")
+            return path
+    return None
 
 
 # ---------------- stage: acquire ----------------
@@ -148,19 +210,16 @@ def extract(ctx) -> dict:
     if path and Path(path).is_file():
         data = Path(path).read_bytes()
     elif sha:
-        # content-addressed lookup inside archive root
         try:
             blob = store.blob_path(sha)
             if blob.is_file():
                 data = blob.read_bytes()
-        except Exception:  # noqa: BLE001
-            data = None
+        except ArchiveError as exc:
+            _log.warning("invalid snapshot_sha256 for extract: %s", exc)
         if data is None:
-            for p in Path(root).rglob("*"):
-                if p.is_file() and hashlib.sha256(
-                        p.read_bytes()).hexdigest() == sha:
-                    data = p.read_bytes()
-                    break
+            hit = _scan_archive_for_sha(root, sha)
+            if hit is not None:
+                data = hit.read_bytes()
     if data is None:
         raise PermanentError(
             f"archived snapshot not found (sha256={sha}, path={path})")
@@ -204,13 +263,11 @@ def _resolve_archived_path(store, root: str, spec: dict) -> str | None:
         blob = store.blob_path(sha)
         if blob.is_file():
             return str(blob)
-    except Exception:  # noqa: BLE001
-        pass
-    for p in Path(root).rglob("*"):
-        if p.is_file() and hashlib.sha256(
-                p.read_bytes()).hexdigest() == sha:
-            return str(p)
-    return None
+    except ArchiveError as exc:
+        _log.warning("invalid snapshot_sha256 for extra_files: %s", exc)
+        return None
+    hit = _scan_archive_for_sha(root, sha)
+    return str(hit) if hit is not None else None
 
 
 # ---------------- stage: extract (regional promotion) ----------------

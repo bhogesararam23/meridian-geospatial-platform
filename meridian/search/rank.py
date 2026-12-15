@@ -17,8 +17,12 @@ from __future__ import annotations
 import math
 from datetime import date
 
+from ..observability import get_logger, incr
 from . import normalize as nz
 from .documents import RANKING_VERSION
+
+_log = get_logger(__name__)
+_proximity_score_warned = False
 
 WEIGHTS = {
     "exact_primary": 100.0,
@@ -184,8 +188,16 @@ def rank_candidates(candidates: dict, query: str, *,
                                  proximity[0], proximity[1])
                 signals["proximity"] = WEIGHTS["proximity"] * max(
                     0.0, 1.0 - d / 500_000.0)
-            except Exception:
-                pass
+            except (TypeError, ValueError):
+                global _proximity_score_warned
+                incr("search.rank.proximity_error")
+                if not _proximity_score_warned:
+                    _proximity_score_warned = True
+                    _log.warning(
+                        "proximity scoring skipped for malformed document "
+                        "point; further occurrences counted only",
+                        exc_info=True,
+                    )
         # importance/population (only when source supplied)
         if doc.get("population"):
             signals["population"] = WEIGHTS["population"] * min(

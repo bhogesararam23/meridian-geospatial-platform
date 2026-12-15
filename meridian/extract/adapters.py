@@ -7,9 +7,14 @@ Each adapter yields dicts:
 from __future__ import annotations
 
 import csv
+import importlib
 import io
 import json
 from dataclasses import dataclass, field
+
+from ..observability import get_logger, incr
+
+_log = get_logger(__name__)
 
 ADAPTER_VERSION = "1.0"
 SCHEMA_MAP_VERSION = "1.0"
@@ -143,30 +148,36 @@ ADAPTERS = {
     "csv": {"version": ADAPTER_VERSION, "fn": extract_csv},
 }
 
+# Populated when an extended adapter fails import (optional dep or bug).
+ADAPTER_IMPORT_ERRORS: dict[str, str] = {}
 
-def _register_extended():
-    """Register M3 adapters lazily so missing optional deps don't break
-    geojson/csv-only environments."""
+_EXTENDED_ADAPTER_MODULES = ("gpkg", "geoparquet", "shapefile", "geonames")
+
+
+def _register_extended_adapter(name: str) -> None:
+    """Register one M3 adapter; record failures instead of swallowing them."""
     try:
-        from . import gpkg
-        ADAPTERS["gpkg"] = {"version": gpkg.ADAPTER_VERSION}
-    except Exception:
-        pass
-    try:
-        from . import geoparquet
-        ADAPTERS["geoparquet"] = {"version": geoparquet.ADAPTER_VERSION}
-    except Exception:
-        pass
-    try:
-        from . import shapefile
-        ADAPTERS["shapefile"] = {"version": shapefile.ADAPTER_VERSION}
-    except Exception:
-        pass
-    try:
-        from . import geonames
-        ADAPTERS["geonames"] = {"version": geonames.ADAPTER_VERSION}
-    except Exception:
-        pass
+        mod = importlib.import_module(f".{name}", package=__package__)
+        ADAPTERS[name] = {"version": mod.ADAPTER_VERSION}
+    except ImportError as exc:
+        ADAPTER_IMPORT_ERRORS[name] = str(exc)
+        _log.info("optional extract adapter %r not loaded: %s", name, exc)
+    except Exception as exc:
+        ADAPTER_IMPORT_ERRORS[name] = f"{type(exc).__name__}: {exc}"
+        incr("extract.adapter_import_failed")
+        _log.warning(
+            "extract adapter %r failed to import; geojson/csv remain available",
+            name,
+            exc_info=True,
+        )
+
+
+def _register_extended() -> None:
+    """Register M3 adapters so missing optional deps don't break geojson/csv."""
+    for name in _EXTENDED_ADAPTER_MODULES:
+        if name in ADAPTERS:
+            continue
+        _register_extended_adapter(name)
 
 
 _register_extended()

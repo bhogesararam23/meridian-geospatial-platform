@@ -17,7 +17,12 @@ def run_extraction(conn, data: bytes, *, dataset_id: str, adapter: str = "geojso
     adapter, adapter_version): re-running yields zero new source_records."""
     from ..observability import incr
     if adapter not in adapters.ADAPTERS:
-        raise ValueError(f"unknown adapter {adapter!r}; available: {sorted(adapters.ADAPTERS)}")
+        msg = (f"unknown adapter {adapter!r}; "
+               f"available: {sorted(adapters.ADAPTERS)}")
+        load_err = adapters.ADAPTER_IMPORT_ERRORS.get(adapter)
+        if load_err:
+            msg += f" (failed to load at startup: {load_err})"
+        raise ValueError(msg)
     meta = adapters.ADAPTERS[adapter]
     actual = hashlib.sha256(data).hexdigest()
     if snapshot_sha256 is not None and snapshot_sha256 != actual:
