@@ -178,7 +178,120 @@ def _ingest_stream(stream, headers: dict, archive, *, meta: dict,
             "content_type": content_type}
 
 
+def _read_capped(stream, headers: dict, max_bytes: int) -> bytes:
+    cl = headers.get("content-length")
+    if cl and cl.isdigit() and int(cl) > max_bytes:
+        try:
+            stream.close()
+        finally:
+            raise DownloadTooLarge(f"declared size {cl} exceeds cap {max_bytes}")
+    parts: list[bytes] = []
+    n = 0
+    try:
+        while True:
+            chunk = stream.read(1024 * 1024)
+            if not chunk:
+                break
+            n += len(chunk)
+            if n > max_bytes:
+                raise DownloadTooLarge(f"response exceeded cap {max_bytes}")
+            parts.append(chunk)
+    finally:
+        try:
+            stream.close()
+        except Exception:
+            pass
+    return b"".join(parts)
+
+
 # ---------------- public API ----------------
+
+def fetch_bytes(url: str, *, allow_http: bool = False, allow_file: bool = False,
+                max_bytes: int = DEFAULT_MAX_BYTES, timeout: float = DEFAULT_TIMEOUT,
+                opener=None, resolver=None) -> bytes:
+    """Fetch a URL body in memory with SSRF validation and a hard size cap."""
+    if resolver is None:
+        resolver = resolve_host_ips
+    if allow_file:
+        info = validate_url(url, allow_file=True)
+        fpath = Path(info["file_path"])
+        if not fpath.is_file():
+            raise DownloadError(f"file not found: {fpath}")
+        size = fpath.stat().st_size
+        if size > max_bytes:
+            raise DownloadTooLarge(f"file size {size} exceeds cap {max_bytes}")
+        return fpath.read_bytes()
+
+    if opener is not None:
+        return _fetch_bytes_via_opener(url, opener=opener, allow_http=allow_http,
+                                       max_bytes=max_bytes, timeout=timeout,
+                                       resolver=resolver)
+    return _fetch_bytes_pinned(url, allow_http=allow_http, max_bytes=max_bytes,
+                               timeout=timeout, resolver=resolver)
+
+
+def _fetch_bytes_pinned(url: str, *, allow_http, max_bytes, timeout, resolver) -> bytes:
+    current = url
+    redirects = 0
+    while True:
+        info = validate_url(current, allow_http=allow_http, resolver=resolver)
+        if info["scheme"] == "file":
+            raise UrlSafetyError("file scheme requires allow_file=True")
+        try:
+            conn, resp = _open_pinned(info, timeout)
+        except (OSError, ssl.SSLError, http.client.HTTPException) as e:
+            raise DownloadError(f"connect failed for {current}: {e}") from e
+        status = resp.status
+        headers = {k.lower(): v for k, v in resp.getheaders()}
+        if status in REDIRECT_STATUSES:
+            loc = resp.getheader("Location")
+            conn.close()
+            if not loc:
+                raise DownloadError(f"redirect without Location from {current}")
+            redirects += 1
+            if redirects > MAX_REDIRECTS:
+                raise DownloadError(f"too many redirects (> {MAX_REDIRECTS})")
+            target = urllib.parse.urljoin(current, loc)
+            validate_redirect(target, allow_http=allow_http, resolver=resolver)
+            current = target
+            continue
+        if status >= 400:
+            conn.close()
+            raise DownloadError(f"HTTP {status} for {current}")
+        try:
+            return _read_capped(resp, headers, max_bytes)
+        finally:
+            conn.close()
+
+
+def _fetch_bytes_via_opener(url: str, *, opener, allow_http, max_bytes, timeout,
+                            resolver) -> bytes:
+    current = url
+    redirects = 0
+    while True:
+        validate_url(current, allow_http=allow_http, resolver=resolver)
+        try:
+            stream, headers = opener(current, timeout)
+        except urllib.error.HTTPError as e:
+            try:
+                if e.code in REDIRECT_STATUSES and e.headers.get("Location"):
+                    redirects += 1
+                    if redirects > MAX_REDIRECTS:
+                        raise DownloadError(
+                            f"too many redirects (> {MAX_REDIRECTS})") from e
+                    target = urllib.parse.urljoin(current, e.headers["Location"])
+                    validate_redirect(target, allow_http=allow_http,
+                                      resolver=resolver)
+                    current = target
+                    continue
+                raise DownloadError(f"HTTP {e.code} for {current}") from e
+            finally:
+                e.close()
+        except urllib.error.URLError as e:
+            raise DownloadError(f"fetch failed for {current}: {e.reason}") from e
+        headers = {k.lower(): v for k, v in dict(headers).items()}
+        return _read_capped(stream, headers, max_bytes)
+
 
 def download(url: str, archive, *, allow_http: bool = False, allow_file: bool = False,
              max_bytes: int = DEFAULT_MAX_BYTES, timeout: float = DEFAULT_TIMEOUT,

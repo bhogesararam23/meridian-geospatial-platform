@@ -52,14 +52,22 @@ def acquire(ctx) -> dict:
         host = _up.urlparse(url_override).hostname
         if not inp.get("allow_file") and host != "www.geoboundaries.org":
             raise PermanentError(f"unit url host {host!r} is not the publisher's")
-        from ..admission.units import unit_url_matches
-        if not inp.get("allow_file") and not unit_url_matches(inp["unit_key"], url_override):
+        from ..admission.units import admission_url_matches, current_admission
+        adm = current_admission(ctx.conn, inp["dataset_id"], inp["unit_key"])
+        admitted_url = (adm or {}).get("download_url") or ""
+        if (not inp.get("allow_file")
+                and not admission_url_matches(url_override, admitted_url)):
             raise PermanentError(
-                f"url is not the file of unit {inp['unit_key']!r}: an admission "
-                "covers only its own unit's data")
+                f"url does not match the download URL recorded for unit "
+                f"{inp['unit_key']!r} at admission")
         try:
+            # allow_file fixtures bind the card to the admitted publisher URL
+            # while do_acquire still reads the local override (tests only).
+            bind_url = (admitted_url
+                        if inp.get("allow_file") and admitted_url
+                        else url_override)
             unit_card = admitted_unit_card(ctx.conn, card, inp["unit_key"],
-                                           url_override)
+                                           bind_url)
         except PermissionError as exc:
             raise PermanentError(f"unit not admitted: {exc}") from exc
     elif url_override:

@@ -20,11 +20,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import posixpath
 import re
 import time
+import urllib.parse
 from typing import Callable
 
+from ..acquire.downloader import DownloadTooLarge, fetch_bytes
+
 GEOBOUNDARIES_API = "https://www.geoboundaries.org/api/current/gbOpen"
+GEOBOUNDARIES_INDEX_MAX_BYTES = 64 * 1024 * 1024
 METHOD = ("publisher-declared per-unit licence matched against an explicit "
           "allowlist (rule-based; not legal review)")
 
@@ -74,7 +79,8 @@ def classify_geoboundary(meta: dict) -> dict:
     out = {"unit_key": f"{meta.get('boundaryISO')}-{meta.get('boundaryType')}",
            "boundary_id": meta.get("boundaryID"),
            "licence_text": lic_text, "licence_detail": detail or None,
-           "boundary_source": source, "licence_id": None,
+           "boundary_source": source, "download_url": meta.get("gjDownloadURL") or None,
+           "licence_id": None,
            "licence_domain": "unclassified", "decision": "quarantined",
            "reason": None}
     if _RESTRICTIVE.search(lic_text) or _RESTRICTIVE.search(detail):
@@ -115,10 +121,34 @@ def classify_geoboundary(meta: dict) -> dict:
 UNIT_RE = re.compile(r"^([A-Z]{3})-(ADM[0-5])$")
 
 
-def unit_url_matches(unit_key: str, url: str) -> bool:
-    """True only if `url` is that unit's own gbOpen file (…/gbOpen/<ISO>/<ADM>/…)."""
-    m = UNIT_RE.match(unit_key or "")
-    return bool(m) and f"/gbOpen/{m.group(1)}/{m.group(2)}/" in url
+def normalize_admission_url(url: str) -> str:
+    """Canonical form for comparing admitted and requested download URLs."""
+    parts = urllib.parse.urlsplit((url or "").strip())
+    if not parts.scheme or not parts.hostname:
+        raise ValueError(f"bad url: {url!r}")
+    scheme = parts.scheme.lower()
+    host = parts.hostname.lower()
+    port = parts.port
+    if port and not ((scheme == "https" and port == 443)
+                     or (scheme == "http" and port == 80)):
+        netloc = f"{host}:{port}"
+    else:
+        netloc = host
+    path = posixpath.normpath(urllib.parse.unquote(parts.path or "/"))
+    if not path.startswith("/"):
+        path = "/" + path
+    return urllib.parse.urlunsplit((scheme, netloc, path, parts.query, ""))
+
+
+def admission_url_matches(candidate: str, admitted: str) -> bool:
+    """True when `candidate` is the same download URL recorded at admission."""
+    if not admitted:
+        return False
+    try:
+        return (normalize_admission_url(candidate)
+                == normalize_admission_url(admitted))
+    except ValueError:
+        return False
 
 
 def survey(decisions: list[dict]) -> dict:
@@ -142,12 +172,13 @@ def fetch_geoboundaries_index(level: str, *, fetch: Callable[[str], bytes] | Non
         raise ValueError(f"bad level: {level!r}")
     url = f"{GEOBOUNDARIES_API}/ALL/{level}/"
     if fetch is None:
-        import urllib.request
         def fetch(u: str) -> bytes:  # noqa: E306
-            req = urllib.request.Request(u, headers={"User-Agent": "meridian-admission/1.0"})
-            with urllib.request.urlopen(req, timeout=60) as r:  # https, fixed host
-                return r.read(64 * 1024 * 1024)
+            return fetch_bytes(u, max_bytes=GEOBOUNDARIES_INDEX_MAX_BYTES,
+                               timeout=60.0)
     body = fetch(url)
+    if len(body) > GEOBOUNDARIES_INDEX_MAX_BYTES:
+        raise DownloadTooLarge(
+            f"response exceeded cap {GEOBOUNDARIES_INDEX_MAX_BYTES}")
     return json.loads(body), hashlib.sha256(body).hexdigest(), url
 
 
@@ -159,12 +190,13 @@ def record_admissions(conn, dataset_id: str, decisions: list[dict], *,
         conn.execute(
             "INSERT INTO unit_admissions (dataset_id, unit_key, boundary_id,"
             " decision, licence_domain, licence_id, licence_text,"
-            " licence_detail, boundary_source, reason, method, index_url,"
-            " index_sha256) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            " licence_detail, boundary_source, download_url, reason, method,"
+            " index_url, index_sha256) VALUES"
+            " (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (dataset_id, d["unit_key"], d["boundary_id"], d["decision"],
              d["licence_domain"], d["licence_id"], d["licence_text"],
-             d["licence_detail"], d["boundary_source"], d["reason"], METHOD,
-             index_url, index_sha256))
+             d["licence_detail"], d["boundary_source"], d.get("download_url"),
+             d["reason"], METHOD, index_url, index_sha256))
         n += 1
     return n
 
@@ -172,14 +204,15 @@ def record_admissions(conn, dataset_id: str, decisions: list[dict], *,
 def current_admission(conn, dataset_id: str, unit_key: str) -> dict | None:
     r = conn.execute(
         "SELECT decision, licence_domain, licence_id, licence_text, reason,"
-        " boundary_id, index_url, index_sha256, decided_at FROM unit_admissions"
+        " boundary_id, download_url, index_url, index_sha256, decided_at"
+        " FROM unit_admissions"
         " WHERE dataset_id=%s AND unit_key=%s ORDER BY decided_at DESC,"
         " admission_id DESC LIMIT 1", (dataset_id, unit_key)).fetchone()
     if r is None:
         return None
     return dict(zip(("decision", "licence_domain", "licence_id", "licence_text",
-                     "reason", "boundary_id", "index_url", "index_sha256",
-                     "decided_at"), r))
+                     "reason", "boundary_id", "download_url", "index_url",
+                     "index_sha256", "decided_at"), r))
 
 
 def admitted_unit_card(conn, base_card: dict, unit_key: str, download_url: str) -> dict:
@@ -193,6 +226,9 @@ def admitted_unit_card(conn, base_card: dict, unit_key: str, download_url: str) 
         raise PermissionError(f"{unit_key}: no admission decision recorded")
     if adm["decision"] != "admitted":
         raise PermissionError(f"{unit_key}: {adm['decision']} — {adm['reason']}")
+    if not admission_url_matches(download_url, adm.get("download_url") or ""):
+        raise PermissionError(
+            f"{unit_key}: download URL does not match the URL recorded at admission")
     card = json.loads(json.dumps(base_card))
     card["licence"] = {
         "name": adm["licence_text"], "spdx_id": adm["licence_id"],

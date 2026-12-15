@@ -782,22 +782,26 @@ def cmd_admit(args) -> int:
             return 1
         gj = meta["simplifiedGeometryGeoJSON" if args.simplified else "gjDownloadURL"]
         host = urllib.parse.urlparse(gj).hostname
-        if host != "www.geoboundaries.org" or not U.unit_url_matches(args.unit, gj):
+        conn = connect()
+        rec = U.current_admission(conn, "geoboundaries", args.unit)
+        if (host != "www.geoboundaries.org"
+                or not U.admission_url_matches(gj, (rec or {}).get("download_url") or "")):
             print(json.dumps({"error": f"unexpected download URL {gj!r}"}))
             return 1
         # the recorded decision was made on an earlier index: re-classify the
         # CURRENT record and refuse if it no longer says the same thing
         live = U.classify_geoboundary(meta)
-        rec = U.current_admission(connect(), "geoboundaries", args.unit)
-        if rec and (live["decision"] != "admitted" or live["boundary_id"] != rec["boundary_id"]
-                    or live["licence_text"] != rec["licence_text"]):
+        if rec and (live["decision"] != "admitted"
+                    or live["boundary_id"] != rec["boundary_id"]
+                    or live["licence_text"] != rec["licence_text"]
+                    or not U.admission_url_matches(
+                        live.get("download_url") or "", rec.get("download_url") or "")):
             print(json.dumps({"denied": True, "unit": args.unit,
                               "reason": "the publisher's current record differs from the recorded "
                                         "admission — re-run `admit survey --record`",
                               "live": {k: live[k] for k in ("decision", "licence_text", "boundary_id", "reason")}},
                              indent=2))
             return 2
-        conn = connect()
         try:
             card = U.admitted_unit_card(conn, load_card(DATASETS_DIR, "geoboundaries"),
                                         args.unit, gj)
