@@ -262,7 +262,8 @@ def coverage(conn) -> dict:
     """
     tiles = conn.execute(
         "SELECT tileset_key, matrix_id, min_zoom, max_zoom, tile_count,"
-        " manifest->'bounds' FROM tile_tilesets"
+        " manifest->'bounds', manifest->'features_rejected'"
+        " FROM tile_tilesets"
         " WHERE status='active' ORDER BY tileset_key").fetchall()
     raster = conn.execute(
         "SELECT t.tileset_key, t.generation, t.min_zoom, t.max_zoom,"
@@ -282,7 +283,8 @@ def coverage(conn) -> dict:
         "vector_tiles": [{
             "tileset_key": t[0], "matrix": t[1],
             "min_zoom": t[2], "max_zoom": t[3], "tile_count": t[4],
-            "bounds": t[5]} for t in tiles],
+            "bounds": t[5],
+            "features_rejected": t[6]} for t in tiles],
         "raster_tiles": [{
             "tileset_key": r[0], "generation": r[1],
             "min_zoom": r[2], "max_zoom": r[3], "format": r[4],

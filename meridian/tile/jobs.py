@@ -351,7 +351,7 @@ def tile_partition_encode(ctx) -> dict:
             "part_locator": str(ref), "part_sha256": ref.sha256,
             "tile_count": len(encoded), "part_bytes": part_bytes,
             "features_seen": features_read, "excluded": excluded,
-            "capped_features": rejected, "degraded_features": 0,
+            "features_rejected": rejected,
             "clipped": clipped, "geometry": dict(reasons),
             "release_id": release_id}
 
@@ -545,6 +545,7 @@ def tile_assemble(ctx) -> dict:
 def _tile_assemble(ctx, tmp_paths: list) -> dict:
     from ..tile.engine import TileBuildService, TileBuildError, \
         TILE_SCHEMA_VERSION, BUILD_VERSION
+    from ..tile.rejection_stats import aggregate_partition_accounting
     from ..tile import geom as tgeom
     from ..tile.matrix import MATRICES
     from ..storage import read_ref, open_store
@@ -607,6 +608,7 @@ def _tile_assemble(ctx, tmp_paths: list) -> dict:
         # bytes each — a documented ceiling for truly global builds).
         ordered = sorted(parts, key=lambda p: (int(p["zoom"]),
                                                p["part_locator"]))
+        accounting = aggregate_partition_accounting(ordered)
         # bounded memory (GEO-0011 §8.4): the PMTiles writer already
         # spools tile payloads to its own temp file; give it an on-disk
         # sink too and publish via put_file (streaming hash + upload)
@@ -696,7 +698,8 @@ def _tile_assemble(ctx, tmp_paths: list) -> dict:
                   if finest is not None else None)
         results[mid] = {"matrix": mid, "locator": str(ref),
                         "sha256": ref.sha256, "tile_count": total,
-                        "zooms": zs, "bounds": bounds}
+                        "zooms": zs, "bounds": bounds,
+                        **accounting}
 
     build_result = {"release_id": release_id, "release_key": rkey,
                     "manifest_sha256": msha, "results": results,
@@ -743,8 +746,10 @@ def tile_activate(ctx) -> dict:
             # register_tileset returns tileset_key only when multi-matrix;
             # fall back to deterministic key
             key = f"{plan.get('release_key')}-{t['matrix']}"
+        override = (ctx.input or {}).get("rejection_override_reason")
         try:
-            res = svc.activate_tileset(key)
+            res = svc.activate_tileset(
+                key, rejection_override_reason=override)
         except TileBuildError as exc:
             raise PermanentError(str(exc)) from exc
         out.append({"tileset_key": key, **res})

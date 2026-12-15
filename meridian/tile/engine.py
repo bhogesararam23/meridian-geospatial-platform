@@ -36,6 +36,9 @@ TILE_SCHEMA_VERSION = "meridian.tile/1.0"
 # every partition idempotency key, so 1.1 parts are not replayed.
 # 1.3: canonicalize MVT feature/property key order so TileSpool NDJSON
 # round-trips are byte-identical to direct encode (tag dictionary order).
+# tile_assemble (workflow) aggregates partition rejection stats into
+# tile_tilesets.manifest; partition artifacts are unchanged by that
+# accounting — BUILD_VERSION is not bumped for manifest-only fields.
 BUILD_VERSION = "1.3"
 
 # properties allowed into tiles, per entity_class layer. Everything else
@@ -465,13 +468,12 @@ class TileBuildService:
             entity_classes = set()
             stats = {"features_prepared": len(prepared),
                      "excluded": len(excluded), "tiles": 0,
-                     "capped_features": 0, "degraded_features": 0}
+                     "features_rejected": 0}
             for z in zs:
                 for pf in prepared:
                     placed = self.place_feature(pf, matrix, z)
                     if placed["status"] == "rejected":
-                        stats["capped_features"] += 1
-                        stats["rejected"] = stats.get("rejected", 0) + 1
+                        stats["features_rejected"] += 1
                         continue
                     if placed.get("simplified"):
                         stats["simplified"] = stats.get("simplified", 0) + 1
@@ -506,9 +508,7 @@ class TileBuildService:
                             "zooms": zs, "layers": sorted(entity_classes),
                             "features_prepared":
                             stats["features_prepared"],
-                            "capped_features": stats["capped_features"],
-                            "degraded_features":
-                            stats["degraded_features"],
+                            "features_rejected": stats["features_rejected"],
                             "excluded": excluded[:50]}
         return {"release_id": rel["release_id"],
                 "release_key": rel["release_key"],
@@ -527,6 +527,19 @@ class TileBuildService:
             # deterministic per-matrix key — replays dedup on the unique
             # index; never silently replaces an activated archive
             key = f"{base}-{mid}"
+            manifest_row = {
+                "release_key": build_result["release_key"],
+                "matrix": mid,
+                "zooms": r["zooms"],
+                "layers": r.get("layers", []),
+                # served-tile footprint for /v1/data/coverage (GEO-0011 B)
+                "bounds": r.get("bounds"),
+            }
+            for field in ("features_seen", "excluded", "clipped",
+                          "features_rejected"):
+                if field in r:
+                    manifest_row[field] = r[field]
+            manifest_row.update(build_result.get("build_meta") or {})
             cur = self.conn.execute(
                 "INSERT INTO tile_tilesets (tileset_id, tileset_key,"
                 " release_id, matrix_id, min_zoom, max_zoom, status,"
@@ -538,16 +551,7 @@ class TileBuildService:
                 (tid, key,
                  build_result["release_id"], mid, min(r["zooms"]),
                  max(r["zooms"]), r["locator"], r["sha256"],
-                 r["tile_count"], Jsonb({"release_key":
-                                         build_result["release_key"],
-                                         "matrix": mid,
-                                         "zooms": r["zooms"],
-                                         "layers": r.get("layers", []),
-                                         # served-tile footprint for
-                                         # /v1/data/coverage (GEO-0011 B)
-                                         "bounds": r.get("bounds"),
-                                         **(build_result.get(
-                                             "build_meta") or {})}),
+                 r["tile_count"], Jsonb(manifest_row),
                  self.actor))
             if cur.fetchone() is None:
                 # replay: existing row must describe the SAME archive —
@@ -567,26 +571,59 @@ class TileBuildService:
         self.conn.commit()
         return {"release_id": build_result["release_id"], "tilesets": rows}
 
-    def activate_tileset(self, tileset_key: str) -> dict:
+    def activate_tileset(self, tileset_key: str, *,
+                         rejection_override_reason: str | None = None
+                         ) -> dict:
         """Activate a built tileset: verify artifact checksum first."""
+        from .rejection_stats import (max_rejection_ratio,
+                                      rejection_ratio_from_manifest)
         row = self.conn.execute(
-            "SELECT tileset_id, status, pmtiles_locator, pmtiles_sha256"
-            " FROM tile_tilesets WHERE tileset_key=%s",
+            "SELECT tileset_id, status, pmtiles_locator, pmtiles_sha256,"
+            " manifest FROM tile_tilesets WHERE tileset_key=%s",
             (tileset_key,)).fetchone()
         if not row:
             raise TileBuildError(f"tileset {tileset_key} not found")
-        tid, status, locator, sha = row
+        tid, status, locator, sha, manifest = row
+        manifest = manifest or {}
         if status == "active":
             return {"tileset_key": tileset_key, "status": "active",
                     "idempotent_replay": True}
         if status != "built":
             raise TileBuildError(f"tileset status={status}; only 'built' "
                                  "can activate")
+        ratio = rejection_ratio_from_manifest(manifest)
+        threshold = max_rejection_ratio()
+        if ratio is not None and ratio > threshold:
+            if not (rejection_override_reason or "").strip():
+                reasons = (manifest.get("features_rejected") or {}
+                           ).get("reasons") or {}
+                raise TileBuildError(
+                    f"tileset {tileset_key} rejection ratio "
+                    f"{ratio:.4f} exceeds threshold {threshold:.4f}"
+                    f"{f' ({reasons})' if reasons else ''} — "
+                    "pass rejection_override_reason to activate anyway")
         import hashlib
         data = read_ref(locator)
         if hashlib.sha256(data).hexdigest() != sha:
             raise TileBuildError("pmtiles artifact checksum mismatch")
+        audit_entry = None
+        if ratio is not None and ratio > threshold:
+            audit_entry = {
+                "action": "activate",
+                "actor": self.actor,
+                "rejection_override": (rejection_override_reason or "").strip(),
+                "rejection_ratio": ratio,
+                "rejection_threshold": threshold,
+                "at": datetime.now(timezone.utc).isoformat(),
+            }
         with self.conn.transaction():
+            if audit_entry:
+                trail = list(manifest.get("activation_audit") or [])
+                trail.append(audit_entry)
+                manifest = {**manifest, "activation_audit": trail}
+                self.conn.execute(
+                    "UPDATE tile_tilesets SET manifest=%s WHERE tileset_id=%s",
+                    (Jsonb(manifest), tid))
             self.conn.execute(
                 "UPDATE tile_tilesets SET status='retired',"
                 " retired_at=clock_timestamp() WHERE status='active'"
