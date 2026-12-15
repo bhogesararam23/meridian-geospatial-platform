@@ -210,7 +210,6 @@ def _looks_like_tiger(data: bytes) -> bool:
 
 def routing_topology(ctx) -> dict:
     from . import network
-    inp = ctx.input
     prior = ctx.prior_outputs
     gid = prior["routing_plan"]["generation_id"]
     ref = prior["routing_extract"]["features_artifact"]

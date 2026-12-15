@@ -252,7 +252,7 @@ class RoutingGraph:
         """Cost of traversing edge ei in `direction` starting at
         fraction frac_from (0=entry node .. 1=exit node) of the
         directed geometry."""
-        e = self.edges[ei]
+        self.edges[ei]
         full = self._edge_cost(ei, direction)
         return full * max(0.0, 1.0 - frac_from)
 

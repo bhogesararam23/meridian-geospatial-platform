@@ -8,7 +8,7 @@ import unittest
 
 from meridian.canonical.geometry import (
     GeometryInput, normalize_geometry, repair_geometry, cut_antimeridian,
-    geojson_to_wkb, wkb_to_geojson, geometry_meta, CANONICAL_CRS,
+    wkb_to_geojson, geometry_meta,
 )
 from shapely.geometry import shape as shp_shape
 from shapely import wkb as shapely_wkb

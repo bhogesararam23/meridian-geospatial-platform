@@ -142,7 +142,6 @@ class RegionRegistryTest(unittest.TestCase):
                          "vec-world")
 
     def test_region_without_overlapping_artifacts_is_refused(self):
-        from meridian.region.registry import RegionError
         reg = self._reg()
         reg.define_region(self.conn, "arctic", "A", [-10, 70, 10, 80])
         r = reg.build_release(self.conn, "arctic", store=self.store,

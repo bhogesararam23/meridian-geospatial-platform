@@ -5,7 +5,6 @@ loading the full archive into memory. Does not activate tilesets.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
 
 
 def parse_range_header(header: str | None, *, size: int) -> dict:

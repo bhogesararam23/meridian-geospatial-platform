@@ -185,7 +185,7 @@ def scan_importers(index: set[str]) -> dict[str, ImporterBuckets]:
             current = path_to_meridian_module(path) if root == MERIDIAN_ROOT else None
             for tgt in extract_meridian_targets(path, current, index):
                 kind = classify_importer(rel)
-                lst = getattr(buckets[tgt], kind if kind != "test" else "test")
+                getattr(buckets[tgt], kind if kind != "test" else "test")
                 if kind == "test":
                     buckets[tgt].test.append(rel)
                 elif kind == "script":
@@ -382,7 +382,7 @@ def run_check(allowlist_path: Path) -> int:
             {
                 "ok": True,
                 "allowlist_count": len(allow),
-                "unreachable_orphans_allowed": len(orphan := [
+                "unreachable_orphans_allowed": len([
                     m["module"]
                     for m in inv["modules"]
                     if not m["reachable_from_entrypoint"]

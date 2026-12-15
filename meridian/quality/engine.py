@@ -12,7 +12,6 @@ source data is silently repaired — failures are recorded, not fixed.
 from __future__ import annotations
 
 import json
-import math
 import uuid
 
 from psycopg.types.json import Jsonb

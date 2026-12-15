@@ -5,7 +5,6 @@ Builds a tiny synthetic road grid directly in PostGIS (no TIGER data
 required) and exercises snap / route / matrix / nearest / isochrone /
 map-match through RoutingService, plus workflow-stage activation
 behaviour. Skips loudly when PostGIS is unavailable."""
-import json
 import sys
 import unittest
 from pathlib import Path

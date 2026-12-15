@@ -7,8 +7,6 @@ from __future__ import annotations
 
 import json
 import mimetypes
-import os
-from pathlib import Path
 
 from fastapi import HTTPException
 from fastapi.responses import FileResponse, Response, StreamingResponse

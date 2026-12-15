@@ -1,0 +1,78 @@
+# Lint, type-check, and static-security gates (issue #22).
+# Fail-on today:
+#   - ruff check (F enforced; E/B/S/UP selected with documented ignores)
+#   - mypy piped through mypy-baseline (new errors fail)
+#   - bandit -ll against baselines/bandit-baseline.json (new findings fail)
+# Deferred (follow-up issues): ruff format --check, enabling ignored ruff codes,
+# burning down the mypy/bandit baselines, native clippy/fmt/audit.
+name: python-static-quality
+
+on:
+  pull_request:
+  push:
+    branches: [main, "task/**", "fix/**"]
+
+jobs:
+  ruff:
+    name: ruff-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install static tools
+        run: pip install -r requirements-static.txt
+      - name: ruff check (fail on new F / selected rules)
+        run: ruff check meridian tests scripts benchmarks
+
+  mypy-baseline:
+    name: mypy-baseline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package + static tools
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-static.txt
+      - name: mypy with baseline ratchet
+        # mypy exits non-zero when baselined errors remain; capture then filter.
+        # mypy-baseline filter exit 100 = new uncovered errors (fail the job).
+        run: |
+          set +e
+          mypy meridian --ignore-missing-imports --no-error-summary --no-pretty --hide-error-context \
+            > /tmp/mypy-out.txt 2>&1
+          set -e
+          # Keep error lines only; tolerate empty (fully clean) output.
+          sed 's#\\#/#g' /tmp/mypy-out.txt | grep -E ': error:' > /tmp/mypy-errors.txt || true
+          mypy-baseline filter --baseline-path baselines/mypy-baseline.txt --no-colors \
+            < /tmp/mypy-errors.txt
+
+
+  bandit:
+    name: bandit-baseline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install static tools
+        run: pip install -r requirements-static.txt
+      - name: bandit -ll vs baseline (new findings fail)
+        run: >
+          bandit -r meridian scripts -ll
+          -b baselines/bandit-baseline.json
+          -q
+      - name: bandit high severity must be empty
+        run: |
+          # Hard fail on any High finding (baseline may still hold Medium/Low debt).
+          out="$(bandit -r meridian scripts -lll -q -f txt || true)"
+          echo "$out"
+          if echo "$out" | grep -q '>> Issue:'; then
+            echo "High-severity bandit findings are not allowed" >&2
+            exit 1
+          fi

@@ -8,7 +8,6 @@ under THIS cost model (road-class speed estimates, directions unknown).
 """
 import argparse
 import json
-import math
 import random
 import statistics
 import sys
@@ -34,7 +33,7 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=9)
     ap.add_argument("--out", default="benchmarks/results/routing_alternatives_m9.json")
     a = ap.parse_args()
-    from meridian.routing import alternatives as alt, engine, network, service, tiger
+    from meridian.routing import alternatives as alt, engine, network, tiger
 
     import hashlib
     zips = a.zip or ["data/roadpilot/tl_2025_10003_roads.zip"]

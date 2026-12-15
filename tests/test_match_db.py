@@ -82,7 +82,7 @@ class MatchEngineDbTest(unittest.TestCase):
         self._entity(name="Shelbyville", point=(50.0, 50.0))
         srid = self._source("r1", {"name": "Springfield", "geonameid": "12345"},
                             point=(0.02, 0.02))
-        stats = MatchEngine(self.conn).match_run(
+        MatchEngine(self.conn).match_run(
             self.run_id, {"ext_ids": {"geonames": "geonameid"},
                           "entity_class": "city"})
         cands = self._candidates(srid)
@@ -119,7 +119,7 @@ class MatchEngineDbTest(unittest.TestCase):
 
     def test_undeclared_crs_gets_no_geometry_signal(self):
         from meridian.match.engine import MatchEngine
-        eid = self._entity(name="Nowhere", point=(10.0, 10.0))
+        self._entity(name="Nowhere", point=(10.0, 10.0))
         srid = self._source("r4", {"name": "Nowhere"}, point=(10.0, 10.0),
                             crs=None)  # undeclared CRS -> source_crs NULL
         MatchEngine(self.conn).match_run(self.run_id, {})
@@ -131,7 +131,7 @@ class MatchEngineDbTest(unittest.TestCase):
     def test_idempotent_rerun_no_duplicates(self):
         from meridian.match.engine import MatchEngine
         self._entity(name="Springfield", point=(0.0, 0.0))
-        srid = self._source("r5", {"name": "Springfield"}, point=(0.001, 0.0))
+        self._source("r5", {"name": "Springfield"}, point=(0.001, 0.0))
         eng = MatchEngine(self.conn)
         eng.match_run(self.run_id, {"entity_class": "city"})
         n1 = self.conn.execute(

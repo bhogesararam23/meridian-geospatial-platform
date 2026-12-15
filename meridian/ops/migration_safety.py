@@ -5,7 +5,7 @@ safety claims — presence of SQL files alone is insufficient.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from typing import Mapping
 
 
 SAFETY_CHECKS = (

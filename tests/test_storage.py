@@ -85,7 +85,7 @@ class LocalStoreTest(unittest.TestCase):
         data = _payload(128)
         key = content_key("art", data)
         ref = self.store.put(key, data)
-        p = Path(ref.locator[7:]) if os.name == "posix" else None
+        Path(ref.locator[7:]) if os.name == "posix" else None
         # resolve via _local_path for Windows file:// URIs
         from meridian.storage import _local_path
         _local_path(ref.locator).write_bytes(b"corrupted!!")

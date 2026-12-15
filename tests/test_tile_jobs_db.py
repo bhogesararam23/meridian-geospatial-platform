@@ -2,7 +2,6 @@
 """GEO-0006 C: tile-build workflow tests — real Postgres, real workers,
 object-store artifacts. Covers parent/child decomposition, idempotent
 partition reuse, multi-worker claiming, and end-to-end PMTiles output."""
-import json
 import sys
 import tempfile
 import threading

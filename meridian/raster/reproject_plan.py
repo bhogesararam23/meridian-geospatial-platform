@@ -5,7 +5,7 @@ production; this module does not invent CRS transforms or run GDAL.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from typing import Mapping
 
 from .mosaic_plan import build_mosaic_plan
 

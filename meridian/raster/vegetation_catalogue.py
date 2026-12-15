@@ -5,7 +5,7 @@ calibration or claiming production GDAL pipelines are replaced.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from typing import Sequence
 
 
 INDICES = (

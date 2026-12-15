@@ -397,8 +397,8 @@ func TestRefuseHTMLContentType(t *testing.T) {
 	// Unit-level: the check is string-based inside downloadHTTPS after Do().
 	// Keep a focused assertion on the helper predicate via a tiny table.
 	cases := []struct {
-		ct   string
-		bad  bool
+		ct  string
+		bad bool
 	}{
 		{"text/html; charset=utf-8", true},
 		{"application/octet-stream", false},

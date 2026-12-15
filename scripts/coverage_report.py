@@ -4,7 +4,7 @@
 Stdlib only, offline. Run from repo root: python scripts/coverage_report.py
 """
 import json
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent

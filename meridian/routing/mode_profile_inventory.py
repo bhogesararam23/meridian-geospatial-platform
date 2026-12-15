@@ -5,7 +5,6 @@ access attributes. Soft modes stay behind soft_mode_gate.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
 
 
 PROFILES = (

@@ -20,7 +20,7 @@ from meridian.extract import gpkg, geoparquet, shapefile  # noqa: E402
 from meridian.extract.mapping import (apply_mapping, load_mapping,  # noqa: E402
                                        proposals_for_record)
 
-from shapely.geometry import Point, shape  # noqa: E402
+from shapely.geometry import Point  # noqa: E402
 from shapely import wkb as shapely_wkb  # noqa: E402
 
 
@@ -35,7 +35,7 @@ def _gpkg_blob(wkb: bytes, srs_id: int = 4326, flags: int = 0) -> bytes:
 
 def build_gpkg(layers=("places",)) -> bytes:
     """Minimal valid GeoPackage with one point layer per name."""
-    tmp = io.BytesIO()
+    io.BytesIO()
     # sqlite needs a real file path; use tempfile via tempfile module
     import tempfile, os
     fd, path = tempfile.mkstemp(suffix=".gpkg")

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """GEO-0006 J: geographic correctness tests for tile matrices + geometry
 preparation. No DB required."""
-import math
 import sys
 import unittest
 from pathlib import Path
@@ -11,9 +10,8 @@ sys.path.insert(0, str(ROOT))
 
 from meridian.tile import geom as tgeom  # noqa: E402
 from meridian.tile.matrix import (  # noqa: E402
-    ARCTIC, ANTARCTIC, MATRICES, WEBMERC, WEBMERC_MAX_LAT, TileMatrix,
-    matrix_for_feature)
-from shapely.geometry import box, shape  # noqa: E402
+    ARCTIC, ANTARCTIC, WEBMERC, matrix_for_feature)
+from shapely.geometry import shape  # noqa: E402
 
 
 def _feat(geojson, cls="country", eid="e1", name="X"):

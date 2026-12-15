@@ -6,9 +6,6 @@ candidate_matches, quality_assessments, releases).
 """
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 from ..workflow.engine import StageDef
 from . import stages
 

@@ -39,7 +39,7 @@ def _gpkg_binary_to_wkb(blob: bytes) -> tuple[bytes, int | None]:
     """Parse GeoPackageBinary header, return (wkb, srs_id)."""
     if len(blob) < 8 or blob[:2] != b"GP":
         raise ValueError("not a GeoPackageBinary blob")
-    version = blob[2]
+    blob[2]
     flags = blob[3]
     srs_id = struct.unpack("<I", blob[4:8])[0]
     # envelope code = flags & 0x07 -> 0 none,1 xy,2 xyz,3 xym,4 xyzm

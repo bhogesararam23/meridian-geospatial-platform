@@ -1,7 +1,6 @@
 """Table-driven turn_kind expectations shared with Rust edge_route tests."""
 from __future__ import annotations
 
-import math
 import sys
 import unittest
 from pathlib import Path

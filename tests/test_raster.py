@@ -18,7 +18,7 @@ from meridian.raster.stac import asset_to_stac_item
 from meridian.raster.service import (RasterService, RasterError,
                                      build_metadata, gdal_path_for_locator,
                                      gdal_path_for_source)
-from meridian.storage import LocalStore, content_key, open_store
+from meridian.storage import LocalStore
 
 from db_util import requires_pg
 

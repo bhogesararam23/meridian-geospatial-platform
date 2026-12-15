@@ -7,7 +7,7 @@ bytes to remote sites.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Mapping
 
 from meridian.archive.store import ArchiveStore
 

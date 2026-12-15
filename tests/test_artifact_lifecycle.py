@@ -15,7 +15,6 @@ from meridian.routing.artifact_lifecycle import (  # noqa: E402
     ch_research_status,
     gc_protect_plan,
     run_hooks,
-    stage_index,
 )
 
 

@@ -126,7 +126,8 @@ def stream_md5_from_dump(dump: Path, table: str) -> tuple[str, int]:
     p = subprocess.Popen(
         ["pg_restore", "-a", "-t", table, "-f", "-", str(dump)],
         stdout=subprocess.PIPE, env=env_for("postgres"))
-    h, n, in_copy = hashlib.md5(), 0, False
+    # Content fingerprint only — not used for security decisions.
+    h, n, in_copy = hashlib.md5(usedforsecurity=False), 0, False
     for line in p.stdout:
         if not in_copy:
             if line.startswith(b"COPY "):
@@ -145,7 +146,8 @@ def stream_md5_from_db(db: str, table: str, cols: str) -> tuple[str, int]:
     p = subprocess.Popen(
         ["psql", "-At", "-c", f"COPY (SELECT {cols} FROM {table}) TO STDOUT"],
         stdout=subprocess.PIPE, env=env_for(db))
-    h, n = hashlib.md5(), 0
+    # Content fingerprint only — not used for security decisions.
+    h, n = hashlib.md5(usedforsecurity=False), 0
     for line in p.stdout:
         h.update(line)
         n += 1
@@ -276,8 +278,10 @@ def main() -> int:
         e["MERIDIAN_PG_DB"] = a.dst
         e["PYTHONPATH"] = str(ROOT)
         t0 = time.time()
-        r = subprocess.run(a.verify_cmd, shell=True, env=e,
-                           capture_output=True, text=True, cwd=str(ROOT))
+        # Operator-supplied --verify-cmd from trusted local CLI only.
+        r = subprocess.run(  # nosec B602
+            a.verify_cmd, shell=True, env=e,
+            capture_output=True, text=True, cwd=str(ROOT))
         res["verify"] = {"cmd": a.verify_cmd, "returncode": r.returncode,
                          "secs": round(time.time() - t0, 1),
                          "stdout_tail": r.stdout[-1500:],

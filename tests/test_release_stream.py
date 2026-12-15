@@ -1,5 +1,4 @@
 """GeoJSON release export streams and stays byte-compatible. No database."""
-import json
 import tempfile
 import unittest
 from pathlib import Path

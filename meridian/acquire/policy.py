@@ -28,7 +28,7 @@ class PolicyDenied(Exception):
 def check_eligibility(card: dict) -> list[str]:
     """Return list of denial reasons; empty list means eligible."""
     reasons = []
-    dsid = card.get("dataset_id", "<unknown>")
+    card.get("dataset_id", "<unknown>")
     if card.get("admission_status") not in ELIGIBLE_ADMISSION:
         reasons.append(f"admission_status={card.get('admission_status')!r} not in {sorted(ELIGIBLE_ADMISSION)}")
     if card.get("evaluation_only"):
