@@ -26,7 +26,7 @@ import threading
 
 import pyproj
 
-from ..canonical.geometry import _has_antimeridian_edge
+from ..canonical.geometry import _has_antimeridian_edge, cut_antimeridian
 from .matrix import TileMatrix, WEBMERC_MAX_LAT
 
 GEOM_PREP_VERSION = "1.1"
@@ -110,11 +110,11 @@ def prepare_feature(feat: dict, matrix: TileMatrix) -> PreparedFeature | None:
     # so the split parts land adjacent in projected space and tile
     # correctly — skipping the split let crossing features project as
     # disk-spanning artifacts that tile clipping then mangled (GEO-0009).
-    # canonical cut_antimeridian only handles unwrapped (>180) coords;
-    # in-range ±179 jumps need the shift-and-clip splitter below.
-    # Canonical geometry untouched.
+    # Prefer shared canonical cut_antimeridian (edge jumps + unwrapped).
+    # Canonical storage now cuts on ingest; tile prep still splits any
+    # residual crossing so render stays correct for legacy rows.
     if _has_antimeridian_edge(g):
-        g = _split_antimeridian(g)
+        g = cut_antimeridian(g)
         if g is None or g.is_empty:
             return PreparedFeature(feat, matrix, None, (0, 0, 0, 0),
                                    centroid_lat,
@@ -129,39 +129,6 @@ def prepare_feature(feat: dict, matrix: TileMatrix) -> PreparedFeature | None:
         return PreparedFeature(feat, matrix, None, (0, 0, 0, 0), centroid_lat,
                                excluded="projection produced empty geometry")
     return PreparedFeature(feat, matrix, gp, gp.bounds, centroid_lat)
-
-
-def _split_antimeridian(geom: BaseGeometry) -> BaseGeometry:
-    """Split a lon/lat geometry whose edges jump across ±180 into parts
-    inside [-180,180]. Shift negative longitudes +360 to unwrap, clip
-    both sides of the 180 line, shift the overflow back. Returns a
-    (Multi)Polygon/GeometryCollection or the original on failure."""
-    from shapely.geometry import box
-    from shapely.ops import transform as shp_transform, unary_union
-
-    def _shift_neg(x, y, z=None):
-        nx = x + 360.0 if x < 0 else x
-        return (nx, y) if z is None else (nx, y, z)
-
-    try:
-        g_shift = shp_transform(_shift_neg, geom)
-        world = box(-180.0, -90.0, 180.0, 90.0)
-        east = g_shift.intersection(world)               # lon <= 180 part
-        overflow = g_shift.intersection(box(180.0, -90.0, 540.0, 90.0))
-        if overflow.is_empty:
-            return geom if east.is_empty else east
-
-        def _shift_back(x, y, z=None):
-            nx = x - 360.0 if x >= 180.0 else x
-            return (nx, y) if z is None else (nx, y, z)
-
-        west = shp_transform(_shift_back, overflow)
-        parts = [p for p in (east, west) if not p.is_empty]
-        if not parts:
-            return geom
-        return unary_union(parts)
-    except Exception:
-        return geom
 
 
 def clip_to_tile(geom: BaseGeometry, matrix: TileMatrix, z: int, x: int,

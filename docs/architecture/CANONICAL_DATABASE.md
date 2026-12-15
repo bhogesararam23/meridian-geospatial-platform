@@ -70,8 +70,8 @@ unique index on representations).
 - Invalid input → `invalid_quarantined`, original preserved verbatim;
   repair produces a NEW version (`repair_geometry`, shapely.make_valid).
 - Unknown/unprojected CRS → quarantined, excluded from spatial ops.
-- Antimeridian: stored as declared + flagged; `cut_antimeridian` produces
-  world-clipped derivation for tiles (never rewrites canonical).
+- Antimeridian: canonical `geom` is cut at ±180 (`derivation='antimeridian_cut'`);
+  verbatim original in `source_geometry_wkb`. Cut failure → `invalid_quarantined`.
 - GiST index on `geom`; `&&` bbox queries verified in benchmarks.
 
 ## 6. Integrity & immutability
