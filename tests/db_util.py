@@ -20,7 +20,7 @@ def pg_available(*, connect_timeout_s: int = 2) -> tuple[bool, str]:
         import psycopg
         from meridian.db import dsn_from_env, migrate
         timeout = max(1, int(connect_timeout_s))
-        dsn = f"{dsn_from_env()} connect_timeout={timeout}"
+        dsn = dsn_from_env(connect_timeout=timeout)
         conn = psycopg.connect(dsn, autocommit=False)
         try:
             migrate(conn)

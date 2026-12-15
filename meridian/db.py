@@ -8,8 +8,14 @@ from pathlib import Path
 MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "db" / "migrations"
 
 
-def dsn_from_env() -> str:
-    """Build a libpq DSN from MERIDIAN_PG_* env vars. No credentials in code."""
+def dsn_from_env(**kwargs) -> str:
+    """Build a libpq DSN from MERIDIAN_PG_* env vars. No credentials in code.
+
+    Extra keyword arguments are passed to ``psycopg.conninfo.make_conninfo``
+    (e.g. ``connect_timeout``).
+    """
+    from psycopg.conninfo import make_conninfo
+
     user = os.environ.get("MERIDIAN_PG_USER", "meridian")
     password = os.environ.get("MERIDIAN_PG_PASSWORD")
     db = os.environ.get("MERIDIAN_PG_DB", "meridian")
@@ -19,7 +25,14 @@ def dsn_from_env() -> str:
         raise RuntimeError(
             "MERIDIAN_PG_PASSWORD is not set; copy .env.example to .env or export env vars"
         )
-    return f"host={host} port={port} dbname={db} user={user} password={password}"
+    return make_conninfo(
+        host=host,
+        port=port,
+        dbname=db,
+        user=user,
+        password=password,
+        **kwargs,
+    )
 
 
 def connect(dsn: str | None = None):
