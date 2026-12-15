@@ -221,12 +221,18 @@ class IndexStageTest(unittest.TestCase):
             self.assertTrue(os.path.basename(out["source"]).startswith("meridian-index-"))
             q = out["index_result"]
             self.assertAlmostEqual(q["stats"]["mean"], 0.35 / 0.45, places=5)
-            res = RasterService(self.conn, actor="t", store=self.store).ingest(
-                out["source"], dataset_id="sentinel-2-cogs", asset_key="idx/ndvi/synth/v1",
-                licence_domains=["open"], attribution="Contains modified Copernicus Sentinel data",
+            res = RasterService(
+                self.conn, actor="t", store=self.store,
+                archive_root=str(Path(self.t.name) / "archive"),
+            ).ingest(
+                out["source"], dataset_id="sentinel-2-cogs",
+                asset_key="idx/ndvi/synth/v1",
+                licence_domains=["open"],
+                attribution="Contains modified Copernicus Sentinel data",
                 extra_meta=out["extra_meta"])
             self.assertEqual(res["status"], "validated")
             a = RasterService(self.conn, actor="t", store=self.store).get_asset(res["asset_id"])
+            self.assertEqual(len(a["metadata"]["source"]["source_snapshot"]["sha256"]), 64)
             d = a["metadata"]["derivative"]
             self.assertEqual(d["kind"], "ndvi")
             self.assertEqual(d["scene"]["id"], "SYNTH_A")
@@ -319,10 +325,45 @@ class RasterWorkflowChainingTest(unittest.TestCase):
                                  (sub["workflow_id"],)).fetchone()
 
     def test_raster_ingest_workflow_runs_end_to_end(self):
+        import json
+        ds = self.d / "datasets"
+        ds.mkdir()
+        card = {
+            "schema_version": "1.0", "dataset_id": "t-ds",
+            "provider_id": "test-prov", "title": "T", "category": "other",
+            "coverage": {"type": "global"},
+            "access": {
+                "landing_page": "https://example.com/ds",
+                "download_urls": [{"url": "https://example.com/a.tif",
+                                   "format": "tif", "access": "direct"}],
+                "formats": ["tif"], "access_mechanism": "direct_download",
+                "auth_required": "none", "availability": "available",
+            },
+            "licence": {
+                "name": "CC0", "spdx_id": "CC0-1.0",
+                "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                "scope": "dataset", "attribution": "t",
+                "permissions": {"redistribution": "yes", "modification": "yes",
+                                "commercial_use": "yes", "share_alike": "no"},
+                "database_rights": "none_identified", "restrictions": [],
+                "verification": {"status": "verified", "method": "t",
+                                 "evaluated_at": "2026-12-02"},
+            },
+            "licence_domain": "open", "evaluation_status": "verified",
+            "admission_status": "accepted",
+            "evidence": [{"url": "https://example.com/lic",
+                          "supports": ["licence"], "checked_at": "2026-12-02",
+                          "result": "ok"}],
+        }
+        (ds / "t-ds.json").write_text(json.dumps(card), encoding="utf-8")
         st, err = self._run("raster_ingest", {
-            "source": str(self.d / "nir.tif"), "dataset_id": "t-ds", "asset_key": "t/a/v1",
-            "licence_domains": ["open"], "tileset_key": "t-a-tiles",
-            "tileset_config": {"bands": [1], "format": "png", "colormap": "gray"}}, "rw-ingest-1")
+            "source": str(self.d / "nir.tif"), "dataset_id": "t-ds",
+            "asset_key": "t/a/v1", "licence_domains": ["open"],
+            "tileset_key": "t-a-tiles",
+            "tileset_config": {"bands": [1], "format": "png",
+                               "colormap": "gray"},
+            "datasets_dir": str(ds),
+            "archive_root": str(self.d / "archive")}, "rw-ingest-1")
         self.assertEqual(st, "completed", err)
         n = self.conn.execute("SELECT count(*) FROM raster_tilesets WHERE tileset_key='t-a-tiles'"
                               " AND status='active'").fetchone()[0]
@@ -330,12 +371,18 @@ class RasterWorkflowChainingTest(unittest.TestCase):
 
     def test_raster_index_workflow_publishes_an_active_ndvi_tileset(self):
         st, err = self._run("raster_index", {
-            "dataset_id": "sentinel-2-cogs", "index": "ndvi", "bounds": lonlat_bounds_of_tile(),
-            "bands": {"red": {"path": str(self.d / "red.tif"), "scale": 1e-4, "offset": -0.1, "nodata": 0},
-                      "nir": {"path": str(self.d / "nir.tif"), "scale": 1e-4, "offset": -0.1, "nodata": 0}},
-            "scene": {"id": "SYNTH"}, "asset_key": "idx/ndvi/synth/v1", "licence_domains": ["open"],
+            "dataset_id": "sentinel-2-cogs", "index": "ndvi",
+            "bounds": lonlat_bounds_of_tile(),
+            "bands": {"red": {"path": str(self.d / "red.tif"), "scale": 1e-4,
+                              "offset": -0.1, "nodata": 0},
+                      "nir": {"path": str(self.d / "nir.tif"), "scale": 1e-4,
+                              "offset": -0.1, "nodata": 0}},
+            "scene": {"id": "SYNTH"}, "asset_key": "idx/ndvi/synth/v1",
+            "licence_domains": ["open"],
             "tileset_key": "idx-ndvi-synth", "min_zoom": 8, "max_zoom": 13,
-            "tileset_config": {"bands": [1], "format": "png", "colormap": "ndvi"}}, "rw-index-1")
+            "tileset_config": {"bands": [1], "format": "png",
+                               "colormap": "ndvi"},
+            "archive_root": str(self.d / "archive")}, "rw-index-1")
         self.assertEqual(st, "completed", err)
         row = self.conn.execute("SELECT a.metadata->'derivative'->>'kind', t.status FROM raster_tilesets t"
                                 " JOIN raster_assets a USING (asset_id) WHERE t.tileset_key='idx-ndvi-synth'"

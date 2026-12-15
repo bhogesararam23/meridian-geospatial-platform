@@ -1,5 +1,6 @@
 """M7 raster subsystem tests — service lifecycle + tile rendering.
 DB tests skip without PostGIS; pure cog/stac tests always run."""
+import json
 import os
 import sys
 import tempfile
@@ -20,6 +21,50 @@ from meridian.raster.service import (RasterService, RasterError,
 from meridian.storage import LocalStore, content_key, open_store
 
 from db_util import requires_pg
+
+
+def _eligible_card(dataset_id: str) -> dict:
+    return {
+        "schema_version": "1.0",
+        "dataset_id": dataset_id,
+        "provider_id": "test-prov",
+        "title": "T",
+        "category": "elevation",
+        "coverage": {"type": "global"},
+        "access": {
+            "landing_page": "https://example.com/ds",
+            "download_urls": [{"url": "https://example.com/a.tif",
+                               "format": "tif", "access": "direct"}],
+            "formats": ["tif"],
+            "access_mechanism": "direct_download",
+            "auth_required": "none",
+            "availability": "available",
+        },
+        "licence": {
+            "name": "CC0", "spdx_id": "CC0-1.0",
+            "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "scope": "dataset",
+            "attribution": "unit test",
+            "permissions": {"redistribution": "yes", "modification": "yes",
+                            "commercial_use": "yes", "share_alike": "no"},
+            "database_rights": "none_identified",
+            "restrictions": [],
+            "verification": {"status": "verified", "method": "t",
+                             "evaluated_at": "2026-12-02"},
+        },
+        "licence_domain": "open",
+        "evaluation_status": "verified",
+        "admission_status": "accepted",
+        "evidence": [{"url": "https://example.com/lic", "supports": ["licence"],
+                      "checked_at": "2026-12-02", "result": "ok"}],
+    }
+
+
+def _write_eligible_cards(datasets_dir: Path, dataset_ids) -> None:
+    datasets_dir.mkdir(parents=True, exist_ok=True)
+    for did in dataset_ids:
+        (datasets_dir / f"{did}.json").write_text(
+            json.dumps(_eligible_card(did)), encoding="utf-8")
 
 
 def _write_geotiff(path: str, *, crs="EPSG:4326", bands=1,
@@ -148,11 +193,19 @@ class RasterServiceDbTests(unittest.TestCase):
         from db_util import truncate_canonical
         truncate_canonical(self.conn)
         self.store = LocalStore(Path(tempfile.mkdtemp(prefix="rst-")))
-        self.svc = RasterService(self.conn, actor="test",
-                                 store=self.store)
         self.td = tempfile.TemporaryDirectory()
-        self.tif = _write_geotiff(
-            str(Path(self.td.name) / "asset.tif"))
+        root = Path(self.td.name)
+        self.ds_dir = root / "datasets"
+        self.arc_root = root / "archive"
+        _write_eligible_cards(self.ds_dir, [
+            "test-ds", "test-ds2", "d", "render-ds", "render-ds2",
+            "bound-ds", "cfg-ds", "api-ds",
+        ])
+        self.svc = RasterService(self.conn, actor="test",
+                                 store=self.store,
+                                 datasets_dir=self.ds_dir,
+                                 archive_root=self.arc_root)
+        self.tif = _write_geotiff(str(root / "asset.tif"))
 
     def tearDown(self):
         self.conn.close()
@@ -161,14 +214,17 @@ class RasterServiceDbTests(unittest.TestCase):
     def test_ingest_validate_activate(self):
         res = self.svc.ingest(self.tif, dataset_id="test-ds",
                               asset_key="test/asset/v1",
-                              licence_domains=["test-domain"],
+                              licence_domains=["open"],
                               attribution="unit test",
                               source_meta={"kind": "synthetic"})
         self.assertEqual(res["status"], "validated")
         aid = res["asset_id"]
         a = self.svc.get_asset(aid)
         self.assertEqual(a["status"], "validated")
-        self.assertEqual(a["licence_domains"], ["test-domain"])
+        self.assertEqual(a["licence_domains"], ["open"])
+        snap = a["metadata"]["source"]["source_snapshot"]
+        self.assertEqual(len(snap["sha256"]), 64)
+        self.assertTrue(Path(snap["archive_path"]).is_file())
         self.assertTrue(a["cog_locator"].startswith("file://")
                         or a["cog_locator"].startswith("data"))
 

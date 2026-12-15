@@ -26,30 +26,67 @@ def _inp(ctx) -> dict:
 
 
 def raster_inspect(ctx) -> dict:
-    """Build schema-valid metadata from the source without storing."""
-    from .service import build_metadata, gdal_path_for_source
+    """Admit+archive the source, then build schema-valid metadata.
+
+    Remotes never open via /vsicurl/; they go through the same
+    rights/SSRF/archive path as ``RasterService.ingest`` (issue #29).
+    """
+    from ..acquire.engine import DATASETS_DIR, load_card
+    from ..acquire.policy import PolicyDenied, require_eligible
+    from ..acquire.urlsafety import UrlSafetyError
+    from ..archive.store import ArchiveStore
+    from .service import (DEFAULT_ARCHIVE_ROOT, RasterError,
+                          admit_raster_source, build_metadata)
     inp = ctx.input or {}
     src = inp.get("source")
+    dataset_id = inp.get("dataset_id")
     if not src:
         raise PermanentError("raster_ingest requires 'source'")
+    if not dataset_id:
+        raise PermanentError("raster_ingest requires 'dataset_id'")
+    ds_dir = inp.get("datasets_dir", DATASETS_DIR)
+    try:
+        card = load_card(ds_dir, dataset_id)
+        require_eligible(card)
+        snap = admit_raster_source(
+            src, dataset_id=dataset_id,
+            archive=ArchiveStore(inp.get("archive_root",
+                                         DEFAULT_ARCHIVE_ROOT)),
+            allow_http=bool(inp.get("allow_http", False)),
+            max_bytes=int(inp.get("max_bytes", 8 * 1024 ** 3)))
+    except (PolicyDenied, UrlSafetyError, RasterError) as exc:
+        raise PermanentError(f"raster inspect denied: {exc}") from exc
     meta = build_metadata(
-        gdal_path_for_source(src),
+        snap["path"],
         acquired_at=inp.get("acquired_at"),
         source=inp.get("source_meta"),
         processing_params=inp.get("processing_params"),
         extra=inp.get("extra_meta"))
     return {"metadata": meta,
             "width": meta["width"], "height": meta["height"],
-            "band_count": meta["band_count"]}
+            "band_count": meta["band_count"],
+            "source": snap["path"],
+            "original_source": src,
+            "source_snapshot": {
+                "sha256": snap["sha256"],
+                "size_bytes": snap["size_bytes"],
+                "final_url": snap["final_url"],
+                "archive_path": snap["path"],
+            }}
 
 
 def raster_ingest(ctx) -> dict:
     """Ingest + COG-pin the source into raster_assets (validated)."""
-    from .service import RasterService, RasterError
+    from ..acquire.policy import PolicyDenied
+    from ..acquire.urlsafety import UrlSafetyError
+    from .service import DEFAULT_ARCHIVE_ROOT, RasterService, RasterError
     inp = _inp(ctx)
     for k in ("source", "dataset_id", "asset_key"):
         if not inp.get(k):
             raise PermanentError(f"raster_ingest requires '{k}'")
+    source_meta = dict(inp.get("source_meta") or {})
+    if inp.get("original_source") and "original_locator" not in source_meta:
+        source_meta["original_locator"] = inp["original_source"]
     try:
         res = RasterService(ctx.conn,
                             actor=f"raster/{ctx.workflow_id}").ingest(
@@ -59,15 +96,23 @@ def raster_ingest(ctx) -> dict:
             licence_domains=inp.get("licence_domains"),
             attribution=inp.get("attribution"),
             acquired_at=inp.get("acquired_at"),
-            source_meta=inp.get("source_meta"),
+            source_meta=source_meta,
             processing_params=inp.get("processing_params"),
             extra_meta=inp.get("extra_meta"),
-            convert_cog=bool(inp.get("convert_cog", True)))
-    except RasterError as exc:
-        raise PermanentError(str(exc))
+            convert_cog=bool(inp.get("convert_cog", True)),
+            datasets_dir=inp.get("datasets_dir"),
+            archive_root=inp.get("archive_root", DEFAULT_ARCHIVE_ROOT),
+            allow_http=bool(inp.get("allow_http", False)),
+            max_bytes=inp.get("max_bytes"))
+    except (RasterError, PolicyDenied, UrlSafetyError) as exc:
+        raise PermanentError(str(exc)) from exc
     out = dict(inp)
     out["asset_id"] = res["asset_id"]
     out["cog_sha256"] = res["sha256"]
+    snap = (res.get("metadata") or {}).get("source", {}).get(
+        "source_snapshot")
+    if snap:
+        out["source_snapshot"] = snap
     return out
 
 
