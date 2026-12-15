@@ -21,6 +21,8 @@ Read `AGENTS.md`, the project charter, and relevant architecture decisions befor
 - No force-push, no amending pushed commits, no history rewriting.
 - An agent that cannot push must still commit locally and report the limitation.
 
+Task IDs, campaign packets, warn-only commit-message CI, and PR batch guidance: `docs/process/COMMIT_AND_TASK_HYGIENE.md` (issue #64). Prefer `type(TASK-ID):` over bare scopes such as `feat(routing):`. Do not rewrite published history to backfill IDs.
+
 Do not submit geographic datasets without source, creator, licence, acquisition, and provenance metadata. Do not upload bulk/restricted datasets to Git.
 
 Agents follow the same requirements as humans. Generated code is not complete until inspected, tested, and documented.

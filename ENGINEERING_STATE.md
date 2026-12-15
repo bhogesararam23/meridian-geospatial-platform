@@ -18,7 +18,7 @@
 - #55 tile rejection aggregation.
 - #56/#57 admission + SSRF index fetch.
 - #17–#20 / #23 packaging + deploy + integration CI.
-- #64 commit/task hygiene.
+- #64 commit/task hygiene — packets GEO-C02 (#135) / GEO-C03 (#136); process doc `docs/process/COMMIT_AND_TASK_HYGIENE.md` (warn-only CI; no history rewrite).
 - #66 SECURITY.md vs private reporting (owner setting).
 
 ## Do not repeat
