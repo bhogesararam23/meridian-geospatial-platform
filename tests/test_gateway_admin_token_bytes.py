@@ -22,6 +22,9 @@ class AdminTokenBytesTest(unittest.TestCase):
         cls.gw = gw
         cls.client = TestClient(gw.app)
 
+    def setUp(self):
+        self.gw.POOL.drain_idle()
+
     def test_latin1_header_does_not_raise(self):
         req = MagicMock()
         req.headers.get.return_value = "caf\xe9"

@@ -23,10 +23,14 @@ class TouchThrottleTest(unittest.TestCase):
 
 class GatewayConnectionReleaseTest(unittest.TestCase):
     def test_proxy_does_not_keep_the_auth_connection(self):
-        src = inspect.getsource(access_control)
-        self.assertIn("Do not hold this connection", src)
-        self.assertLess(src.index("conn.commit()"), src.index("open_request("))
-        self.assertIn("meter = connect()", src)
+        from meridian.gateway import server as gw
+        sync = inspect.getsource(gw._sync_auth)
+        mid = inspect.getsource(access_control)
+        self.assertIn("Do not hold this connection", sync)
+        self.assertIn("run_in_threadpool", mid)
+        self.assertIn("USAGE.enqueue", mid)
+        self.assertNotIn("meter = connect()", mid)
+        self.assertLess(mid.index("run_in_threadpool"), mid.index("open_request("))
 
 
 if __name__ == "__main__":

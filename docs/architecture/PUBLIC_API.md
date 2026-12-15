@@ -78,7 +78,16 @@ Postgres fixed-window counters (`api_rate_counters`), per-key
 `X-RateLimit-Limit` and `X-RateLimit-Remaining` (`max(0, limit-used)`
 from `check_and_increment`; when `MERIDIAN_RATELIMIT_RESERVE` > 1
 this remaining value is an in-process estimate). CORS exposes those
-headers. Every request is metered into `api_usage_events`;
+headers. Auth, rate-limit upserts, and `touch_key` run in Starlette's
+threadpool against a bounded process-local pool
+(`MERIDIAN_GATEWAY_POOL_SIZE`, default 8) — not on the event loop,
+and not a new TCP session per request. Usage events are queued and
+flushed in batches on that same pool (best-effort; drops if the
+queue is full). Successful API-key lookups stay cached for
+`MERIDIAN_AUTH_CACHE_TTL_S` (default 2s); with `--workers` > 1 a
+revoke is instant only in the worker that handled it.
+
+Every request is metered into `api_usage_events`;
 `GET /v1/usage?since_hours=24` (admin token) returns the rollup.
 Fixed windows allow ~2× burst at boundaries — documented limitation.
 
