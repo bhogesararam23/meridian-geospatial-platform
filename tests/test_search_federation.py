@@ -65,6 +65,7 @@ class PartialFederationTests(unittest.TestCase):
             lambda *a, **k: None, "forward", ("Bern",), {}, 10)
         self.assertEqual(result["results"][0]["name"], "Bern")
         self.assertIn("partial regional failure", result["warnings"])
+        self.assertEqual(result["failed_generation_ids"], ["nz"])
         # the surviving region's "no candidates" warning is not global
         self.assertNotIn("no candidates matched", result["warnings"])
         self.assertEqual(result["results"][0]["generation_id"], "ch")

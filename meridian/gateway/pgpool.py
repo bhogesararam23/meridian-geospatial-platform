@@ -2,8 +2,8 @@
 
 ``meridian.db.connect`` opens a new TCP session every call. Auth, rate
 limit, and usage metering must not do that on the event loop, and must
-not open a second connection per request. This module is a semaphore
-+ idle list around ``connect()`` — no extra dependency.
+not open a second connection per request. The pool implementation lives
+in ``meridian.db.ProcessLocalPool``; this module re-exports it.
 
 Checkouts are blocking; callers must run them in a worker thread
 (``starlette.concurrency.run_in_threadpool``).
@@ -11,86 +11,17 @@ Checkouts are blocking; callers must run them in a worker thread
 from __future__ import annotations
 
 import logging
-import os
 import queue
 import threading
 import time
-from typing import Any, Callable
+
+from ..db import ProcessLocalPool as GatewayPool, env_pool_size
 
 log = logging.getLogger("meridian.gateway.pgpool")
 
 
 def pool_size() -> int:
-    try:
-        return max(1, min(32, int(os.environ.get(
-            "MERIDIAN_GATEWAY_POOL_SIZE", "8"))))
-    except ValueError:
-        return 8
-
-
-class GatewayPool:
-    def __init__(self, factory: Callable[[], Any], size: int | None = None):
-        self._factory = factory
-        self.size = size if size is not None else pool_size()
-        self._sem = threading.BoundedSemaphore(self.size)
-        self._idle: list = []
-        self._lock = threading.Lock()
-
-    def acquire(self, timeout: float = 5.0):
-        if not self._sem.acquire(timeout=timeout):
-            raise RuntimeError(
-                f"gateway pool exhausted ({self.size} connections)")
-        with self._lock:
-            if self._idle:
-                return self._idle.pop()
-        try:
-            return self._factory()
-        except BaseException:
-            self._sem.release()
-            raise
-
-    def drain_idle(self) -> None:
-        with self._lock:
-            leftover = list(self._idle)
-            self._idle.clear()
-        for c in leftover:
-            try:
-                c.close()
-            except Exception:
-                pass
-
-    def release(self, conn, *, discard: bool = False) -> None:
-        if conn is None:
-            self._sem.release()
-            return
-        # Never park unittest.mock Magics in the idle list — a later
-        # PostGIS test would then see revoked_at=MagicMock (truthy).
-        if type(conn).__module__ in ("unittest.mock", "mock"):
-            discard = True
-        if discard:
-            try:
-                conn.close()
-            except Exception:
-                pass
-            self._sem.release()
-            return
-        try:
-            conn.rollback()
-        except Exception:
-            try:
-                conn.close()
-            except Exception:
-                pass
-            self._sem.release()
-            return
-        with self._lock:
-            self._idle.append(conn)
-        self._sem.release()
-
-    def snapshot(self) -> dict:
-        with self._lock:
-            idle = len(self._idle)
-        return {"size": self.size, "idle": idle}
+    return env_pool_size("MERIDIAN_GATEWAY_POOL_SIZE", "8")
 
 
 class UsageBuffer:
