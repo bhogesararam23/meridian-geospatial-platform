@@ -643,7 +643,8 @@ def capabilities():
                                        "geocoding + autocomplete"},
             "routing": {"scope": "routing:read",
                         "description": "route, matrix, nearest, "
-                                       "isochrone, map-match"},
+                                       "isochrone, map-match",
+                        "quality": "exploratory"},
             "raster": {"scope": "map:read",
                        "description": "COG assets, STAC items, raster "
                                       "tiles (PNG/WebP/Terrarium)"},

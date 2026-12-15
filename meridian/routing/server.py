@@ -81,24 +81,32 @@ class RouteRequest(BaseModel):
     profile: str = "car"
     objective: str = "fastest"          # fastest | shortest
     alternatives: int = Field(0, ge=0, le=3)
+    strict_direction: bool = Field(
+        False,
+        description="When true, refuse unknown-direction edges instead "
+                    "of routing them both ways under the exploratory "
+                    "assumption (#46).")
 
 
 class MatrixRequest(BaseModel):
     sources: list = Field(..., min_length=1, max_length=20)
     targets: list = Field(..., min_length=1, max_length=20)
     profile: str = "car"
+    strict_direction: bool = False
 
 
 class IsochroneRequest(BaseModel):
     coordinate: list
     profile: str = "car"
     cost_s: float = Field(900.0, gt=0, le=4 * 3600)
+    strict_direction: bool = False
 
 
 class MapMatchRequest(BaseModel):
     points: list = Field(..., min_length=2, max_length=200)
     profile: str = "car"
     radius_m: float = Field(60.0, gt=0, le=500.0)
+    strict_direction: bool = False
 
 
 @app.get("/health")
@@ -171,7 +179,8 @@ def route(req: RouteRequest):
         return _out(serve.route(
             conn, coords, profile=req.profile,
             objective=req.objective,
-            alternatives=req.alternatives))
+            alternatives=req.alternatives,
+            strict_direction=req.strict_direction))
     finally:
         conn.close()
 
@@ -180,7 +189,8 @@ def route(req: RouteRequest):
 def matrix(req: MatrixRequest):
     src = [_check_coord(c) for c in req.sources]
     tgt = [_check_coord(c) for c in req.targets]
-    return _out(_svc().matrix(src, tgt, profile=req.profile))
+    return _out(_svc().matrix(src, tgt, profile=req.profile,
+                              strict_direction=req.strict_direction))
 
 
 @app.get("/v1/routing/nearest")
@@ -195,7 +205,8 @@ def nearest(lon: float = Query(..., ge=-180, le=180),
 def isochrone(req: IsochroneRequest):
     c = _check_coord(req.coordinate)
     return _out(_svc().isochrone(c[0], c[1], profile=req.profile,
-                                 cost_s=req.cost_s))
+                                 cost_s=req.cost_s,
+                                 strict_direction=req.strict_direction))
 
 
 @app.post("/v1/routing/map-match")
@@ -208,4 +219,5 @@ def map_match(req: MapMatchRequest):
             c = _check_coord(p)
             pts.append({"lon": c[0], "lat": c[1]})
     return _out(_svc().map_match(pts, profile=req.profile,
-                                 radius_m=req.radius_m))
+                                 radius_m=req.radius_m,
+                                 strict_direction=req.strict_direction))

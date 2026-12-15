@@ -67,16 +67,23 @@ _ONLY_MAP = {
 }
 
 
-def _edge_dirs(edge: dict) -> list[str]:
+def _edge_dirs(edge: dict, *, strict_direction: bool = False) -> list[str]:
     """Allowed traversal directions: 'f' = from->to, 'b' = to->from.
 
     Delegates to ``directionality.traversal_dirs``. ``unknown`` (source
     lacks direction data, e.g. TIGER) is routed both ways as an explicit
     exploratory assumption — callers must disclose it; it is NOT a
     verified two-way assertion (``oneway=no``).
+
+    When ``strict_direction`` is true, ``unknown`` edges are not
+    traversable (hard refusal rather than the exploratory both-ways
+    assumption — issue #46).
     """
-    from .directionality import traversal_dirs
-    return list(traversal_dirs(edge.get("oneway", "unknown")))
+    from .directionality import normalize_oneway, traversal_dirs
+    ow = normalize_oneway(edge.get("oneway", "unknown"))
+    if strict_direction and ow == "unknown":
+        return []
+    return list(traversal_dirs(ow))
 
 
 def _dir_coords(edge: dict, direction: str):
@@ -115,13 +122,18 @@ class RoutingGraph:
         # must disclose that both-direction routing is an assumption,
         # not source-verified two-way travel.
         self.direction_unknown = False
+        # When True, unknown-direction edges are omitted from adjacency
+        # (strict_direction request opt-out — issue #46).
+        self.strict_direction = False
 
     # ---------------------------------------------------------- loading
 
     @classmethod
     def load(cls, conn, generation_id: str, profile: str,
-             objective: str = "fastest") -> "RoutingGraph":
+             objective: str = "fastest", *,
+             strict_direction: bool = False) -> "RoutingGraph":
         g = cls(generation_id, profile, objective)
+        g.strict_direction = bool(strict_direction)
         for nid, lon, lat in conn.execute(
                 "SELECT node_id, ST_X(point), ST_Y(point)"
                 " FROM routing_nodes WHERE generation_id=%s",
@@ -164,7 +176,7 @@ class RoutingGraph:
             cost_full = (edge["length_m"] / (speed / 3.6)
                          if g.objective == "fastest"
                          else edge["length_m"])
-            for d in _edge_dirs(edge):
+            for d in _edge_dirs(edge, strict_direction=g.strict_direction):
                 a, b = (edge["from_node"], edge["to_node"]) \
                     if d == "f" else (edge["to_node"], edge["from_node"])
                 g.adj[a].append((ei, b, d, cost_full, edge["length_m"]))
@@ -179,10 +191,12 @@ class RoutingGraph:
     @classmethod
     def from_topology(cls, topo: dict, profile: str,
                       objective: str = "fastest",
-                      restrictions=None) -> "RoutingGraph":
+                      restrictions=None, *,
+                      strict_direction: bool = False) -> "RoutingGraph":
         """Build a query-ready graph directly from network.build_topology
         output — used by tests and offline tooling (no DB)."""
         g = cls("synthetic", profile, objective)
+        g.strict_direction = bool(strict_direction)
         g.nodes = {nid: coord for nid, coord in topo["nodes"]}
         for e0 in topo["edges"]:
             edge = dict(e0)
@@ -205,7 +219,7 @@ class RoutingGraph:
                                            edge.get("maxspeed_kmh"))
             cost_full = (edge["length_m"] / (speed / 3.6)
                          if objective == "fastest" else edge["length_m"])
-            for d in _edge_dirs(edge):
+            for d in _edge_dirs(edge, strict_direction=g.strict_direction):
                 a, b = ((edge["from_node"], edge["to_node"]) if d == "f"
                         else (edge["to_node"], edge["from_node"]))
                 g.adj[a].append((ei, b, d, cost_full, edge["length_m"]))

@@ -39,15 +39,18 @@ def _gen(conn, generation_id=None):
 
 
 def graph_for(conn, generation_id: str, profile: str,
-              objective: str = "fastest") -> engine.RoutingGraph:
-    key = f"{generation_id}:{profile}:{objective}"
+              objective: str = "fastest", *,
+              strict_direction: bool = False) -> engine.RoutingGraph:
+    strict = bool(strict_direction)
+    key = f"{generation_id}:{profile}:{objective}:strict={int(strict)}"
     g = _graph_cache.get(key)
     if g is None:
         with _cache_lock:
             g = _graph_cache.get(key)
             if g is None:
-                g = engine.RoutingGraph.load(conn, generation_id,
-                                             profile, objective)
+                g = engine.RoutingGraph.load(
+                    conn, generation_id, profile, objective,
+                    strict_direction=strict)
                 _graph_cache[key] = g
     return g
 
@@ -144,9 +147,11 @@ def segment_coords(g: engine.RoutingGraph, seg: dict) -> list:
 
 def assemble_route(g: engine.RoutingGraph, path: dict) -> dict:
     """path = engine.route() result -> geometry, distance, duration."""
+    from .directionality import normalize_oneway
     coords_all: list = []
     distance_m = 0.0
     duration_s = 0.0
+    unknown_m = 0.0
     edge_refs = []
     for seg in path["segments"]:
         e = g.edges[seg["edge_index"]]
@@ -156,20 +161,68 @@ def assemble_route(g: engine.RoutingGraph, path: dict) -> dict:
         else:
             coords_all.extend(sub)
         span = abs(seg["f1"] - seg["f0"])
+        seg_m = e["length_m"] * span
+        ow = normalize_oneway(e.get("oneway", "unknown"))
         edge_refs.append({"edge_id": e["edge_id"],
                           "name": e["name"], "road_class": e["road_class"],
-                          "length_m": round(e["length_m"] * span, 1)})
-        distance_m += e["length_m"] * span
+                          "length_m": round(seg_m, 1),
+                          "oneway": ow})
+        if ow == "unknown":
+            unknown_m += seg_m
+        distance_m += seg_m
         speed = costing.edge_speed_kmh(g.profile, e["road_class"],
                                        e["maxspeed_kmh"])
-        duration_s += (e["length_m"] * span) / (speed / 3.6)
+        duration_s += seg_m / (speed / 3.6)
     # turn penalties: one per node transition between segments
     n_transitions = max(0, len(path["segments"]) - 1)
     duration_s += n_transitions * costing.turn_penalty_s(g.profile)
     return {"geometry": {"type": "LineString", "coordinates": coords_all},
             "distance_m": round(distance_m, 1),
             "duration_s": round(duration_s, 1),
-            "edge_refs": edge_refs}
+            "edge_refs": edge_refs,
+            "unknown_direction_m": round(unknown_m, 1)}
+
+
+def exploratory_assumptions(
+        g: engine.RoutingGraph, *,
+        unknown_direction_m: float | None = None,
+        total_distance_m: float | None = None) -> dict:
+    """Machine-readable routing assumptions (#46).
+
+    Always includes estimated-speeds / incomplete-access. When the graph
+    (or this path) uses unknown-direction edges, adds the exploratory
+    both-ways assumption and optional length share.
+    """
+    assumptions = [
+        {"code": "estimated_speeds",
+         "detail": "speeds are road-class estimates, not measurements"},
+        {"code": "incomplete_access",
+         "detail": "access restrictions may be incomplete — source "
+                   "lacks access tags"},
+    ]
+    share = None
+    if (total_distance_m is not None and total_distance_m > 0
+            and unknown_direction_m is not None):
+        share = round(float(unknown_direction_m) / float(total_distance_m), 4)
+    uses_unknown = bool(getattr(g, "direction_unknown", False)) or (
+        share is not None and share > 0)
+    if uses_unknown and not getattr(g, "strict_direction", False):
+        assumptions.append({
+            "code": "unknown_direction_both_ways",
+            "detail": "road direction is unknown in the source — both "
+                      "directions were routed under an exploratory "
+                      "assumption, not verified two-way travel",
+            "unknown_direction_share": share,
+        })
+    out = {
+        "assumptions": assumptions,
+        "routing_quality": "exploratory",
+    }
+    if share is not None:
+        out["unknown_direction_share"] = share
+    elif uses_unknown:
+        out["unknown_direction_share"] = None  # graph-level; no path length
+    return out
 
 
 def build_leg(g, path: dict) -> dict:
@@ -214,7 +267,8 @@ class RoutingService:
     # -- route ---------------------------------------------------------
     def route(self, coordinates: list, profile: str = "car",
               objective: str = "fastest", generation_id=None,
-              alternatives: int = 0) -> dict:
+              alternatives: int = 0, *,
+              strict_direction: bool = False) -> dict:
         gid = _gen(self.conn, generation_id)
         if gid is None:
             return {"error": "no_active_graph",
@@ -228,7 +282,8 @@ class RoutingService:
         if not (2 <= len(coordinates) <= 25):
             return {"error": "waypoint_count",
                     "message": "2..25 waypoints required"}
-        g = graph_for(self.conn, gid, profile, objective)
+        g = graph_for(self.conn, gid, profile, objective,
+                      strict_direction=strict_direction)
         eidx = _edge_index(g)
 
         snaps = []
@@ -253,10 +308,11 @@ class RoutingService:
 
         legs = []
         total_d = total_t = 0.0
+        unknown_m = 0.0
         warnings = ["speeds are road-class estimates, not measurements",
                     "access restrictions may be incomplete — source "
                     "lacks access tags"]
-        if getattr(g, "direction_unknown", False):
+        if getattr(g, "direction_unknown", False) and not strict_direction:
             warnings.append(
                 "road direction is unknown in the source — both "
                 "directions were routed under an exploratory "
@@ -264,9 +320,12 @@ class RoutingService:
         for a, b in zip(snaps, snaps[1:]):
             path = g.route(a, b)
             if path is None:
-                return {"error": "no_route",
-                        "message": "no path between waypoints "
-                                   f"({a['point']} -> {b['point']})"}
+                msg = ("no path between waypoints "
+                       f"({a['point']} -> {b['point']})")
+                if strict_direction:
+                    msg += (" — strict_direction excludes unknown-"
+                            "direction edges")
+                return {"error": "no_route", "message": msg}
             if "error" in path:
                 return {"error": path["error"],
                         "message": "route search limit exceeded"}
@@ -278,8 +337,11 @@ class RoutingService:
                          "maneuvers": navigate_maneuvers(g, path)})
             total_d += asm["distance_m"]
             total_t += asm["duration_s"]
+            unknown_m += asm.get("unknown_direction_m", 0.0)
         alts, alt_w = alternatives_for(g, snaps, alternatives)
         warnings.extend(alt_w)
+        quality = exploratory_assumptions(
+            g, unknown_direction_m=unknown_m, total_distance_m=total_d)
         return {
             "generation_id": gid, "profile": profile,
             "objective": objective,
@@ -292,18 +354,22 @@ class RoutingService:
                            "edge_id": s["edge_id"]} for s in snaps],
             "alternatives": alts,
             "warnings": warnings,
+            "strict_direction": bool(strict_direction),
+            **quality,
         }
 
     # -- matrix ---------------------------------------------------------
     def matrix(self, sources: list, targets: list, profile: str = "car",
-               generation_id=None) -> dict:
+               generation_id=None, *,
+               strict_direction: bool = False) -> dict:
         gid = _gen(self.conn, generation_id)
         if gid is None:
             return {"error": "no_active_graph"}
         if len(sources) * len(targets) > MAX_MATRIX_CELLS:
             return {"error": "matrix_too_large",
                     "message": f"max {MAX_MATRIX_CELLS} cells"}
-        g = graph_for(self.conn, gid, profile, "fastest")
+        g = graph_for(self.conn, gid, profile, "fastest",
+                      strict_direction=strict_direction)
         eidx = _edge_index(g)
 
         def snap(c):
@@ -325,7 +391,8 @@ class RoutingService:
         durs = [g.dijkstra_seeded(g.snap_seeds(ei, f))
                 for ei, f in src_snaps]
         # distance: same on the shortest-objective graph (cost=metres)
-        g_short = graph_for(self.conn, gid, profile, "shortest")
+        g_short = graph_for(self.conn, gid, profile, "shortest",
+                            strict_direction=strict_direction)
         dshorts = [g_short.dijkstra_seeded(g_short.snap_seeds(ei, f))
                    for ei, f in src_snaps]
 
@@ -343,7 +410,8 @@ class RoutingService:
                 if sei == tei:
                     e = g.edges[sei]
                     span = abs(tf - sf)
-                    for d in engine._edge_dirs(e):
+                    for d in engine._edge_dirs(
+                            e, strict_direction=strict_direction):
                         if d == "f" and tf >= sf:
                             direct_d = g_short._edge_cost(sei, "f") * span
                             direct_t = g._edge_cost(sei, "f") * span
@@ -369,9 +437,12 @@ class RoutingService:
                                 if dist is not None else None,
                                 "reachable": True})
             cells.append(row)
+        quality = exploratory_assumptions(g)
         return {"generation_id": gid, "profile": profile,
                 "units": {"duration": "seconds", "distance": "metres"},
-                "matrix": cells}
+                "matrix": cells,
+                "strict_direction": bool(strict_direction),
+                **quality}
 
     # -- nearest ---------------------------------------------------------
     def nearest(self, lon: float, lat: float, generation_id=None,
@@ -401,13 +472,15 @@ class RoutingService:
 
     # -- isochrone --------------------------------------------------------
     def isochrone(self, lon: float, lat: float, profile: str = "car",
-                  cost_s: float = 900.0, generation_id=None) -> dict:
+                  cost_s: float = 900.0, generation_id=None, *,
+                  strict_direction: bool = False) -> dict:
         gid = _gen(self.conn, generation_id)
         if gid is None:
             return {"error": "no_active_graph"}
         if not (0 < cost_s <= ISOCHRONE_MAX_COST_S):
             return {"error": "cost_out_of_range"}
-        g = graph_for(self.conn, gid, profile, "fastest")
+        g = graph_for(self.conn, gid, profile, "fastest",
+                      strict_direction=strict_direction)
         eidx = _edge_index(g)
         s = snap_edge(self.conn, gid, lon, lat)
         if s is None:
@@ -428,7 +501,8 @@ class RoutingService:
         total_edges = 0
         for edge in g.edges:
             best = None
-            for d in engine._edge_dirs(edge):
+            for d in engine._edge_dirs(
+                    edge, strict_direction=strict_direction):
                 entry = (edge["from_node"] if d == "f"
                          else edge["to_node"])
                 c = dist.get(entry)
@@ -447,6 +521,7 @@ class RoutingService:
                             "properties": {"edge_id": edge["edge_id"],
                                            "name": edge["name"],
                                            "cost_s": round(best, 1)}})
+        quality = exploratory_assumptions(g)
         return {"generation_id": gid, "profile": profile,
                 "origin": [lon, lat], "cost_s": cost_s,
                 "geometry_kind": "network_reachability",
@@ -456,20 +531,25 @@ class RoutingService:
                 "reached_nodes": sum(1 for v in dist.values()
                                      if v <= cost_s),
                 "reached_edges": total_edges,
-                "features": reached}
+                "features": reached,
+                "strict_direction": bool(strict_direction),
+                **quality}
 
     # -- map match ---------------------------------------------------------
     def map_match(self, points: list, profile: str = "car",
-                  generation_id=None, radius_m: float = 60.0) -> dict:
+                  generation_id=None, radius_m: float = 60.0, *,
+                  strict_direction: bool = False) -> dict:
         gid = _gen(self.conn, generation_id)
         if gid is None:
             return {"error": "no_active_graph"}
         if not (2 <= len(points) <= MAX_TRACE_POINTS):
             return {"error": "trace_size",
                     "message": f"2..{MAX_TRACE_POINTS} points"}
-        g = graph_for(self.conn, gid, profile, "fastest")
+        g = graph_for(self.conn, gid, profile, "fastest",
+                      strict_direction=strict_direction)
         eidx = _edge_index(g)
-        g_short = (graph_for(self.conn, gid, profile, "shortest")
+        g_short = (graph_for(self.conn, gid, profile, "shortest",
+                             strict_direction=strict_direction)
                    if len(points) <= HMM_MAX_POINTS else None)
 
         # phase 1: candidate sets per trace point
@@ -571,6 +651,8 @@ class RoutingService:
             "matches": matched,
             "unmatched": unmatched, "quality": quality,
             "geometry": {"type": "LineString", "coordinates": coords},
+            "strict_direction": bool(strict_direction),
+            **exploratory_assumptions(g),
         }
         match_payload["qc"] = map_match_qc.summarize_map_match(match_payload)
         return match_payload
