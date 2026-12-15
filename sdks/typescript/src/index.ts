@@ -351,35 +351,173 @@ export class MeridianClient {
     throw lastErr;
   }
 
+  /** Caller signal plus per-request timeout; timer survives past response headers. */
+  private createRequestAbortScope(callerSignal?: AbortSignal): {
+    signal: AbortSignal;
+    dispose: () => void;
+    resetIdleTimer: () => void;
+    throwIfTimedOut: (e: unknown) => never;
+  } {
+    const ctrl = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onCallerAbort = () => ctrl.abort(callerSignal?.reason);
+    const armTimer = () => {
+      if (timer !== undefined) clearTimeout(timer);
+      timer = setTimeout(() => ctrl.abort("timeout"), this.timeoutMs);
+    };
+    armTimer();
+    if (callerSignal) {
+      if (callerSignal.aborted) ctrl.abort(callerSignal.reason);
+      else callerSignal.addEventListener("abort", onCallerAbort, { once: true });
+    }
+    return {
+      signal: ctrl.signal,
+      resetIdleTimer: armTimer,
+      dispose: () => {
+        if (timer !== undefined) clearTimeout(timer);
+        callerSignal?.removeEventListener("abort", onCallerAbort);
+      },
+      throwIfTimedOut: (e: unknown): never => {
+        if (ctrl.signal.aborted && callerSignal?.aborted !== true) {
+          throw new MeridianTimeoutError(this.timeoutMs);
+        }
+        throw e;
+      },
+    };
+  }
+
+  private async readBodyText(resp: Response, signal: AbortSignal): Promise<string> {
+    if (!resp.body) return "";
+    const timeoutMs = this.timeoutMs;
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    const onAbort = () => { void reader.cancel(signal.reason); };
+    signal.addEventListener("abort", onAbort, { once: true });
+    const throwIfAborted = () => {
+      if (!signal.aborted) return;
+      if (signal.reason === "timeout") {
+        throw new MeridianTimeoutError(timeoutMs);
+      }
+      throw new DOMException("Aborted", "AbortError");
+    };
+    try {
+      let out = "";
+      for (;;) {
+        throwIfAborted();
+        let chunk: ReadableStreamReadResult<Uint8Array>;
+        try {
+          chunk = await reader.read();
+        } catch {
+          throwIfAborted();
+          throw new DOMException("Aborted", "AbortError");
+        }
+        throwIfAborted();
+        if (chunk.done) break;
+        if (chunk.value?.length) {
+          out += decoder.decode(chunk.value, { stream: true });
+        }
+      }
+      throwIfAborted();
+      out += decoder.decode();
+      return out;
+    } finally {
+      signal.removeEventListener("abort", onAbort);
+    }
+  }
+
+  /**
+   * Return a Response whose body honours abort/timeout. ``idleTimeout`` resets
+   * the deadline after each chunk (for streaming/binary downloads).
+   */
+  private bindAbortToResponseBody(
+    resp: Response,
+    scope: ReturnType<MeridianClient["createRequestAbortScope"]>,
+    idleTimeout: boolean,
+  ): Response {
+    if (!resp.body) {
+      scope.dispose();
+      return resp;
+    }
+    const reader = resp.body.getReader();
+    let finished = false;
+    const finish = () => {
+      if (!finished) {
+        finished = true;
+        scope.dispose();
+      }
+    };
+    const onAbort = () => { void reader.cancel(scope.signal.reason); };
+    scope.signal.addEventListener("abort", onAbort, { once: true });
+    const timeoutMs = this.timeoutMs;
+
+    const stream = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        if (idleTimeout) scope.resetIdleTimer();
+        try {
+          const { done, value } = await reader.read();
+          if (scope.signal.aborted) {
+            scope.signal.removeEventListener("abort", onAbort);
+            finish();
+            controller.error(scope.signal.reason === "timeout"
+              ? new MeridianTimeoutError(timeoutMs)
+              : new DOMException("Aborted", "AbortError"));
+            return;
+          }
+          if (done) {
+            scope.signal.removeEventListener("abort", onAbort);
+            finish();
+            controller.close();
+            return;
+          }
+          if (value) controller.enqueue(value);
+        } catch (err) {
+          scope.signal.removeEventListener("abort", onAbort);
+          finish();
+          if (scope.signal.aborted && scope.signal.reason === "timeout") {
+            controller.error(new MeridianTimeoutError(timeoutMs));
+            return;
+          }
+          controller.error(err);
+        }
+      },
+      cancel(reason) {
+        scope.signal.removeEventListener("abort", onAbort);
+        finish();
+        return reader.cancel(reason);
+      },
+    });
+
+    return new Response(stream, {
+      status: resp.status,
+      statusText: resp.statusText,
+      headers: resp.headers,
+    });
+  }
+
   private async _once<T>(
     method: string, url: URL, headers: Record<string, string>,
     opts: { body?: unknown; signal?: AbortSignal },
   ): Promise<T> {
-    // combine caller signal + timeout
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort("timeout"), this.timeoutMs);
-    const onAbort = () => ctrl.abort(opts.signal?.reason);
-    if (opts.signal) {
-      if (opts.signal.aborted) ctrl.abort(opts.signal.reason);
-      else opts.signal.addEventListener("abort", onAbort, { once: true });
-    }
+    const scope = this.createRequestAbortScope(opts.signal);
     let resp: Response;
     try {
       resp = await this.fetchImpl(url, {
         method, headers,
         body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-        signal: ctrl.signal,
+        signal: scope.signal,
       });
     } catch (e) {
-      if (ctrl.signal.aborted && opts.signal?.aborted !== true) {
-        throw new MeridianTimeoutError(this.timeoutMs);
-      }
-      throw e;
-    } finally {
-      clearTimeout(timer);
-      opts.signal?.removeEventListener("abort", onAbort);
+      scope.dispose();
+      return scope.throwIfTimedOut(e);
     }
-    const text = await resp.text();
+    let text: string;
+    try {
+      text = await this.readBodyText(resp, scope.signal);
+    } catch (e) {
+      return scope.throwIfTimedOut(e);
+    } finally {
+      scope.dispose();
+    }
     let data: unknown = null;
     if (text) {
       try { data = JSON.parse(text); }
@@ -403,29 +541,29 @@ export class MeridianClient {
     return data as T;
   }
 
-  /** Raw fetch for binary endpoints (artifact downloads, tiles). */
+  /**
+   * Raw fetch for binary endpoints (artifact downloads, tiles).
+   * Timeout is an idle deadline: it resets while the body keeps producing chunks.
+   * Pass ``signal`` to cancel body reads after headers arrive.
+   */
   async fetchBinary(path: string,
                     opts: { signal?: AbortSignal;
                             headers?: Record<string, string> } = {}
                    ): Promise<Response> {
     const url = this.baseUrl + path;
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort("timeout"), this.timeoutMs);
-    const onAbort = () => ctrl.abort(opts.signal?.reason);
-    if (opts.signal) {
-      if (opts.signal.aborted) ctrl.abort(opts.signal.reason);
-      else opts.signal.addEventListener("abort", onAbort, { once: true });
-    }
+    const scope = this.createRequestAbortScope(opts.signal);
+    let resp: Response;
     try {
-      return await this.fetchImpl(url, {
+      resp = await this.fetchImpl(url, {
         headers: { Authorization: `Bearer ${this.apiKey}`,
                    ...this.extraHeaders, ...opts.headers },
-        signal: ctrl.signal,
+        signal: scope.signal,
       });
-    } finally {
-      clearTimeout(timer);
-      opts.signal?.removeEventListener("abort", onAbort);
+    } catch (e) {
+      scope.dispose();
+      return scope.throwIfTimedOut(e);
     }
+    return this.bindAbortToResponseBody(resp, scope, true);
   }
 
   private get<T>(path: string,
@@ -647,7 +785,7 @@ export class MeridianClient {
   /** URL for a raster tile — use with fetchBinary or as a style source. */
   rasterTileUrl(tilesetKey: string, z: number, x: number, y: number,
                 fmt: "png" | "webp" | "terrarium" = "png"): string {
-    return `${this.baseUrl}/v1/raster/tilesets/${tilesetKey}` +
+    return `${this.baseUrl}/v1/raster/tilesets/${encodeURIComponent(tilesetKey)}` +
       `/${z}/${x}/${y}.${fmt}`;
   }
 
@@ -745,7 +883,7 @@ export class MeridianClient {
 
   /** Download URL path for an artifact (fetch via fetchBinary). */
   artifactPath(artifactId: string): string {
-    return `/v1/data/artifacts/${artifactId}`;
+    return `/v1/data/artifacts/${encodeURIComponent(artifactId)}`;
   }
 
   artifactBytes(artifactId: string,
