@@ -1,11 +1,16 @@
 """GEO-0011 M9-E: the tile partition's dominant cost was constructing a
 pyproj Transformer once PER FEATURE (4.2 ms each = 96 % of a partition at
-114k features, ~645 s repeated for every zoom)."""
+114k features, ~645 s repeated for every zoom).
+
+Issue #33: per-vertex Python callbacks in projection replaced by
+``shapely.transform`` + one vectorised pyproj call per geometry part."""
+import math
 import threading
 import unittest
 from unittest import mock
 
 import pyproj
+from shapely.geometry import Polygon
 
 from meridian.tile import geom as tgeom
 from meridian.tile.matrix import MATRICES
@@ -57,6 +62,39 @@ class TransformerCacheTest(unittest.TestCase):
         [t.start() for t in ts]
         [t.join() for t in ts]
         self.assertEqual(len({id(t) for t in seen}), 3)
+
+    def test_lonlat_to_proj_uses_cached_transformer(self):
+        m = MATRICES["webmerc"]
+        tgeom._tl.__dict__.clear()
+        real = pyproj.Transformer.from_crs
+        calls = []
+
+        def counting(*a, **kw):
+            calls.append(a)
+            return real(*a, **kw)
+
+        with mock.patch.object(pyproj.Transformer, "from_crs", counting):
+            m.lonlat_to_proj(8.0, 46.0)
+            m.lonlat_to_proj(9.0, 47.0)
+        self.assertLessEqual(len(calls), 1, f"{len(calls)} transformers")
+
+    def test_vectorised_projection_matches_scalar_callback(self):
+        """Dense polygon: array path must match the old per-vertex callback."""
+        m = MATRICES["webmerc"]
+        t = pyproj.Transformer.from_crs(m.lonlat_crs, m.proj_crs, always_xy=True)
+        ring = [(math.cos(i / 100) * 10 + 8, math.sin(i / 100) * 5 + 46)
+                for i in range(20000)]
+        ring.append(ring[0])
+        g = Polygon(ring)
+
+        def _per_vertex(x, y, z=None):
+            xx, yy = t.transform(x, y)
+            return (xx, yy) if z is None else (xx, yy, z)
+
+        from shapely.ops import transform as ops_transform
+        scalar = ops_transform(_per_vertex, g)
+        vector = tgeom._to_projected(g, m)
+        self.assertTrue(scalar.equals_exact(vector, 1e-6))
 
 
 if __name__ == "__main__":

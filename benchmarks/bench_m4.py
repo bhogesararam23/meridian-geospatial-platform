@@ -48,6 +48,47 @@ def _http(url: str, headers: dict | None = None) -> tuple[float, int, bytes]:
         raise
 
 
+def bench_projection_vectorised():
+    """Micro-benchmark: vectorised vs per-vertex projection (#33)."""
+    import math
+    import pyproj
+    from shapely import transform as shp_coord_transform
+    from shapely.geometry import Polygon
+    from shapely.ops import transform as ops_transform
+
+    from meridian.tile.matrix import WEBMERC
+
+    t = pyproj.Transformer.from_crs(
+        WEBMERC.lonlat_crs, WEBMERC.proj_crs, always_xy=True)
+    ring = [(math.cos(i / 100) * 10 + 8, math.sin(i / 100) * 5 + 46)
+            for i in range(20_000)]
+    ring.append(ring[0])
+    g = Polygon(ring)
+
+    def per_vertex(x, y, z=None):
+        xx, yy = t.transform(x, y)
+        return (xx, yy) if z is None else (xx, yy, z)
+
+    # warm pyproj
+    ops_transform(per_vertex, g)
+    shp_coord_transform(g, t.transform, interleaved=False)
+
+    n = 5
+    t0 = time.perf_counter()
+    for _ in range(n):
+        ops_transform(per_vertex, g)
+    per_vertex_ms = (time.perf_counter() - t0) * 1000 / n
+    t0 = time.perf_counter()
+    for _ in range(n):
+        shp_coord_transform(g, t.transform, interleaved=False)
+    vector_ms = (time.perf_counter() - t0) * 1000 / n
+    print(f"  projection 20k-vertex polygon: per-vertex={per_vertex_ms:.1f} ms"
+          f", vectorised={vector_ms:.1f} ms"
+          f" ({per_vertex_ms / max(vector_ms, 0.001):.1f}x)")
+    return {"per_vertex_ms": per_vertex_ms, "vectorised_ms": vector_ms,
+            "vertices": 20_000}
+
+
 def bench_geometry(conn):
     from meridian.tile.engine import TileBuildService
     from meridian.tile import geom as tgeom
@@ -143,14 +184,21 @@ def bench_serving():
 
 
 def main():
-    from meridian.db import connect
-    conn = connect()
+    proj = bench_projection_vectorised()
     try:
-        geo = bench_geometry(conn)
-    finally:
-        conn.close()
+        from meridian.db import connect
+        conn = connect()
+    except Exception as exc:
+        print(f"bench_geometry: DB unreachable ({exc}) — skipped")
+        geo = None
+        conn = None
+    else:
+        try:
+            geo = bench_geometry(conn)
+        finally:
+            conn.close()
     srv = bench_serving()
-    result = {"geometry": geo, "serving": srv,
+    result = {"projection": proj, "geometry": geo, "serving": srv,
               "note": "single workstation; not planet-scale"}
     print(json.dumps(result, indent=1))
     return result
