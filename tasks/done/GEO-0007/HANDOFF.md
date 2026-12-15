@@ -18,7 +18,7 @@
   `benchmarks/eval_search.py` (golden eval),
   `benchmarks/RESULTS_M5.md` (numbers + defect list).
 - `decisions/adr/ADR-0012-search-backend-postgres-native.md`.
-- `tasks/active/GEO-0007/{TASK,WORKLOG,REVIEWS}.md`.
+- `tasks/done/GEO-0007/{TASK,WORKLOG,REVIEWS}.md`.
 - Renderer search UI in `renderer/`.
 
 ## Verified state (real PostGIS @127.0.0.1:55432)

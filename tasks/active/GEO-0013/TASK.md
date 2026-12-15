@@ -1,6 +1,6 @@
 # GEO-0013 — Scalable data plane
 
-**Status:** in progress. Started from `65f645e`.
+**Status:** in_progress — Started from 65f645e.
 
 ## This slice
 

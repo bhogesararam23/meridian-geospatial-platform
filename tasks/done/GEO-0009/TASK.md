@@ -1,5 +1,7 @@
 # GEO-0009 — M7 Visual Geographic Engine, Raster Infrastructure, Terrain, Interactive Map
 
+**Status:** implemented
+
 Two connected objectives per owner directive (2026-12-03):
 
 1. **Close GEO-0008 (M6) commitments** — routing correctness gaps

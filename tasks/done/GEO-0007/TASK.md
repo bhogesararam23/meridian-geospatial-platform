@@ -1,6 +1,6 @@
 # GEO-0007 — M5: Global Gazetteer, Multilingual Search, Forward/Reverse Geocoding and Address Intelligence
 
-**Status:** in_progress
+**Status:** implemented
 **Branch:** `main` (direct-to-main policy)
 **Start SHA:** `8af1e05` (verified = origin/main at task start, clean tree)
 

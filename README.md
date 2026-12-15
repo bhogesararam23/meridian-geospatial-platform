@@ -23,32 +23,14 @@ This repository stores software, documentation, schemas, tests, task packets, so
 
 ## Current stage
 
-M1–M4 foundations implemented at dev grade: source registry + acquisition
-+ archive + profiling (M1); canonical Postgres+PostGIS bitemporal store,
-proposal→policy pipeline, releases (M2–M3); durable workflow engine,
-entity resolution, quality engine (M3); portable object storage, vector
-tile engine, PMTiles serving, and an independent WebGL2 renderer
-prototype (M4); M5 gazetteer/search/geocoding core implemented —
-Postgres-native index generations, multilingual normalization,
-forward/structured/reverse geocoding, versioned `/v1` API, GeoNames +
-GNIS ingestion — see `PROJECT_STATUS.md`. A unified public API gateway
-(M8, `meridian.gateway`, ADR-0014/0015) fronts tiles, search, geocoding,
-routing and raster services under one `/v1` namespace with API-key auth,
-scopes and Postgres rate limiting: `uvicorn meridian.gateway.server:app
---port 8800` — see `docs/architecture/PUBLIC_API.md`. SDKs: Python
-(`sdks/python`, `meridian_client`) and TypeScript (`sdks/typescript`).
-Self-hosted deployment: `docker compose -f docker-compose.deploy.yml
---env-file .env.deploy up -d --build` — see
-`docs/deployment/SELF_HOSTED.md`. The browser map
-(`renderer/public/index.html`) searches, shows a place card, and
-requests directions through that gateway. Coverage on screen is only
-what `/v1/data/coverage` reports. Developer preview, not
-production-ready. See `docs/product/PRODUCT_ROADMAP.md`.
-
-Search & geocoding API (dev): `uvicorn meridian.search.server:app
---port 8790` — `/v1/search`, `/v1/geocode/{forward,structured,reverse}`,
-`/v1/autocomplete`, `/v1/indexes*`. Index generations are built via the
-`search_index` workflow pinned to a release.
+As of 2026-12-15: M1–M8 are delivered at developer-preview grade
+(registry through public `/v1` gateway, including M6 routing and M7
+raster); GEO-0011 (M9) remains in progress with partial checkpoints
+merged (PR #2, PR #3). SDKs: Python (`sdks/python`, `meridian_client`)
+and TypeScript (`sdks/typescript`). This paragraph is a pointer only —
+live milestone and task status is in `PROJECT_STATUS.md`. Operator entry
+points: `docs/architecture/PUBLIC_API.md`,
+`docs/deployment/SELF_HOSTED.md`, `docs/product/PRODUCT_ROADMAP.md`.
 
 ## Core principles
 

@@ -1,5 +1,7 @@
 # GEO-0010 — M8 Public API Gateway
 
+**Status:** implemented
+
 Public, versioned `/v1` transport unifying vector tiles, search,
 geocoding, routing and raster services behind one origin with API-key
 auth, scopes, rate limiting and usage metering.

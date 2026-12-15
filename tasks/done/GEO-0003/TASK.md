@@ -1,6 +1,6 @@
 # GEO-0003 — M1 Remainder: Acquisition, Archive, Profiling, Registry Expansion
 
-**Status:** complete  
+**Status:** implemented
 **Priority:** critical  
 **Integration owner:** Devin (SWE-2 Flash Medium)  
 **Assigned agent/role:** Devin, implementation agent  

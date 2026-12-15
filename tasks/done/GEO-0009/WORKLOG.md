@@ -26,7 +26,7 @@
   sha256) + offline.py DB-free route/matrix/nearest/isochrone/
   map-match; real Delaware export 15.5 MB, route parity 13 m/84 km.
   Commit fd7079e.
-- D: 3 adversarial review passes -> tasks/active/GEO-0008/REVIEWS.md
+- D: 3 adversarial review passes -> tasks/done/GEO-0008/REVIEWS.md
   (1.1 same-edge-oneway fixed b03747b, 3.1 deterministic export fixed,
   9 accepted+disclosed, 1 open-minor); HANDOFF.md; RESULTS_M6.md;
   PROJECT_STATUS.md updated. ADR-0013 already covers engine decision —

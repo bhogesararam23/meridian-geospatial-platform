@@ -6,7 +6,7 @@ earlier self-derived workstream list; see BASELINE_AUDIT.md for the
 starting-state classification).
 
 **Branch:** `main` (PR #3 is merged; do not revive `task/GEO-0011-m9-remaining`)
-**Status:** in_progress — **NOT M9 completion.** Continuation on `main` after `a6325dd`: spatial tile reads and geometry policy (`6517874`), search pruning and API-key cache (`cc5d340`). See WORKLOG session 5.
+**Status:** in_progress — **NOT M9 completion.** Continuation on main after 6325dd: spatial tile reads and geometry policy (6517874), search pruning and API-key cache (cc5d340). See WORKLOG session 5.
 
 ## Work packages (mandate §21) and status
 

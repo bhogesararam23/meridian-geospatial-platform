@@ -1,5 +1,7 @@
 # GEO-0008 — M6 Global Routing and Navigation Intelligence
 
+**Status:** implemented
+
 ## Mission
 Functional, self-hostable routing alpha: real road data → versioned
 routing graph → real routes → navigation instructions → Meridian API →
