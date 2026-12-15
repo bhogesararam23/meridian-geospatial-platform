@@ -15,6 +15,10 @@ jobs:
           python-version: "3.12"
       - name: Documentation checks
         run: python scripts/check_docs.py
+      - name: Native kernel product-image policy (ADR-0019)
+        run: |
+          python scripts/check_native_kernels_image.py
+          python -m unittest tests.test_check_native_kernels_image -v
       - name: Ruff F821 (undefined names)
         run: |
           pip install ruff

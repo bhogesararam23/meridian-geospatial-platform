@@ -4,6 +4,14 @@
 # the uvicorn app via `command`. Also contains the built web map at
 # /app/web (renderer/dist) for the nginx `web` service to serve.
 #
+# ADR-0019 / #63: native kernels are experimental and excluded from this
+# product image. The runtime stage excludes Rust/Go toolchains and does not
+# COPY native/rust or native/go binaries. Opt-in env flags
+# (MERIDIAN_RUST_ROUTER, MERIDIAN_ACQUIRE_USE_GO, ...) stay off in deploy.
+# A future promote disposition may add a MERIDIAN_NATIVE_KERNELS
+# feature-flagged stage; until then CI
+# (scripts/check_native_kernels_image.py) asserts natives are absent.
+#
 # Base digests: bump via Renovate/Dependabot or `docker buildx imagetools inspect`.
 
 # --- web map build (original Meridian renderer, no external assets) ---

@@ -27,5 +27,6 @@ cargo build --release --manifest-path native/rust/meridian-geo/Cargo.toml
 
 CI: `.github/workflows/native-geo-quality.yml`.
 
-See `docs/architecture/LANGUAGE_STRATEGY.md` and
-`docs/engineering/LANGUAGE_MIGRATION_LEDGER.md`.
+See `docs/architecture/LANGUAGE_STRATEGY.md`,
+`docs/engineering/LANGUAGE_MIGRATION_LEDGER.md`, and ADR-0019 /
+`docs/engineering/NATIVE_KERNEL_DISPOSITION.md` (experimental; not in product image).

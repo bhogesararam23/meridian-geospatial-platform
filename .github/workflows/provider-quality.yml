@@ -21,6 +21,10 @@ on:
       - "tests/test_render_browser_config.py"
       - "tests/test_nginx_deploy_hardening.py"
       - ".github/workflows/provider-quality.yml"
+      - "scripts/check_native_kernels_image.py"
+      - "tests/test_check_native_kernels_image.py"
+      - "docs/engineering/NATIVE_KERNEL_DISPOSITION.md"
+      - "decisions/adr/ADR-0019-native-kernel-promotion-policy.md"
   pull_request:
     paths:
       - "meridian/gateway/**"
@@ -36,6 +40,10 @@ on:
       - "tests/test_render_browser_config.py"
       - "tests/test_nginx_deploy_hardening.py"
       - ".github/workflows/provider-quality.yml"
+      - "scripts/check_native_kernels_image.py"
+      - "tests/test_check_native_kernels_image.py"
+      - "docs/engineering/NATIVE_KERNEL_DISPOSITION.md"
+      - "decisions/adr/ADR-0019-native-kernel-promotion-policy.md"
 
 jobs:
   gateway-tests:
@@ -102,6 +110,10 @@ jobs:
           docker compose -f docker-compose.deploy.yml config --format json > /tmp/compose.json
           python scripts/check_deploy_host_ports.py /tmp/compose.json
           python scripts/check_deploy_host_ports.py docker-compose.deploy.yml
+      - name: Native kernel product-image policy (ADR-0019)
+        run: |
+          python scripts/check_native_kernels_image.py
+          python -m unittest tests.test_check_native_kernels_image -v
       - name: Dockerfile builds (web stage smoke)
         run: docker build -f Dockerfile --target webbuild -t meridian-webbuild-ci .
       - uses: actions/setup-python@v5

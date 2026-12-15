@@ -1,6 +1,8 @@
-﻿# Language migration ledger
+# Language migration ledger
 
 **Purpose:** Track component-level language migrations. Rows are facts about intent and status — not aspirational duplicates of the roadmap.
+
+**Promotion / sunset:** Binding dispositions (`promote` | `keep-opt-in` | `sunset`) live in [NATIVE_KERNEL_DISPOSITION.md](NATIVE_KERNEL_DISPOSITION.md) per [ADR-0019](../../decisions/adr/ADR-0019-native-kernel-promotion-policy.md). The product image excludes native kernels until a row is `promote`.
 
 Legend: `proposed` | `approved` | `in_progress` | `parity` | `done` | `rejected`.
 

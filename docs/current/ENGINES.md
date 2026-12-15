@@ -66,7 +66,7 @@ byte-identical. Candidates remain `built`. Details:
 
 `meridian/raster/` registers COGs, serves tiles, and can compute indices. A Sentinel-2 scale and offset review against the official product metadata was not completed in this documentation pass. Do not treat a published layer list as global terrain. The local coverage text in the renderer reports the layers the catalogue actually returns.
 
-## Native research compute (opt-in)
+## Native research compute (opt-in; excluded from product image)
 
 | Binary | Role | Production default |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ byte-identical. Candidates remain `built`. Details:
 | `native/go/meridian-acquire` **0.1.10** | CAS publish + SSRF-safe HTTPS + verify/stat/has/purge_tmp/list/inventory | Off — `MERIDIAN_ACQUIRE_USE_GO` |
 | `native/go/meridian-hash` | Streaming SHA-256 | Used by acquire; Python hashlib retained |
 
-Evidence and migration status: `docs/engineering/LANGUAGE_MIGRATION_LEDGER.md`, `ENGINEERING_STATE.md`. Do not enable production flags without owner review.
+Evidence and migration status: `docs/engineering/LANGUAGE_MIGRATION_LEDGER.md`, `docs/engineering/NATIVE_KERNEL_DISPOSITION.md`, `ENGINEERING_STATE.md`. Product image exclusion and promote/sunset policy: ADR-0019. Do not enable production flags without owner review.
 
 ## Renderer
 
