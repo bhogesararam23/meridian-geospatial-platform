@@ -15,6 +15,7 @@ People cloning the repository should read [public/GETTING_STARTED.md](public/GET
 - [Storage](current/STORAGE.md)
 - [Operations](current/OPERATIONS.md)
 - [Roadmap from evidence](current/ROADMAP.md)
+- [Known limitations index (GitHub issues)](known-limitations.md)
 - [ADR audit](current/ADR_AUDIT.md)
 
 ## Historical and policy documents

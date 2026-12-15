@@ -6,6 +6,8 @@
 
 Identifiers below are the existing task ids. No new GEO id is opened here.
 
+Known limitations and NOT-RUN items from this roadmap (and status/handoff prose) are indexed as GitHub issues in [docs/known-limitations.md](../known-limitations.md). That index tracks work; it does not mark items complete.
+
 ## 1. Implemented and verified on the local pilot
 
 | Item | Evidence |

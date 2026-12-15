@@ -68,6 +68,10 @@ Final public brand, code/data licences, exact production stack, ontology details
 
 **GEO-0013 — scalable data plane (in progress):** GeoJSON release export is streamed to disk and stays byte-identical to canonical JSON. Coarse tile zooms share one partition and prepare each feature once. The HTTP load harness accepts explicit ports and does not require `/proc`. The 51,246-entity rebuild was not repeated. See `tasks/active/GEO-0013/`. Saved places and routes stay in the browser and are recalculated, not replayed. Share links omit API keys. Checked with `node e2e/mock_journey.mjs` against a mock gateway, not the live pilot. See `tasks/active/GEO-0012/`.
 
+## Known limitations tracking
+
+Prose “Not production-ready”, “NOT RUN”, and HANDOFF residuals are indexed as GitHub issues in [`docs/known-limitations.md`](docs/known-limitations.md) (process [#43](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/43); milestones M9/M10). Prefer that index over restating long limitation lists here. **None of those issues are claimed fixed by the index alone.**
+
 ## Update rule
 
 Only update this file for meaningful project-level changes. Task progress belongs in the task work log and its handoff; do not let every agent overwrite this shared file.
