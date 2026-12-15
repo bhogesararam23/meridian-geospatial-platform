@@ -1,6 +1,8 @@
 """Proposal/pipeline negative + policy tests (DB-backed)."""
 import unittest
 
+import psycopg.errors
+
 from tests.db_util import requires_pg, fresh_conn, truncate_canonical
 from meridian.canonical.service import CanonicalService, DomainError
 from meridian.canonical.proposals import ProposalService
@@ -137,7 +139,7 @@ class TestProposalPipeline(unittest.TestCase):
         hist = self.svc.change_history(eid)
         self.assertTrue(any(h["event_type"] == "entity_created" for h in hist))
         # change events immutable at DB level
-        with self.assertRaises(Exception):
+        with self.assertRaises(psycopg.errors.RaiseException):
             self.conn.execute(
                 "UPDATE change_events SET actor='hax' WHERE change_event_id=%s",
                 (hist[0]["change_event_id"],))
@@ -145,7 +147,7 @@ class TestProposalPipeline(unittest.TestCase):
 
     def test_observations_immutable(self):
         oid = self.svc.record_observation("a", "m", "1")
-        with self.assertRaises(Exception):
+        with self.assertRaises(psycopg.errors.RaiseException):
             self.conn.execute("UPDATE observations SET observer='x' WHERE observation_id=%s",
                               (oid,))
             self.conn.commit()

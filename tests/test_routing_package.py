@@ -10,6 +10,7 @@ Two layers:
 """
 import gzip
 import json
+from gzip import BadGzipFile
 import sys
 import tempfile
 import unittest
@@ -152,7 +153,7 @@ class OfflineServicePureTest(unittest.TestCase):
         bad.write_bytes(b"not gzip at all")
         v = package.verify(str(bad))
         self.assertFalse(v["ok"])
-        with self.assertRaises(Exception):
+        with self.assertRaises(BadGzipFile):
             package.load(str(bad))
 
 

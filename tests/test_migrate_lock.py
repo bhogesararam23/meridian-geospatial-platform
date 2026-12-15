@@ -7,6 +7,8 @@ held the lock forever and every later `python -m meridian ...` hung in
 pg_advisory_lock (observed: three CLI processes blocked > 700 s)."""
 import unittest
 
+import psycopg.errors
+
 from tests.db_util import requires_pg, fresh_conn
 
 
@@ -41,7 +43,7 @@ class MigrateLockTest(unittest.TestCase):
             with tempfile.TemporaryDirectory() as d:
                 (Path(d) / "9999_broken.sql").write_text(
                     "THIS IS NOT SQL;", encoding="utf-8")
-                with self.assertRaises(Exception):
+                with self.assertRaises(psycopg.errors.SyntaxError):
                     db.migrate(a, Path(d))
             a.rollback()
             b.execute("SET lock_timeout = '3s'")

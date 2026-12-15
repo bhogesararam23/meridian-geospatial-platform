@@ -105,19 +105,21 @@ class ReleaseTest(unittest.TestCase):
             "INSERT INTO entities (entity_id, entity_class, public_id,"
             " licence_domains) VALUES (%s,'city',%s,'{unclassified}')",
             (eid, ids.public_id(eid)))
-        with self.assertRaises(Exception) as cm:
+        from meridian.release.engine import ReleaseError
+        with self.assertRaises(ReleaseError) as cm:
             self._rs().build({}, self.out)
         self.assertIn("unclassified", str(cm.exception))
 
     def test_gates_reject_missing_provenance(self):
         import uuid
         from meridian.canonical import ids
+        from meridian.release.engine import ReleaseError
         eid = str(uuid.uuid4())
         self.conn.execute(
             "INSERT INTO entities (entity_id, entity_class, public_id,"
             " licence_domains) VALUES (%s,'city',%s,'{open}')",
             (eid, ids.public_id(eid)))
-        with self.assertRaises(Exception) as cm:
+        with self.assertRaises(ReleaseError) as cm:
             self._rs().build({}, self.out)
         self.assertIn("lineage", str(cm.exception))
 
@@ -160,7 +162,8 @@ class ReleaseTest(unittest.TestCase):
         self.assertNotEqual(r1["manifest_sha256"], r2["manifest_sha256"])
 
     def test_empty_scope_rejected(self):
-        with self.assertRaises(Exception):
+        from meridian.release.engine import ReleaseError
+        with self.assertRaises(ReleaseError):
             self._rs().build({}, self.out)
 
     def test_rollback_rejects_never_activated(self):
