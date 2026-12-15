@@ -126,8 +126,17 @@ def insecure_auth_bind_warning(bind: str | None = None) -> str | None:
     )
 
 
+def _require_strong_deploy_secrets() -> None:
+    from ..ops.deploy_secrets import check_admin_token_for_startup
+    err = check_admin_token_for_startup(
+        os.environ.get("MERIDIAN_ADMIN_TOKEN"))
+    if err:
+        raise RuntimeError(err)
+
+
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
+    _require_strong_deploy_secrets()
     warn = insecure_auth_bind_warning()
     if warn:
         log.warning(warn)

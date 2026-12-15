@@ -864,6 +864,12 @@ def cmd_db_migrate(args) -> int:
     import os
     import time
     from . import db as meridian_db
+    from .ops.deploy_secrets import check_pg_password_for_startup
+    pg_err = check_pg_password_for_startup(
+        os.environ.get("MERIDIAN_PG_PASSWORD"))
+    if pg_err:
+        print(pg_err, file=sys.stderr)
+        return 1
     wait_s = float(os.environ.get("MERIDIAN_MIGRATE_WAIT_S", "60"))
     interval = 2.0
     deadline = time.monotonic() + wait_s

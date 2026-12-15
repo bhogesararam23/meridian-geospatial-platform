@@ -31,6 +31,17 @@ x-app-env: &app-env
   MERIDIAN_STORE: local:///data/artifacts
   MERIDIAN_RASTER_CACHE_DIR: /data/raster-cache
   MERIDIAN_RASTER_CACHE_MAX_MB: ${MERIDIAN_RASTER_CACHE_MAX_MB:-512}
+  MERIDIAN_DEPLOY_SECRET_GUARDS: "1"
+
+# One built image + log rotation for all Python services (#19).
+x-app-service: &app-service
+  image: meridian-app:${MERIDIAN_VERSION:-dev}
+  build: .
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
 
 services:
   postgis:
@@ -53,9 +64,15 @@ services:
       retries: 30
     networks: [meridian]
     restart: unless-stopped
+    mem_limit: ${MERIDIAN_POSTGIS_MEM_LIMIT:-2g}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
   migrate:
-    build: .
+    <<: *app-service
     command: ["python", "-m", "meridian", "db", "migrate"]
     environment: *app-env
     depends_on:
@@ -65,7 +82,7 @@ services:
     restart: "no"
 
   tile:
-    build: .
+    <<: *app-service
     command: ["python", "-m", "uvicorn", "meridian.tile.server:app",
               "--host", "0.0.0.0", "--port", "8787"]
     environment: *app-env
@@ -82,6 +99,7 @@ services:
       # Unset host MERIDIAN_PG_DB first — shell exports override .env.deploy.
       - "127.0.0.1:${MERIDIAN_TILE_PORT:-8787}:8787"
     restart: unless-stopped
+    mem_limit: ${MERIDIAN_APP_MEM_LIMIT:-768m}
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8787/health',timeout=3).status==200 else 1)\""]
       interval: 15s
@@ -89,7 +107,7 @@ services:
       retries: 5
 
   search:
-    build: .
+    <<: *app-service
     command: ["python", "-m", "uvicorn", "meridian.search.server:app",
               "--host", "0.0.0.0", "--port", "8790"]
     environment: *app-env
@@ -98,6 +116,7 @@ services:
         condition: service_completed_successfully
     networks: [meridian]
     restart: unless-stopped
+    mem_limit: ${MERIDIAN_APP_MEM_LIMIT:-768m}
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8790/health',timeout=3).status==200 else 1)\""]
       interval: 15s
@@ -105,7 +124,7 @@ services:
       retries: 5
 
   routing:
-    build: .
+    <<: *app-service
     command: ["python", "-m", "uvicorn", "meridian.routing.server:app",
               "--host", "0.0.0.0", "--port", "8791"]
     environment: *app-env
@@ -114,6 +133,7 @@ services:
         condition: service_completed_successfully
     networks: [meridian]
     restart: unless-stopped
+    mem_limit: ${MERIDIAN_APP_MEM_LIMIT:-768m}
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8791/health',timeout=3).status==200 else 1)\""]
       interval: 15s
@@ -121,7 +141,7 @@ services:
       retries: 5
 
   raster:
-    build: .
+    <<: *app-service
     command: ["python", "-m", "uvicorn", "meridian.raster.server:app",
               "--host", "0.0.0.0", "--port", "8792"]
     environment: *app-env
@@ -131,6 +151,7 @@ services:
         condition: service_completed_successfully
     networks: [meridian]
     restart: unless-stopped
+    mem_limit: ${MERIDIAN_APP_MEM_LIMIT:-768m}
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8792/health',timeout=3).status==200 else 1)\""]
       interval: 15s
@@ -138,7 +159,7 @@ services:
       retries: 5
 
   gateway:
-    build: .
+    <<: *app-service
     command: ["python", "-m", "uvicorn", "meridian.gateway.server:app",
               "--host", "0.0.0.0", "--port", "8800",
               "--workers", "${MERIDIAN_GATEWAY_WORKERS:-2}"]
@@ -155,15 +176,16 @@ services:
       MERIDIAN_MAX_BODY_BYTES: ${MERIDIAN_MAX_BODY_BYTES:-4194304}
     depends_on:
       tile:
-        condition: service_started
+        condition: service_healthy
       search:
-        condition: service_started
+        condition: service_healthy
       routing:
-        condition: service_started
+        condition: service_healthy
       raster:
-        condition: service_started
+        condition: service_healthy
     networks: [meridian]
     restart: unless-stopped
+    mem_limit: ${MERIDIAN_GATEWAY_MEM_LIMIT:-1g}
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8800/health',timeout=3).status==200 else 1)\""]
       interval: 15s
@@ -173,7 +195,7 @@ services:
   # seeds /usr/share/nginx/html from the image's built web map and
   # renders config.js from env (no secrets baked into the image)
   webdist:
-    build: .
+    <<: *app-service
     entrypoint: ["sh", "-c"]
     command:
       - >-
@@ -199,9 +221,14 @@ services:
       webdist:
         condition: service_completed_successfully
       gateway:
-        condition: service_started
+        condition: service_healthy
     networks: [meridian]
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
 volumes:
   pgdata:

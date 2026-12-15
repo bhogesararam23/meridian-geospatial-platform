@@ -29,12 +29,17 @@ browser ──> web (nginx :8080) ──static──> renderer dist + config.js
 ```bash
 git clone <repo> && cd meridian-geospatial-platform
 cp .env.deploy.example .env.deploy
-$EDITOR .env.deploy          # set MERIDIAN_PG_PASSWORD, MERIDIAN_ADMIN_TOKEN
+$EDITOR .env.deploy          # replace CHANGE_ME_* with openssl rand -hex 32
 docker compose -f docker-compose.deploy.yml --env-file .env.deploy up -d --build
 ```
 
-`migrate` runs once and exits; app services wait for it. Open
-`http://localhost:8080` (or `MERIDIAN_WEB_PORT`).
+All Python services share one image tag (`meridian-app:${MERIDIAN_VERSION}`);
+Compose builds it once. `migrate` runs once and exits; upstream tile/search/
+routing/raster must pass `/health` before the gateway starts; nginx waits for
+a healthy gateway. Example placeholder secrets are rejected when
+`MERIDIAN_DEPLOY_SECRET_GUARDS=1` (enabled in the deploy compose file).
+
+Open `http://localhost:8080` (or `MERIDIAN_WEB_PORT`).
 
 ## First-run checklist
 
@@ -75,7 +80,12 @@ See `.env.deploy.example`. Notable:
 
 | Var | Purpose |
 |---|---|
-| `MERIDIAN_ADMIN_TOKEN` | sole credential for `/v1/admin/*`, `/v1/usage`, `/v1/raster/cache` (header `X-Admin-Token`; no API key) |
+| `MERIDIAN_VERSION` | image tag for shared `meridian-app` (default `dev`) |
+| `MERIDIAN_ADMIN_TOKEN` | sole credential for `/v1/admin/*`, `/v1/usage`, `/v1/raster/cache` (header `X-Admin-Token`; no API key); ≥32 chars when deploy guards are on |
+| `MERIDIAN_PG_PASSWORD` | Postgres password; ≥32 chars when deploy guards are on |
+| `MERIDIAN_POSTGIS_MEM_LIMIT` | cgroup memory cap for PostGIS (default `2g`) |
+| `MERIDIAN_GATEWAY_MEM_LIMIT` | cgroup memory cap for gateway (default `1g`) |
+| `MERIDIAN_APP_MEM_LIMIT` | cgroup memory cap per app worker service (default `768m`) |
 | `MERIDIAN_GATEWAY_AUTH` | `on` required outside local dev |
 | `MERIDIAN_GATEWAY_WORKERS` | uvicorn workers (rate limits are Postgres-backed, safe >1) |
 | `MERIDIAN_CORS_ORIGINS` | browser origins allowed by the gateway |
@@ -129,6 +139,8 @@ roll back by restoring a DB backup, not by editing applied files.
   `gateway:8800/metrics` with the `X-Admin-Token` header. nginx does
   not forward `/metrics`.
 - Logs: `docker compose -f docker-compose.deploy.yml logs -f <svc>`.
+  Deploy services use the `json-file` driver with `max-size=10m` /
+  `max-file=5` so container stdout cannot grow without bound.
 - Usage retention (cron on the host or a scheduled container):
   ```bash
   docker compose -f docker-compose.deploy.yml exec gateway \
