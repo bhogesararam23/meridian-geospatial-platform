@@ -3,6 +3,7 @@ HTTP servers (redirect handling), TS-SDK parity, OpenAPI coverage, and the real
 gateway app."""
 import hashlib
 import http.server
+import importlib
 import io
 import json
 import re
@@ -10,6 +11,8 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.parse
+import warnings
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -78,6 +81,35 @@ class RequestContract(unittest.TestCase):
         c.region_package("a/b c")
         self.assertIn("/v1/data/regions/a%2Fb%20c", f.calls[0]["url"])
         self.assertIn("/styles/x%2F..%2Fy", (c.style("x/../y"), f.calls[-1]["url"])[1])
+
+    def test_path_traversal_and_reserved_chars_are_encoded(self):
+        """Caller-supplied ids must not rewrite the request path (#36)."""
+        f = Fake((200, {}, {}))
+        c = client(f)
+        q = lambda s: urllib.parse.quote(s, safe="")
+
+        c.release("../admin/keys")
+        self.assertIn(f"/v1/data/releases/{q('../admin/keys')}", f.calls[-1]["url"])
+        self.assertNotIn("/v1/data/admin/", f.calls[-1]["url"])
+
+        c.style("../../usage")
+        self.assertIn(f"/v1/styles/{q('../../usage')}", f.calls[-1]["url"])
+        self.assertNotIn("/usage", urllib.parse.urlparse(f.calls[-1]["url"]).path)
+
+        c.release("a b/c?x=1#f")
+        path = urllib.parse.urlparse(f.calls[-1]["url"]).path
+        self.assertEqual(path, f"/v1/data/releases/{q('a b/c?x=1#f')}")
+        self.assertNotIn("?", path)
+        self.assertNotIn("#", path)
+
+        with tempfile.TemporaryDirectory() as td:
+            dest = str(Path(td) / "art.bin")
+            c.download_artifact("x/../../y", dest)
+            self.assertIn(f"/v1/data/artifacts/{q('x/../../y')}", f.calls[-1]["url"])
+            self.assertNotIn("/v1/data/y", urllib.parse.urlparse(f.calls[-1]["url"]).path)
+
+        tile = c.raster_tile_url("../t", 1, 2, 3)
+        self.assertIn(f"/v1/raster/tilesets/{q('../t')}/1/2/3.png", tile)
 
     def test_repr_does_not_leak_key(self):
         self.assertNotIn(KEY, repr(client(Fake((200, {}, {})))))
@@ -415,6 +447,30 @@ class HealthAndQcHelpers(unittest.TestCase):
         self.assertIsNotNone(s)
         self.assertEqual(s["alternative_count"], 1)
         self.assertIsNone(MeridianClient.route_alternatives_summary({}))
+
+
+class LegacyGatewayClientShim(unittest.TestCase):
+    """``meridian.gateway.client`` must not ship the unencoded M8 client (#36)."""
+
+    def test_import_emits_deprecation_and_reexports_sdk(self):
+        sys.modules.pop("meridian.gateway.client", None)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", DeprecationWarning)
+            mod = importlib.import_module("meridian.gateway.client")
+        self.assertTrue(
+            any(issubclass(w.category, DeprecationWarning)
+                and "meridian_client" in str(w.message)
+                for w in caught),
+            msg=f"expected DeprecationWarning pointing at meridian_client; got {caught!r}",
+        )
+        self.assertIs(mod.MeridianClient, MeridianClient)
+        f = Fake((200, {}, {}))
+        c = mod.MeridianClient("https://api.example.test/", KEY, transport=f, retries=0)
+        c.release("../admin/keys")
+        self.assertIn(
+            "/v1/data/releases/" + urllib.parse.quote("../admin/keys", safe=""),
+            f.calls[-1]["url"],
+        )
 
 
 if __name__ == "__main__":

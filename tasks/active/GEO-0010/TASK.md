@@ -20,7 +20,8 @@ auth, scopes, rate limiting and usage metering.
 - [x] Gateway-owned data catalogue (datasets/releases/artifacts/raster)
       reading only published state; sanitized error model; request-id.
 - [x] CORS allowlist (no implicit `*`).
-- [x] Python SDK client (`meridian.gateway.client.MeridianClient`).
+- [x] Python SDK client (`sdks/python` / `meridian_client.MeridianClient`;
+      `meridian.gateway.client` is a deprecated re-export shim — #36).
 - [x] TypeScript SDK `sdks/typescript` (`@meridian/sdk`, 15 tests,
       tsc build, examples; not published).
 - [x] Tests: 18 gateway tests green on meridian_test (host AND inside

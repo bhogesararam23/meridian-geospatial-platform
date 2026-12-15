@@ -30,6 +30,11 @@ MAX_RETRY_AFTER_S = 30.0
 CHUNK = 1 << 20
 
 
+def _seg(value) -> str:
+    """Encode one path segment so caller ids cannot rewrite the URL path."""
+    return urllib.parse.quote(str(value), safe="")
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         raise urllib.error.HTTPError(req.full_url, code, "redirect refused",
@@ -343,13 +348,13 @@ class MeridianClient:
 
     def raster_tile_url(self, tileset_key: str, z: int, x: int, y: int, fmt: str = "png") -> str:
         return (f"{self.base_url}/v1/raster/tilesets/"
-                f"{urllib.parse.quote(tileset_key, safe='')}/{int(z)}/{int(x)}/{int(y)}.{fmt}")
+                f"{_seg(tileset_key)}/{int(z)}/{int(x)}/{int(y)}.{fmt}")
 
     def styles(self) -> dict:
         return self._get("/v1/styles")
 
     def style(self, name: str) -> dict:
-        return self._get(f"/v1/styles/{urllib.parse.quote(name, safe='')}")
+        return self._get(f"/v1/styles/{_seg(name)}")
 
     # ------------------------------------------------ regions / coverage / data
 
@@ -361,14 +366,14 @@ class MeridianClient:
         return self._get("/v1/data/regions")
 
     def region_package(self, region_id: str) -> dict:
-        return self._get(f"/v1/data/regions/{urllib.parse.quote(region_id, safe='')}")
+        return self._get(f"/v1/data/regions/{_seg(region_id)}")
 
     def download_region_package(self, region_id: str, dest: str) -> dict:
         """Download the active ``.mrregion`` to ``dest``, verified against the
         published SHA-256 (response header AND the region record)."""
         info = self.region_package(region_id)
         return self._download(
-            f"/v1/data/regions/{urllib.parse.quote(region_id, safe='')}/package",
+            f"/v1/data/regions/{_seg(region_id)}/package",
             dest, info.get("package_sha256"))
 
     def coverage(self) -> dict:
@@ -400,9 +405,9 @@ class MeridianClient:
         return self._get("/v1/data/releases", dict(dataset_id=dataset_id))
 
     def release(self, release_key: str) -> dict:
-        return self._get(f"/v1/data/releases/{urllib.parse.quote(release_key, safe='')}")
+        return self._get(f"/v1/data/releases/{_seg(release_key)}")
 
     def download_artifact(self, artifact_id: str, dest: str,
                           expected_sha256: Optional[str] = None) -> dict:
-        return self._download(f"/v1/data/artifacts/{urllib.parse.quote(artifact_id, safe='')}",
+        return self._download(f"/v1/data/artifacts/{_seg(artifact_id)}",
                               dest, expected_sha256)

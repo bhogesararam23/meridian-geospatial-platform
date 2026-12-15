@@ -15,9 +15,10 @@ nothing is extrapolated. Dates: 2026-12-03 → 2026-12-04.
   `MERIDIAN_MAX_BODY_BYTES` cap counted while streaming; `indexes`→
   `search:read` scope; CORS outermost fix; `/v1/raster/cache` admin-
   gated with path-free stats; `usage prune` retention CLI.
-- **SDKs**: Python `meridian.gateway.client.MeridianClient`; TypeScript
+- **SDKs**: Python `sdks/python` (`meridian_client.MeridianClient`); TypeScript
   `sdks/typescript/` (`@meridian/sdk`, typed client, 15 node:test
-  cases, tsc clean, examples). Neither published.
+  cases, tsc clean, examples). Neither published. The former
+  `meridian.gateway.client` import is a deprecated re-export shim.
 - **Web map**: gateway-only via runtime `config.js`; search, routing,
   raster+DEM+hillshade, layer toggles, inspection, resize.
 - **Deployment**: root `Dockerfile` (multi-stage, renderer built in
