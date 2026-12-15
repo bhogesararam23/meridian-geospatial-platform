@@ -99,12 +99,20 @@ See `.env.deploy.example`. Notable:
 | `MERIDIAN_AUTH_NEG_TTL_S` | unknown-key negative cache TTL (default 2) |
 
 nginx (`deploy/nginx.conf`, included from http `conf.d`) applies
-`limit_req zone=meridian_v1 rate=10r/s burst=20` and
-`limit_conn meridian_conn 16` on `/v1/`. Raise those values if a
+`server_tokens off`, `limit_req`/`limit_conn` on `/v1/` and static
+files, gzip for JS/CSS, security headers (including a CSP matched to
+`index.html`), and split `proxy_read_timeout` values for large
+`/v1/data/*` downloads vs interactive API calls. Raise rate limits if a
 single map session issues more tile requests than the burst allows.
 
-`config.js` is generated at container start — API keys are never baked
-into the image. The admin token must never appear in browser config.
+`config.js` is generated at container start by
+`scripts/render_browser_config.py` (JSON-encoded env values) — API keys
+are never baked into the image. The admin token must never appear in
+browser config.
+
+Public **HTTPS** is not terminated inside the default compose file; use
+the supported outer proxy profile in [`docs/deployment/TLS.md`](TLS.md)
+(Caddy or nginx + ACME) and set `MERIDIAN_TRUST_PROXY=1` on the gateway.
 
 ## Persistence & backup
 
@@ -161,6 +169,7 @@ shown in the map UI — do not strip it.
 
 - Fixed-window rate limiting allows ~2× burst at window boundaries
   (ADR-0015); move to sliding-window if that matters.
-- Single-node compose deployment; no HA, no TLS termination (put a
-  reverse proxy in front for production HTTPS).
+- Single-node compose deployment; no HA. TLS terminates per
+  [`docs/deployment/TLS.md`](TLS.md) — not inside the default `web`
+  container.
 - Pilot coverage only — see `benchmarks/RESULTS_M8.md`.

@@ -42,6 +42,36 @@ async function newPage(viewport) {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// Mirrors deploy/nginx.conf map default for index.html (#20).
+const MERIDIAN_CSP =
+  "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; " +
+  "script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; " +
+  "font-src 'self'; worker-src 'self'; form-action 'self'";
+
+async function armDeployCsp(page) {
+  await page.addInitScript(() => {
+    globalThis.__meridianCspViolations = [];
+    document.addEventListener("securitypolicyviolation", (e) => {
+      globalThis.__meridianCspViolations.push(
+        `${e.violatedDirective}: ${e.blockedURI || e.sourceFile || ""}`);
+    });
+  });
+  await page.route("**/*", async (route) => {
+    const req = route.request();
+    if (req.resourceType() !== "document") {
+      await route.continue();
+      return;
+    }
+    const resp = await route.fetch();
+    const headers = { ...resp.headers(), "content-security-policy": MERIDIAN_CSP };
+    await route.fulfill({
+      status: resp.status(),
+      headers,
+      body: await resp.body(),
+    });
+  });
+}
+
 // The pilot archive covers z0-8 (GEO-0011/A fixed the assembly bug
 // that shipped z8-only). World-view checks run at the app's initial
 // zoom; detail checks use the Swiss pilot AOI at z>=8.
@@ -91,6 +121,7 @@ async function waitDecodeIdle(page) {
 // ---------- desktop ----------
 {
   const { page, net } = await newPage({ width: 1400, height: 900 });
+  await armDeployCsp(page);
   await page.goto(`${APP}/index.html`, { waitUntil: "load" });
   check("app loads", await page.title() !== "");
   check("renderer boots", await waitBoot(page));
@@ -214,6 +245,16 @@ async function waitDecodeIdle(page) {
     !h.startsWith("127.0.0.1") && !h.startsWith("localhost"));
   check("no third-party requests", third.length === 0,
         third.join(",") || "none");
+
+  const cspViolations = await page.evaluate(
+    () => globalThis.__meridianCspViolations ?? []);
+  // Local E2E calls the gateway on :8800 while the app is on :8090; production
+  // uses same-origin /v1/*. Assert renderer shell compliance (no inline
+  // script/style) — not connect-src in this harness.
+  const shellCsp = cspViolations.filter(v =>
+    /^(script-src|style-src|default-src)\b/.test(v));
+  check("no renderer shell CSP violations", shellCsp.length === 0,
+        shellCsp.slice(0, 2).join(" | "));
 
   // console/page errors (filter benign)
   // raster edge tiles outside the pilot extent legitimately 404 —

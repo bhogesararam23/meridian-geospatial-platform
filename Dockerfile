@@ -25,6 +25,7 @@ COPY requirements.txt requirements-raster.txt ./
 RUN pip install -r requirements.txt -r requirements-raster.txt
 
 COPY meridian ./meridian
+COPY scripts/render_browser_config.py ./scripts/render_browser_config.py
 COPY --from=webbuild /web/dist ./web
 
 # Non-root runtime; /data is the object-store + raster cache mount (compose volumes).

@@ -147,14 +147,10 @@ services:
   webdist:
     build: .
     command:
-      - "sh"
-      - "-c"
-      - >-
-        python -c "import json,os,pathlib; p=pathlib.Path('/webroot/config.js');
-        cfg={'apiUrl':os.environ.get('MERIDIAN_PUBLIC_API_URL',''),
-        'apiKey':os.environ.get('MERIDIAN_BROWSER_API_KEY','')};
-        p.write_text('window.MERIDIAN_CONFIG='+json.dumps(cfg)+';',encoding='utf-8')"
+      - "python"
+      - "/app/scripts/render_browser_config.py"
     environment:
+      MERIDIAN_CONFIG_OUT: /webroot/config.js
       MERIDIAN_BROWSER_API_KEY: ${MERIDIAN_BROWSER_API_KEY:-}
       MERIDIAN_PUBLIC_API_URL: ${MERIDIAN_PUBLIC_API_URL:-}
     volumes: [webroot_integration:/webroot]

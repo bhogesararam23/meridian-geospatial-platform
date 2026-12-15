@@ -17,6 +17,9 @@ on:
       - "Dockerfile"
       - "docker-compose.deploy.yml"
       - "deploy/**"
+      - "scripts/render_browser_config.py"
+      - "tests/test_render_browser_config.py"
+      - "tests/test_nginx_deploy_hardening.py"
       - ".github/workflows/provider-quality.yml"
   pull_request:
     paths:
@@ -29,6 +32,9 @@ on:
       - "Dockerfile"
       - "docker-compose.deploy.yml"
       - "deploy/**"
+      - "scripts/render_browser_config.py"
+      - "tests/test_render_browser_config.py"
+      - "tests/test_nginx_deploy_hardening.py"
       - ".github/workflows/provider-quality.yml"
 
 jobs:
@@ -98,3 +104,13 @@ jobs:
           python scripts/check_deploy_host_ports.py docker-compose.deploy.yml
       - name: Dockerfile builds (web stage smoke)
         run: docker build -f Dockerfile --target webbuild -t meridian-webbuild-ci .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: nginx + config.js deploy guards (#20)
+        run: |
+          pip install pytest
+          python -m pytest -q tests/test_render_browser_config.py tests/test_nginx_deploy_hardening.py
+          docker run --rm --add-host=gateway:127.0.0.1 \
+            -v "$PWD/deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
+            nginx:1.27-alpine nginx -t
