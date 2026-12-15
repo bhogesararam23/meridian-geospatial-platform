@@ -40,12 +40,26 @@ def _ip_is_public(ip: str) -> bool:
             and not addr.is_reserved and not addr.is_unspecified)
 
 
+def order_host_ips(ips: list[str]) -> list[str]:
+    """Deterministic connect order: IPv4 before IPv6, stable within each family."""
+
+    def _key(ip: str) -> tuple[int, str]:
+        try:
+            ver = ipaddress.ip_address(ip).version
+        except ValueError:
+            ver = 99
+        # IPv4 (4) sorts before IPv6 (6); unknown last.
+        return (0 if ver == 4 else 1 if ver == 6 else 2, ip)
+
+    return sorted(set(ips), key=_key)
+
+
 def resolve_host_ips(host: str, port: int) -> list[str]:
     try:
         infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
     except socket.gaierror as e:
         raise UrlSafetyError(f"DNS resolution failed for {host!r}: {e}") from e
-    ips = sorted({i[4][0] for i in infos})
+    ips = order_host_ips([i[4][0] for i in infos])
     if not ips:
         raise UrlSafetyError(f"no addresses for {host!r}")
     return ips
