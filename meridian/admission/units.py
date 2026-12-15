@@ -32,6 +32,8 @@ GEOBOUNDARIES_API = "https://www.geoboundaries.org/api/current/gbOpen"
 GEOBOUNDARIES_INDEX_MAX_BYTES = 64 * 1024 * 1024
 METHOD = ("publisher-declared per-unit licence matched against an explicit "
           "allowlist (rule-based; not legal review)")
+# Re-survey interval: admission is publisher metadata at observation time only.
+ADMISSION_MAX_AGE_DAYS = 90
 
 # (regex on normalised licence text) -> (licence id, domain, attribution?)
 # Order matters: the first match wins; ShareAlike/ODbL are tested BEFORE the
@@ -201,6 +203,33 @@ def record_admissions(conn, dataset_id: str, decisions: list[dict], *,
     return n
 
 
+def card_digest(card: dict) -> str:
+    """Stable sha256 of the acquisition-gate card (for ledger audit)."""
+    payload = json.dumps(card, sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _decision_date(decided_at) -> str:
+    if hasattr(decided_at, "strftime"):
+        return decided_at.strftime("%Y-%m-%d")
+    s = str(decided_at or "").strip()
+    return s[:10] if len(s) >= 10 else time.strftime("%Y-%m-%d", time.gmtime())
+
+
+def _admission_age_days(decided_at) -> float:
+    if hasattr(decided_at, "timestamp"):
+        return max(0.0, (time.time() - decided_at.timestamp()) / 86400.0)
+    return 0.0
+
+
+def _require_fresh_admission(adm: dict, unit_key: str) -> None:
+    age = _admission_age_days(adm.get("decided_at"))
+    if age > ADMISSION_MAX_AGE_DAYS:
+        raise PermissionError(
+            f"{unit_key}: admission decision is {int(age)}d old "
+            f"(max {ADMISSION_MAX_AGE_DAYS}d); re-run geoBoundaries survey")
+
+
 def current_admission(conn, dataset_id: str, unit_key: str) -> dict | None:
     r = conn.execute(
         "SELECT decision, licence_domain, licence_id, licence_text, reason,"
@@ -229,6 +258,9 @@ def admitted_unit_card(conn, base_card: dict, unit_key: str, download_url: str) 
     if not admission_url_matches(download_url, adm.get("download_url") or ""):
         raise PermissionError(
             f"{unit_key}: download URL does not match the URL recorded at admission")
+    _require_fresh_admission(adm, unit_key)
+    decided = _decision_date(adm["decided_at"])
+    assembled = time.strftime("%Y-%m-%d", time.gmtime())
     card = json.loads(json.dumps(base_card))
     card["licence"] = {
         "name": adm["licence_text"], "spdx_id": adm["licence_id"],
@@ -237,15 +269,25 @@ def admitted_unit_card(conn, base_card: dict, unit_key: str, download_url: str) 
                        f"{unit_key} ({adm['licence_text']})",
         "restrictions": ["Attribution to the unit's national source required; "
                          "licence declared by the publisher per unit"],
-        "verification": {"status": "verified", "method": METHOD,
-                         "evaluated_at": time.strftime("%Y-%m-%d", time.gmtime()),
+        "verification": {"status": "unverified", "method": METHOD,
+                         "evaluated_at": decided,
                          "reviewed_by": "meridian-admission-rules"}}
     card["licence_domain"] = adm["licence_domain"]
-    card["evaluation_status"] = "verified"
+    card["evaluation_status"] = "under_evaluation"
     card["admission_status"] = "accepted_with_restrictions"
+    card["admitted_unit"] = {
+        "unit_key": unit_key,
+        "basis": "rule_based",
+        "decided_at": decided,
+        "assembled_at": assembled,
+        "index_sha256": adm["index_sha256"],
+        "index_url": adm["index_url"],
+    }
     card["evidence"] = list(base_card.get("evidence") or []) + [{
         "url": adm["index_url"], "supports": ["licence"], "result": "ok",
-        "checked_at": time.strftime("%Y-%m-%d", time.gmtime()),
+        "checked_at": decided,
+        "notes": ("Publisher index observed at admission survey time "
+                  f"({decided}); not re-fetched at acquisition ({assembled})."),
         "sha256": adm["index_sha256"]}]
     card["access"] = dict(card.get("access") or {},
                           download_urls=[{"url": download_url, "format": "GeoJSON",
