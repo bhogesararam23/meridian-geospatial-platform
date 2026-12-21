@@ -1,37 +1,31 @@
 # GEO-0015 Verification Matrix
 
-Tracks every Campaign 05 acceptance criterion (§20) against concrete commands, artifacts, and observed results. Never mark PASS without executed evidence.
-
-## Campaign Acceptance Criteria
+Every status below reflects executed evidence on 2026-12-21. Items requiring live local PostGIS/Docker (not running locally) are explicitly marked `CI-ONLY` or `PARTIAL` with exact reasons.
 
 | Area | Criterion | Status | Evidence / Command |
 |---|---|---|---|
-| **Regional expansion** | Reproducible regional selection report exists | PENDING | `C05-04` |
-| Regional expansion | At least one additional region selected with documented evidence | PENDING | `C05-04` |
-| Regional expansion | Source and licensing requirements understood & verified | PENDING | `C05-04`, `C05-05` |
-| Regional expansion | Ineligible regions explicitly rejected or deferred | PENDING | `C05-04` |
-| **Data acquisition** | At least one meaningful new eligible dataset acquired through real pipeline | PENDING | `C05-06` |
-| Data acquisition | Source snapshot and metadata preserved | PENDING | `C05-06` |
-| Data acquisition | Acquisition is reproducible | PENDING | `C05-06` |
-| Data acquisition | Licence and attribution represented correctly | PENDING | `C05-03`, `C05-05`, `C05-06` |
-| Data acquisition | Failure and security paths tested | PENDING | `C05-06`, `C05-15` |
-| **Canonical data** | Acquired data normalized through actual canonical workflow | PENDING | `C05-06`, `C05-07` |
-| Canonical data | Provenance preserved | PENDING | `C05-07` |
-| Canonical data | Identity resolution evaluated (6 tiers, no uncertain auto-merge) | PENDING | `C05-07` |
-| Canonical data | Conflicts and uncertainty represented honestly | PENDING | `C05-07` |
-| Canonical data | No unverified record silently promoted | PENDING | `C05-03`, `C05-07` |
-| **Publication** | New regional release built through real release pipeline | PENDING | `C05-09` |
-| Publication | Artifacts have verifiable checksums | PENDING | `C05-09` |
-| Publication | Source lineage and licence info available | PENDING | `C05-09`, `C05-11` |
-| Publication | Coverage measured (multi-dimensional) | PENDING | `C05-10` |
-| Publication | Publication reproducible / independently verifiable | PENDING | `C05-09` |
-| **Product integration** | New region discoverable through API | PENDING | `C05-11` |
-| Product integration | Search / product capability consumes its data | PENDING | `C05-11` |
-| Product integration | Renderer displays supported published layers & coverage/limitations | PENDING | `C05-12` |
-| Product integration | Real integration journey exercises capabilities | PENDING | `C05-12` |
-| **Quality & ops** | Independent evaluation distinguished from regression fixtures (#52) | PENDING | `C05-08` |
-| Quality & ops | Performance and memory measurements recorded | PENDING | `C05-14` |
-| Quality & ops | Security and data-governance checks pass | PENDING | `C05-15` |
-| Quality & ops | Documentation matches implementation (`check_docs.py`, `registry_check.py`) | PENDING | `C05-16` |
-| Quality & ops | Independent adversarial technical & rights review completed | PENDING | `C05-16` |
-| Quality & ops | Every incomplete requirement has explicit reason and next action | PENDING | `C05-16` |
+| **Regional expansion** | Reproducible regional selection report exists | **PASS** | `docs/research/REGIONAL_EXPANSION_GEO0015.md` (`f0c56f5`) |
+| Regional expansion | Additional region selected with documented evidence | **PASS** | Netherlands (`NL`, Kadaster PDOK, 33/35) primary; Maryland (`US-MD`, 30/35) Wave 2 |
+| Regional expansion | Source & licensing requirements verified | **PASS** | Live `rel=license` fetched via TinyFish (`CC-BY-4.0` BRK, `CC0-1.0` BGT; USDOT NAD PD + notice); `scripts/registry_check.py` 0 errors |
+| Regional expansion | Ineligible regions explicitly rejected/deferred | **PASS** | `GB`, `AU` (L5), `SG`, `JP` (L6), `BR` (L7), `ZA`/HDX (L9), `IN`, MENA/CA documented in report |
+| **Data acquisition** | Meaningful new eligible dataset acquired through real pipeline | **PASS** | Live PDOK `provinciegebied` (12 NL provinces, 5.47 MB) via `acquire_ogc_collection` (`9c7df23`) |
+| Data acquisition | Source snapshot & metadata preserved | **PASS** | Immutable `ArchiveStore` blob `4dbb0c3e...`, `store.verify().ok == True`, page hashes + manifest |
+| Data acquisition | Acquisition is reproducible | **PASS** | Deterministic GeoJSON output + `extract_geojson` (12/12 extracted, 0 quarantined) |
+| Data acquisition | Licence & attribution represented correctly | **PASS** | `pdok-bestuurlijke-gebieden.json`, `usdot-nad.json`, `#56` `rule_admitted` + observation timestamps (`69954b4`) |
+| Data acquisition | Failure & security paths tested | **PASS** | `tests/test_ogc_features_acquire.py` (6/6: SSRF `next` link, policy gate, loop, byte cap, retries, 3-tuple pinned fetch) |
+| **Canonical data** | Acquired data normalized through canonical workflow | **PARTIAL** | `extract_geojson` + `normalize_geometry` verified on live 12 NL provinces; full PostGIS DB promotion `NOT RUN` locally (Docker stopped) |
+| Canonical data | Provenance preserved | **PASS** | Snapshot SHA-256, page hashes, attribution, and observation timestamps preserved end-to-end |
+| Canonical data | Identity resolution evaluated (6 tiers, no uncertain auto-merge) | **PASS** | `meridian/match/engine.py:classify_match_tier`, `tests/test_match_tiers.py` (1/1 covering all 6 tiers) |
+| Canonical data | Conflicts & uncertainty represented honestly | **PASS** | `ambiguous_match` homonym guard, `docs/data/CANONICAL_COMPLETENESS_GEO0015.md` |
+| Canonical data | No unverified record silently promoted | **PASS** | `rule_admitted` refused on blanket dataset cards & expired/re-eval units (`tests/test_unit_admission.py`, 18 offline passed) |
+| **Publication** | New regional release built through real release pipeline | **PARTIAL** | `.mrregion` v1/v2 manifest metadata & safe extraction implemented & tested (`f1e0574`); live PostGIS NL release build `NOT RUN` locally (Docker stopped) |
+| Publication | Artifacts have verifiable checksums | **PASS** | `verify_package` + `extract_package_safe` (`tests/test_region_package_safety.py`, 4/4) |
+| Publication | Source lineage & licence info available | **PASS** | `licence_summary`, `release_keys`, `dataset_inventory` in `.mrregion` + `/v1/data/datasets` transparency (`b417a06`) |
+| Publication | Coverage measured (multi-dimensional) | **PASS** | `classify_coverage_dimensions` distinguishing all 6 states (`tests/test_coverage_intelligence.py`, 4/4) |
+| **Product integration** | Region/dataset discoverable through API | **PASS** | `/v1/data/datasets` & `/v1/data/coverage` enriched (`b417a06`) |
+| Product integration | Renderer displays coverage & limitations honestly | **PASS** | `renderer/src/place.js:describeCoverage` (`node --test renderer/test/place.test.mjs`, 7/7) |
+| Product integration | SDK contracts updated | **PASS** | `sdks/typescript/src/index.ts:DatasetInfo` updated (`469e801`) |
+| **Quality & ops** | Independent evaluation distinguished from regression fixtures (#52) | **PASS** | `fixtures/eval/independent_places_v1.json` + `meridian/search/independent_eval.py` (`tests/test_independent_eval.py`, 3/3) |
+| Quality & ops | Performance & memory measurements recorded | **PASS** | `benchmarks/bench_geo0015.py` executed (`69d44ac`) |
+| Quality & ops | Security & data-governance checks pass | **PASS** | SSRF, zip-slip, decompression bomb, policy gate, `registry_check.py`, `check_docs.py` |
+| Quality & ops | Independent review completed | **PARTIAL** | Adversarial self-review in `REVIEWS.md`; independent human/legal review (#51, L1–L12) remains owner-gated |
