@@ -1,0 +1,117 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "pdok-bestuurlijke-gebieden",
+  "provider_id": "kadaster",
+  "title": "BRK Bestuurlijke Gebieden (OGC API Features)",
+  "alternate_titles": [
+    {"language": "en", "title": "Netherlands Administrative Boundaries (BRK / PDOK)"}
+  ],
+  "description": "Official administrative division of the Netherlands (national border, 12 provinces, municipalities) derived from Basisregistratie Kadaster (BRK) and published as an EU High-Value Dataset via PDOK OGC API Features.",
+  "publisher_name": "Kadaster (PDOK)",
+  "category": "boundaries",
+  "feature_classes": ["admin_boundary_level_0", "admin_boundary_level_1", "admin_boundary_level_2"],
+  "current_release": {
+    "version": "2026-01-28",
+    "release_date": "2026-01-28",
+    "notes": "Live OGC API Features collections updated 2026-01-28T15:21:41Z."
+  },
+  "coverage": {
+    "type": "countries",
+    "countries": ["NL"],
+    "extent": {"west": 3.31, "south": 50.75, "east": 7.23, "north": 53.56},
+    "resolution_or_scale": "Cadastral (BRK)",
+    "crs": "OGC:CRS84",
+    "crs_axis_order": "lon_lat"
+  },
+  "dates": {
+    "published": "2026-01-28",
+    "last_updated": "2026-01-28",
+    "discovered": "2026-12-21",
+    "licence_evaluated": "2026-12-21"
+  },
+  "access": {
+    "landing_page": "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1",
+    "api_endpoint": "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1",
+    "download_urls": [
+      {
+        "url": "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1/collections/provinciegebied/items?f=json&limit=100",
+        "format": "GeoJSON",
+        "access": "direct",
+        "notes": "Netherlands ADM1 provinces (12 features) in CRS84 GeoJSON."
+      },
+      {
+        "url": "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1/collections/gemeentegebied/items?f=json&limit=100",
+        "format": "GeoJSON",
+        "access": "api",
+        "notes": "Netherlands ADM2 municipalities (paginated OGC API Features)."
+      }
+    ],
+    "formats": ["GeoJSON", "JSON-FG", "MVT"],
+    "access_mechanism": "direct_download",
+    "auth_required": "none",
+    "rate_limits": "PDOK fair-use policy; paginate with limit<=100",
+    "update_cadence": "annual",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "spdx_id": "CC-BY-4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/deed.nl",
+    "scope": "dataset",
+    "attribution": "Bestuurlijke Gebieden (BRK) © Kadaster / PDOK, CC BY 4.0.",
+    "permissions": {
+      "redistribution": "yes",
+      "modification": "yes",
+      "commercial_use": "yes",
+      "share_alike": "no"
+    },
+    "database_rights": "sui_generis_considered",
+    "restrictions": [
+      "Attribution to Kadaster / PDOK (CC BY 4.0) required in all published derivatives and manifests."
+    ],
+    "verification": {
+      "status": "verified",
+      "method": "Live PDOK OGC API Features landing JSON rel=license link inspected",
+      "evaluated_at": "2026-12-21",
+      "reviewed_by": "meridian-geo0015-agent"
+    }
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted_with_restrictions",
+  "provenance": {
+    "original_publisher": "Kadaster (Netherlands Cadastre, Land Registry and Mapping Agency)",
+    "upstream_datasets": [],
+    "lineage_notes": "Derived from Basisregistratie Kadaster (BRK); EU High-Value Dataset (HVD).",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {
+      "accuracy": "Authoritative cadastral administrative boundaries",
+      "completeness": "Nationwide (European Netherlands)",
+      "freshness": "Annual municipal restructuring updates",
+      "notes": "Native CRS84 GeoJSON via OGC API Features."
+    },
+    "known_limitations": [
+      "European Netherlands only (Caribbean Netherlands not in BRK collection).",
+      "Polygons can be high-vertex; simplify before low-zoom vector tiling."
+    ],
+    "last_verified": "2026-12-21"
+  },
+  "evidence": [
+    {
+      "url": "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1?f=json",
+      "supports": ["licence", "identity", "access", "coverage", "publisher"],
+      "checked_at": "2026-12-21",
+      "result": "ok",
+      "notes": "rel=license points to CC BY 4.0 deed; collections landgebied/provinciegebied/gemeentegebied present."
+    },
+    {
+      "url": "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1/collections?f=json",
+      "supports": ["coverage", "access"],
+      "checked_at": "2026-12-21",
+      "result": "ok",
+      "notes": "Verified CRS84 support and updated=2026-01-28T15:21:41Z."
+    }
+  ]
+}

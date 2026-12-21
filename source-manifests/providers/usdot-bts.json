@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "provider_id": "usdot-bts",
+  "name": "U.S. Department of Transportation — Bureau of Transportation Statistics (BTS)",
+  "kind": "government_national",
+  "homepage": "https://www.bts.gov/",
+  "description": "US federal statistical agency publishing transportation and address datasets, including the National Address Database (NAD).",
+  "countries": ["US"],
+  "languages": ["en"],
+  "evidence": [
+    {
+      "url": "https://catalog.data.gov/dataset/national-address-database-nad",
+      "supports": "publisher",
+      "checked_at": "2026-12-21",
+      "result": "ok",
+      "notes": "Official data.gov catalog record for USDOT National Address Database."
+    }
+  ]
+}

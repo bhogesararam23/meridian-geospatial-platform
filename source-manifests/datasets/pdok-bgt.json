@@ -15,6 +15,7 @@
   "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
   "access": {
     "landing_page": "https://www.pdok.nl/introductie/-/article/basisregistratie-kadaster-bgt-",
+    "api_endpoint": "https://api.pdok.nl/kadaster/bgt/ogc/v1",
     "download_urls": [
       {"url": "https://api.pdok.nl/lv/bgt/latest/atom/downloads/DATA.zip", "format": "CityGML/XML zip", "access": "api"}
     ],

@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "usdot-nad",
+  "provider_id": "usdot-bts",
+  "title": "USDOT National Address Database (NAD)",
+  "description": "Address points compiled from participating US state, local, and tribal governments by the U.S. Department of Transportation.",
+  "publisher_name": "U.S. Department of Transportation (BTS)",
+  "category": "addresses",
+  "feature_classes": ["address_point"],
+  "current_release": {
+    "version": "2026-Q3",
+    "release_date": "2026-09-30",
+    "notes": "Compiled September 30, 2026 per data.transportation.gov catalog."
+  },
+  "coverage": {
+    "type": "countries",
+    "countries": ["US"],
+    "extent": {"west": -179.2, "south": 17.8, "east": -64.5, "north": 71.4},
+    "resolution_or_scale": "Parcel/structure address points",
+    "crs": "EPSG:4326",
+    "crs_axis_order": "lon_lat"
+  },
+  "dates": {
+    "published": "2026-09-30",
+    "last_updated": "2026-09-30",
+    "discovered": "2026-12-21",
+    "licence_evaluated": "2026-12-21"
+  },
+  "access": {
+    "landing_page": "https://catalog.data.gov/dataset/national-address-database-nad",
+    "download_urls": [
+      {
+        "url": "https://data.transportation.gov/dataset/National-Address-Database-NAD-Text-File/fc2s-wawr",
+        "format": "CSV/TXT",
+        "access": "api",
+        "notes": "Bulk text release; large nationwide file — subset by state (e.g. DE, MD) during extraction."
+      }
+    ],
+    "formats": ["CSV", "FileGDB"],
+    "access_mechanism": "portal",
+    "auth_required": "none",
+    "rate_limits": "None documented",
+    "update_cadence": "quarterly",
+    "availability": "available"
+  },
+  "licence": {
+    "name": "U.S. Federal Public Domain (17 U.S.C. § 105) with publisher usage notice",
+    "spdx_id": "CC0-1.0",
+    "licence_url": "https://www.usa.gov/government-copyright",
+    "scope": "dataset",
+    "attribution": "U.S. Department of Transportation, National Address Database (NAD), participating state/local/tribal contributors.",
+    "permissions": {
+      "redistribution": "yes",
+      "modification": "yes",
+      "commercial_use": "yes",
+      "share_alike": "no"
+    },
+    "database_rights": "none_identified",
+    "restrictions": [
+      "Publisher notice: NAD is not intended for use as a mailing list and is subject to participating state statutes.",
+      "Coverage is partial nationwide — only participating states/localities are present."
+    ],
+    "verification": {
+      "status": "verified",
+      "method": "data.gov and data.transportation.gov NAD catalog metadata inspected",
+      "evaluated_at": "2026-12-21",
+      "reviewed_by": "meridian-geo0015-agent"
+    }
+  },
+  "licence_domain": "open",
+  "evaluation_status": "verified",
+  "admission_status": "accepted_with_restrictions",
+  "provenance": {
+    "original_publisher": "U.S. Department of Transportation / participating state, local, and tribal governments",
+    "upstream_datasets": [],
+    "lineage_notes": "Compiled quarterly from authoritative state/local/tribal address authorities.",
+    "confidence": "high"
+  },
+  "quality": {
+    "publisher_reported": {
+      "accuracy": "Authoritative local/state address points where participating",
+      "completeness": "Partial US coverage (participating jurisdictions only)",
+      "freshness": "Quarterly releases",
+      "notes": "Non-participating states have zero coverage — must not be presented as nationwide."
+    },
+    "known_limitations": [
+      "Not all US states/counties participate; absence of an address does not prove non-existence.",
+      "Mailing-list usage restriction must be preserved in publication manifests."
+    ],
+    "last_verified": "2026-12-21"
+  },
+  "evidence": [
+    {
+      "url": "https://catalog.data.gov/dataset/national-address-database-nad",
+      "supports": ["licence", "identity", "access", "coverage", "publisher"],
+      "checked_at": "2026-12-21",
+      "result": "ok",
+      "notes": "Verified USDOT NAD compilation metadata and public-domain posture with mailing-list notice."
+    }
+  ]
+}
