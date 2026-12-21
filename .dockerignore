@@ -16,6 +16,7 @@ docs/
 research/
 decisions/
 scripts/
+!scripts/render_browser_config.py
 e2e/
 sdks/
 

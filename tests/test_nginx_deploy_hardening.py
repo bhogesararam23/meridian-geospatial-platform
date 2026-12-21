@@ -30,6 +30,18 @@ class NginxDeployHardeningTest(unittest.TestCase):
         self.assertIn('href="/app.css"', html)
         self.assertIn('src="/importmap.json"', html)
 
+    def test_dockerignore_allows_render_browser_config(self):
+        """Dockerfile COPY scripts/render_browser_config.py must not be excluded."""
+        dockerignore = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+        lines = [ln.strip() for ln in dockerignore if ln.strip() and not ln.strip().startswith("#")]
+        self.assertIn("!scripts/render_browser_config.py", lines)
+        if "scripts/" in lines:
+            self.assertGreater(
+                lines.index("!scripts/render_browser_config.py"),
+                lines.index("scripts/"),
+                "negation must come after scripts/ in .dockerignore",
+            )
+
     def test_nginx_syntax(self):
         """nginx -t with our conf.d snippet (matches deployment-config CI)."""
         if subprocess.run(["docker", "version"], capture_output=True).returncode != 0:
