@@ -37,6 +37,85 @@ MANIFEST_NAME = "manifest.json"
 MANIFEST_SCHEMA = "1.0"
 MANIFEST_SCHEMA_SUBSET = "2.0"
 PACKAGE_SUFFIX = ".mrregion"
+MAX_MANIFEST_BYTES = 8 * 1024 * 1024          # 8 MiB cap on manifest.json
+DEFAULT_MAX_EXTRACT_BYTES = 2 * 1024 ** 3     # 2 GiB decompression cap
+DEFAULT_MAX_EXTRACT_FILES = 1024
+
+
+class PackageSecurityError(ValueError):
+    """Raised when a .mrregion archive fails path-traversal or decompression checks."""
+
+
+def _validate_arcname(arcname: str) -> str:
+    """Reject absolute paths, Windows drive letters, backslashes, and `..` traversal."""
+    if not arcname or "\x00" in arcname:
+        raise PackageSecurityError(f"invalid archive member name: {arcname!r}")
+    norm = arcname.replace("\\", "/")
+    if norm.startswith("/") or (len(norm) >= 2 and norm[1] == ":"):
+        raise PackageSecurityError(f"absolute archive member path denied: {arcname!r}")
+    parts = [p for p in norm.split("/") if p not in ("", ".")]
+    if not parts or any(p == ".." for p in parts):
+        raise PackageSecurityError(f"path traversal member denied: {arcname!r}")
+    return "/".join(parts)
+
+
+def _summarize_manifest_metadata(contents: list[dict], built_at: str) -> dict:
+    """Derive licence_summary, release_keys, dataset_inventory, coverage_summary,
+    temporal, and compatibility blocks from packaged content entries."""
+    domains: set[str] = set()
+    attributions: list[str] = []
+    release_keys: set[str] = set()
+    datasets: set[str] = set()
+    vector_count = 0
+    raster_count = 0
+    total_tiles = 0
+    min_z: int | None = None
+    max_z: int | None = None
+
+    for c in contents:
+        for d in c.get("licence_domains") or []:
+            domains.add(str(d))
+        attr = c.get("attribution")
+        if attr and str(attr) not in attributions:
+            attributions.append(str(attr))
+        if c.get("release_key"):
+            release_keys.add(str(c["release_key"]))
+        if c.get("dataset_id"):
+            datasets.add(str(c["dataset_id"]))
+        if c.get("kind") == "vector_tiles":
+            vector_count += 1
+            total_tiles += int(c.get("tile_count") or 0)
+        elif c.get("kind") == "raster_cog":
+            raster_count += 1
+        if c.get("min_zoom") is not None:
+            z0 = int(c["min_zoom"])
+            min_z = z0 if min_z is None else min(min_z, z0)
+        if c.get("max_zoom") is not None:
+            z1 = int(c["max_zoom"])
+            max_z = z1 if max_z is None else max(max_z, z1)
+
+    return {
+        "licence_summary": {
+            "domains": sorted(domains),
+            "attributions": attributions,
+        },
+        "release_keys": sorted(release_keys),
+        "dataset_inventory": sorted(datasets),
+        "coverage_summary": {
+            "vector_tilesets": vector_count,
+            "raster_layers": raster_count,
+            "total_vector_tiles": total_tiles,
+            "min_zoom": min_z,
+            "max_zoom": max_z,
+        },
+        "temporal": {
+            "built_at": built_at,
+        },
+        "compatibility": {
+            "min_meridian_version": "0.1",
+            "format": "mrregion-zip",
+        },
+    }
 
 
 def _norm_bounds(bounds) -> dict | None:
@@ -203,6 +282,7 @@ def build_region(conn, *, region_id: str, name: str,
     if not entries:
         raise ValueError("no active artifacts match the region bounds")
 
+    built_at = datetime.now(timezone.utc).isoformat()
     manifest = {
         "schema_version": (MANIFEST_SCHEMA_SUBSET if subset
                            else MANIFEST_SCHEMA),
@@ -211,7 +291,7 @@ def build_region(conn, *, region_id: str, name: str,
         "region_id": region_id,
         "name": name,
         "bounds": b,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": built_at,
         "created_by": created_by,
         "generator": "meridian.region.package",
         "contents": [],
@@ -228,6 +308,7 @@ def build_region(conn, *, region_id: str, name: str,
                 _write_member(zf, e)
             manifest["contents"].append({
                 k: v for k, v in e.items() if k != "locator"})
+        manifest.update(_summarize_manifest_metadata(manifest["contents"], built_at))
         zf.writestr(MANIFEST_NAME,
                     json.dumps(manifest, indent=2, sort_keys=True))
     return manifest
@@ -235,7 +316,18 @@ def build_region(conn, *, region_id: str, name: str,
 
 def load_manifest(path: str | Path) -> dict:
     with zipfile.ZipFile(path) as zf:
-        return json.loads(zf.read(MANIFEST_NAME))
+        info = zf.getinfo(MANIFEST_NAME)
+        if info.file_size > MAX_MANIFEST_BYTES:
+            raise PackageSecurityError(
+                f"manifest.json exceeds {MAX_MANIFEST_BYTES} bytes cap"
+            )
+        with zf.open(info) as f:
+            raw = f.read(MAX_MANIFEST_BYTES + 1)
+        if len(raw) > MAX_MANIFEST_BYTES:
+            raise PackageSecurityError(
+                f"manifest.json decompressed beyond {MAX_MANIFEST_BYTES} bytes cap"
+            )
+        return json.loads(raw.decode("utf-8"))
 
 
 def _deep_check(zf, c: dict, bounds: dict | None, errors: list) -> None:
@@ -293,21 +385,32 @@ def verify_package(path: str | Path, deep: bool = False) -> dict:
     n = 0
     with zipfile.ZipFile(path) as zf:
         names = set(zf.namelist())
+        for raw_name in names:
+            try:
+                _validate_arcname(raw_name)
+            except PackageSecurityError as exc:
+                errors.append(str(exc))
         for c in manifest.get("contents", []):
             n += 1
             arc = c["arcname"]
+            try:
+                _validate_arcname(arc)
+            except PackageSecurityError as exc:
+                errors.append(f"{c['id']}: {exc}")
+                continue
             if arc not in names:
                 errors.append(f"{c['id']}: missing {arc}")
                 continue
             h = hashlib.sha256()
+            actual_bytes = 0
             with zf.open(arc) as f:
                 for chunk in iter(lambda: f.read(1 << 20), b""):
                     h.update(chunk)
+                    actual_bytes += len(chunk)
             if h.hexdigest() != c["sha256"]:
                 errors.append(f"{c['id']}: sha256 mismatch")
-            info = zf.getinfo(arc)
             if c.get("size_bytes") is not None \
-                    and info.file_size != c["size_bytes"]:
+                    and actual_bytes != c["size_bytes"]:
                 errors.append(f"{c['id']}: size mismatch")
             if deep and c.get("subset") and not any(
                     e.startswith(f"{c['id']}:") for e in errors):
@@ -318,3 +421,60 @@ def verify_package(path: str | Path, deep: bool = False) -> dict:
     return {"ok": not errors, "entries": n, "errors": errors,
             "deep": deep, "schema_version": manifest.get("schema_version"),
             "subset": bool(manifest.get("subset"))}
+
+
+def extract_package_safe(
+    path: str | Path,
+    dest_dir: str | Path,
+    *,
+    max_total_bytes: int = DEFAULT_MAX_EXTRACT_BYTES,
+    max_files: int = DEFAULT_MAX_EXTRACT_FILES,
+    verify_first: bool = True,
+) -> dict:
+    """Safely extract a `.mrregion` archive with zip-slip & bomb defenses.
+
+    Refuses path traversal, absolute paths, excessive file counts, and
+    decompression beyond ``max_total_bytes``. Verifies SHA-256 checksums
+    against ``manifest.json`` before extraction when ``verify_first=True``.
+    """
+    pkg_path = Path(path)
+    if verify_first:
+        v = verify_package(pkg_path, deep=False)
+        if not v["ok"]:
+            raise PackageSecurityError(
+                f"package verification failed: {'; '.join(v['errors'])}"
+            )
+    dest = Path(dest_dir).resolve()
+    dest.mkdir(parents=True, exist_ok=True)
+    extracted: list[str] = []
+    total_bytes = 0
+    with zipfile.ZipFile(pkg_path) as zf:
+        infos = zf.infolist()
+        if len(infos) > max_files:
+            raise PackageSecurityError(
+                f"archive contains {len(infos)} members > max_files={max_files}"
+            )
+        for info in infos:
+            if info.is_dir():
+                continue
+            safe_rel = _validate_arcname(info.filename)
+            target = (dest / safe_rel).resolve()
+            try:
+                target.relative_to(dest)
+            except ValueError as exc:
+                raise PackageSecurityError(
+                    f"member {info.filename!r} escapes destination directory"
+                ) from exc
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(info) as src, open(target, "wb") as dst:
+                for chunk in iter(lambda: src.read(65536), b""):
+                    total_bytes += len(chunk)
+                    if total_bytes > max_total_bytes:
+                        dst.close()
+                        target.unlink(missing_ok=True)
+                        raise PackageSecurityError(
+                            f"decompression exceeded max_total_bytes={max_total_bytes}"
+                        )
+                    dst.write(chunk)
+            extracted.append(safe_rel)
+    return {"ok": True, "dest": str(dest), "files": extracted, "total_bytes": total_bytes}
