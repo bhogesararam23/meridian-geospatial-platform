@@ -341,8 +341,10 @@ class GatewayHardeningTests(unittest.TestCase):
         empty DB still yields the full shape with empty/null families."""
         from meridian.gateway import catalogue
         cov = catalogue.coverage(self.conn)
-        self.assertEqual(set(cov), {"vector_tiles", "raster_tiles",
-                                    "routing", "search"})
+        self.assertEqual(set(cov), {
+            "vector_tiles", "raster_tiles", "routing", "search",
+            "states_vocabulary", "dimensions", "known_gaps",
+        })
         self.assertEqual(cov["vector_tiles"], [])
         self.assertIsNone(cov["routing"])
         self.assertIsNone(cov["search"])
