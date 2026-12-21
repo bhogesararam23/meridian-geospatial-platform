@@ -11,7 +11,7 @@ import math
 from pathlib import Path
 from typing import Callable
 
-from .normalize import fold_name
+from .normalize import fold_text
 
 DEFAULT_DATASET_PATH = (
     Path(__file__).resolve().parents[2]
@@ -47,11 +47,11 @@ def load_independent_dataset(path: str | Path = DEFAULT_DATASET_PATH) -> dict:
 
 
 def _result_matches_case(hit: dict, case: dict) -> bool:
-    accepted = {fold_name(n) for n in (case.get("accepted_names") or []) if n}
-    hit_names = {fold_name(hit.get("name") or "")}
+    accepted = {fold_text(n) for n in (case.get("accepted_names") or []) if n}
+    hit_names = {fold_text(hit.get("name") or "")}
     for alt in hit.get("alt_names") or []:
         if alt:
-            hit_names.add(fold_name(str(alt)))
+            hit_names.add(fold_text(str(alt)))
     if accepted and not (accepted & hit_names):
         return False
     exp_cc = case.get("expected_country")

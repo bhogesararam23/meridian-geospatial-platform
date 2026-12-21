@@ -14,7 +14,7 @@ from meridian.search.independent_eval import (  # noqa: E402
     evaluate_search,
     load_independent_dataset,
 )
-from meridian.search.normalize import fold_name  # noqa: E402
+from meridian.search.normalize import fold_text  # noqa: E402
 
 
 # Minimal multi-region reference corpus for harness verification (DE + NL + MD)
@@ -40,13 +40,13 @@ _CORPUS = [
 
 
 def _simple_search(query: str, country_filter: str | None) -> list[dict]:
-    q = fold_name(query.split(",")[0])
+    q = fold_text(query.split(",")[0])
     out = []
     for row in _CORPUS:
         if country_filter and row["country_code"] != country_filter:
             continue
         names = [row["name"], *row["alt_names"]]
-        best = max(SequenceMatcher(None, q, fold_name(n)).ratio() for n in names)
+        best = max(SequenceMatcher(None, q, fold_text(n)).ratio() for n in names)
         if best >= 0.80:
             out.append({**row, "score": best})
     out.sort(key=lambda r: r["score"], reverse=True)
