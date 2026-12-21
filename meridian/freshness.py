@@ -341,3 +341,108 @@ def rebuild_plan(conn) -> dict:
         items.append(item)
     return {"changed": sum(1 for i in items if i["status"] == "changed"),
             "items": items}
+
+
+_CADENCE_DAYS: dict[str, int] = {
+    "daily": 3,
+    "weekly": 14,
+    "monthly": 45,
+    "quarterly": 120,
+    "annual": 400,
+    "biannual": 210,
+}
+
+
+def evaluate_staleness(
+    observed_at: str | None,
+    cadence: str | None,
+    *,
+    now=None,
+) -> dict:
+    """Classify a source's freshness against its declared update cadence (GEO-0015 / Workstream J).
+
+    Returns ``status`` in {``fresh``, ``aging``, ``stale``, ``unknown``} plus ``age_days``.
+    """
+    from datetime import datetime, timezone
+
+    if not observed_at:
+        return {"status": "unknown", "age_days": None, "warning": "no observation timestamp"}
+    s = str(observed_at).strip()
+    if s.endswith("Z"):
+        s = s[:-1] + "+00:00"
+    try:
+        obs = datetime.fromisoformat(s)
+    except ValueError:
+        return {"status": "unknown", "age_days": None, "warning": f"unparseable timestamp: {observed_at!r}"}
+    if obs.tzinfo is None:
+        obs = obs.replace(tzinfo=timezone.utc)
+    ref = now if now is not None else datetime.now(timezone.utc)
+    if ref.tzinfo is None:
+        ref = ref.replace(tzinfo=timezone.utc)
+    age_days = max(0.0, (ref - obs).total_seconds() / 86400.0)
+    limit = _CADENCE_DAYS.get((cadence or "").strip().lower())
+    if limit is None:
+        return {"status": "unknown", "age_days": round(age_days, 1),
+                "warning": f"cadence {cadence!r} has no deterministic staleness threshold"}
+    if age_days >= limit:
+        return {"status": "stale", "age_days": round(age_days, 1), "threshold_days": limit,
+                "warning": f"source age {age_days:.1f}d exceeds {cadence} threshold ({limit}d)"}
+    if age_days >= limit * 0.75:
+        return {"status": "aging", "age_days": round(age_days, 1), "threshold_days": limit,
+                "warning": f"source age {age_days:.1f}d approaching {cadence} threshold ({limit}d)"}
+    return {"status": "fresh", "age_days": round(age_days, 1), "threshold_days": limit, "warning": None}
+
+
+def diff_geojson_snapshots(
+    prev_path,
+    curr_path,
+    *,
+    id_field: str | None = None,
+) -> dict:
+    """Compare two immutable GeoJSON FeatureCollection snapshots at feature level.
+
+    Hashes each feature canonically without mutating either snapshot file.
+    Returns counts and changed feature IDs (capped for bounded output).
+    """
+    import hashlib
+    import json
+    from pathlib import Path
+
+    def _index(p: Path) -> tuple[str, dict[str, str]]:
+        raw = p.read_bytes()
+        sha = hashlib.sha256(raw).hexdigest()
+        doc = json.loads(raw.decode("utf-8"))
+        feats = doc.get("features") if isinstance(doc, dict) else []
+        idx: dict[str, str] = {}
+        for i, f in enumerate(feats or []):
+            fid = None
+            if id_field and isinstance(f.get("properties"), dict):
+                fid = f["properties"].get(id_field)
+            if fid is None:
+                fid = f.get("id")
+            if fid is None:
+                fid = f"__idx_{i}"
+            canonical = json.dumps(f, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            idx[str(fid)] = hashlib.sha256(canonical).hexdigest()
+        return sha, idx
+
+    prev_sha, prev_idx = _index(Path(prev_path))
+    curr_sha, curr_idx = _index(Path(curr_path))
+    prev_keys, curr_keys = set(prev_idx), set(curr_idx)
+    added = sorted(curr_keys - prev_keys)
+    removed = sorted(prev_keys - curr_keys)
+    common = prev_keys & curr_keys
+    modified = sorted(k for k in common if prev_idx[k] != curr_idx[k])
+    unchanged = len(common) - len(modified)
+    return {
+        "prev_sha256": prev_sha,
+        "curr_sha256": curr_sha,
+        "identical_bytes": prev_sha == curr_sha,
+        "added": len(added),
+        "removed": len(removed),
+        "modified": len(modified),
+        "unchanged": unchanged,
+        "added_ids_sample": added[:50],
+        "removed_ids_sample": removed[:50],
+        "modified_ids_sample": modified[:50],
+    }
