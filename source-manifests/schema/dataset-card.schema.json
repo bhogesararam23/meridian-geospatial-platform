@@ -212,10 +212,14 @@
           "additionalProperties": false,
           "required": ["status", "method", "evaluated_at"],
           "properties": {
-            "status": { "enum": ["verified", "unverified", "conflicting", "unknown"] },
+            "status": { "enum": ["verified", "rule_admitted", "unverified", "conflicting", "unknown"] },
             "method": { "type": "string", "description": "How the licence was established (e.g. 'licence text read', 'publisher FAQ', 'SPDX field audit')." },
             "evaluated_at": { "type": "string", "format": "date" },
-            "reviewed_by": { "type": ["string", "null"], "description": "Agent/human identifier or 'unassigned'." }
+            "reviewed_by": { "type": ["string", "null"], "description": "Agent/human identifier or 'unassigned'." },
+            "rule_version": { "type": ["string", "null"], "description": "Version of automated admission rules when status is rule_admitted." },
+            "observed_at": { "type": ["string", "null"], "description": "ISO-8601 UTC timestamp when upstream licence evidence was observed." },
+            "decided_at": { "type": ["string", "null"], "description": "ISO-8601 UTC timestamp when admission decision was recorded." },
+            "expires_at": { "type": ["string", "null"], "description": "Optional ISO-8601 UTC timestamp after which admission is stale." }
           }
         }
       }
@@ -229,7 +233,7 @@
       "default": false,
       "description": "True for datasets confined to isolated evaluation domains (e.g. OSM-derived ODbL themes). Such records can never reach acquisition eligibility regardless of admission_status."
     },
-    "evaluation_status": { "enum": ["discovered", "under_evaluation", "verified", "rejected"] },
+    "evaluation_status": { "enum": ["discovered", "under_evaluation", "rule_admitted", "verified", "rejected"] },
     "admission_status": {
       "enum": ["candidate", "accepted", "accepted_with_restrictions", "quarantined", "rejected", "deprecated"],
       "description": "Policy §9 vocabulary verbatim. Only accepted/accepted_with_restrictions are acquisition-eligible."
@@ -278,6 +282,8 @@
             "description": "Claims this evidence backs: 'licence', 'publisher', 'coverage', 'access', 'quality', 'identity'."
           },
           "checked_at": { "type": "string", "format": "date" },
+          "observed_at": { "type": ["string", "null"], "description": "ISO-8601 UTC timestamp when this evidence was observed." },
+          "sha256": { "type": ["string", "null"], "pattern": "^[a-f0-9]{64}$" },
           "result": { "enum": ["ok", "failed", "unclear"] },
           "notes": { "type": "string" }
         }
@@ -315,10 +321,14 @@
           "additionalProperties": false,
           "required": ["status", "method", "evaluated_at"],
           "properties": {
-            "status": { "enum": ["verified", "unverified", "conflicting", "unknown"] },
+            "status": { "enum": ["verified", "rule_admitted", "unverified", "conflicting", "unknown"] },
             "method": { "type": "string" },
             "evaluated_at": { "type": "string", "format": "date" },
-            "reviewed_by": { "type": ["string", "null"] }
+            "reviewed_by": { "type": ["string", "null"] },
+            "rule_version": { "type": ["string", "null"] },
+            "observed_at": { "type": ["string", "null"] },
+            "decided_at": { "type": ["string", "null"] },
+            "expires_at": { "type": ["string", "null"] }
           }
         }
       }

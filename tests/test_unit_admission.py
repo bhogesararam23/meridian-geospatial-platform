@@ -180,6 +180,137 @@ class ClassifyTest(unittest.TestCase):
             U.fetch_geoboundaries_index("../ADM1", fetch=lambda u: body)
 
 
+class _StubAdmissionConn:
+    """Minimal in-memory DB stub for offline #56 admission evidence tests."""
+
+    def __init__(self, row):
+        self._row = row
+
+    def execute(self, sql, params=()):
+        return self
+
+    def fetchone(self):
+        return self._row
+
+
+class AdmissionEvidenceHonestyTest(unittest.TestCase):
+    """Issue #56 / GEO-0015 Workstream E: rule-based admission is not 'verified'
+    and evidence is dated at observation time, not at card-use time."""
+
+    def setUp(self):
+        self.base = json.loads(
+            (ROOT / "source-manifests/datasets/geoboundaries.json").read_text(encoding="utf-8")
+        )
+        self.schema = json.loads(
+            (ROOT / "source-manifests/schema/dataset-card.schema.json").read_text(encoding="utf-8")
+        )
+
+    def _row(self, *, verification_status="rule_admitted",
+             observed_at="2025-11-03T10:15:00Z",
+             decided_at="2025-11-03T10:16:00Z",
+             expires_at="2026-05-02T10:15:00Z",
+             requires_re_evaluation=False,
+             rule_version=U.RULE_VERSION):
+        return (
+            "admitted", "open", "CC-BY-4.0",
+            "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "recognised open licence; " + U.METHOD,
+            "NZL-ADM1-1", GJ.format("NZL"),
+            "https://www.geoboundaries.org/api/current/gbOpen/ALL/ADM1/",
+            "b" * 64, decided_at,
+            verification_status, rule_version, observed_at, expires_at,
+            U.LICENCE_DOC_URLS["CC-BY-4.0"], "c" * 64,
+            requires_re_evaluation,
+        )
+
+    def test_rule_based_card_is_rule_admitted_and_dated_at_observation(self):
+        from datetime import datetime, timezone
+        from meridian.acquire.policy import check_eligibility
+
+        conn = _StubAdmissionConn(self._row())
+        now_fresh = datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc)
+        card = U.admitted_unit_card(
+            conn, self.base, "NZL-ADM1", GJ.format("NZL"), now=now_fresh
+        )
+        ver = card["licence"]["verification"]
+        self.assertEqual(ver["status"], "rule_admitted")
+        self.assertNotEqual(ver["status"], "verified")
+        self.assertEqual(card["evaluation_status"], "rule_admitted")
+        self.assertEqual(ver["evaluated_at"], "2025-11-03")
+        self.assertEqual(ver["observed_at"], "2025-11-03T10:15:00Z")
+        self.assertEqual(ver["decided_at"], "2025-11-03T10:16:00Z")
+        self.assertEqual(ver["rule_version"], U.RULE_VERSION)
+        self.assertEqual(card["licence"]["licence_url"], U.LICENCE_DOC_URLS["CC-BY-4.0"])
+        ev = card["evidence"][-1]
+        self.assertEqual(ev["checked_at"], "2025-11-03")
+        self.assertEqual(ev["observed_at"], "2025-11-03T10:15:00Z")
+        self.assertEqual(ev["sha256"], "c" * 64)
+        self.assertEqual(check_eligibility(card, now=now_fresh), [])
+
+        # Schema-valid against dataset-card.schema.json
+        import jsonschema
+        jsonschema.validate(instance=card, schema=self.schema)
+
+    def test_stale_admission_is_refused_fail_closed(self):
+        from datetime import datetime, timezone
+        from meridian.acquire.policy import check_eligibility
+
+        conn = _StubAdmissionConn(self._row(expires_at="2026-01-01T00:00:00Z"))
+        after_expiry = datetime(2026, 1, 2, 0, 0, tzinfo=timezone.utc)
+        with self.assertRaises(PermissionError):
+            U.admitted_unit_card(
+                conn, self.base, "NZL-ADM1", GJ.format("NZL"), now=after_expiry
+            )
+        # Even if materialized earlier, policy gate also rejects expired card
+        before_expiry = datetime(2025, 12, 31, 0, 0, tzinfo=timezone.utc)
+        card = U.admitted_unit_card(
+            conn, self.base, "NZL-ADM1", GJ.format("NZL"), now=before_expiry
+        )
+        reasons = check_eligibility(card, now=after_expiry)
+        self.assertTrue(any("expired" in r for r in reasons), reasons)
+
+    def test_re_evaluation_flag_and_unverified_status_refused(self):
+        from datetime import datetime, timezone
+
+        now_fresh = datetime(2026, 1, 15, tzinfo=timezone.utc)
+        with self.assertRaises(PermissionError):
+            U.admitted_unit_card(
+                _StubAdmissionConn(self._row(requires_re_evaluation=True)),
+                self.base, "NZL-ADM1", GJ.format("NZL"), now=now_fresh,
+            )
+        with self.assertRaises(PermissionError):
+            U.admitted_unit_card(
+                _StubAdmissionConn(self._row(verification_status="unverified")),
+                self.base, "NZL-ADM1", GJ.format("NZL"), now=now_fresh,
+            )
+
+    def test_blanket_dataset_rule_admitted_card_denied_by_policy(self):
+        from datetime import datetime, timezone
+        from meridian.acquire.policy import check_eligibility
+
+        now_fresh = datetime(2026, 1, 15, tzinfo=timezone.utc)
+        card = U.admitted_unit_card(
+            _StubAdmissionConn(self._row()),
+            self.base, "NZL-ADM1", GJ.format("NZL"), now=now_fresh,
+        )
+        card["licence"]["scope"] = "dataset"
+        reasons = check_eligibility(card, now=now_fresh)
+        self.assertTrue(any("asset scope" in r for r in reasons), reasons)
+
+    def test_independently_verified_maps_to_verified(self):
+        from datetime import datetime, timezone
+        from meridian.acquire.policy import check_eligibility
+
+        now_fresh = datetime(2026, 1, 15, tzinfo=timezone.utc)
+        card = U.admitted_unit_card(
+            _StubAdmissionConn(self._row(verification_status="independently_verified")),
+            self.base, "NZL-ADM1", GJ.format("NZL"), now=now_fresh,
+        )
+        self.assertEqual(card["licence"]["verification"]["status"], "verified")
+        self.assertEqual(card["evaluation_status"], "verified")
+        self.assertEqual(check_eligibility(card, now=now_fresh), [])
+
+
 @requires_pg
 class AdmissionGateTest(unittest.TestCase):
     def setUp(self):
@@ -206,6 +337,8 @@ class AdmissionGateTest(unittest.TestCase):
         self.assertEqual(check_eligibility(card), [])
         self.assertEqual(card["licence"]["spdx_id"], "CC-BY-4.0")
         self.assertEqual(card["licence"]["scope"], "asset")
+        self.assertEqual(card["licence"]["verification"]["status"], "rule_admitted")
+        self.assertEqual(card["evaluation_status"], "rule_admitted")
         self.assertEqual(card["admission_status"], "accepted_with_restrictions")
 
     def test_quarantined_and_unknown_units_are_refused(self):
