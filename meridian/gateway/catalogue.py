@@ -79,6 +79,11 @@ def list_datasets(conn) -> list[dict]:
         if status not in ("accepted", "accepted_with_restrictions"):
             continue
         lic = rec.get("licence") or {}
+        ver = lic.get("verification") or {}
+        perms = lic.get("permissions") or {}
+        qual = rec.get("quality") or {}
+        cur_rel = rec.get("current_release") or {}
+        dates = rec.get("dates") or {}
         # dataset_releases is the canonical per-dataset release
         # registry (text release_id); the M5 publication `releases`
         # table is a separate uuid-keyed unit surfaced via
@@ -89,11 +94,35 @@ def list_datasets(conn) -> list[dict]:
         out.append({
             "dataset_id": r[0], "provider_id": r[1],
             "title": rec.get("title"), "category": rec.get("category"),
+            "version": cur_rel.get("version"),
             "admission_status": status,
             "licence_domain": rec.get("licence_domain"),
-            "licence": {"name": lic.get("name"),
-                        "attribution": lic.get("attribution"),
-                        "restrictions": lic.get("restrictions") or []},
+            "licence": {
+                "name": lic.get("name"),
+                "spdx_id": lic.get("spdx_id"),
+                "licence_url": lic.get("licence_url"),
+                "attribution": lic.get("attribution"),
+                "restrictions": lic.get("restrictions") or [],
+                "permissions": {
+                    "redistribution": perms.get("redistribution", "unknown"),
+                    "commercial_use": perms.get("commercial_use", "unknown"),
+                    "share_alike": perms.get("share_alike", "unknown"),
+                },
+                "verification": {
+                    "status": ver.get("status", "unknown"),
+                    "evaluated_at": ver.get("evaluated_at"),
+                    "observed_at": ver.get("observed_at"),
+                    "rule_version": ver.get("rule_version"),
+                },
+            },
+            "independently_verified": ver.get("status") == "verified",
+            "redistributable": perms.get("redistribution") == "yes",
+            "dates": {
+                "published": dates.get("published"),
+                "last_updated": dates.get("last_updated"),
+                "licence_evaluated": dates.get("licence_evaluated"),
+            },
+            "known_limitations": qual.get("known_limitations") or [],
             "coverage": rec.get("coverage"),
             "quality": rec.get("quality"),
             "provider": (rec.get("provenance") or {})
@@ -279,25 +308,40 @@ def coverage(conn) -> dict:
         "SELECT status, doc_count FROM search_index_generations"
         " WHERE status='active' ORDER BY created_at DESC LIMIT 1"
         ).fetchone()
+    vt_list = [{
+        "tileset_key": t[0], "matrix": t[1],
+        "min_zoom": t[2], "max_zoom": t[3], "tile_count": t[4],
+        "bounds": t[5],
+        "features_rejected": t[6]} for t in tiles]
+    rt_list = [{
+        "tileset_key": r[0], "generation": r[1],
+        "min_zoom": r[2], "max_zoom": r[3], "format": r[4],
+        "asset_key": r[5], "bounds": r[6]} for r in raster]
+    route_obj = ({
+        "status": route[0], "node_count": route[1],
+        "edge_count": route[2],
+        "bounds": {"west": route[3], "south": route[4],
+                   "east": route[5], "north": route[6]}}
+        if route else None)
+    search_obj = ({
+        "status": search[0], "documents": search[1],
+        "scope": "global"} if search else None)
+
+    from ..coverage import classify_coverage_dimensions
+    intel = classify_coverage_dimensions(
+        vector_tilesets=vt_list,
+        raster_tilesets=rt_list,
+        routing=route_obj,
+        search=search_obj,
+    )
     return {
-        "vector_tiles": [{
-            "tileset_key": t[0], "matrix": t[1],
-            "min_zoom": t[2], "max_zoom": t[3], "tile_count": t[4],
-            "bounds": t[5],
-            "features_rejected": t[6]} for t in tiles],
-        "raster_tiles": [{
-            "tileset_key": r[0], "generation": r[1],
-            "min_zoom": r[2], "max_zoom": r[3], "format": r[4],
-            "asset_key": r[5], "bounds": r[6]} for r in raster],
-        "routing": ({
-            "status": route[0], "node_count": route[1],
-            "edge_count": route[2],
-            "bounds": {"west": route[3], "south": route[4],
-                       "east": route[5], "north": route[6]}}
-            if route else None),
-        "search": ({
-            "status": search[0], "documents": search[1],
-            "scope": "global"} if search else None),
+        "vector_tiles": vt_list,
+        "raster_tiles": rt_list,
+        "routing": route_obj,
+        "search": search_obj,
+        "states_vocabulary": intel["states_vocabulary"],
+        "dimensions": intel["dimensions"],
+        "known_gaps": intel["known_gaps"],
     }
 
 

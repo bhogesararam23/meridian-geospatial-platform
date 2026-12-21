@@ -21,6 +21,111 @@ from __future__ import annotations
 MAX_LAT = 85.0511287798
 BASE_ZOOM = 8
 
+# Explicit coverage states (GEO-0015 / Workstream G): never conflate
+# staged existence with published, API-served, or independently verified data.
+COVERAGE_STATES = (
+    "exists",
+    "published",
+    "api_available",
+    "verified",
+    "incomplete",
+    "unavailable",
+)
+
+
+def classify_coverage_dimensions(
+    *,
+    vector_tilesets: list[dict] | None = None,
+    raster_tilesets: list[dict] | None = None,
+    routing: dict | None = None,
+    search: dict | None = None,
+    address_count: int = 0,
+    admin_entity_count: int = 0,
+    staged_only_count: int = 0,
+    published_dataset_count: int = 0,
+    independently_verified_datasets: int = 0,
+    known_gaps: list[str] | None = None,
+) -> dict:
+    """Build a multi-dimensional coverage report distinguishing
+    exists / published / api_available / verified / incomplete / unavailable."""
+    vt = list(vector_tilesets or [])
+    rt = list(raster_tilesets or [])
+    gaps = list(known_gaps or [])
+
+    if vt:
+        tile_total = sum(int(t.get("tile_count") or 0) for t in vt)
+        vt_state = "api_available" if tile_total > 0 else "published"
+    else:
+        tile_total = 0
+        vt_state = "unavailable"
+        gaps.append("No active vector tileset published.")
+
+    rt_state = "api_available" if rt else "unavailable"
+
+    if search and int(search.get("documents") or 0) > 0:
+        search_state = "api_available"
+    elif staged_only_count > 0:
+        search_state = "exists"
+        gaps.append("Staged source records exist but are not published to an active search generation.")
+    else:
+        search_state = "unavailable"
+        gaps.append("No active search index generation.")
+
+    if routing and int(routing.get("edge_count") or 0) > 0:
+        routing_state = "incomplete"  # TIGER edges carry oneway=unknown / estimated speeds
+        gaps.append("Road routing uses estimated speeds and undisclosed/unknown directionality where not asserted.")
+    else:
+        routing_state = "unavailable"
+        gaps.append("No active road routing generation.")
+
+    if address_count > 0:
+        addr_state = "published"
+    else:
+        addr_state = "unavailable"
+        gaps.append("No street-address points published in this stack.")
+
+    if admin_entity_count > 0:
+        admin_state = "published"
+    elif staged_only_count > 0:
+        admin_state = "exists"
+    else:
+        admin_state = "unavailable"
+
+    if published_dataset_count > 0 and independently_verified_datasets >= published_dataset_count:
+        prov_state = "verified"
+    elif published_dataset_count > 0:
+        prov_state = "incomplete"
+    else:
+        prov_state = "unavailable"
+
+    return {
+        "states_vocabulary": list(COVERAGE_STATES),
+        "dimensions": {
+            "administrative": {"state": admin_state, "entity_count": int(admin_entity_count)},
+            "search": {
+                "state": search_state,
+                "documents": int((search or {}).get("documents") or 0),
+            },
+            "streets_and_addresses": {"state": addr_state, "address_count": int(address_count)},
+            "roads_and_routing": {
+                "state": routing_state,
+                "edge_count": int((routing or {}).get("edge_count") or 0),
+            },
+            "vector_tiles": {
+                "state": vt_state,
+                "tileset_count": len(vt),
+                "tile_count": tile_total,
+            },
+            "raster": {"state": rt_state, "tileset_count": len(rt)},
+            "provenance": {
+                "state": prov_state,
+                "published_datasets": int(published_dataset_count),
+                "independently_verified_datasets": int(independently_verified_datasets),
+            },
+        },
+        "known_gaps": gaps,
+    }
+
 
 def _tile_sql(zoom: int) -> tuple[str, str]:
     n = 2 ** zoom
