@@ -31,7 +31,16 @@ from difflib import SequenceMatcher
 
 from psycopg.types.json import Jsonb
 
-MATCHER_VERSION = "1.0"
+MATCHER_VERSION = "1.1"
+
+MATCH_TIERS = (
+    "exact_identity",
+    "strong_match",
+    "probable_match",
+    "ambiguous_match",
+    "distinct",
+    "insufficient_evidence",
+)
 
 DEFAULT_CONFIG = {
     "entity_class": None,          # restrict candidates to this class
@@ -44,8 +53,102 @@ DEFAULT_CONFIG = {
                 "feature_class": 0.10, "geometry": 0.20},
     "strong": 0.80,                # score >= strong -> 'strong'
     "possible": 0.50,              # score >= possible -> 'possible'
+    "exact": 0.90,                 # external_id==1.0 & score >= exact -> 'exact_identity'
+    "ambiguity_margin": 0.08,      # runner-up within margin -> 'ambiguous_match'
     "name_block_prefix": 4,
 }
+
+
+def classify_match_tier(
+    score: float,
+    signals: dict,
+    *,
+    runner_up_score: float | None = None,
+    cfg: dict | None = None,
+) -> dict:
+    """Classify a scored candidate into one of 6 explicit ER tiers (GEO-0015 / Workstream D).
+
+    Never authorizes automatic merging of uncertain matches: only ``exact_identity``
+    and corroborated ``strong_match`` may even be proposed for confirmation via the
+    governed proposal/policy pipeline; ``probable_match``, ``ambiguous_match``,
+    ``distinct``, and ``insufficient_evidence`` always set ``auto_merge_allowed=False``.
+    """
+    c = dict(DEFAULT_CONFIG)
+    c.update(cfg or {})
+    scored_keys = [k for k in ("external_id", "name", "feature_class", "geometry")
+                   if signals.get(k) is not None]
+    if not scored_keys:
+        return {
+            "tier": "insufficient_evidence",
+            "auto_merge_allowed": False,
+            "rationale": "no usable identity, name, class, or CRS-declared geometry signals",
+        }
+
+    ext = signals.get("external_id")
+    geom = signals.get("geometry")
+    strong_th = float(c["strong"])
+    possible_th = float(c["possible"])
+    exact_th = float(c.get("exact", 0.90))
+    margin = float(c.get("ambiguity_margin", 0.08))
+
+    if score < possible_th:
+        return {
+            "tier": "distinct",
+            "auto_merge_allowed": False,
+            "rationale": f"score={score:.3f} below possible threshold {possible_th:.2f}",
+        }
+
+    corroborated = (ext == 1.0) or ((geom or 0.0) >= 0.5)
+    close_runner_up = (
+        runner_up_score is not None
+        and runner_up_score >= possible_th
+        and (score - runner_up_score) <= margin
+    )
+
+    if ext == 1.0 and (geom is None or geom >= 0.5) and score >= exact_th and not close_runner_up:
+        return {
+            "tier": "exact_identity",
+            "auto_merge_allowed": False,  # all canonical merges still go via proposal/policy
+            "proposal_eligible": True,
+            "rationale": f"confirmed external_id match with score={score:.3f}",
+        }
+
+    if close_runner_up:
+        return {
+            "tier": "ambiguous_match",
+            "auto_merge_allowed": False,
+            "proposal_eligible": False,
+            "rationale": (
+                f"competing candidate within margin {margin:.2f} "
+                f"(score={score:.3f} vs runner_up={runner_up_score:.3f})"
+            ),
+        }
+
+    if score >= strong_th and corroborated:
+        return {
+            "tier": "strong_match",
+            "auto_merge_allowed": False,
+            "proposal_eligible": True,
+            "rationale": f"corroborated score={score:.3f} >= strong threshold {strong_th:.2f}",
+        }
+
+    if score >= strong_th and not corroborated:
+        return {
+            "tier": "ambiguous_match",
+            "auto_merge_allowed": False,
+            "proposal_eligible": False,
+            "rationale": (
+                f"uncorroborated high score={score:.3f} (no external_id or near geometry; "
+                "homonym/Springfield guard)"
+            ),
+        }
+
+    return {
+        "tier": "probable_match",
+        "auto_merge_allowed": False,
+        "proposal_eligible": False,
+        "rationale": f"score={score:.3f} in probable band [{possible_th:.2f}, {strong_th:.2f})",
+    }
 
 _KNOWN_4326 = {"EPSG:4326", "OGC:CRS84", "urn:ogc:def:crs:OGC:1.3:CRS84",
                "CRS84", "WGS84", "EPSG:4326 lon/lat"}
@@ -324,11 +427,20 @@ class MatchEngine:
                 "has_geo_input": wkb_hex is not None,
                 "entities_with_geom": entities_with_geom,
             }
+            scored_cands: list[tuple[str, dict, float]] = []
             for eid in eids:
                 sig = self._signals(sr, eid, ctx, cfg)
                 score = self._score(sig, cfg)
-                if score < float(cfg["possible"]):
-                    continue
+                if score >= float(cfg["possible"]):
+                    scored_cands.append((eid, sig, score))
+            scored_cands.sort(key=lambda item: item[2], reverse=True)
+            for idx, (eid, sig, score) in enumerate(scored_cands):
+                runner_up = scored_cands[1][2] if idx == 0 and len(scored_cands) > 1 else (
+                    scored_cands[0][2] if idx > 0 else None
+                )
+                tier_info = classify_match_tier(
+                    score, sig, runner_up_score=runner_up, cfg=cfg
+                )
                 # 'strong' requires corroboration beyond name+class:
                 # an exact external-id hit or nearby geometry. Otherwise
                 # every same-name entity in the class would score ~1.0
@@ -337,7 +449,9 @@ class MatchEngine:
                 corroborated = (sig.get("external_id") == 1.0
                                 or (sig.get("geometry") or 0.0) >= 0.5)
                 decision = ("strong" if score >= float(cfg["strong"])
-                            and corroborated else "possible")
+                            and corroborated
+                            and tier_info["tier"] in ("exact_identity", "strong_match")
+                            else "possible")
                 exists = self.conn.execute(
                     "SELECT 1 FROM candidate_matches"
                     " WHERE source_record_id=%s AND entity_id=%s"
@@ -356,12 +470,16 @@ class MatchEngine:
                     "   WHERE superseded_at IS NULL DO NOTHING",
                     (sr["source_record_id"], eid, score,
                      Jsonb({"matcher": MATCHER_VERSION,
-                            "decision": decision, "config": cfg,
+                            "decision": decision,
+                            "tier": tier_info["tier"],
+                            "auto_merge_allowed": tier_info["auto_merge_allowed"],
+                            "config": cfg,
                             "signals": sig}),
                      decision, self.actor, MATCHER_VERSION,
                      float(cfg["strong"]), decision,
-                     f"score={score:.3f} thresholds strong>={cfg['strong']} "
-                     f"possible>={cfg['possible']}"))
+                     f"tier={tier_info['tier']} score={score:.3f} "
+                     f"thresholds strong>={cfg['strong']} "
+                     f"possible>={cfg['possible']} ({tier_info['rationale']})"))
                 if cur.rowcount == 0:
                     # lost a concurrent-insert race — pair already current
                     stats["skipped_existing"] += 1
