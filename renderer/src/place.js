@@ -83,6 +83,25 @@ export function describeCoverage(cov) {
   } else {
     lines.push(`${rasters.length} imagery or terrain layer${rasters.length === 1 ? " is" : "s are"} published.`);
   }
+  const dims = cov.dimensions && typeof cov.dimensions === "object" ? cov.dimensions : null;
+  if (dims) {
+    const addr = dims.streets_and_addresses?.state;
+    if (addr === "unavailable") {
+      lines.push("Street-address points are unavailable in this stack.");
+    } else if (addr) {
+      lines.push(`Street-address coverage: ${addr}.`);
+    }
+    const prov = dims.provenance?.state;
+    if (prov) {
+      lines.push(`Dataset provenance status: ${prov}.`);
+    }
+  }
+  const gaps = Array.isArray(cov.known_gaps) ? cov.known_gaps : [];
+  for (const gap of gaps.slice(0, 3)) {
+    if (typeof gap === "string" && gap.trim()) {
+      lines.push(`Limitation: ${gap.trim()}`);
+    }
+  }
   return {
     headline: tiles.length
       ? "What is published. This is not complete world coverage."

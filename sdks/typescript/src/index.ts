@@ -205,8 +205,35 @@ export interface DatasetInfo {
   provider_id?: string;
   title?: string;
   category?: string;
+  version?: string | null;
   admission_status?: string;
   licence_domain?: string;
+  independently_verified?: boolean;
+  redistributable?: boolean;
+  known_limitations?: string[];
+  dates?: {
+    published?: string | null;
+    last_updated?: string | null;
+    licence_evaluated?: string | null;
+  };
+  licence?: {
+    name?: string | null;
+    spdx_id?: string | null;
+    licence_url?: string | null;
+    attribution?: string | null;
+    restrictions?: string[];
+    permissions?: {
+      redistribution?: string;
+      commercial_use?: string;
+      share_alike?: string;
+    };
+    verification?: {
+      status?: string;
+      evaluated_at?: string | null;
+      observed_at?: string | null;
+      rule_version?: string | null;
+    };
+  };
   active_releases?: number;
   [k: string]: unknown;
 }

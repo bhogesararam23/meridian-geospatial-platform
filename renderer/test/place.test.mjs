@@ -58,6 +58,19 @@ test("coverage copy refuses to claim a world map", () => {
   });
   assert.match(some.headline, /not complete world coverage/);
   assert.match(some.lines[0], /45\.0° to 48\.0°/);
+
+  const multi = describeCoverage({
+    vector_tiles: [], routing: null, search: { documents: 12, scope: "nl" },
+    raster_tiles: [],
+    dimensions: {
+      streets_and_addresses: { state: "unavailable", address_count: 0 },
+      provenance: { state: "verified" },
+    },
+    known_gaps: ["No street-address points published in this stack."],
+  });
+  assert.match(multi.lines.join(" "), /Street-address points are unavailable/);
+  assert.match(multi.lines.join(" "), /Dataset provenance status: verified/);
+  assert.match(multi.lines.join(" "), /Limitation: No street-address points/);
 });
 
 test("measured cells become rings and stay bounded", () => {
