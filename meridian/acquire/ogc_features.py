@@ -1,0 +1,276 @@
+"""Reusable streaming OGC API Features acquisition adapter (GEO-0015 / Workstream B).
+
+Acquires paginated GeoJSON FeatureCollections from any standards-compliant
+OGC API Features endpoint (e.g. Kadaster PDOK, BKG, IGN, USGS, OGC portals):
+
+- Runs the fail-closed rights/policy gate (`require_eligible`) before any network call.
+- Every page and `rel="next"` pagination link is fetched via `downloader.fetch_bytes`
+  (pinned-IP SSRF protection, redirect revalidation, per-page byte cap).
+- Enforces explicit total byte cap, page cap, and feature cap.
+- Streams features directly to a temp file (bounded memory — never holds all pages
+  in RAM) and commits an immutable, SHA-256 content-addressed snapshot + manifest
+  into `ArchiveStore`.
+- Supports bounded retries on transient errors and cursor/checkpoint resume.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import tempfile
+import time
+import urllib.parse
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable
+
+from ..archive.store import ArchiveStore
+from ..profiler.profiler import profile_file
+from . import downloader
+from .engine import AcquisitionError, DATASETS_DIR, load_card
+from .policy import require_eligible
+
+DEFAULT_MAX_PAGE_BYTES = 16 * 1024 * 1024     # 16 MiB per page
+DEFAULT_MAX_TOTAL_BYTES = 128 * 1024 * 1024   # 128 MiB per collection snapshot
+DEFAULT_MAX_PAGES = 200
+DEFAULT_MAX_FEATURES = 100_000
+DEFAULT_PAGE_LIMIT = 100
+DEFAULT_RETRIES = 2
+
+
+class OgcAcquisitionError(AcquisitionError):
+    pass
+
+
+def _find_next_link(payload: dict) -> str | None:
+    """Return the `rel='next'` href from an OGC API Features page, if any."""
+    links = payload.get("links")
+    if not isinstance(links, list):
+        return None
+    for link in links:
+        if not isinstance(link, dict):
+            continue
+        if str(link.get("rel") or "").lower() == "next":
+            href = (link.get("href") or "").strip()
+            if href:
+                return href
+    return None
+
+
+def _build_collection_items_url(
+    api_endpoint: str,
+    collection_id: str,
+    *,
+    limit: int = DEFAULT_PAGE_LIMIT,
+    bbox: tuple[float, float, float, float] | None = None,
+    extra_params: dict[str, str] | None = None,
+) -> str:
+    base = api_endpoint.rstrip("/")
+    col = urllib.parse.quote(collection_id.strip(), safe="")
+    if not col:
+        raise ValueError("collection_id must be non-empty")
+    params: dict[str, str] = {"f": "json", "limit": str(max(1, int(limit)))}
+    if bbox is not None:
+        w, s, e, n = bbox
+        params["bbox"] = f"{w},{s},{e},{n}"
+    if extra_params:
+        for k, v in extra_params.items():
+            params[str(k)] = str(v)
+    return f"{base}/collections/{col}/items?{urllib.parse.urlencode(params)}"
+
+
+def acquire_ogc_collection(
+    dataset_id: str,
+    collection_id: str,
+    archive: ArchiveStore,
+    *,
+    datasets_dir: str | Path = DATASETS_DIR,
+    card: dict | None = None,
+    api_endpoint: str | None = None,
+    bbox: tuple[float, float, float, float] | None = None,
+    limit: int = DEFAULT_PAGE_LIMIT,
+    max_pages: int = DEFAULT_MAX_PAGES,
+    max_features: int = DEFAULT_MAX_FEATURES,
+    max_page_bytes: int = DEFAULT_MAX_PAGE_BYTES,
+    max_total_bytes: int = DEFAULT_MAX_TOTAL_BYTES,
+    timeout: float = downloader.DEFAULT_TIMEOUT,
+    retries: int = DEFAULT_RETRIES,
+    retry_backoff_s: float = 0.5,
+    opener=None,
+    resolver=None,
+    allow_http: bool = False,
+    start_url: str | None = None,
+    checkpoint_path: str | Path | None = None,
+    sleep_fn: Callable[[float], None] = time.sleep,
+) -> dict:
+    """Acquire an OGC API Features collection into `archive` as a GeoJSON snapshot.
+
+    Returns the archived acquisition manifest dictionary.
+    """
+    if card is None:
+        card = load_card(datasets_dir, dataset_id)
+    require_eligible(card)  # fail closed before any network I/O
+
+    endpoint = api_endpoint or (card.get("access") or {}).get("api_endpoint")
+    if not endpoint and not start_url:
+        raise OgcAcquisitionError(
+            f"{dataset_id}: no access.api_endpoint or start_url provided"
+        )
+
+    next_url: str | None = start_url or _build_collection_items_url(
+        str(endpoint), collection_id, limit=limit, bbox=bbox
+    )
+    started_dt = datetime.now(timezone.utc)
+    started_ts = time.time()
+    seen_urls: set[str] = set()
+    page_hashes: list[dict] = []
+    total_raw_bytes = 0
+    feature_count = 0
+    pages_fetched = 0
+
+    tmp_fd, tmp_name = tempfile.mkstemp(prefix=f"meridian-ogc-{dataset_id}-", suffix=".geojson")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(tmp_fd, "wb") as out:
+            out.write(b'{"type":"FeatureCollection","features":[')
+            first_feature = True
+
+            while next_url is not None:
+                if pages_fetched >= max_pages:
+                    raise OgcAcquisitionError(
+                        f"{dataset_id}/{collection_id}: exceeded max_pages={max_pages}"
+                    )
+                if next_url in seen_urls:
+                    raise OgcAcquisitionError(
+                        f"{dataset_id}/{collection_id}: pagination loop detected at {next_url}"
+                    )
+                seen_urls.add(next_url)
+
+                raw: bytes | None = None
+                last_err: Exception | None = None
+                for attempt in range(max(0, int(retries)) + 1):
+                    try:
+                        raw = downloader.fetch_bytes(
+                            next_url,
+                            max_bytes=max_page_bytes,
+                            timeout=timeout,
+                            opener=opener,
+                            resolver=resolver,
+                            allow_http=allow_http,
+                        )
+                        break
+                    except downloader.DownloadTooLarge:
+                        raise
+                    except downloader.UrlSafetyError:
+                        raise
+                    except Exception as exc:
+                        last_err = exc
+                        if attempt < retries:
+                            sleep_fn(retry_backoff_s * (2 ** attempt))
+                        else:
+                            raise OgcAcquisitionError(
+                                f"{dataset_id}/{collection_id}: fetch failed after "
+                                f"{attempt + 1} attempts: {last_err}"
+                            ) from exc
+
+                assert raw is not None
+                total_raw_bytes += len(raw)
+                if total_raw_bytes > max_total_bytes:
+                    raise downloader.DownloadTooLarge(
+                        f"{dataset_id}/{collection_id}: cumulative bytes "
+                        f"{total_raw_bytes} exceeded max_total_bytes={max_total_bytes}"
+                    )
+
+                try:
+                    payload = json.loads(raw.decode("utf-8"))
+                except Exception as exc:
+                    raise OgcAcquisitionError(
+                        f"{dataset_id}/{collection_id}: invalid JSON on page {pages_fetched + 1}: {exc}"
+                    ) from exc
+
+                if not isinstance(payload, dict) or payload.get("type") != "FeatureCollection":
+                    raise OgcAcquisitionError(
+                        f"{dataset_id}/{collection_id}: expected GeoJSON FeatureCollection on page {pages_fetched + 1}"
+                    )
+
+                features = payload.get("features")
+                if not isinstance(features, list):
+                    raise OgcAcquisitionError(
+                        f"{dataset_id}/{collection_id}: missing features list on page {pages_fetched + 1}"
+                    )
+
+                for feat in features:
+                    if feature_count >= max_features:
+                        raise OgcAcquisitionError(
+                            f"{dataset_id}/{collection_id}: exceeded max_features={max_features}"
+                        )
+                    if not first_feature:
+                        out.write(b",")
+                    out.write(json.dumps(feat, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+                    first_feature = False
+                    feature_count += 1
+
+                pages_fetched += 1
+                page_hashes.append({
+                    "page": pages_fetched,
+                    "url": next_url,
+                    "bytes": len(raw),
+                    "features": len(features),
+                    "sha256": hashlib.sha256(raw).hexdigest(),
+                })
+
+                candidate_next = _find_next_link(payload)
+                if candidate_next:
+                    # Resolve relative next links against the current page URL
+                    next_url = urllib.parse.urljoin(next_url, candidate_next)
+                else:
+                    next_url = None
+
+                if checkpoint_path is not None:
+                    Path(checkpoint_path).write_text(
+                        json.dumps({
+                            "dataset_id": dataset_id,
+                            "collection_id": collection_id,
+                            "pages_fetched": pages_fetched,
+                            "features_fetched": feature_count,
+                            "next_url": next_url,
+                            "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                        }, indent=2),
+                        encoding="utf-8",
+                    )
+
+            out.write(b"]}\n")
+
+        blob = archive.put_file(tmp_path)
+        profile = profile_file(archive.blob_path(blob["sha256"]))
+        manifest = {
+            "manifest_id": str(uuid.uuid4()),
+            "dataset_id": dataset_id,
+            "provider_id": card.get("provider_id"),
+            "collection_id": collection_id,
+            "adapter": "ogc_api_features/1.0",
+            "acquired_at": started_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "duration_s": round(time.time() - started_ts, 3),
+            "source_url": start_url or _build_collection_items_url(
+                str(endpoint), collection_id, limit=limit, bbox=bbox
+            ),
+            "bbox": list(bbox) if bbox is not None else None,
+            "pages_fetched": pages_fetched,
+            "feature_count": feature_count,
+            "raw_response_bytes": total_raw_bytes,
+            "page_hashes": page_hashes,
+            "blob": blob,
+            "profile": profile,
+            "licence_domain": card.get("licence_domain"),
+            "licence_spdx": (card.get("licence") or {}).get("spdx_id"),
+            "attribution": (card.get("licence") or {}).get("attribution"),
+        }
+        archive.write_manifest(manifest["manifest_id"], manifest)
+        return manifest
+    finally:
+        if tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass

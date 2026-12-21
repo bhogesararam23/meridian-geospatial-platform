@@ -281,7 +281,7 @@ def _fetch_bytes_pinned(url: str, *, allow_http, max_bytes, timeout, resolver) -
         if info["scheme"] == "file":
             raise UrlSafetyError("file scheme requires allow_file=True")
         try:
-            conn, resp = _open_pinned(info, timeout)
+            conn, resp, _pinned_ip = _open_pinned(info, timeout)
         except (OSError, ssl.SSLError, http.client.HTTPException) as e:
             raise DownloadError(f"connect failed for {current}: {e}") from e
         status = resp.status
