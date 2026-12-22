@@ -264,7 +264,9 @@ class RealHttp(unittest.TestCase):
         class Target(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
                 seen.append(self.headers.get("Authorization"))
-                self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"{}")
 
             def log_message(self, *a): pass
         tgt = self.serve(Target)
@@ -292,8 +294,10 @@ class RealHttp(unittest.TestCase):
             def do_GET(self):
                 got["auth"], got["path"] = self.headers.get("Authorization"), self.path
                 body = json.dumps({"ok": True, "version": "t"}).encode()
-                self.send_response(200); self.send_header("Content-Length", str(len(body)))
-                self.end_headers(); self.wfile.write(body)
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
 
             def log_message(self, *a): pass
         srv = self.serve(H)
@@ -305,7 +309,8 @@ class RealHttp(unittest.TestCase):
     def test_timeout_maps_to_timeout_error(self):
         class Slow(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
-                import time; time.sleep(1.5)
+                import time
+                time.sleep(1.5)
 
             def log_message(self, *a): pass
         srv = self.serve(Slow)

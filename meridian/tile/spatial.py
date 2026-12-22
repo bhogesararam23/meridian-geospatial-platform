@@ -214,7 +214,7 @@ def index_features(features: Iterator[dict], store, matrix_ids: list[str],
                 "excluded": excluded, "index_zoom": index_zoom,
                 "scheme": SPATIAL_SCHEME}
     finally:
-        for path, fh in handles.values():
+        for _path, fh in handles.values():
             try:
                 fh.close()
             except OSError:

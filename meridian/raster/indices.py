@@ -155,7 +155,8 @@ def compute_index_cog(index: str, bands: dict[str, dict], bounds: dict,
                     nonpos_n += int(nonpos.sum())
                     if ok.any():
                         v = out[ok].astype("float64")
-                        s1 += float(v.sum()); s2 += float((v * v).sum())
+                        s1 += float(v.sum())
+                        s2 += float((v * v).sum())
                         vmin, vmax = min(vmin, float(v.min())), max(vmax, float(v.max()))
                         hist += np.histogram(v, bins=40, range=(-1, 1))[0]
         neg_frac = (nonpos_n / cand_n) if cand_n else 0.0
@@ -168,7 +169,8 @@ def compute_index_cog(index: str, bands: dict[str, dict], bounds: dict,
                 f"({ {k: (v['scale'], v['offset']) for k, v in bands.items() if k in (pos, neg)} }); "
                 "the declared offset contradicts the pixel values")
     finally:
-        ds_pos.close(); ds_neg.close()
+        ds_pos.close()
+        ds_neg.close()
         if ds_scl is not None:
             ds_scl.close()
     mean = s1 / valid_n if valid_n else None

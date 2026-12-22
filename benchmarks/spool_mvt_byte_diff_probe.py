@@ -77,7 +77,7 @@ def main() -> int:
             # All features in one tile for this probe
             spool.add(0, 0, 0, f)
         roundtrip_feats = None
-        for key, loaded in spool.tiles():
+        for _key, loaded in spool.tiles():
             roundtrip_feats = loaded
             break
     finally:

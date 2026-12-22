@@ -59,7 +59,7 @@ def _sample_pairs(coords, mid_lon, mid_lat, *, same=4, cross=8):
             if len(buckets[0]) >= 12 and len(buckets[1]) >= 12 and len(buckets[2]) >= 12:
                 break
     pairs: list[tuple[int, int]] = []
-    for q, ids in buckets.items():
+    for _q, ids in buckets.items():
         if len(ids) >= 2 and same > 0:
             pairs.append((ids[0], ids[1]))
             same -= 1

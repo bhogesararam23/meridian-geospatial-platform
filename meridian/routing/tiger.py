@@ -58,7 +58,7 @@ def read_tiger_roads(zip_bytes: bytes, *, licence_domain: str = "open",
         meta["records"] += 1
         if limit and len(features) >= limit:
             break
-        rec = dict(zip(fields, sr.record)) if fields else {}
+        rec = dict(zip(fields, sr.record, strict=False)) if fields else {}
         shape = sr.shape
         parts = []
         if shape.shapeType in (shp_mod.POLYLINE, shp_mod.POLYLINEZ,
@@ -66,7 +66,7 @@ def read_tiger_roads(zip_bytes: bytes, *, licence_domain: str = "open",
             pts = [(p[0], p[1]) for p in shape.points]
             # pyshp arcs: parts indices split the point list
             idx = list(shape.parts) + [len(pts)]
-            for a, b in zip(idx, idx[1:]):
+            for a, b in zip(idx, idx[1:], strict=False):
                 seg = pts[a:b]
                 if len(seg) >= 2:
                     parts.append(seg)

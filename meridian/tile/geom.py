@@ -136,8 +136,10 @@ def clip_to_tile(geom: BaseGeometry, matrix: TileMatrix, z: int, x: int,
     """Clip projected geometry to tile bounds + buffer. Returns None when
     nothing remains."""
     minx, miny, maxx, maxy = matrix.tile_bounds(z, x, y)
-    minx -= buffer_m; maxx += buffer_m
-    miny -= buffer_m; maxy += buffer_m
+    minx -= buffer_m
+    maxx += buffer_m
+    miny -= buffer_m
+    maxy += buffer_m
     from shapely.geometry import box
     tile_box = box(minx, miny, maxx, maxy)
     try:

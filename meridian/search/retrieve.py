@@ -97,7 +97,7 @@ def retrieve(conn, query: str, *, generation_id: str | None = None,
         " WHERE generation_id=%s AND (norm=%s OR fold=%s"
         "  OR (%s::text IS NOT NULL AND roman=%s))",
         (gid, q, qfold, qroman, qroman)).fetchall()
-    for nid, did, kind in rows:
+    for nid, did, _kind in rows:
         add(str(did), "exact", str(nid))
 
     # ---- prefix (bounded index) ----

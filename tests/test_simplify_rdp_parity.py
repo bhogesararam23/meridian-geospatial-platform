@@ -52,7 +52,7 @@ class SimplifyRdpParityTest(unittest.TestCase):
                     check=True, capture_output=True, text=True)
                 rust = [tuple(p) for p in json.loads(proc.stdout)]
                 self.assertEqual(len(rust), len(py), msg=(coords, tol, rust, py))
-                for a, b in zip(rust, py):
+                for a, b in zip(rust, py, strict=False):
                     self.assertAlmostEqual(a[0], b[0], places=9)
                     self.assertAlmostEqual(a[1], b[1], places=9)
 

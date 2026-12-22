@@ -36,7 +36,8 @@ class TestExtractionStaging(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        cls.conn.rollback(); cls.conn.close()
+        cls.conn.rollback()
+        cls.conn.close()
 
     def setUp(self):
         truncate_canonical(self.conn)
@@ -120,7 +121,8 @@ class TestEndToEnd(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        cls.conn.rollback(); cls.conn.close()
+        cls.conn.rollback()
+        cls.conn.close()
 
     def setUp(self):
         truncate_canonical(self.conn)
@@ -273,7 +275,8 @@ class TestConcurrency(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        cls.conn.rollback(); cls.conn.close()
+        cls.conn.rollback()
+        cls.conn.close()
 
     def setUp(self):
         truncate_canonical(self.conn)

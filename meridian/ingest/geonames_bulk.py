@@ -131,7 +131,7 @@ def get_job(conn, job_key: str) -> dict | None:
             "rows_duplicate", "rows_rejected", "rows_filtered",
             "batch_size", "warnings", "error", "started_at", "updated_at",
             "finished_at"]
-    d = dict(zip(keys, row))
+    d = dict(zip(keys, row, strict=False))
     d["run_id"] = str(d["run_id"]) if d["run_id"] else None
     return d
 
@@ -316,7 +316,7 @@ def stage_features(conn, path: str | Path, *, dataset_id: str,
                     warns.append(f"line {first_line_no + off}: "
                                  f"{len(cols)} cols < 19 — rejected")
                 continue
-            d = dict(zip(_COLS, cols))
+            d = dict(zip(_COLS, cols, strict=False))
             gid = d["geonameid"].strip()
             cc = d["country_code"].strip().upper()
             if not gid:
@@ -416,7 +416,7 @@ def stage_alt_names(conn, path: str | Path, *, dataset_id: str,
                 rejected += 1
                 continue
             cols += [""] * (10 - len(cols))
-            d = dict(zip(_ALT_COLS, cols))
+            d = dict(zip(_ALT_COLS, cols, strict=False))
             aid = _i(d["alternateNameId"])
             gid = d["geonameid"].strip()
             nm = d["alternate_name"].strip()

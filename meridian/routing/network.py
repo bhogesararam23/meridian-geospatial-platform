@@ -93,7 +93,7 @@ def build_topology(features: list[dict]) -> dict:
             if len(node_idx) < 2:
                 stats["degenerate_parts"] += 1
                 continue
-            for a, b in zip(node_idx, node_idx[1:]):
+            for a, b in zip(node_idx, node_idx[1:], strict=False):
                 if a == b:
                     continue
                 seg = part[a:b + 1]

@@ -209,7 +209,8 @@ class GpkgAdapterTest(unittest.TestCase):
         try:
             conn = sqlite3.connect(path)
             conn.execute("CREATE TABLE t (a INTEGER)")
-            conn.commit(); conn.close()
+            conn.commit()
+            conn.close()
             with open(path, "rb") as f:
                 data = f.read()
         finally:

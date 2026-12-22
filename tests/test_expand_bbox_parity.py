@@ -38,7 +38,7 @@ class ExpandBboxParityTest(unittest.TestCase):
             check=True, capture_output=True, text=True)
         rust = json.loads(proc.stdout)
         self.assertEqual(rust["count"], len(py))
-        for pb, rb in zip(py, rust["boxes"]):
+        for pb, rb in zip(py, rust["boxes"], strict=False):
             self.assertAlmostEqual(pb[0], rb["min_lon"], places=6)
             self.assertAlmostEqual(pb[1], rb["min_lat"], places=6)
             self.assertAlmostEqual(pb[2], rb["max_lon"], places=6)

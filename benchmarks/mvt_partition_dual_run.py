@@ -201,7 +201,7 @@ def _structural_compare(py_bytes: bytes, rust_bytes: bytes, *,
         ru_feats = _layer_features(ru_d[name])
         layer_ok = len(py_feats) == len(ru_feats)
         per = []
-        for a, b in zip(py_feats, ru_feats):
+        for a, b in zip(py_feats, ru_feats, strict=False):
             same_props = a.get("properties") == b.get("properties")
             same_id = a.get("id") == b.get("id")
             same_geom = _geom_equal(

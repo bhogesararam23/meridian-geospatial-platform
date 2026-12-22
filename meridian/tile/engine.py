@@ -407,7 +407,8 @@ class TileBuildService:
             lons, lats = [], []
             for px, py in ((minx, miny), (maxx, maxy)):
                 lo, la = inv(px, py)
-                lons.append(lo); lats.append(la)
+                lons.append(lo)
+                lats.append(la)
             header["min_lon_e7"] = int(min(lons) * 1e7)
             header["max_lon_e7"] = int(max(lons) * 1e7)
             header["min_lat_e7"] = int(min(lats) * 1e7)

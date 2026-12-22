@@ -70,7 +70,7 @@ def main() -> int:
             ru_times.append(time.perf_counter() - t0)
             ru_costs.append(r.get("cost") if r.get("ok") else None)
 
-    deltas = [abs(a - b) for a, b in zip(py_costs, ru_costs)
+    deltas = [abs(a - b) for a, b in zip(py_costs, ru_costs, strict=False)
               if a is not None and b is not None]
     out = {
         "pairs": len(PAIRS),

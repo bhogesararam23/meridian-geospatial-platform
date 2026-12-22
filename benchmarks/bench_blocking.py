@@ -87,7 +87,8 @@ def make_fixtures(seed=42):
 def grid_cells(item, size_deg):
     """Equirectangular grid. item = (lon,lat) or (minx,miny,maxx,maxy)."""
     if len(item) == 2:
-        minx = maxx = item[0]; miny = maxy = item[1]
+        minx = maxx = item[0]
+        miny = maxy = item[1]
     else:
         minx, miny, maxx, maxy = item
     cells = set()
@@ -101,7 +102,8 @@ def h3_cells(item, res, k=1):
     import h3
     cells = set()
     if len(item) == 2:
-        lats = [item[1]]; lons = [item[0]]
+        lats = [item[1]]
+        lons = [item[0]]
     else:
         minx, miny, maxx, maxy = item
         # sample bbox perimeter + interior grid — bbox coverage without
@@ -111,7 +113,7 @@ def h3_cells(item, res, k=1):
         ys = [miny + i * step for i in range(5)]
         lats = ys + [miny, maxy] * 5
         lons = [minx] * 5 + [maxx] * 5 + xs + xs
-    for lat, lon in zip(lats, lons):
+    for lat, lon in zip(lats, lons, strict=False):
         try:
             c = h3.latlng_to_cell(lat, lon, res)
             cells.update(h3.grid_disk(c, k))
@@ -124,7 +126,8 @@ def s2_cells(item, level):
     import s2sphere
     cells = set()
     if len(item) == 2:
-        lats = [item[1]]; lons = [item[0]]
+        lats = [item[1]]
+        lons = [item[0]]
     else:
         minx, miny, maxx, maxy = item
         step = max((maxx - minx) / 4.0, (maxy - miny) / 4.0, 1e-6)
@@ -132,7 +135,7 @@ def s2_cells(item, level):
         ys = [miny + i * step for i in range(5)]
         lats = ys + [miny, maxy] * 5
         lons = [minx] * 5 + [maxx] * 5 + xs + xs
-    for lat, lon in zip(lats, lons):
+    for lat, lon in zip(lats, lons, strict=False):
         try:
             ll = s2sphere.LatLng.from_degrees(lat, lon)
             cid = s2sphere.CellId.from_lat_lng(ll).parent(level)

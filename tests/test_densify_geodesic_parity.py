@@ -30,7 +30,7 @@ class DensifyGeodesicParityTest(unittest.TestCase):
     def test_python_caps_step(self):
         out = densify_geodesic([[0.0, 0.0], [1.0, 0.0]], 20_000.0)
         self.assertGreater(len(out), 2)
-        for a, b in zip(out, out[1:]):
+        for a, b in zip(out, out[1:], strict=False):
             self.assertLessEqual(_haversine_m(a[0], a[1], b[0], b[1]), 20_001.0)
 
     def test_property_many_steps(self):
@@ -43,7 +43,7 @@ class DensifyGeodesicParityTest(unittest.TestCase):
             lon1 = lon0 + rng.uniform(-3, 3)
             lat1 = max(-85.0, min(85.0, lat0 + rng.uniform(-1, 1)))
             out = densify_geodesic([[lon0, lat0], [lon1, lat1]], step)
-            for a, b in zip(out, out[1:]):
+            for a, b in zip(out, out[1:], strict=False):
                 self.assertLessEqual(
                     _haversine_m(a[0], a[1], b[0], b[1]), step + 1.0)
 
@@ -59,7 +59,7 @@ class DensifyGeodesicParityTest(unittest.TestCase):
             input=json.dumps(coords), check=True, capture_output=True, text=True)
         rust = json.loads(proc.stdout)
         self.assertEqual(rust["count"], len(py))
-        for (plon, plat), r in zip(py, rust["coords"]):
+        for (plon, plat), r in zip(py, rust["coords"], strict=False):
             self.assertAlmostEqual(plon, r[0], places=6)
             self.assertAlmostEqual(plat, r[1], places=6)
 

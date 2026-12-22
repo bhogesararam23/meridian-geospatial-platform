@@ -657,7 +657,8 @@ def _tile_assemble(ctx, tmp_paths: list) -> dict:
             lons, lats = [], []
             for px, py in ((minx, miny), (maxx, maxy)):
                 lo, la = inv(px, py)
-                lons.append(lo); lats.append(la)
+                lons.append(lo)
+                lats.append(la)
             header.update({
                 "min_lon_e7": int(min(lons) * 1e7),
                 "max_lon_e7": int(max(lons) * 1e7),

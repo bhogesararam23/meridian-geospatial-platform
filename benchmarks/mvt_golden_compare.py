@@ -103,7 +103,7 @@ def main() -> int:
         out["feature_count_match"] = len(py_feats) == len(rust_feats) == n
         props_ok = ids_ok = rings_ok = True
         per = []
-        for a, b in zip(py_feats, rust_feats):
+        for a, b in zip(py_feats, rust_feats, strict=False):
             same_props = a.get("properties") == b.get("properties")
             same_id = a.get("id") == b.get("id")
             na = _norm_ring(a["geometry"]["coordinates"][0])

@@ -66,7 +66,7 @@ def apply_terrain_multipliers(
         raise ValueError("base_costs and edge_ids length mismatch")
     mults = multipliers or {}
     out: list[float] = []
-    for cost, eid in zip(base_costs, edge_ids):
+    for cost, eid in zip(base_costs, edge_ids, strict=False):
         m = float(mults.get(eid, default_multiplier))
         if not (m > 0.0) or m != m:
             raise ValueError(f"invalid multiplier {m!r} for edge {eid!r}")

@@ -273,7 +273,7 @@ def dynamic_tile(release_key: str, layer: str, z: int, x: int, y: int,
         # would double-draw entities with concurrent valid geometries.
         today = date.today().isoformat()
         gvids = []
-        for eid, st in (manifest.get("canonical_state") or {}).items():
+        for _eid, st in (manifest.get("canonical_state") or {}).items():
             cands = [g for g in st.get("geometry_versions", [])
                      if g.get("validity") == "valid"]
             chosen = None
@@ -348,7 +348,7 @@ def dynamic_tile(release_key: str, layer: str, z: int, x: int, y: int,
         try:
             rows = conn.execute(sql, params).fetchall()
         except Exception as exc:
-            raise HTTPException(500, f"tile query failed: {exc}")
+            raise HTTPException(500, f"tile query failed: {exc}") from exc
         if not rows:
             return Response(b"", media_type="application/x-protobuf",
                             headers={"Cache-Control": "public, max-age=300",

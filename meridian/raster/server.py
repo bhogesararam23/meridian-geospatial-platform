@@ -68,7 +68,7 @@ def get_asset(asset_id: str):
         from .stac import asset_to_stac_item
         return {"asset": a, "stac_item": asset_to_stac_item(a)}
     except RasterError as exc:
-        raise HTTPException(404, str(exc))
+        raise HTTPException(404, str(exc)) from exc
     finally:
         conn.close()
 
@@ -125,7 +125,7 @@ def get_tileset(tileset_key: str, generation: int | None = None):
         return {"tileset": RasterService(conn).get_tileset(
             tileset_key, generation)}
     except RasterError as exc:
-        raise HTTPException(404, str(exc))
+        raise HTTPException(404, str(exc)) from exc
     finally:
         conn.close()
 
@@ -174,7 +174,7 @@ def _render_tile(ts: dict, z: int, x: int, y: int, fmt: str) -> bytes:
                                      out_size=size, indexes=bands,
                                      resampling=resampling)
     except Exception as exc:
-        raise HTTPException(422, f"raster read failed: {exc}")
+        raise HTTPException(422, f"raster read failed: {exc}") from exc
     if out.get("empty") or out["data"] is None:
         raise HTTPException(404, "no data in tile window")
     arr = np.asarray(out["data"], dtype=np.float64)
@@ -350,11 +350,11 @@ def raster_tile(tileset_key: str, z: int, x: int, y: int, fmt: str,
         except HTTPException:
             raise
         except Exception as exc:
-            raise HTTPException(500, f"raster render failed: {exc}")
+            raise HTTPException(500, f"raster render failed: {exc}") from exc
         media = {"png": "image/png", "webp": "image/webp",
                  "terrarium": "image/png"}[fmt]
         return Response(data, media_type=media, headers=headers)
     except RasterError as exc:
-        raise HTTPException(404, str(exc))
+        raise HTTPException(404, str(exc)) from exc
     finally:
         conn.close()

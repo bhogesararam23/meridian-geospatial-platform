@@ -66,7 +66,7 @@ def _check_coord(c) -> list[float]:
     try:
         lon, lat = float(c[0]), float(c[1])
     except (TypeError, IndexError, ValueError):
-        raise HTTPException(400, "coordinates must be [lon, lat]")
+        raise HTTPException(400, "coordinates must be [lon, lat]") from None
     if not (math.isfinite(lon) and math.isfinite(lat)):
         raise HTTPException(400, "coordinates must be finite")
     if not (-180 <= lon <= 180 and -90 <= lat <= 90):

@@ -177,7 +177,7 @@ def extract_geonames(data: bytes, *, member: str | None = None,
             warnings.append(f"row {n}: {len(cols)} cols < 19 — skipped")
             n += 1
             continue
-        d = dict(zip(_COLS, cols))
+        d = dict(zip(_COLS, cols, strict=False))
         gid = d["geonameid"].strip()
         if not gid:
             n += 1
@@ -253,10 +253,10 @@ def _merge_alt_names_v2(path: str, ids: set[str],
         return [f"alt names open failed: {exc}"]
     by_id = {r.source_native_id: r for r in records}
     added = 0
-    for i, cols in enumerate(_rows(fh)):
+    for _i, cols in enumerate(_rows(fh)):
         if len(cols) < 8:
             continue
-        d = dict(zip(_ALT_COLS, cols))
+        d = dict(zip(_ALT_COLS, cols, strict=False))
         gid = d["geonameid"].strip()
         if gid not in ids:
             continue

@@ -483,7 +483,7 @@ class RoutingGraph:
             expanded += 1
             if expanded > max_expand:
                 break
-            for ei, v, _dir, ecost, _l in self.adj.get(u, ()):
+            for _ei, v, _dir, ecost, _l in self.adj.get(u, ()):
                 nd = d + ecost + self._turn_penalty()
                 if nd < dist.get(v, math.inf):
                     dist[v] = nd

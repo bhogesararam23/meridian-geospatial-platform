@@ -449,7 +449,7 @@ class RasterService:
         try:
             ts = int(cfg["tile_size"])
         except (TypeError, ValueError):
-            raise RasterError("tile_size must be an integer")
+            raise RasterError("tile_size must be an integer") from None
         if not (64 <= ts <= 1024):
             raise RasterError("tile_size must be within 64..1024")
         cfg["tile_size"] = ts

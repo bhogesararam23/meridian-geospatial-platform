@@ -71,7 +71,7 @@ class ResampleBilinearParityTest(unittest.TestCase):
                     check=True, capture_output=True, text=True)
                 rust = json.loads(proc.stdout)["values"]
                 self.assertEqual(len(py), len(rust))
-                for i, (a, b) in enumerate(zip(py, rust)):
+                for i, (a, b) in enumerate(zip(py, rust, strict=False)):
                     if math.isnan(a):
                         self.assertTrue(math.isnan(b), i)
                     else:
