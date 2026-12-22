@@ -10,4 +10,4 @@ mapbox-vector-tile==2.2.0
 pmtiles==3.8.1
 fastapi==0.135.1
 uvicorn==0.43.0
-httpx==0.28.1
+httpx==0.29.0
