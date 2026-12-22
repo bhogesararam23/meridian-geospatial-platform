@@ -216,6 +216,32 @@ def check_placeholders():
                 warnings.append(f"{rel(md)}:{i}: unresolved marker: {line.strip()[:80]}")
 
 
+TEST_MODE_DOCS = (
+    "README.md",
+    "CONTRIBUTING.md",
+    "docs/public/GETTING_STARTED.md",
+)
+REQUIRED_TEST_MODE_ENV_VARS = (
+    "MERIDIAN_PG_OPTIONAL",
+    "MERIDIAN_REQUIRE_DB",
+)
+
+
+def check_test_mode_docs(root: Path = ROOT) -> list[str]:
+    """Ensure contributor docs document offline and CI DB test env vars (#147)."""
+    errs: list[str] = []
+    for relpath in TEST_MODE_DOCS:
+        p = root / relpath
+        if not p.exists():
+            errs.append(f"test-mode doc missing: {relpath}")
+            continue
+        text = p.read_text(encoding="utf-8", errors="replace")
+        for var in REQUIRED_TEST_MODE_ENV_VARS:
+            if var not in text:
+                errs.append(f"{relpath}: missing documentation of {var}")
+    return errs
+
+
 def main():
     check_required()
     check_links()
@@ -223,6 +249,7 @@ def main():
     check_task_statuses()
     check_project_status_stale_phrases()
     check_handoff_fields()
+    errors.extend(check_test_mode_docs())
     check_placeholders()
     check_tracked_file_sizes()
     for w in warnings:

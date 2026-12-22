@@ -25,4 +25,10 @@ Task IDs, campaign packets, warn-only commit-message CI, and PR batch guidance: 
 
 Do not submit geographic datasets without source, creator, licence, acquisition, and provenance metadata. Do not upload bulk/restricted datasets to Git.
 
+## Running tests
+
+- **Offline (no PostGIS):** `MERIDIAN_PG_OPTIONAL=1 python -m pytest -q -p no:cacheprovider` (or `./scripts/test_offline.sh` / `.\scripts\test_offline.ps1`). PostGIS-dependent tests skip instead of raising `RuntimeError`.
+- **Database-backed tests:** use a disposable scratch database whose name contains `test` (e.g. `MERIDIAN_PG_DB=meridian_test`). Tests truncate canonical tables; never target the pilot database `meridian` on port `55432`.
+- **CI (`MERIDIAN_REQUIRE_DB=1`):** GitHub Actions runs with `MERIDIAN_REQUIRE_DB=1` and `scripts/ci_assert_db_tests_ran.py`, failing the job if PostGIS is unavailable or DB-backed tests skip.
+
 Agents follow the same requirements as humans. Generated code is not complete until inspected, tested, and documented.
