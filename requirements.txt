@@ -1,6 +1,6 @@
 # Pins mirror pyproject.toml core + optional extras extract, tiles, serve.
 # Install equivalent: pip install ".[extract,tiles,serve]"
-jsonschema==4.23.0
+jsonschema==4.26.0
 psycopg[binary]==3.2.9
 shapely==2.1.2
 pyarrow==24.0.0
