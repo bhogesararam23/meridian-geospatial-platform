@@ -203,7 +203,9 @@ jobs:
   rust-advisory:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: taiki-e/install-action@cargo-audit
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: taiki-e/install-action@3dcb9a8bea4012ad31c13ae446ff112f9f537e36  # cargo-audit
+        with:
+          tool: cargo-audit
       - name: cargo audit (RustSec advisory check)
         run: cargo audit -f native/rust/meridian-geo/Cargo.lock
