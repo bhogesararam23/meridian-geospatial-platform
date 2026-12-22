@@ -10,7 +10,7 @@ extract = ["pyarrow==24.0.0", "pyshp==2.3.1"]
 tiles = [
     "pyproj==3.8.0",
     "mapbox-vector-tile==2.2.0",
-    "pmtiles==3.8.1",
+    "pmtiles==3.8.2",
 ]
 serve = [
     "fastapi==0.135.1",
