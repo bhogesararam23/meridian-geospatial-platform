@@ -553,7 +553,7 @@ class RoutingService:
                    if len(points) <= HMM_MAX_POINTS else None)
 
         # phase 1: candidate sets per trace point
-        cand_lists = []
+        cand_lists: list = []
         unmatched = []
         for pt in points:
             if isinstance(pt, dict):
@@ -616,7 +616,7 @@ class RoutingService:
                 if cands:
                     chosen[i] = min(cands, key=lambda c: c["distance_m"])
 
-        matched = []
+        matched: list = []
         for i, c in enumerate(chosen):
             if c is None:
                 matched.append(None)
@@ -627,7 +627,7 @@ class RoutingService:
                             "fraction": c["fraction"],
                             "distance_m": round(c["distance_m"], 1)})
         # stitch matched edge geometry in order
-        coords = []
+        coords: list = []
         for m in matched:
             if m is None:
                 continue

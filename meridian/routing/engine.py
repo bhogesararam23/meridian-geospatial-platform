@@ -347,7 +347,7 @@ class RoutingGraph:
         goal_nodes = {g_edge["from_node"], g_edge["to_node"]}
         goal_dirs = set(_edge_dirs(g_edge))
 
-        heap = []
+        heap: list = []
         counter = 0
         gscore: dict[int, float] = {}
         parent: dict[int, tuple] = {}   # node -> (prev_node, ei, dir)
@@ -495,7 +495,7 @@ class RoutingGraph:
         """Virtual-source seeds for a mid-edge snap: cost to leave the
         snapped position toward each allowed exit node."""
         e = self.edges[edge_index]
-        seeds = {}
+        seeds: dict = {}
         for d in _edge_dirs(e):
             if d == "f":
                 rem = 1.0 - fraction

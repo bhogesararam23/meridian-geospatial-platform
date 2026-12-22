@@ -25,7 +25,7 @@ def plan_parallel_batch(
     batch = plan_engine_batch(
         ops, allow_research=allow_research, max_ops=256)
     accepted = list(batch.get("accepted") or [])
-    chunks = []
+    chunks: list = []
     for i in range(0, len(accepted), chunk_size):
         piece = accepted[i:i + chunk_size]
         chunks.append({

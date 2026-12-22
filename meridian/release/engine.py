@@ -165,7 +165,7 @@ class ReleaseService:
 
     def _entity_canonical_state(self, entity_ids: list[str]) -> dict:
         """Current assertions + current geometry versions per entity."""
-        out = {e: {"assertions": [], "geometry_versions": []}
+        out: dict = {e: {"assertions": [], "geometry_versions": []}
                for e in entity_ids}
         if not entity_ids:
             return out

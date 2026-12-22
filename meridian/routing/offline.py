@@ -481,7 +481,7 @@ class OfflineRoutingService:
                    if len(points) <= HMM_MAX_POINTS else None)
         eidx = service._edge_index(g)
 
-        cand_lists = []
+        cand_lists: list = []
         unmatched = []
         for pt in points:
             if isinstance(pt, dict):
@@ -526,7 +526,7 @@ class OfflineRoutingService:
                 if cands:
                     chosen[i] = min(cands, key=lambda c: c["distance_m"])
 
-        matched = []
+        matched: list = []
         for i, c in enumerate(chosen):
             if c is None:
                 matched.append(None)
@@ -536,7 +536,7 @@ class OfflineRoutingService:
                             "point": c["point"],
                             "fraction": c["fraction"],
                             "distance_m": round(c["distance_m"], 1)})
-        coords = []
+        coords: list = []
         for m in matched:
             if m is None:
                 continue

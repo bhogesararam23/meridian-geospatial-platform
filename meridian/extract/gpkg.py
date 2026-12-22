@@ -70,7 +70,7 @@ def _srs_label(srs_id: int | None, conn: sqlite3.Connection | None,
 
 def _geom_columns(conn: sqlite3.Connection) -> dict[str, dict]:
     """table_name -> {column_name, srs_id, geometry_type_name}"""
-    out = {}
+    out: dict[str, dict] = {}
     try:
         rows = conn.execute(
             "SELECT table_name, column_name, srs_id, geometry_type_name"
@@ -83,7 +83,7 @@ def _geom_columns(conn: sqlite3.Connection) -> dict[str, dict]:
 
 
 def _contents(conn: sqlite3.Connection) -> dict[str, dict]:
-    out = {}
+    out: dict[str, dict] = {}
     try:
         rows = conn.execute(
             "SELECT table_name, data_type, identifier, description"

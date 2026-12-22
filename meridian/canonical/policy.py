@@ -154,7 +154,7 @@ def _entity_row(conn, eid):
 
 
 def _check_references(conn, ptype, payload) -> list[str]:
-    errs = []
+    errs: list[str] = []
 
     def entity_exists(eid, label="entity_id", require_active=True):
         if eid is None or eid == "":
@@ -313,7 +313,7 @@ def _check_references(conn, ptype, payload) -> list[str]:
 
 
 def _check_temporal(payload) -> list[str]:
-    errs = []
+    errs: list[str] = []
 
     def parse_bound(key, container):
         v = container.get(key)
@@ -342,7 +342,7 @@ def _check_temporal(payload) -> list[str]:
 
 
 def _check_geometry(conn, ptype, payload) -> list[str]:
-    errs = []
+    errs: list[str] = []
     if ptype == "entity_create" and payload.get("geometry"):
         # entity_create may carry inline geometry (mapped source records)
         payload = {"geometry": payload["geometry"]}
@@ -378,7 +378,7 @@ def _check_geometry(conn, ptype, payload) -> list[str]:
 
 
 def _check_lifecycle(conn, ptype, payload) -> list[str]:
-    errs = []
+    errs: list[str] = []
     if ptype == "entity_retire":
         r = _entity_row(conn, payload.get("entity_id"))
         if r and r[0] != "active":
@@ -421,7 +421,7 @@ def _windows_overlap(a_from, a_to, b_from, b_to) -> bool:
 
 
 def _check_mapping_conflicts(conn, ptype, payload) -> list[str]:
-    errs = []
+    errs: list[str] = []
     if ptype != "external_id_map":
         return errs
     ns, eid = payload.get("namespace"), payload.get("external_id")

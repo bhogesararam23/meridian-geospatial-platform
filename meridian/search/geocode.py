@@ -160,7 +160,7 @@ def structured_geocode(conn, fields: dict, *, generation_id=None,
             fields.pop("country")
         else:
             fields["country"] = country
-    conflicts = []
+    conflicts: list = []
 
     # detect conflicting components: e.g. locality AND street where the
     # street's locality differs — we can't verify without candidates;

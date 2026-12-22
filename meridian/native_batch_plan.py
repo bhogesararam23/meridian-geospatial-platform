@@ -34,8 +34,8 @@ def plan_engine_batch(
     if max_ops < 1:
         raise ValueError("max_ops must be >= 1")
     surface = inventory_engine_surface(include_research=True)
-    accepted = []
-    rejected = []
+    accepted: list = []
+    rejected: list = []
     truncated = False
     for raw in ops:
         if len(accepted) >= max_ops:
