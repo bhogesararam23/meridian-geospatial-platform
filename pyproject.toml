@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = ["jsonschema==4.23.0", "psycopg[binary]==3.2.9", "shapely==2.1.2"]
 
 [project.optional-dependencies]
-extract = ["pyarrow==24.0.0", "pyshp==2.3.1"]
+extract = ["pyarrow==24.0.0", "pyshp==3.2.0"]
 tiles = [
     "pyproj==3.8.0",
     "mapbox-vector-tile==2.2.0",
