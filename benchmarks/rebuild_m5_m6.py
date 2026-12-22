@@ -129,7 +129,7 @@ def main() -> int:
             print(f"pilot script exited {rc}", flush=True)
             return rc
 
-        rows = wait_workflows(conn, [gnis_wf], label="gnis")
+        wait_workflows(conn, [gnis_wf], label="gnis")
         st = conn.execute(
             "SELECT status FROM workflows WHERE workflow_id=%s",
             (gnis_wf,)).fetchone()
@@ -177,7 +177,7 @@ def main() -> int:
         stop = threading.Event()
         threads = run_workers(factories, stop)
         try:
-            rows = wait_workflows(conn, list(pending),
+            wait_workflows(conn, list(pending),
                                   label="index+routing")
         finally:
             stop.set()

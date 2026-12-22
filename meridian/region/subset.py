@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import gzip  # noqa: F401  (tiles stay compressed; kept for clarity)
 import hashlib
-import json
 import math
 import tempfile
 from pathlib import Path

@@ -25,7 +25,6 @@ import sys
 from datetime import date
 from pathlib import Path
 
-import jsonschema
 from jsonschema import Draft202012Validator, FormatChecker
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -436,7 +435,7 @@ def main() -> int:
         by_admission[ads] = by_admission.get(ads, 0) + 1
         dom = d.get("licence_domain", "?")
         by_domain[dom] = by_domain.get(dom, 0) + 1
-        acc = d.get("access") or {}
+        d.get("access") or {}
         if (ads in ACQUISITION_ELIGIBLE and not d.get("evaluation_only")
                 and d.get("licence_domain") in ACQUISITION_DOMAINS):
             eligible.append(d.get("dataset_id"))

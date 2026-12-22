@@ -803,7 +803,6 @@ class ReleaseService:
         file round-trips through our own extract_geoparquet adapter."""
         import io
         import pyarrow as pa
-        import pyarrow.parquet as pq
         rows = []
         geom_types = set()
         for f in features:

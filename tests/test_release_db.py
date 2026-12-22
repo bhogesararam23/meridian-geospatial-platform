@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """GEO-0005 G: release build / gates / activation / rollback / reproducibility."""
-import json
 import sys
 import tempfile
 import unittest
@@ -39,7 +38,7 @@ def _seed_source_record(conn):
 def _seed_entity(conn, svc, name="Testville", point=(10.0, 50.0)):
     import uuid
     from meridian.canonical import ids
-    from meridian.canonical.geometry import GeometryInput, geojson_to_wkb
+    from meridian.canonical.geometry import GeometryInput
     eid = str(uuid.uuid4())
     conn.execute(
         "INSERT INTO entities (entity_id, entity_class, public_id,"

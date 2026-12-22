@@ -19,7 +19,7 @@ import math
 import os
 from collections import defaultdict
 
-from . import costing, engine, network, package, service
+from . import costing, engine, package, service
 from . import rust_router
 
 MAX_SNAP_M = service.MAX_SNAP_M

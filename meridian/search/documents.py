@@ -20,8 +20,6 @@ Anything else is NOT a name. Alternate names never become primary.
 """
 from __future__ import annotations
 
-import json
-from datetime import date
 
 SEARCH_SCHEMA_VERSION = "1.0"
 RANKING_VERSION = "1.1"

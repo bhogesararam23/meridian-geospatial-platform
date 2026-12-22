@@ -5,7 +5,6 @@ but-unacked, lease expiry/reclaim, concurrent claims, duplicate submit,
 permanent error, retry exhaustion, resume without duplicate effects,
 post-completion audit.
 """
-import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 
@@ -138,7 +137,7 @@ class TestWorkflowEngine(unittest.TestCase):
         _pipeline(self.engine, [("slow", slow)])
         r = self.engine.submit("testpipe", {}, "wf-crash-0001")
         # worker A claims with tiny lease then abandons
-        w1 = Worker(self.engine, worker_id="w-dead", lease_ttl=0.05)
+        Worker(self.engine, worker_id="w-dead", lease_ttl=0.05)
         claimed = self.engine.claim("w-dead", lease_ttl=0.05)
         self.assertIsNotNone(claimed)
         # simulate crash: no complete/fail; expire lease
@@ -202,8 +201,7 @@ class TestWorkflowEngine(unittest.TestCase):
         """Two workers race for the same stage — SKIP LOCKED gives it to
         exactly one."""
         _pipeline(self.engine, [("c", _noop)])
-        r = self.engine.submit("testpipe", {}, "wf-conc-claim")
-        results = []
+        self.engine.submit("testpipe", {}, "wf-conc-claim")
         def claim(_):
             c = fresh_conn()
             try:

@@ -254,7 +254,7 @@ class PmtilesHttp:
 
 
 def tile_list(client, url, headers, cap=4000):
-    from pmtiles.reader import Reader, all_tiles
+    from pmtiles.reader import all_tiles
     out = []
     for (z, x, y), _ in all_tiles(PmtilesHttp(client, url, headers).get_bytes):
         if z >= 5:                      # realistic viewing zooms

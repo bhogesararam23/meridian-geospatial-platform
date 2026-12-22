@@ -6,7 +6,7 @@ workers or invent coverage.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from typing import Mapping
 
 from .region_plan import plan_xyz_regions
 

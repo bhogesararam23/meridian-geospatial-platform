@@ -166,7 +166,7 @@ def bench_serving():
             for _ in range(20)]
     out["tail_range_ms"] = {"p50": pct(vals, 50), "p95": pct(vals, 95)}
     # conditional GET
-    etag = _http(base, {"Range": "bytes=0-0"})[1]
+    _http(base, {"Range": "bytes=0-0"})[1]
     vals = [_http(base, {"If-None-Match": '"' + active["sha256"][:16] + '"'})
             [0] for _ in range(10)]
     out["conditional_get_ms"] = {"p50": pct(vals, 50)}

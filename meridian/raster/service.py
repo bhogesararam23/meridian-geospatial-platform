@@ -36,7 +36,7 @@ from ..archive.store import ArchiveStore
 from ..canonical import ids
 from ..storage import open_store, read_ref
 from . import cog as rcog
-from .model import (RASTER_METADATA_SCHEMA_VERSION, RasterMetadataError,
+from .model import (RASTER_METADATA_SCHEMA_VERSION,
                     KNOWN_COLORMAPS, KNOWN_RESAMPLING, KNOWN_TILE_FORMATS,
                     software_versions, validate_raster_metadata)
 

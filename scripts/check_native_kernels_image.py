@@ -15,7 +15,6 @@ Stdlib-only. Run: python scripts/check_native_kernels_image.py
 from __future__ import annotations
 
 import re
-import sys
 from datetime import date
 from pathlib import Path
 

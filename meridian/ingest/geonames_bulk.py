@@ -34,7 +34,7 @@ from psycopg.types.json import Jsonb
 
 from ..canonical import ids
 from ..extract import adapters
-from ..extract.geonames import (_ALT_COLS, _COLS, _NONLANG, _f, _i,
+from ..extract.geonames import (_ALT_COLS, _COLS, _f, _i,
                                 _parse_alternatenames, feature_attributes)
 
 DEFAULT_BATCH = 20_000

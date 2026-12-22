@@ -77,7 +77,7 @@ class AssumptionsTest(unittest.TestCase):
             {"edge_index": 0, "fraction": 1.0},
         )
         self.assertIsNotNone(path)
-        path_s = g_strict.route(
+        g_strict.route(
             {"edge_index": 0, "fraction": 0.0},
             {"edge_index": 0, "fraction": 1.0},
         )

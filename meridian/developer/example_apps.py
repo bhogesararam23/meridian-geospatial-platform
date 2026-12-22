@@ -5,7 +5,6 @@ or claiming hosted sandbox availability.
 """
 from __future__ import annotations
 
-from typing import Sequence
 
 
 EXAMPLES = (

@@ -24,23 +24,24 @@ type workerMetrics struct {
 
 func (m *workerMetrics) snapshot(concurrency int) map[string]any {
 	return map[string]any{
-		"ok":                     true,
-		"mode":                   "metrics",
-		"version":                AcquireVersion,
-		"concurrency":            concurrency,
-		"accepted":               m.accepted.Load(),
-		"completed_ok":           m.completedOK.Load(),
-		"completed_err":          m.completedErr.Load(),
+		"ok":                      true,
+		"mode":                    "metrics",
+		"version":                 AcquireVersion,
+		"concurrency":             concurrency,
+		"accepted":                m.accepted.Load(),
+		"completed_ok":            m.completedOK.Load(),
+		"completed_err":           m.completedErr.Load(),
 		"rejected_while_draining": m.rejectedDrain.Load(),
-		"rate_limited":           m.rateLimited.Load(),
-		"in_flight":              m.inFlight.Load(),
+		"rate_limited":            m.rateLimited.Load(),
+		"in_flight":               m.inFlight.Load(),
 	}
 }
 
 // runWorker reads one JSON ticket per stdin line, executes with bounded
 // concurrency, and writes one JSON result per line. Control lines:
-//   quit / exit — stop after draining in-flight work
-//   metrics / stats — emit a metrics snapshot (does not consume a slot)
+//
+//	quit / exit — stop after draining in-flight work
+//	metrics / stats — emit a metrics snapshot (does not consume a slot)
 func runWorker(concurrency int, r io.Reader, w io.Writer, idempoPath string, ratePerSec float64, rateTablePath string) int {
 	if concurrency < 1 {
 		concurrency = 1

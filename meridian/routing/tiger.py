@@ -24,7 +24,6 @@ No fabricated transform is applied.
 from __future__ import annotations
 
 import io
-import json
 import zipfile
 
 ADAPTER_VERSION = "tiger-roads/1.0"

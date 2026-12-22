@@ -5,7 +5,7 @@ processing without inventing DEM values or activating products.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from typing import Mapping
 
 from .pyramid_plan import plan_pyramid_levels, plan_pyramid_jobs
 from .reproject_plan import plan_reproject

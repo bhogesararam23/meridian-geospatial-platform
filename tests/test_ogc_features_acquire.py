@@ -151,10 +151,6 @@ class OgcFeaturesAcquireTest(unittest.TestCase):
         self.assertEqual(called, [])
 
     def test_next_link_ssrf_to_private_ip_is_blocked(self):
-        p1_url = (
-            "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1/"
-            "collections/provinciegebied/items?f=json&limit=10"
-        )
         poisoned = {
             "type": "FeatureCollection",
             "features": [],

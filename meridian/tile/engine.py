@@ -21,7 +21,6 @@ from datetime import datetime, timezone
 from psycopg.types.json import Jsonb
 
 from ..canonical import ids
-from ..release.engine import ReleaseError
 from ..storage import content_key, read_ref
 from . import geom as tgeom
 from .matrix import MATRICES, TileMatrix

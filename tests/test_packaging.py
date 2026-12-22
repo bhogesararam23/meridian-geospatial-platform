@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import importlib.resources
 import unittest
-from pathlib import Path
 
 from meridian.canonical import schema_check
 from meridian.db import MIGRATIONS_DIR

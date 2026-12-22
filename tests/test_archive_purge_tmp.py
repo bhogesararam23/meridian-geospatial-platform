@@ -56,7 +56,7 @@ class ArchivePurgeTmpTest(unittest.TestCase):
             self.assertTrue(any(".incoming-" in p for p in inv["incoming_leftovers"]))
             dry = store.purge_tmp(dry_run=True)
             self.assertGreaterEqual(dry["tmp_found"], 1)
-            live = store.purge_tmp(dry_run=False)
+            store.purge_tmp(dry_run=False)
             self.assertFalse(incoming.exists())
             self.assertTrue(store.has(put["sha256"]))
             inv2 = store.inventory()

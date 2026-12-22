@@ -38,7 +38,7 @@ def _classify(delta):
 
 
 def _instruction(mtype, modifier, name, onto_name):
-    verb = {"depart": "Depart", "arrive": "Arrive",
+    {"depart": "Depart", "arrive": "Arrive",
             "continue": "Continue", "merge": "Merge",
             "fork": "Keep", "uturn": "Make a U-turn"}.get(mtype)
     if mtype == "turn":

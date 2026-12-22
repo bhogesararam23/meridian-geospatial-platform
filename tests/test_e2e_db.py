@@ -188,7 +188,7 @@ class TestEndToEnd(unittest.TestCase):
         self.assertEqual(gv[0]["geom_geojson"]["coordinates"], [13.405, 52.52])
 
         # 7. provenance chain: source_record -> assertion -> entity -> geometry
-        links = self.svc.provenance_for("entity", eid, direction="in", depth=2)
+        self.svc.provenance_for("entity", eid, direction="in", depth=2)
         # entity assertions exist; change events recorded
         hist = self.svc.change_history(eid)
         self.assertTrue(any(h["event_type"] == "geometry_added" for h in hist))
