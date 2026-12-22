@@ -29,12 +29,20 @@ python -m pip install -e ".[extract]"
 
 ## Checks that do not need Postgres
 
+PostGIS-backed tests fail loudly by default (`RuntimeError`) when no database is reachable. For offline runs without Postgres/Docker, set `MERIDIAN_PG_OPTIONAL=1` (or use the wrapper script `./scripts/test_offline.sh` / `.\scripts\test_offline.ps1`):
+
 ```text
-python -m unittest tests.test_gateway_touch tests.test_coverage_attribution tests.test_release_bounded tests.test_tile_spool tests.test_release_stream
+MERIDIAN_PG_OPTIONAL=1 python -m pytest -q -p no:cacheprovider
 python scripts/check_docs.py
 ```
 
-`check_docs.py` exits 0 when there are no broken relative links. Warnings do not fail the run.
+On PowerShell:
+
+```powershell
+.\scripts\test_offline.ps1
+```
+
+`check_docs.py` exits 0 when there are no broken relative links or missing required documentation sections. Warnings do not fail the run.
 
 ## Checks that need a scratch database
 
@@ -47,6 +55,10 @@ docker compose up -d postgis
 ```
 
 Compose requires `MERIDIAN_PG_PASSWORD` in the environment or a `.env` file that is not committed. Create an empty database named `meridian_test` if you need the truncating suite. The compose file's default database name is `meridian`. Using that default for pytest will be refused by `assert_scratch_db` when the helper is called, and it will destroy pilot rows if a test skips that helper. Prefer the CI pattern: database name `meridian_test`.
+
+## CI test behaviour (`MERIDIAN_REQUIRE_DB=1`)
+
+In GitHub Actions (`.github/workflows/canonical-quality.yml`), CI runs against a throwaway PostGIS container (`meridian_test`) with `MERIDIAN_REQUIRE_DB=1` and `scripts/ci_assert_db_tests_ran.py`. If PostGIS is unreachable or PostGIS-backed tests skip silently, CI fails.
 
 ## Run the services
 
@@ -78,6 +90,8 @@ The map is `renderer/public/index.html`. It calls `http://127.0.0.1:8800` unless
 | `MERIDIAN_STORE` | object store, `local://` or `s3://` |
 | `MERIDIAN_S3_ENDPOINT` | S3-compatible tests |
 | `MERIDIAN_GATEWAY_AUTH` | `off` disables key checks |
+| `MERIDIAN_PG_OPTIONAL` | `1` skips PostGIS-backed tests when running offline without a database |
+| `MERIDIAN_REQUIRE_DB` | `1` (set in CI) fails the run if PostGIS is unavailable or DB tests skip |
 | `MERIDIAN_AUTH_CACHE_TTL_S` | key cache, default 2 seconds |
 | `MERIDIAN_ADMIN_TOKEN` | admin and usage routes |
 | `MERIDIAN_TILE_URL`, `MERIDIAN_SEARCH_URL`, `MERIDIAN_ROUTING_URL`, `MERIDIAN_RASTER_URL` | gateway upstreams |

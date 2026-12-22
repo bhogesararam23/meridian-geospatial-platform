@@ -41,3 +41,16 @@ points: `docs/architecture/PUBLIC_API.md`,
 - Autonomous data operations bounded by deterministic quality and rights gates.
 - No dependence on proprietary third-party mapping, routing, geocoding, or hosted-AI runtime APIs.
 - Project knowledge lives in this repository, not in an agent's memory or chat history.
+
+## Running tests
+
+PostGIS-backed tests fail loudly by default when no scratch database is reachable (`tests/db_util.py`, #24):
+
+- **Offline (no Postgres / Docker):** set `MERIDIAN_PG_OPTIONAL=1` (or run `./scripts/test_offline.sh` / `.\scripts\test_offline.ps1`):
+  ```bash
+  MERIDIAN_PG_OPTIONAL=1 python -m pytest -q -p no:cacheprovider
+  ```
+- **Scratch PostGIS database:** point `MERIDIAN_PG_DB` at a disposable `*_test` database (e.g. `meridian_test`) — tests truncate canonical tables and `assert_scratch_db` refuses non-`test` databases. Never point tests at the pilot database `meridian` on port `55432`.
+- **CI behaviour:** `.github/workflows/canonical-quality.yml` sets `MERIDIAN_REQUIRE_DB=1` and runs `scripts/ci_assert_db_tests_ran.py` so unavailable PostGIS or silent DB test skips fail the build.
+
+See `docs/public/GETTING_STARTED.md` and `CONTRIBUTING.md` for full setup details.
