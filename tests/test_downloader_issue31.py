@@ -84,7 +84,8 @@ class DownloaderDeadlineTest(unittest.TestCase):
 
     def test_pinned_ip_recorded_in_ledger(self):
         data = b"pinned ledger bytes"
-        opener = lambda url, timeout: (io.BytesIO(data), {"Content-Type": "application/octet-stream"})
+        def opener(url, timeout):
+            return (io.BytesIO(data), {"Content-Type": "application/octet-stream"})
         meta = {"dataset_id": "ds-ledger"}
         downloader.download(
             "https://example.com/f.bin", self.store,
@@ -128,7 +129,8 @@ class PinnedIpFallbackTest(unittest.TestCase):
             Resp._buf = io.BytesIO(data)
             return Conn(), Resp(), info["ips"][0]
 
-        resolver = lambda h, p: order_host_ips(["2600:dead::1", "93.184.216.34"])
+        def resolver(h, p):
+            return order_host_ips(["2600:dead::1", "93.184.216.34"])
         with mock.patch.object(downloader, "_open_pinned", side_effect=fake_open):
             downloader.download(
                 "https://example.com/f.bin", self.store,

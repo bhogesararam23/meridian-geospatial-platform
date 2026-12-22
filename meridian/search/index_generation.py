@@ -21,7 +21,7 @@ def plan_search_index_generation(
     ``dirty_region_ids`` (or marked dirty) are scheduled. Never invents
     document membership or translations.
     """
-    langs = [str(l).strip().lower() for l in (languages or []) if str(l).strip()]
+    langs = [str(lang).strip().lower() for lang in (languages or []) if str(lang).strip()]
     dirty = {str(d).strip() for d in (dirty_region_ids or []) if str(d).strip()}
     jobs = []
     skipped = []

@@ -203,7 +203,7 @@ class CoverageCellsTest(unittest.TestCase):
         s.activate_generation(gid)
         self._staged(feature_classes=["P", "A"])
         layers = self.cov.build_search_layers(self.conn)
-        self.assertEqual([l["layer"] for l in layers], ["search:ch"])
+        self.assertEqual([layer["layer"] for layer in layers], ["search:ch"])
         att = self.cov.attribution(self.conn, zoom=8)
         by = {c["country"]: c for c in att["countries"]}
         self.assertEqual(by["JP"]["unserved_features"], 2)

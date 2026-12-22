@@ -128,10 +128,10 @@ class SubsetCogTest(unittest.TestCase):
         import rasterio
         from rasterio.warp import transform_bounds
         # roughly the central 20 km of the raster, expressed in lon/lat
-        l, b, r, t = transform_bounds("EPSG:32632", "EPSG:4326",
+        left, b, r, t = transform_bounds("EPSG:32632", "EPSG:4326",
                                       470000, 5200000, 490000, 5230000)
         out = Path(self.tmp.name) / "sub.tif"
-        res = subset.subset_cog(self.src, (l, b, r, t), out)
+        res = subset.subset_cog(self.src, (left, b, r, t), out)
         with rasterio.open(self.src) as s, rasterio.open(out) as o:
             self.assertEqual(o.crs, s.crs)
             self.assertEqual(o.nodata, -9999.0)
@@ -149,7 +149,7 @@ class SubsetCogTest(unittest.TestCase):
         self.assertEqual(res["sha256"], subset.sha256_file(out))
         # covers the requested area (to within one pixel of padding)
         rb = res["raster"]["bounds"]
-        self.assertLessEqual(rb["west"], l + 1e-3)
+        self.assertLessEqual(rb["west"], left + 1e-3)
         self.assertGreaterEqual(rb["east"], r - 1e-3)
 
     def test_no_overlap_raises(self):

@@ -10,14 +10,14 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).resolve().parents[1]
-
 from meridian.acquire.leases import FileLeaseManager
 from meridian.acquire.scheduler import (
     AcquireScheduler,
     spacing_s_for_dataset,
     summarize_run_metrics,
 )
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class AcquireSchedulerTest(unittest.TestCase):

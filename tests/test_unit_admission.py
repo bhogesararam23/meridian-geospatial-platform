@@ -14,10 +14,16 @@ from db_util import requires_pg, truncate_canonical, fresh_conn  # noqa: E402
 from meridian.acquire import downloader  # noqa: E402
 from meridian.acquire.urlsafety import UrlSafetyError  # noqa: E402
 from meridian.admission import units as U  # noqa: E402
-from datetime import UTC
+from datetime import UTC  # noqa: E402
 
 GJ = "https://www.geoboundaries.org/data/snapshots/x/gbOpen/{}/ADM1/g.geojson"
-PUBLIC_RESOLVER = lambda host, port: ["93.184.216.34"]
+
+
+def public_resolver(host, port):
+    return ["93.184.216.34"]
+
+
+PUBLIC_RESOLVER = public_resolver
 
 
 def rec(iso, lic, source, detail="", url=True):

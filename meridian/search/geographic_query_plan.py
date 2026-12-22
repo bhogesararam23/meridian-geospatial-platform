@@ -56,7 +56,7 @@ def plan_geographic_query(
     if admin_codes:
         region_plan = admin
 
-    langs = [str(l).strip().lower() for l in (languages or []) if str(l).strip()]
+    langs = [str(lang).strip().lower() for lang in (languages or []) if str(lang).strip()]
     return {
         "ok": bool((region_plan or {}).get("ok", True)),
         "selected": selected,

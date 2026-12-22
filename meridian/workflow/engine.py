@@ -276,7 +276,7 @@ class Engine:
         self._log_attempt(stage_id, epoch, attempt, worker_id, outcome, error)
         if retryable and attempt < max_attempts:
             delay = min(BACKOFF_BASE_S * (2 ** (attempt - 1)), BACKOFF_CAP_S)
-            delay += random.uniform(0, delay * 0.25)  # jitter
+            delay += random.uniform(0, delay * 0.25)  # noqa: S311 — retry jitter, not crypto
             self.conn.execute(
                 "UPDATE workflow_stages SET status='pending', error=%s,"
                 " next_attempt_at=clock_timestamp() + make_interval(secs => %s),"
