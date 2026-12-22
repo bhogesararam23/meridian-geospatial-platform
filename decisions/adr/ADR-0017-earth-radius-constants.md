@@ -1,6 +1,7 @@
 # ADR-0017 — Unify or formally dual-track Earth radius constants
 
-- **Status:** proposed (not binding). Do not change production constants until accepted.
+- **Status:** proposed
+- **Scope:** advisory only — do not change production constants until accepted
 - **Date:** 2026-12-13
 - **Decision owner:** pending (owner / integration review)
 - **Related:** search ranking; routing network lengths; `meridian-geo` sphere kernels

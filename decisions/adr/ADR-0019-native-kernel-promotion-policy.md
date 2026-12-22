@@ -1,6 +1,7 @@
 # ADR-0019 — Native Rust/Go kernel promotion, sunset, and product-image policy
 
-- **Status:** accepted (policy only; does not flip ADR-0013 or LANGUAGE_STRATEGY migration targets)
+- **Status:** accepted
+- **Scope:** policy only; does not flip ADR-0013 or LANGUAGE_STRATEGY migration targets
 - **Date:** 2026-12-15
 - **Decision owner:** Meridian project owner
 - **Related tasks:** GitHub #63; `docs/architecture/LANGUAGE_STRATEGY.md`; `docs/engineering/LANGUAGE_MIGRATION_LEDGER.md`; `docs/engineering/NATIVE_KERNEL_DISPOSITION.md`

@@ -14,3 +14,7 @@ Do not create an ADR for every minor implementation detail. Record important dec
 - **deprecated** — no longer recommended but not formally replaced.
 
 An ADR may accept a *decision* (e.g., "separate evidence from canonical claims") while the detailed design it points to remains proposed — state the boundary explicitly in the Decision section.
+
+## Header format
+
+Every ADR file uses the bullet header from `docs/templates/ADR_TEMPLATE.md`. The `- **Status:**` line carries exactly one vocabulary word — never free text. Scope limits on an acceptance (e.g., "tile-build processing only") or decision notes belong in an optional `- **Scope:**` field, not in the Status value. An `accepted` status must name its authority in `- **Decision owner:**` (e.g., owner decision, agreed project direction, milestone mandate); `proposed` ADRs may record `pending` there. `scripts/check_docs.py` enforces the vocabulary, the single header format, and the authority rule.

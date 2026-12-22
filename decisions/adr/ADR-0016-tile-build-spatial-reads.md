@@ -1,6 +1,7 @@
 # ADR-0016 — Tile-build spatial read units
 
-- **Status:** accepted for tile-build processing only (2026-12-06). This does **not** accept a canonical table, Parquet, or entity-resolution partition scheme. ADR-0005 remains deferred for that decision.
+- **Status:** accepted
+- **Scope:** tile-build processing only (2026-12-06); does not accept a canonical table, Parquet, or entity-resolution partition scheme — ADR-0005 remains deferred for that decision
 - **Date:** 2026-12-06
 - **Decision owner:** GEO-0011 continuation (owner mandate: evaluate alternatives and record the choice before changing the tile-read architecture)
 - **Related tasks:** GEO-0011 M9-E; ADR-0005; ADR-0010

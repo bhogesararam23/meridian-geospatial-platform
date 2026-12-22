@@ -1,6 +1,8 @@
-# ADR-0013: Meridian-native routing graph engine (Postgres + in-process A*)
+# ADR-0013 — Meridian-native routing graph engine (Postgres + in-process A*)
 
-Status: accepted (GEO-0008, 2026-12-03)
+- **Status:** accepted
+- **Date:** 2026-12-03
+- **Decision owner:** Meridian architecture (GEO-0008)
 
 ## Context
 
