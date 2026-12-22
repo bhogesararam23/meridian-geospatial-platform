@@ -19,8 +19,8 @@ def aggregate_region_results(
     """
     if max_regions < 1:
         raise ValueError("max_regions must be >= 1")
-    rows = []
-    errors = []
+    rows: list = []
+    errors: list = []
     truncated = False
     hit_total = 0
     ok_count = 0

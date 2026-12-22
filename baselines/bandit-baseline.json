@@ -1,6 +1,6 @@
 {
   "errors": [],
-  "generated_at": "2026-12-22T10:49:31Z",
+  "generated_at": "2026-12-22T10:54:24Z",
   "metrics": {
     "_totals": {
       "CONFIDENCE.HIGH": 81,
@@ -11,7 +11,7 @@
       "SEVERITY.LOW": 83,
       "SEVERITY.MEDIUM": 29,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 51750,
+      "loc": 51761,
       "nosec": 0,
       "skipped_tests": 8
     },
@@ -1688,7 +1688,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 460,
+      "loc": 464,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -1753,7 +1753,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 1,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 413,
+      "loc": 416,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -3248,7 +3248,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 501,
+      "loc": 503,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -3794,7 +3794,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 479,
+      "loc": 481,
       "nosec": 0,
       "skipped_tests": 0
     },

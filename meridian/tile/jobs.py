@@ -499,7 +499,7 @@ def _kway_merge_parts(datas):
 
 # ---------------- parent: assemble ----------------
 
-def _child_outputs(ctx, children: list[dict]) -> list[dict]:
+def _child_outputs(ctx, children: list[dict]) -> tuple[list[dict], int, int]:
     """Fetch each child partition workflow's encode-stage output.
 
     Returns (done_outputs, pending_count, failed_count)."""

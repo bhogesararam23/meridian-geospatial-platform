@@ -31,7 +31,7 @@ def plan_artifact_replication(
         if not aid:
             continue
         source = str(art.get("region_id") or "").strip() or None
-        chosen = []
+        chosen: list = []
         for rid in replicas:
             if len(chosen) >= max_replicas_per_artifact:
                 break
