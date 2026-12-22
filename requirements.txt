@@ -8,6 +8,6 @@ pyshp==2.3.1
 pyproj==3.8.0
 mapbox-vector-tile==2.3.0
 pmtiles==3.8.2
-fastapi==0.135.1
+fastapi==0.168.3
 uvicorn==0.43.0
 httpx==0.29.0
