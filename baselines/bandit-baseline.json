@@ -1,19 +1,19 @@
 {
   "errors": [],
-  "generated_at": "2026-12-22T10:13:44Z",
+  "generated_at": "2026-12-22T10:23:58Z",
   "metrics": {
     "_totals": {
-      "CONFIDENCE.HIGH": 85,
+      "CONFIDENCE.HIGH": 82,
       "CONFIDENCE.LOW": 6,
-      "CONFIDENCE.MEDIUM": 29,
+      "CONFIDENCE.MEDIUM": 25,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 84,
-      "SEVERITY.MEDIUM": 36,
+      "SEVERITY.MEDIUM": 29,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 51727,
+      "loc": 51739,
       "nosec": 0,
-      "skipped_tests": 1
+      "skipped_tests": 8
     },
     "meridian/__init__.py": {
       "CONFIDENCE.HIGH": 0,
@@ -180,7 +180,7 @@
       "SEVERITY.LOW": 2,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 415,
+      "loc": 416,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -323,7 +323,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 79,
+      "loc": 80,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -336,7 +336,7 @@
       "SEVERITY.LOW": 1,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 246,
+      "loc": 247,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -466,7 +466,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 100,
+      "loc": 101,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -960,7 +960,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 403,
+      "loc": 405,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -2130,7 +2130,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 103,
+      "loc": 104,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -2299,7 +2299,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 193,
+      "loc": 194,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -4750,15 +4750,15 @@
     "scripts/check_deploy_host_ports.py": {
       "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
-      "CONFIDENCE.MEDIUM": 4,
+      "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 0,
-      "SEVERITY.MEDIUM": 4,
+      "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
       "loc": 126,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 4
     },
     "scripts/check_docs.py": {
       "CONFIDENCE.HIGH": 3,
@@ -4787,17 +4787,17 @@
       "skipped_tests": 0
     },
     "scripts/ci_assert_db_tests_ran.py": {
-      "CONFIDENCE.HIGH": 2,
+      "CONFIDENCE.HIGH": 1,
       "CONFIDENCE.LOW": 0,
       "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 1,
-      "SEVERITY.MEDIUM": 1,
+      "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
       "loc": 85,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 1
     },
     "scripts/coverage_report.py": {
       "CONFIDENCE.HIGH": 0,
@@ -5008,17 +5008,17 @@
       "skipped_tests": 0
     },
     "scripts/smoke_tile_host_port.py": {
-      "CONFIDENCE.HIGH": 1,
+      "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
       "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 0,
-      "SEVERITY.MEDIUM": 1,
+      "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 43,
+      "loc": 45,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 1
     },
     "scripts/supply_chain_probe.py": {
       "CONFIDENCE.HIGH": 3,
@@ -5034,17 +5034,17 @@
       "skipped_tests": 0
     },
     "scripts/tls_deploy_probe.py": {
-      "CONFIDENCE.HIGH": 1,
+      "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
       "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 0,
-      "SEVERITY.MEDIUM": 1,
+      "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 71,
+      "loc": 73,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 1
     },
     "scripts/verify_native_cli.py": {
       "CONFIDENCE.HIGH": 20,
@@ -5685,106 +5685,6 @@
       "test_name": "hardcoded_sql_expressions"
     },
     {
-      "code": "24     # Compose JSON uses host_ip; empty means 0.0.0.0\n25     return host_ip or \"0.0.0.0\"\n26 \n",
-      "col_offset": 22,
-      "end_col_offset": 31,
-      "filename": "scripts/check_deploy_host_ports.py",
-      "issue_confidence": "MEDIUM",
-      "issue_cwe": {
-        "id": 605,
-        "link": "https://cwe.mitre.org/data/definitions/605.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Possible binding to all interfaces.",
-      "line_number": 25,
-      "line_range": [
-        25
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b104_hardcoded_bind_all_interfaces.html",
-      "test_id": "B104",
-      "test_name": "hardcoded_bind_all_interfaces"
-    },
-    {
-      "code": "74     if len(parts) >= 3:\n75         return parts[0] or \"0.0.0.0\"\n76     if len(parts) == 2:\n",
-      "col_offset": 27,
-      "end_col_offset": 36,
-      "filename": "scripts/check_deploy_host_ports.py",
-      "issue_confidence": "MEDIUM",
-      "issue_cwe": {
-        "id": 605,
-        "link": "https://cwe.mitre.org/data/definitions/605.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Possible binding to all interfaces.",
-      "line_number": 75,
-      "line_range": [
-        75
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b104_hardcoded_bind_all_interfaces.html",
-      "test_id": "B104",
-      "test_name": "hardcoded_bind_all_interfaces"
-    },
-    {
-      "code": "76     if len(parts) == 2:\n77         return \"0.0.0.0\"\n78     return \"0.0.0.0\"\n",
-      "col_offset": 15,
-      "end_col_offset": 24,
-      "filename": "scripts/check_deploy_host_ports.py",
-      "issue_confidence": "MEDIUM",
-      "issue_cwe": {
-        "id": 605,
-        "link": "https://cwe.mitre.org/data/definitions/605.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Possible binding to all interfaces.",
-      "line_number": 77,
-      "line_range": [
-        77
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b104_hardcoded_bind_all_interfaces.html",
-      "test_id": "B104",
-      "test_name": "hardcoded_bind_all_interfaces"
-    },
-    {
-      "code": "77         return \"0.0.0.0\"\n78     return \"0.0.0.0\"\n79 \n",
-      "col_offset": 11,
-      "end_col_offset": 20,
-      "filename": "scripts/check_deploy_host_ports.py",
-      "issue_confidence": "MEDIUM",
-      "issue_cwe": {
-        "id": 605,
-        "link": "https://cwe.mitre.org/data/definitions/605.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Possible binding to all interfaces.",
-      "line_number": 78,
-      "line_range": [
-        78
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b104_hardcoded_bind_all_interfaces.html",
-      "test_id": "B104",
-      "test_name": "hardcoded_bind_all_interfaces"
-    },
-    {
-      "code": "46 \n47     root = ET.parse(junit_path).getroot()\n48     db_passed = 0\n",
-      "col_offset": 11,
-      "end_col_offset": 31,
-      "filename": "scripts/ci_assert_db_tests_ran.py",
-      "issue_confidence": "HIGH",
-      "issue_cwe": {
-        "id": 20,
-        "link": "https://cwe.mitre.org/data/definitions/20.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Using xml.etree.ElementTree.parse to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.parse with its defusedxml equivalent function or make sure defusedxml.defuse_stdlib() is called",
-      "line_number": 47,
-      "line_range": [
-        47
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b313-b320-xml-bad-elementtree",
-      "test_id": "B314",
-      "test_name": "blacklist"
-    },
-    {
       "code": "33     from meridian.workflow.worker import Worker\n34     item = json.loads(urllib.request.urlopen(urllib.request.Request(\n35         a.item_url, headers={\"User-Agent\": \"meridian-raster/1.0\"}), timeout=60).read())\n36     need = {\"ndvi\": (\"nir\", \"red\"), \"ndwi\": (\"green\", \"nir\")}[a.index]\n",
       "col_offset": 22,
       "end_col_offset": 79,
@@ -5821,46 +5721,6 @@
       "line_range": [
         32,
         33
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b310-urllib-urlopen",
-      "test_id": "B310",
-      "test_name": "blacklist"
-    },
-    {
-      "code": "18         try:\n19             with urllib.request.urlopen(url, timeout=5) as resp:\n20                 body = resp.read()\n",
-      "col_offset": 17,
-      "end_col_offset": 55,
-      "filename": "scripts/smoke_tile_host_port.py",
-      "issue_confidence": "HIGH",
-      "issue_cwe": {
-        "id": 22,
-        "link": "https://cwe.mitre.org/data/definitions/22.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
-      "line_number": 19,
-      "line_range": [
-        19
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b310-urllib-urlopen",
-      "test_id": "B310",
-      "test_name": "blacklist"
-    },
-    {
-      "code": "38     try:\n39         with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:\n40             return {\n",
-      "col_offset": 13,
-      "end_col_offset": 70,
-      "filename": "scripts/tls_deploy_probe.py",
-      "issue_confidence": "HIGH",
-      "issue_cwe": {
-        "id": 22,
-        "link": "https://cwe.mitre.org/data/definitions/22.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
-      "line_number": 39,
-      "line_range": [
-        39
       ],
       "more_info": "https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b310-urllib-urlopen",
       "test_id": "B310",

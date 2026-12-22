@@ -244,8 +244,9 @@ def acquire_ogc_collection(
 
         blob = archive.put_file(tmp_path)
         profile = profile_file(archive.blob_path(blob["sha256"]))
+        manifest_id = str(uuid.uuid4())
         manifest = {
-            "manifest_id": str(uuid.uuid4()),
+            "manifest_id": manifest_id,
             "dataset_id": dataset_id,
             "provider_id": card.get("provider_id"),
             "collection_id": collection_id,
@@ -266,7 +267,7 @@ def acquire_ogc_collection(
             "licence_spdx": (card.get("licence") or {}).get("spdx_id"),
             "attribution": (card.get("licence") or {}).get("attribution"),
         }
-        archive.write_manifest(manifest["manifest_id"], manifest)
+        archive.write_manifest(manifest_id, manifest)
         return manifest
     finally:
         if tmp_path.exists():

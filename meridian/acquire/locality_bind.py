@@ -76,7 +76,8 @@ def assign_regions_from_registry(
         wid = str(w.get("worker_id") or "").strip()
         if not wid:
             continue
-        meta = w.get("meta") if isinstance(w.get("meta"), Mapping) else {}
+        raw_meta = w.get("meta")
+        meta = raw_meta if isinstance(raw_meta, Mapping) else {}
         homes = w.get("home_regions") or meta.get("home_regions") or []
         bbox = w.get("home_bbox") or meta.get("home_bbox")
         normalized.append({

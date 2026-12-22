@@ -44,6 +44,7 @@ def order_host_ips(ips: list[str]) -> list[str]:
     """Deterministic connect order: IPv4 before IPv6, stable within each family."""
 
     def _key(ip: str) -> tuple[int, str]:
+        ver: int
         try:
             ver = ipaddress.ip_address(ip).version
         except ValueError:
@@ -59,7 +60,7 @@ def resolve_host_ips(host: str, port: int) -> list[str]:
         infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
     except socket.gaierror as e:
         raise UrlSafetyError(f"DNS resolution failed for {host!r}: {e}") from e
-    ips = order_host_ips([i[4][0] for i in infos])
+    ips = order_host_ips([str(i[4][0]) for i in infos])
     if not ips:
         raise UrlSafetyError(f"no addresses for {host!r}")
     return ips

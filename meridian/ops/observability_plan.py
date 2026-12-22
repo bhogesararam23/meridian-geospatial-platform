@@ -86,7 +86,8 @@ def score_observability(plan: Mapping, evidence: Mapping) -> dict:
     scored = []
     for svc in plan.get("services") or []:
         name = svc.get("service")
-        sev = ev.get(name) if isinstance(ev.get(name), Mapping) else {}
+        raw_sev = ev.get(name)
+        sev = raw_sev if isinstance(raw_sev, Mapping) else {}
         sig_miss = []
         for sig in svc.get("signals") or []:
             if not sig.get("required"):

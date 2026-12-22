@@ -207,7 +207,7 @@ class TileCache:
         lk = self._lock_for(key)
         with lk:
             status, cached = self._fetch(key)   # re-check, no double count
-            if status == "hit":
+            if status == "hit" and cached is not None:
                 self._metrics["hits"] += 1
                 return cached
             if status == "corrupt":

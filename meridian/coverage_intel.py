@@ -352,10 +352,12 @@ def package_structure_gap(structure: Mapping[str, Any] | None) -> dict:
             "structure_ok": False,
             "reason": "no package structure report",
         }
-    edge = structure.get("edge_qc") if isinstance(structure.get("edge_qc"), Mapping) else {}
-    turn = structure.get("turn_qc") if isinstance(structure.get("turn_qc"), Mapping) else {}
-    directionality = structure.get("directionality") if isinstance(
-        structure.get("directionality"), Mapping) else {}
+    raw_edge = structure.get("edge_qc")
+    edge = raw_edge if isinstance(raw_edge, Mapping) else {}
+    raw_turn = structure.get("turn_qc")
+    turn = raw_turn if isinstance(raw_turn, Mapping) else {}
+    raw_dir = structure.get("directionality")
+    directionality = raw_dir if isinstance(raw_dir, Mapping) else {}
     ok = bool(structure.get("ok"))
     return {
         "known": True,
