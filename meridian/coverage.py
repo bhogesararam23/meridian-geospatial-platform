@@ -476,7 +476,7 @@ def status(conn) -> dict:
         ("layer", "dataset_id", "snapshot", "base_zoom", "features_seen",
          "features_binned", "features_out_of_range", "cells_at_base",
          "built_at"), (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7],
-                       r[8].isoformat())))
+                       r[8].isoformat()), strict=False))
         for r in conn.execute(
             "SELECT DISTINCT ON (layer, dataset_id, snapshot_sha256)"
             " layer, dataset_id, snapshot_sha256, base_zoom, features_seen,"

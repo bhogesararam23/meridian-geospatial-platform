@@ -184,7 +184,7 @@ def main() -> int:
                 a = s2_item["assets"].get(name) or s2_item["assets"].get(key)
                 bands[key] = https_href(a["href"])
             tmp = []
-            for i, key in enumerate(("red", "green", "blue")):
+            for _i, key in enumerate(("red", "green", "blue")):
                 p = str(Path(td) / f"{key}.tif")
                 window_to_cog(bands[key], AOI, p, WINDOW_PX,
                               "float32", 0, band_indexes=[1])

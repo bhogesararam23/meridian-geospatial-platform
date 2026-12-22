@@ -273,7 +273,7 @@ def build_generation(conn, generation_id: str, actor: str) -> dict:
         eids = _filter_by_country(conn, eids, list(gen[2]))
 
     docs = names = prefixes = skipped = 0
-    for eid, ent, assertions, geom, ext, srcs in _entity_rows(
+    for _eid, ent, assertions, geom, ext, srcs in _entity_rows(
             conn, eids):
         if ent is None:
             skipped += 1
@@ -458,7 +458,7 @@ def active_generations(conn) -> list[dict]:
     """All active generations (one per scope) with scope metadata."""
     return [dict(zip(
         ("generation_id", "scope", "scope_countries", "release_id",
-         "doc_count", "name_count", "activated_at"), r))
+         "doc_count", "name_count", "activated_at"), r, strict=False))
         for r in conn.execute(
             "SELECT generation_id::text, scope, scope_countries,"
             " release_id::text, doc_count, name_count, activated_at"
@@ -472,7 +472,7 @@ def list_generations(conn, limit: int = 50):
          "schema_version", "norm_version", "rank_version", "doc_count",
          "name_count", "status", "created_at", "activated_at", "scope",
          "scope_countries"),
-        r)) for r in conn.execute(
+        r, strict=False)) for r in conn.execute(
         "SELECT g.generation_id, g.release_id,"
         " g.release_manifest_sha256, g.search_schema_version,"
         " g.normalization_version, g.ranking_version, g.doc_count,"

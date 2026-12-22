@@ -40,7 +40,9 @@ def parse(text):
 
 class Base(unittest.TestCase):
     def setUp(self):
-        ob.METRICS.clear(); ob.LABELLED.clear(); ob.TIMINGS.clear()
+        ob.METRICS.clear()
+        ob.LABELLED.clear()
+        ob.TIMINGS.clear()
 
 
 class Exposition(Base):
@@ -117,7 +119,8 @@ class Bounded(Base):
                 ob.incr("c", family="x", status="200")
                 ob.observe_timing("t", 0.01, family="x")
         ts = [threading.Thread(target=work) for _ in range(8)]
-        [t.start() for t in ts]; [t.join() for t in ts]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
         self.assertEqual(ob.LABELLED[("c", (("family", "x"), ("status", "200")))], 40000)
         self.assertEqual(ob.TIMINGS[("t", (("family", "x"),))].count, 40000)
 

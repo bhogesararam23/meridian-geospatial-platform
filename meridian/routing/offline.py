@@ -268,7 +268,7 @@ class OfflineRoutingService:
         total_d = total_t = 0.0
         used_rust = False
         rr = self._maybe_rust_router() if alternatives == 0 else None
-        for a, b in zip(snaps, snaps[1:]):
+        for a, b in zip(snaps, snaps[1:], strict=False):
             path = None
             if rr is not None:
                 rust = rr.route(
@@ -527,7 +527,7 @@ class OfflineRoutingService:
                     chosen[i] = min(cands, key=lambda c: c["distance_m"])
 
         matched: list = []
-        for i, c in enumerate(chosen):
+        for _i, c in enumerate(chosen):
             if c is None:
                 matched.append(None)
                 continue

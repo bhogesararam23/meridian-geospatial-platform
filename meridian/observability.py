@@ -211,7 +211,7 @@ def prometheus_text(info: dict | None = None,
         lines += [f"# HELP {pn} Timing histogram.", f"# TYPE {pn} histogram"]
         for lab, (counts, total, n) in sorted(h_by[name]):
             cum = 0
-            for b, c in zip(BUCKETS, counts):
+            for b, c in zip(BUCKETS, counts, strict=False):
                 cum += c
                 lines.append(
                     f"{pn}_bucket{_lab(lab, extra + (('le', repr(b)),))} {cum}")

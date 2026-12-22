@@ -317,7 +317,7 @@ class RoutingService:
                 "road direction is unknown in the source — both "
                 "directions were routed under an exploratory "
                 "assumption, not verified two-way travel")
-        for a, b in zip(snaps, snaps[1:]):
+        for a, b in zip(snaps, snaps[1:], strict=False):
             path = g.route(a, b)
             if path is None:
                 msg = ("no path between waypoints "
@@ -617,7 +617,7 @@ class RoutingService:
                     chosen[i] = min(cands, key=lambda c: c["distance_m"])
 
         matched: list = []
-        for i, c in enumerate(chosen):
+        for _i, c in enumerate(chosen):
             if c is None:
                 matched.append(None)
                 continue
@@ -695,7 +695,7 @@ def _viterbi_segment(cands: list, g: engine.RoutingGraph,
     for i in range(1, n):
         new_dp = []
         new_back = []
-        for j, cb in enumerate(cands[i]):
+        for _j, cb in enumerate(cands[i]):
             best_s, best_k = math.inf, -1
             for k, ca in enumerate(cands[i - 1]):
                 t = trans(ca, cb)

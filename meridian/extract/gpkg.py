@@ -142,7 +142,7 @@ def extract_gpkg(data: bytes, *, layers: list[str] | None = None,
                 f'SELECT rowid AS __rid, {select_cols} FROM "{table}"')
             colnames = [d[0] for d in rows.description]
             for i, row in enumerate(rows):
-                rec = dict(zip(colnames, row))
+                rec = dict(zip(colnames, row, strict=False))
                 geom_blob = rec.pop(col, None)
                 attrs = {k: _jsonable(v) for k, v in rec.items()
                          if k not in ("__rid",) and v is not None}

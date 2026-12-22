@@ -107,7 +107,7 @@ def _positions_equivalent(a: Any, b: Any) -> bool:
         return False
     if len(a) != len(b):
         return False
-    return all(_is_geojson_numeric(x) and _is_geojson_numeric(y) and x == y for x, y in zip(a, b))
+    return all(_is_geojson_numeric(x) and _is_geojson_numeric(y) and x == y for x, y in zip(a, b, strict=False))
 
 
 def _validate_position(pos: Any, where: str) -> str | None:
@@ -262,7 +262,7 @@ def _has_antimeridian_edge(geom: BaseGeometry) -> bool:
         # interior rings are separate loops; check each ring separately
         for ring in (geom.exterior, *geom.interiors):
             rc = list(ring.coords)
-            for a, b in zip(rc, rc[1:]):
+            for a, b in zip(rc, rc[1:], strict=False):
                 if abs(b[0] - a[0]) > 180.0:
                     return True
         return False
@@ -270,7 +270,7 @@ def _has_antimeridian_edge(geom: BaseGeometry) -> bool:
         return any(_has_antimeridian_edge(g) for g in geom.geoms)
     else:
         return False
-    for a, b in zip(coords, coords[1:]):
+    for a, b in zip(coords, coords[1:], strict=False):
         if abs(b[0] - a[0]) > 180.0:
             return True
     return False

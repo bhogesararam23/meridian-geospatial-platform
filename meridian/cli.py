@@ -823,7 +823,7 @@ def cmd_admit(args) -> int:
     for r in rows:
         if args.decision and r[1] != args.decision:
             continue
-        print(json.dumps(dict(zip(("unit", "decision", "domain", "licence", "reason"), r))))
+        print(json.dumps(dict(zip(("unit", "decision", "domain", "licence", "reason"), r, strict=False))))
     return 0
 
 

@@ -67,9 +67,9 @@ class ClipPolylineParityTest(unittest.TestCase):
                     check=True, capture_output=True, text=True)
                 rust = json.loads(proc.stdout)
                 self.assertEqual(len(rust), len(py), msg=(rust, py))
-                for a, b in zip(rust, py):
+                for a, b in zip(rust, py, strict=False):
                     self.assertEqual(len(a), len(b))
-                    for (rx, ry), (px, py_) in zip(a, b):
+                    for (rx, ry), (px, py_) in zip(a, b, strict=False):
                         self.assertAlmostEqual(rx, px, places=9)
                         self.assertAlmostEqual(ry, py_, places=9)
 

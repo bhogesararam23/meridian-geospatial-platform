@@ -301,7 +301,7 @@ def current_admission(conn, dataset_id: str, unit_key: str) -> dict | None:
                      "index_sha256", "decided_at", "verification_status",
                      "rule_version", "observed_at", "expires_at",
                      "licence_doc_url", "source_snapshot_sha256",
-                     "requires_re_evaluation"), r))
+                     "requires_re_evaluation"), r, strict=False))
 
 
 def admitted_unit_card(

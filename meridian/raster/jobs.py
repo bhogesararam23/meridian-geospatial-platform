@@ -133,7 +133,7 @@ def raster_register(ctx) -> dict:
             max_zoom=int(inp.get("max_zoom", 14)),
             generation=int(inp.get("generation", 1)))
     except RasterError as exc:
-        raise PermanentError(str(exc))
+        raise PermanentError(str(exc)) from exc
     out = dict(inp)
     out.update(res)
     return out
@@ -181,7 +181,7 @@ def terrain_compute(ctx) -> dict:
             os.unlink(tmp)
         except OSError:
             pass
-        raise PermanentError(f"terrain derivative failed: {exc}")
+        raise PermanentError(f"terrain derivative failed: {exc}") from exc
     deriv = {"kind": kind, "derivative_of": asset_id,
              "algorithm": "horn-3x3-blockwise",
              "params": {"azimuth": az, "altitude": alt},
@@ -227,7 +227,7 @@ def index_compute(ctx) -> dict:
     except (ix.OffsetInconsistent, ValueError) as exc:
         if os.path.exists(tmp):
             os.unlink(tmp)
-        raise PermanentError(f"index computation refused: {exc}")
+        raise PermanentError(f"index computation refused: {exc}") from exc
     deriv = {"kind": inp["index"], "algorithm": "normalised-difference-blockwise",
              "scene": inp.get("scene"), "bounds": inp["bounds"],
              "inputs": info["inputs"], "scl_usable": info["scl_usable"],
@@ -252,7 +252,7 @@ def raster_activate(ctx) -> dict:
                             actor=f"raster/{ctx.workflow_id}").activate_tileset(
             tileset_key, generation=int(inp.get("generation", 1)))
     except RasterError as exc:
-        raise PermanentError(str(exc))
+        raise PermanentError(str(exc)) from exc
     # clean up terrain_compute's temp GeoTIFF — the derivative COG is
     # now pinned in the object store by raster_ingest
     import os

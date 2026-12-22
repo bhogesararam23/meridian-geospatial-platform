@@ -745,7 +745,7 @@ def data_coverage_grid(zoom: int = 4):
     try:
         return catalogue.coverage_grid(conn, zoom=zoom)
     except ValueError as exc:
-        raise HTTPException(400, str(exc))
+        raise HTTPException(400, str(exc)) from exc
     finally:
         conn.close()
 
@@ -761,7 +761,7 @@ def data_coverage_gaps(bbox: str, zoom: int = 4,
             conn, [float(v) for v in bbox.split(",")],
             zoom=zoom, family=family)
     except ValueError as exc:
-        raise HTTPException(400, str(exc))
+        raise HTTPException(400, str(exc)) from exc
     finally:
         conn.close()
 
@@ -804,7 +804,7 @@ def data_coverage_cells(zoom: int = 4, bbox: str | None = None):
             conn, zoom=zoom,
             bbox=[float(v) for v in bbox.split(",")] if bbox else None)
     except ValueError as exc:
-        raise HTTPException(400, str(exc))
+        raise HTTPException(400, str(exc)) from exc
     finally:
         conn.close()
 
@@ -818,7 +818,7 @@ def data_coverage_attribution(zoom: int = 6, limit: int = 50):
         return coverage.attribution(conn, zoom=zoom,
                                     limit=max(1, min(limit, 250)))
     except ValueError as exc:
-        raise HTTPException(400, str(exc))
+        raise HTTPException(400, str(exc)) from exc
     finally:
         conn.close()
 

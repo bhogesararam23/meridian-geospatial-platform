@@ -57,7 +57,7 @@ class ChNativeParityTest(unittest.TestCase):
         self.assertEqual(rs["equal"], py["equal"])
         self.assertEqual(rs["incomplete_ch"], py["incomplete_ch"])
         self.assertEqual(rs["order"], py["order"])
-        for a, b in zip(py["rows"], rs["rows"]):
+        for a, b in zip(py["rows"], rs["rows"], strict=False):
             self.assertEqual(a["equal"], b["equal"])
             self.assertAlmostEqual(
                 float(a["dijkstra"]), float(b["dijkstra"]), places=9)

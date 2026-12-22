@@ -133,6 +133,6 @@ def maneuvers(g, path) -> list[dict]:
     })
     # distance_to_next_maneuver semantics: each maneuver's distance is
     # the length of the segment it starts; fix depart/arrive edges
-    for i, m in enumerate(out):
+    for _i, m in enumerate(out):
         m["distance_to_next_m"] = m.pop("distance_m")
     return out

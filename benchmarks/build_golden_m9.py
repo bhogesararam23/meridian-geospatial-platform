@@ -147,7 +147,7 @@ def build(conn, features_sha: str, alt_sha: str) -> list[dict]:
                          "script": script_of(query), **extra})
             return True
 
-        for gid, name, pop in ordered:
+        for gid, name, _pop in ordered:
             a = alts.get(gid, [])
             native = [x for x in a if x[2] in langs and x[3] != name]
             native.sort(key=lambda x: (not x[4], x[1]))

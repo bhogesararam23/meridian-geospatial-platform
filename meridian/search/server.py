@@ -63,7 +63,7 @@ def _bbox(v: str | None):
     try:
         parts = [float(x) for x in v.split(",")]
     except ValueError:
-        raise HTTPException(400, "bbox must be min_lon,min_lat,max_lon,max_lat")
+        raise HTTPException(400, "bbox must be min_lon,min_lat,max_lon,max_lat") from None
     if len(parts) != 4:
         raise HTTPException(400, "bbox needs 4 values")
     mnx, mny, mxx, mxy = parts
@@ -71,7 +71,7 @@ def _bbox(v: str | None):
         from .bboxutil import split_lonlat_bbox
         return split_lonlat_bbox(mnx, mny, mxx, mxy)
     except ValueError:
-        raise HTTPException(400, "invalid bbox")
+        raise HTTPException(400, "invalid bbox") from None
 
 
 def _proximity(v: str | None):
@@ -80,7 +80,7 @@ def _proximity(v: str | None):
     try:
         parts = [float(x) for x in v.split(",")]
     except ValueError:
-        raise HTTPException(400, "proximity must be lon,lat")
+        raise HTTPException(400, "proximity must be lon,lat") from None
     if len(parts) != 2 or not (-180 <= parts[0] <= 180 and
                                -90 <= parts[1] <= 90):
         raise HTTPException(400, "invalid proximity")
@@ -127,7 +127,7 @@ def _run(fn, *args, **kwargs):
         svc = SearchService(conn, actor="api/search")
         return fn(svc, *args, **kwargs)
     except ValueError as exc:
-        raise HTTPException(400, str(exc))
+        raise HTTPException(400, str(exc)) from exc
     finally:
         conn.close()
 

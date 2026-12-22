@@ -30,7 +30,7 @@ def write(path, arr, res=RES, dtype="uint16", nodata=0):
 def lonlat_bounds_of_tile():
     from rasterio.warp import transform_bounds
     return dict(zip(("west", "south", "east", "north"),
-                    transform_bounds("EPSG:32632", "EPSG:4326", X0, Y0 - H * RES, X0 + W * RES, Y0)))
+                    transform_bounds("EPSG:32632", "EPSG:4326", X0, Y0 - H * RES, X0 + W * RES, Y0), strict=False))
 
 
 class IndexTest(unittest.TestCase):
@@ -68,10 +68,13 @@ class IndexTest(unittest.TestCase):
         self.assertGreater(abs(float(arr[arr != ix.NODATA].mean()) - raw), 0.2)
 
     def test_nodata_and_nonpositive_sum_are_masked_and_counted(self):
-        red = self.red.copy(); nir = self.nir.copy()
+        red = self.red.copy()
+        nir = self.nir.copy()
         red[0, :4] = 0                                  # nodata
-        red[1, :3] = 1000; nir[1, :3] = 1000            # reflectance 0 + 0 → sum 0
-        write(self.d / "red.tif", red); write(self.d / "nir.tif", nir)
+        red[1, :3] = 1000
+        nir[1, :3] = 1000            # reflectance 0 + 0 → sum 0
+        write(self.d / "red.tif", red)
+        write(self.d / "nir.tif", nir)
         info, arr, _ = self.run_idx()
         self.assertEqual(int((arr == ix.NODATA).sum()), 4 + 3)
         self.assertEqual(info["masked"]["negative_reflectance_or_zero_sum"], 3)
@@ -81,9 +84,12 @@ class IndexTest(unittest.TestCase):
         # REAL DEFECT (Sentinel-2 L2A, DN below the -0.1 offset): red DN 1 ->
         # reflectance -0.0999, NIR DN 2500 -> 0.15; a+b = 0.0501 > 0 passed the
         # old "sum > 0" guard and produced NDVI = 5.0 (max 1927 on the scene).
-        red = self.red.copy(); nir = self.nir.copy()
-        red[0, 0] = 1; nir[0, 0] = 2500
-        write(self.d / "red.tif", red); write(self.d / "nir.tif", nir)
+        red = self.red.copy()
+        nir = self.nir.copy()
+        red[0, 0] = 1
+        nir[0, 0] = 2500
+        write(self.d / "red.tif", red)
+        write(self.d / "nir.tif", nir)
         info, arr, _ = self.run_idx()
         self.assertEqual(arr[0, 0], ix.NODATA)
         self.assertEqual(info["masked"]["negative_reflectance_or_zero_sum"], 1)

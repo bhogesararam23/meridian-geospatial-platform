@@ -74,7 +74,7 @@ class MeridianGeoParityTest(unittest.TestCase):
         rust = json.loads(out)
         self.assertEqual(len(rust), len(PAIRS))
         for p, r, pair in zip(
-                (_haversine_m(*x) for x in PAIRS), rust, PAIRS):
+                (_haversine_m(*x) for x in PAIRS), rust, PAIRS, strict=False):
             self.assertAlmostEqual(p, r, delta=1e-6, msg=f"pair={pair}")
 
     def test_dijkstra_parity_with_python_heapq(self):

@@ -55,11 +55,9 @@ select = ["E", "F", "B", "S", "UP"]
 ignore = [
     # Volume baseline — burn down via follow-up issues; F and UP stay enforced.
     "E501",  # line length (deferred with format decision)
-    "E402", "E702",
-    "B007", "B904", "B905",
     "S101",  # assert — allowed in tests via per-file; keep global for scripts
     "S104", "S110",
-    "S310", "S314", "S603", "S607", "S608",
+    "S310", "S603", "S607", "S608",
 ]
 
 [tool.ruff.lint.per-file-ignores]

@@ -29,7 +29,7 @@ class DensifyRhumbParityTest(unittest.TestCase):
     def test_python_caps_step(self):
         out = densify_rhumb([[0.0, 45.0], [2.0, 45.0]], 30_000.0)
         self.assertGreater(len(out), 2)
-        for a, b in zip(out, out[1:]):
+        for a, b in zip(out, out[1:], strict=False):
             self.assertLessEqual(
                 rhumb_distance_m(a[0], a[1], b[0], b[1]), 30_001.0)
 
@@ -44,7 +44,7 @@ class DensifyRhumbParityTest(unittest.TestCase):
             lon1 = lon0 + rng.uniform(-3, 3)
             lat1 = max(-85.0, min(85.0, lat0 + rng.uniform(-1, 1)))
             out = densify_rhumb([[lon0, lat0], [lon1, lat1]], step)
-            for a, b in zip(out, out[1:]):
+            for a, b in zip(out, out[1:], strict=False):
                 self.assertLessEqual(
                     rhumb_distance_m(a[0], a[1], b[0], b[1]), step + 1.0)
 
@@ -60,7 +60,7 @@ class DensifyRhumbParityTest(unittest.TestCase):
             input=json.dumps(coords), check=True, capture_output=True, text=True)
         rust = json.loads(proc.stdout)
         self.assertEqual(rust["count"], len(py))
-        for (plon, plat), r in zip(py, rust["coords"]):
+        for (plon, plat), r in zip(py, rust["coords"], strict=False):
             self.assertAlmostEqual(plon, r[0], places=6)
             self.assertAlmostEqual(plat, r[1], places=6)
 

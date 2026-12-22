@@ -65,7 +65,7 @@ class SearchService:
         parts = self._query_regions(fn, targets, args, kw)
         ok_parts = []
         failed_ids: list[str] = []
-        for p_, t in zip(parts, targets):
+        for p_, t in zip(parts, targets, strict=False):
             if p_ is None:
                 failed_ids.append(t)
                 continue

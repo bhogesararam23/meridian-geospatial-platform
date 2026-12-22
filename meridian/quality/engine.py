@@ -271,7 +271,7 @@ class QualityEngine:
                         feature_class=profile.get("entity_class"))
 
         # per-run / per-class rules
-        for rid, meth, scope in self._RULES:
+        for rid, _meth, scope in self._RULES:
             if scope == "per_run" and rid == "duplicate_detection":
                 outcome, evidence = self._r_duplicates(records)
                 _record("extraction_run", run_id, rid, outcome, evidence)

@@ -26,7 +26,7 @@ def _max_step(coords, dist_fn) -> float:
         return 0.0
     return max(
         dist_fn(a[0], a[1], b[0], b[1])
-        for a, b in zip(coords, coords[1:]))
+        for a, b in zip(coords, coords[1:], strict=False))
 
 
 def main() -> None:

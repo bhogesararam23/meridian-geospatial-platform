@@ -79,7 +79,7 @@ def _source_versions(conn, manifest: dict, countries: list[str]) -> dict:
             item["asset_key"] = c.get("asset_key")
             out["raster"].append(item)
     if countries:
-        for gid, scope, ccs in conn.execute(
+        for gid, scope, _ccs in conn.execute(
                 "SELECT generation_id::text, scope, scope_countries FROM"
                 " search_index_generations WHERE status='active'"
                 " AND (scope_countries IS NULL OR scope_countries && %s)",

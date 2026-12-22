@@ -203,7 +203,7 @@ class ReleaseService:
             "   AND to_id = ANY(%s::uuid[]) ORDER BY link_id",
             (entity_ids,)).fetchall()
         out: dict[str, list] = {}
-        for ft, fid, tt, tid, rel in rows:
+        for ft, fid, _tt, tid, rel in rows:
             out.setdefault(str(tid), []).append(
                 {"from": f"{ft}:{fid}", "relation": rel})
         return out
@@ -242,7 +242,7 @@ class ReleaseService:
             all_domains.update(e["licence_domains"])
         # child-level domains must not smuggle restricted lineage into an
         # 'open' entity (review 3, finding 3)
-        for eid, st in state.items():
+        for _eid, st in state.items():
             for a in st["assertions"]:
                 all_domains.update(a.get("licence_domains") or [])
             for g in st["geometry_versions"]:
@@ -945,7 +945,7 @@ class ReleaseService:
             " WHERE release_id=%s", (release_id,)).fetchall()
         if not rows:
             raise ReleaseError(f"release {release_id} has no artifacts")
-        for kind, locator, sha in rows:
+        for _kind, locator, sha in rows:
             try:
                 data = read_ref(locator)
             except Exception as exc:

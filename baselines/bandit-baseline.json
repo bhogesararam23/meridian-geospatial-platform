@@ -1,6 +1,6 @@
 {
   "errors": [],
-  "generated_at": "2026-12-22T10:34:57Z",
+  "generated_at": "2026-12-22T10:49:31Z",
   "metrics": {
     "_totals": {
       "CONFIDENCE.HIGH": 81,
@@ -11,7 +11,7 @@
       "SEVERITY.LOW": 83,
       "SEVERITY.MEDIUM": 29,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 51739,
+      "loc": 51750,
       "nosec": 0,
       "skipped_tests": 8
     },
@@ -128,7 +128,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 116,
+      "loc": 120,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -1298,7 +1298,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 390,
+      "loc": 391,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -2416,7 +2416,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 164,
+      "loc": 166,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -4405,7 +4405,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 617,
+      "loc": 618,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -4418,7 +4418,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 136,
+      "loc": 138,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -4483,7 +4483,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 650,
+      "loc": 651,
       "nosec": 0,
       "skipped_tests": 0
     },
