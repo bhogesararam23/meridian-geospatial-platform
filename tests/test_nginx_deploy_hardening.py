@@ -16,12 +16,20 @@ class NginxDeployHardeningTest(unittest.TestCase):
         self.assertIn("server_tokens off", text)
         self.assertIn("X-Content-Type-Options", text)
         self.assertIn("Content-Security-Policy", text)
+        self.assertNotIn("unpkg.com", text)
+        self.assertNotIn("compare.html", text)
+        self.assertIn("script-src 'self'", text)
         self.assertIn("limit_req_zone", text)
         self.assertIn("limit_conn_zone", text)
         self.assertIn("gzip on", text)
         self.assertIn("proxy_set_header X-Forwarded-For $remote_addr", text)
         self.assertIn("proxy_read_timeout 600s", text)
         self.assertIn("proxy_read_timeout 90s", text)
+
+    def test_compare_page_is_not_in_the_production_public_tree(self):
+        public = ROOT / "renderer" / "public"
+        self.assertFalse((public / "compare.html").exists())
+        self.assertTrue((ROOT / "renderer" / "dev" / "compare.html").is_file())
 
     def test_index_has_no_inline_script_or_style_blocks(self):
         html = INDEX.read_text(encoding="utf-8")

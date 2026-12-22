@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "test": "node --test",
-    "demo": "npm run build && python -m http.server 8090 -d dist",
+    "demo": "npm run build && node scripts/copy_dev_compare.mjs && python -m http.server 8090 -d dist",
     "build": "node scripts/build.mjs",
     "test:visual": "node visual/run.mjs",
     "bench:decode": "node bench/decode_bench.mjs"
