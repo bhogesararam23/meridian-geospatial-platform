@@ -26,7 +26,7 @@ TIER_REGION = 250_000
 MAX_NEAREST = 100_000  # metres — ST_DWithin on geography is in metres
 
 
-def _shape_result(scored: dict, rank_result: dict) -> dict:
+def _shape_result(scored: dict | None, rank_result: dict) -> dict:
     doc = rank_result["doc"]
     coord = None
     if doc.get("point"):

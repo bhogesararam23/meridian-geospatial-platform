@@ -10,6 +10,7 @@ override for an analyst who has checked the DN distribution.
 import argparse
 import json
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -28,10 +29,13 @@ def main() -> int:
     ap.add_argument("--max-zoom", type=int, default=13)
     ap.add_argument("--run-tag", default="1")
     a = ap.parse_args()
+    if urllib.parse.urlparse(a.item_url).scheme not in ("http", "https"):
+        print(json.dumps({"error": "item_url must be an http(s) URL"}))
+        return 1
     from meridian.db import connect
     from meridian.pipeline import build_engine
     from meridian.workflow.worker import Worker
-    item = json.loads(urllib.request.urlopen(urllib.request.Request(
+    item = json.loads(urllib.request.urlopen(urllib.request.Request(  # nosec B310 — scheme validated above
         a.item_url, headers={"User-Agent": "meridian-raster/1.0"}), timeout=60).read())
     need = {"ndvi": ("nir", "red"), "ndwi": ("green", "nir")}[a.index]
     bands = {}

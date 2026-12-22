@@ -94,6 +94,6 @@ def plan_index_build(
         "executed": False,
         "note": (
             "Index build plan only — PostGIS DDL/index creation not run; "
-            + match["note"]
+            + str(match["note"])
         ),
     }

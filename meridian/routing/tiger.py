@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import io
 import zipfile
+from typing import Any
 
 ADAPTER_VERSION = "tiger-roads/1.0"
 
@@ -51,7 +52,7 @@ def read_tiger_roads(zip_bytes: bytes, *, licence_domain: str = "open",
     fields = [f[0] for f in (reader.fields[1:] if reader.fields else [])]
 
     features: list[dict] = []
-    meta = {"records": 0, "multipart": 0, "degenerate": 0,
+    meta: dict[str, Any] = {"records": 0, "multipart": 0, "degenerate": 0,
             "crs": "EPSG:4269 (NAD83; <=2m from WGS84, unprojected)",
             "fields_seen": fields}
     for sr in reader.iterShapeRecords():

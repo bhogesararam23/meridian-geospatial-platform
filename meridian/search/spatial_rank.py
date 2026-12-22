@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
+from typing import Any
 
 
 def _haversine_m(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
@@ -56,7 +57,7 @@ def rank_with_spatial(
             pops.append(0.0)
     max_pop = max(pops) if pops else 0.0
 
-    ranked = []
+    ranked: list[dict[str, Any]] = []
     for c in candidates:
         if not isinstance(c, Mapping):
             continue

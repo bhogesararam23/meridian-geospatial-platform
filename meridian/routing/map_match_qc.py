@@ -34,6 +34,8 @@ def snap_distances_m(result: Mapping[str, Any]) -> list[float]:
         if not r:
             continue
         d = r.get("distance_m")
+        if d is None:
+            continue
         try:
             v = float(d)
         except (TypeError, ValueError):

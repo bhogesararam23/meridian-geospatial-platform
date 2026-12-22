@@ -80,7 +80,7 @@ def script_of(text: str) -> str:
                 break
     if not counts:
         return "zyyy"
-    best = max(counts, key=counts.get)
+    best = max(counts, key=counts.__getitem__)
     # mixed-script names: report the dominant one; 'zzzz' only if tie-ish
     total = sum(counts.values())
     if counts[best] < total * 0.6 and len(counts) > 1:

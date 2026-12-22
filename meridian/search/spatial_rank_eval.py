@@ -25,15 +25,15 @@ def evaluate_spatial_rank_case(case: Mapping) -> dict:
             "reason": "expected_ids required",
             "invented": False,
         }
-    hits = []
+    hits: list[tuple[int, str]] = []
     for i, oid in enumerate(observed):
         if oid in expected:
-            hits.append({"id": oid, "rank": i + 1})
+            hits.append((i + 1, oid))
     reciprocal = 0.0
     if hits:
-        reciprocal = 1.0 / float(hits[0]["rank"])
+        reciprocal = 1.0 / float(hits[0][0])
     hit_at_1 = bool(observed) and observed[0] in expected
-    hit_at_5 = any(h["rank"] <= 5 for h in hits)
+    hit_at_5 = any(rank <= 5 for rank, _oid in hits)
     return {
         "ok": True,
         "case_id": cid,

@@ -26,7 +26,7 @@ def plan_geographic_query(
     Prefer country/admin federation when codes are supplied; otherwise
     fall back to ``plan_search_regions``. Never invents hits.
     """
-    admin = None
+    admin: dict | None = None
     if admin_codes:
         admin = plan_admin_federation(
             admin_codes=admin_codes,
@@ -51,7 +51,7 @@ def plan_geographic_query(
         selected = list(fed.get("selected") or [])
         admin = None
         # Keep fed details when no admin path
-        region_plan = fed
+        region_plan: dict | None = fed
 
     if admin_codes:
         region_plan = admin
