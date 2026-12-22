@@ -192,8 +192,8 @@ services:
       timeout: 5s
       retries: 5
 
-  # seeds /usr/share/nginx/html from the image's built web map and
-  # renders config.js from env (no secrets baked into the image)
+  # seeds /usr/share/nginx/html from the image's built web map, then
+  # renders config.js from env so the runtime file wins
   webdist:
     <<: *app-service
     # One-shot copy into the webroot volume; runs as root so an empty volume is writable.
@@ -201,8 +201,8 @@ services:
     entrypoint: ["sh", "-c"]
     command:
       - >-
-        python /app/scripts/render_browser_config.py &&
-        cp -r /app/web/. /out/
+        cp -r /app/web/. /out/ &&
+        python /app/scripts/render_browser_config.py
     environment:
       MERIDIAN_CONFIG_OUT: /out/config.js
       MERIDIAN_PUBLIC_API_URL: ${MERIDIAN_PUBLIC_API_URL:-}

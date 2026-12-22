@@ -50,6 +50,43 @@ class NginxDeployHardeningTest(unittest.TestCase):
                 "negation must come after scripts/ in .dockerignore",
             )
 
+    def test_dockerignore_excludes_local_browser_config_and_dist(self):
+        """Local config.js / dist must stay out of the image build context (#186)."""
+        dockerignore = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+        lines = [ln.strip() for ln in dockerignore if ln.strip() and not ln.strip().startswith("#")]
+        self.assertIn("renderer/public/config.js", lines)
+        self.assertTrue(
+            "renderer/dist" in lines or "renderer/dist/" in lines,
+            "renderer/dist must be excluded from the Docker build context",
+        )
+
+    def test_webdist_copies_web_assets_before_rendering_config(self):
+        """Runtime config.js must overwrite any baked copy (#186)."""
+        text = (ROOT / "docker-compose.deploy.yml").read_text(encoding="utf-8")
+        start = text.index("\n  webdist:")
+        end = text.index("\n  web:", start)
+        block = text[start:end]
+        copy_at = block.find("cp -r /app/web/. /out/")
+        render_at = block.find("python /app/scripts/render_browser_config.py")
+        self.assertNotEqual(copy_at, -1, "webdist must copy built web assets into /out")
+        self.assertNotEqual(render_at, -1, "webdist must render config.js")
+        self.assertLess(
+            copy_at,
+            render_at,
+            "webdist must copy built web assets before rendering config.js",
+        )
+
+    def test_self_hosted_docs_match_webdist_copy_then_render(self):
+        """SELF_HOSTED.md must describe the runtime copy-then-render order (#186)."""
+        text = (ROOT / "docs" / "deployment" / "SELF_HOSTED.md").read_text(encoding="utf-8")
+        copy_phrase = "copies the image's built web assets"
+        render_phrase = "then generates `config.js`"
+        self.assertIn(copy_phrase, text)
+        self.assertIn(render_phrase, text)
+        self.assertLess(text.index(copy_phrase), text.index(render_phrase))
+        self.assertIn("renderer/public/config.js", text)
+        self.assertIn("renderer/dist", text)
+
     def test_nginx_syntax(self):
         """nginx -t with our conf.d snippet (matches deployment-config CI)."""
         if subprocess.run(["docker", "version"], capture_output=True).returncode != 0:

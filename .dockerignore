@@ -7,6 +7,10 @@
 # Host node_modules must never clobber `npm ci` in the webbuild stage.
 **/node_modules
 
+# Local renderer output and gitignored browser config must not enter the image (#186).
+renderer/public/config.js
+renderer/dist
+
 # Repository bulk / non-runtime trees (AGENTS.md §4, ADR-0014)
 data/
 tests/
