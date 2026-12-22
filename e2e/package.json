@@ -11,6 +11,6 @@
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
-    "playwright": "^1.65.2"
+    "playwright": "^1.66.1"
   }
 }
