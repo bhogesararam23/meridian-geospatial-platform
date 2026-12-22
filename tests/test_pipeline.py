@@ -25,7 +25,7 @@ from meridian.acquire.policy import (PolicyDenied, check_eligibility,  # noqa: E
 from meridian.acquire.urlsafety import (UrlSafetyError, validate_redirect,  # noqa: E402
                                         validate_url)
 from meridian.archive.store import ArchiveError, ArchiveStore, IntegrityError  # noqa: E402
-from meridian.profiler.profiler import detect, profile_file  # noqa: E402
+from meridian.profiler.profiler import profile_file  # noqa: E402
 
 PUBLIC_RESOLVER = lambda host, port: ["93.184.216.34"]  # example.com-ish public IP
 PRIVATE_RESOLVER = lambda host, port: ["10.0.0.5"]
@@ -734,7 +734,7 @@ class Review2Regression(unittest.TestCase):
         from meridian.acquire.downloader import urllib_opener
         # build the same opener stack the function uses and assert no
         # HTTPRedirectHandler follows automatically
-        opener = urllib.request.build_opener(
+        urllib.request.build_opener(
             type("NR", (urllib.request.HTTPRedirectHandler,), {
                 "redirect_request": lambda self, *a: None})())
         # sanity: our handler class returns None -> HTTPError raised, not followed

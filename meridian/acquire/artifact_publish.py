@@ -5,7 +5,7 @@ blobs or bypassing authorization.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from typing import Sequence
 
 from meridian.archive.content_addressed_tile_store import tile_cas_key
 

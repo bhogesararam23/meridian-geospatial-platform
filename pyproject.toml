@@ -37,3 +37,47 @@ meridian = [
 markers = [
     "meridian_db: PostGIS-backed unittest classes decorated with requires_pg",
 ]
+
+# ---------------------------------------------------------------------------
+# Static analysis (issue #22). F is fail-on and currently clean.
+# Other selected codes are configured for local/CI visibility but ignored
+# until burn-down follow-ups land — do not remove ignores without fixing.
+# Decision: ruff format --check is NOT enabled yet (large style churn);
+# track enablement in the format follow-up issue.
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["meridian", "tests", "scripts", "benchmarks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "S", "UP"]
+ignore = [
+    # Volume baseline — burn down via follow-up issues; F stays enforced.
+    "E501",  # line length (deferred with format decision)
+    "E401", "E402", "E702", "E731", "E741",
+    "B007", "B023", "B904", "B905",
+    "S101",  # assert — allowed in tests via per-file; keep global for scripts
+    "S104", "S105", "S108", "S110", "S112",
+    "S310", "S311", "S314", "S324", "S602", "S603", "S607", "S608",
+    "UP015", "UP017", "UP022", "UP031", "UP032", "UP033", "UP035", "UP037",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S108", "S311"]
+"benchmarks/**" = ["S101", "S311", "E402"]
+"scripts/**" = ["S101", "S603", "S607"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_configs = true
+pretty = false
+show_error_codes = true
+files = ["meridian"]
+
+# mypy-baseline reads [tool.mypy-baseline] when present.
+# Keep default depth (40) so baseline paths retain the .py suffix
+# (mypy-baseline's parser requires paths ending in .py/.pyi).
+[tool.mypy-baseline]
+baseline_path = "baselines/mypy-baseline.txt"

@@ -13,12 +13,11 @@ import os
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ..db import connect
 from . import costing
-from .service import RoutingService, MAX_SNAP_M, MAX_MATRIX_CELLS
+from .service import RoutingService, MAX_SNAP_M
 
 app = FastAPI(
     title="Meridian Routing API",

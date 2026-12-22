@@ -135,7 +135,7 @@ def _sub_coords(coords, f0, f1):
 
 def segment_coords(g: engine.RoutingGraph, seg: dict) -> list:
     e = g.edges[seg["edge_index"]]
-    coords = e["coords"] if seg["dir"] == "f" else list(reversed(e["coords"]))
+    e["coords"] if seg["dir"] == "f" else list(reversed(e["coords"]))
     # f0/f1 are canonical fractions along from->to; for 'b' travel the
     # canonical fraction decreases, so canonical lo/hi is what matters
     return _sub_coords(e["coords"], min(seg["f0"], seg["f1"]),
@@ -631,7 +631,7 @@ class RoutingService:
         for m in matched:
             if m is None:
                 continue
-            e = g.edges[m["edge_index"]]
+            g.edges[m["edge_index"]]
             sub = segment_coords(g, {"edge_index": m["edge_index"],
                                      "dir": "f", "f0": 0.0, "f1": 1.0})
             if coords and sub and coords[-1] == sub[0]:

@@ -14,9 +14,9 @@ import math
 import os
 import threading
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response, JSONResponse
+from fastapi.responses import Response
 
 from ..db import connect
 from .service import RasterService, gdal_path_for_locator, RasterError

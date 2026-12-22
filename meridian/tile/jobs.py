@@ -543,16 +543,12 @@ def tile_assemble(ctx) -> dict:
 
 
 def _tile_assemble(ctx, tmp_paths: list) -> dict:
-    from ..tile.engine import TileBuildService, TileBuildError, \
-        TILE_SCHEMA_VERSION, BUILD_VERSION
+    from ..tile.engine import TileBuildService, TILE_SCHEMA_VERSION, BUILD_VERSION
     from ..tile.rejection_stats import aggregate_partition_accounting
     from ..tile import geom as tgeom
     from ..tile.matrix import MATRICES
-    from ..storage import read_ref, open_store
     from pmtiles.tile import TileType, Compression, tileid_to_zxy
     from pmtiles.writer import Writer
-    import hashlib
-    import io
 
     plan = (ctx.prior_outputs or {}).get("tile_plan") or {}
     children = plan.get("children") or []

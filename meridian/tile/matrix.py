@@ -17,7 +17,6 @@ projected units, resolutions[z] = span / (256 * 2**z).
 """
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 
 import pyproj
@@ -60,7 +59,7 @@ class TileMatrix:
     def tile_bounds(self, z: int, x: int, y: int):
         """(minx, miny, maxx, maxy) of tile in projected units."""
         res = self.resolution(z)
-        n = self.tile_px * (2 ** z)
+        self.tile_px * (2 ** z)
         minx = self.bounds[0] + x * res * self.tile_px
         maxy = self.bounds[3] - y * res * self.tile_px
         return (minx, maxy - res * self.tile_px, minx + res * self.tile_px,

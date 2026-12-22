@@ -34,7 +34,7 @@ class SearchAdminHierarchyTest(unittest.TestCase):
         self.assertEqual(boosts["boosts"]["munich"], 0.0)
 
     def test_cycle_detected(self):
-        idx = index_edges([
+        index_edges([
             {"parent_id": "a", "child_id": "b"},
             {"parent_id": "b", "child_id": "a"},
         ])

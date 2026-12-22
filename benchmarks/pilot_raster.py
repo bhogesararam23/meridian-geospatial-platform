@@ -27,7 +27,6 @@ from pathlib import Path
 import numpy as np
 import rasterio
 import requests
-from rasterio.crs import CRS
 from rasterio.transform import from_bounds
 from rasterio.warp import transform_bounds
 
@@ -143,7 +142,7 @@ def main() -> int:
             processing_params={"window_px": WINDOW_PX,
                                "resampling": "average"})
         print("  ingested:", res["asset_id"], res["sha256"][:16])
-        ts = svc.register_tileset(
+        svc.register_tileset(
             res["asset_id"], "cop-dem-glo-30-pilot",
             {"bands": [1], "format": "terrarium", "tile_size": 256,
              "resampling": "bilinear"},

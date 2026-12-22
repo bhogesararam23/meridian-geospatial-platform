@@ -40,7 +40,7 @@ class TransformerCacheTest(unittest.TestCase):
 
     def test_projection_identical_to_a_fresh_transformer(self):
         m = MATRICES["webmerc"]
-        t = real = pyproj.Transformer.from_crs(m.lonlat_crs, m.proj_crs,
+        t = pyproj.Transformer.from_crs(m.lonlat_crs, m.proj_crs,
                                                always_xy=True)
         for lon, lat in [(8.54, 47.37), (-179.9, -60.0), (139.69, 35.69),
                          (0.0, 0.0), (174.0, -41.0)]:

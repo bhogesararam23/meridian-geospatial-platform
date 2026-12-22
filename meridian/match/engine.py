@@ -25,7 +25,6 @@ when an un-superseded candidate already exists (idempotent re-runs).
 """
 from __future__ import annotations
 
-import json
 import re
 from difflib import SequenceMatcher
 
