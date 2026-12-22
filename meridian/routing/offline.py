@@ -147,7 +147,9 @@ class OfflineRoutingService:
                         self._rust = rust_router.MrgbinRouter(mrg)
                     except Exception:
                         self._rust = None
-        return self._rust if self._rust is not False else None
+        if isinstance(self._rust, rust_router.MrgbinRouter):
+            return self._rust
+        return None
 
     def close(self) -> None:
         """Release optional Rust keep-alive process."""

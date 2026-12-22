@@ -235,6 +235,8 @@ def _run_job(conn, *, kind: str, path: Path, member: str | None,
                 if max_batches is not None and batches >= max_batches:
                     fh.close()
                     out = get_job(conn, key)
+                    if out is None:
+                        raise RuntimeError(f"ingest job disappeared: {key}")
                     out["resumed_from"] = resumed_from
                     out["interrupted"] = True
                     return out
@@ -265,6 +267,8 @@ def _run_job(conn, *, kind: str, path: Path, member: str | None,
                      done["run_id"]))
         conn.commit()
         out = get_job(conn, key)
+        if out is None:
+            raise RuntimeError(f"ingest job disappeared: {key}")
         out["resumed_from"] = resumed_from
         out["elapsed_s"] = round(time.monotonic() - t0, 2)
         return out

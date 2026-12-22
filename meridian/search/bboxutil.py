@@ -306,7 +306,9 @@ def expand_lonlat_bbox(min_lon: float, min_lat: float,
                 else:
                     west = min(west, w)
                     east = max(east, e)
-        if wrapping or (west is not None and west > east):
+        if west is None or east is None:
+            continue
+        if wrapping or west > east:
             out.extend(split_lonlat_bbox(-180.0, south, 180.0, north))
         else:
             out.extend(split_lonlat_bbox(west, south, east, north))

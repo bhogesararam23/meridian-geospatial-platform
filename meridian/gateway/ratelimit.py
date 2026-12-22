@@ -269,7 +269,7 @@ def fairness_from_usage(summary: dict | None, *,
             "requests": req,
             "errors": err,
         })
-    rows.sort(key=lambda r: r["requests"], reverse=True)
+    rows.sort(key=lambda r: int(r["requests"] or 0), reverse=True)
     shares = []
     for r in rows:
         share = (r["requests"] / total) if total else 0.0

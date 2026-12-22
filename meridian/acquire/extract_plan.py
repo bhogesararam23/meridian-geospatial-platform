@@ -137,7 +137,7 @@ def batch_members(
         return {"ok": False, "error": "plan required", "batch": []}
     if max_members < 1:
         return {"ok": False, "error": "max_members must be >= 1", "batch": []}
-    batch = []
+    batch: list = []
     bytes_sum = 0
     for row in plan.get("selected") or []:
         if not isinstance(row, Mapping):

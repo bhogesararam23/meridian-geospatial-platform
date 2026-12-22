@@ -415,8 +415,11 @@ class MatchEngine:
             # fetch shared context once per record
             eids = list(cand)
             attrs = sr.get("attributes") or {}
+            ext_ids = cfg.get("ext_ids")
+            if not isinstance(ext_ids, dict):
+                ext_ids = {}
             has_ext = any(attrs.get(f) not in (None, "")
-                          for f in (cfg.get("ext_ids") or {}).values())
+                          for f in ext_ids.values())
             ctx = {
                 "extids": ext,
                 "has_ext_input": has_ext,

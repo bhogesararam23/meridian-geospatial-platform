@@ -33,8 +33,8 @@ def plan_tile_cas_puts(
     """Plan CAS put keys for a list of tile digests."""
     if max_keys < 1:
         raise ValueError("max_keys must be >= 1")
-    keys = []
-    errors = []
+    keys: list = []
+    errors: list = []
     total_in = 0
     for d in digests:
         total_in += 1

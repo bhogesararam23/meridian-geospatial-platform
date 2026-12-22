@@ -42,7 +42,7 @@ def inventory_temporal_assets(assets: Sequence[Mapping]) -> dict:
             "evaluation_only": bool(raw.get("evaluation_only")),
         })
     # Sort by acquired_at string (ISO-8601 sorts lexicographically when well-formed)
-    rows.sort(key=lambda r: r["acquired_at"])
+    rows.sort(key=lambda r: str(r.get("acquired_at") or ""))
     return {
         "ok": True,
         "asset_count": len(rows),
@@ -66,7 +66,7 @@ def plan_temporal_pairs(
     if max_pairs < 1:
         raise ValueError("max_pairs must be >= 1")
     assets = list(inventory.get("assets") or [])
-    pairs = []
+    pairs: list = []
     truncated = False
     for i in range(len(assets) - 1):
         if len(pairs) >= max_pairs:
