@@ -92,6 +92,85 @@ def check_adr_refs():
                 errors.append(f"{rel(md)}: references {m.group(0)} but no such ADR file")
 
 
+# --- ADR header checks (#40) -------------------------------------------------
+# Canonical header: `- **Status:** <one vocabulary word>` bullet, with optional
+# `- **Scope:**` for qualifiers. Vocabulary is parsed from decisions/adr/README.md.
+
+ADR_STATUS_LINE_ANY = re.compile(
+    r"^\s*(?:-\s*)?(?:\*\*)?Status(?:\*\*)?\s*:", re.IGNORECASE
+)
+ADR_STATUS_LINE_CANON = re.compile(r"^- \*\*Status:\*\*\s*(\S+)\s*$")
+ADR_VOCAB_LINE = re.compile(r"(?m)^- \*\*([a-z][a-z-]*)\*\*\s*—")
+ADR_OWNER_LINE = re.compile(r"(?m)^- \*\*Decision owner:\*\*\s*(.+?)\s*$")
+ADR_FALLBACK_VOCAB = {
+    "proposed", "accepted", "deferred", "rejected", "superseded", "deprecated",
+}
+
+
+def adr_status_vocab(adr_dir: Path) -> set[str]:
+    """Parse the status vocabulary bullets from decisions/adr/README.md."""
+    readme = adr_dir / "README.md"
+    if not readme.exists():
+        return set()
+    text = readme.read_text(encoding="utf-8", errors="replace")
+    return set(ADR_VOCAB_LINE.findall(text))
+
+
+def check_adr_headers(root: Path = ROOT) -> list[str]:
+    """Enforce the single ADR header format, README status vocabulary, and the
+    rule that `accepted` ADRs name an authority in `Decision owner`."""
+    errs: list[str] = []
+    adr_dir = root / "decisions" / "adr"
+    if not adr_dir.is_dir():
+        return errs
+    vocab = adr_status_vocab(adr_dir)
+    if not vocab:
+        errs.append(
+            "decisions/adr/README.md: could not parse status vocabulary "
+            "(expected '- **<word>** —' bullets)"
+        )
+        vocab = set(ADR_FALLBACK_VOCAB)
+    for f in sorted(adr_dir.glob("ADR-*.md")):
+        rel = f.relative_to(root).as_posix()
+        text = f.read_text(encoding="utf-8", errors="replace")
+        status_lines = [
+            line for line in text.splitlines() if ADR_STATUS_LINE_ANY.match(line)
+        ]
+        canon = [l for l in status_lines if ADR_STATUS_LINE_CANON.match(l)]
+        for line in status_lines:
+            if not line.startswith("- **Status:**"):
+                errs.append(
+                    f"{rel}: Status line must use the '- **Status:** <word>' "
+                    f"bullet format: {line.strip()[:100]}"
+                )
+            elif not ADR_STATUS_LINE_CANON.match(line):
+                errs.append(
+                    f"{rel}: Status value must be a single vocabulary word; "
+                    f"move qualifiers to a '- **Scope:**' field: {line.strip()[:100]}"
+                )
+        if len(canon) != 1:
+            errs.append(
+                f"{rel}: expected exactly one canonical '- **Status:**' line, "
+                f"found {len(canon)}"
+            )
+            continue
+        status = ADR_STATUS_LINE_CANON.match(canon[0]).group(1)
+        if status not in vocab:
+            errs.append(
+                f"{rel}: status '{status}' not in vocabulary "
+                f"{sorted(vocab)} (see decisions/adr/README.md)"
+            )
+        if status == "accepted":
+            om = ADR_OWNER_LINE.search(text)
+            owner = om.group(1).strip() if om else ""
+            if not owner or "pending" in owner.lower():
+                errs.append(
+                    f"{rel}: accepted ADR must name its authority in "
+                    f"'- **Decision owner:**' (found: {owner or 'missing'})"
+                )
+    return errs
+
+
 # Accepts `Status: x`, `**Status:** x`, `**Status**: x`, optional note after em dash.
 TASK_STATUS_LINE = re.compile(
     r"(?m)^\s*(?:\*\*)?Status(?:\*\*)?\s*:\s*(?:\*\*)?\s*`?([a-z_]+)`?"
@@ -246,6 +325,7 @@ def main():
     check_required()
     check_links()
     check_adr_refs()
+    errors.extend(check_adr_headers())
     check_task_statuses()
     check_project_status_stale_phrases()
     check_handoff_fields()
