@@ -1,6 +1,7 @@
-"""nginx deploy front-door checks (#20)."""
+"""nginx deploy front-door checks (#20, #145)."""
 from __future__ import annotations
 
+import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -8,6 +9,35 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 NGINX_CONF = ROOT / "deploy" / "nginx.conf"
 INDEX = ROOT / "renderer" / "public" / "index.html"
+SELF_HOSTED = ROOT / "docs" / "deployment" / "SELF_HOSTED.md"
+
+
+def _zone_rate_rps(text: str, zone: str) -> int:
+    match = re.search(
+        rf"limit_req_zone\s+\S+\s+zone={re.escape(zone)}:\S+\s+rate=(\d+)r/s;",
+        text,
+    )
+    if match is None:
+        raise AssertionError(f"missing limit_req_zone for {zone}")
+    return int(match.group(1))
+
+
+def _location_block(text: str, header: str) -> str:
+    start = text.find(header)
+    if start < 0:
+        raise AssertionError(f"missing location header: {header}")
+    brace = text.find("{", start)
+    if brace < 0:
+        raise AssertionError(f"missing '{{' after {header}")
+    depth = 0
+    for idx, char in enumerate(text[brace:], start=brace):
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start : idx + 1]
+    raise AssertionError(f"unclosed location block: {header}")
 
 
 class NginxDeployHardeningTest(unittest.TestCase):
@@ -109,6 +139,61 @@ class NginxDeployHardeningTest(unittest.TestCase):
             text=True,
         )
         self.assertEqual(r.returncode, 0, msg=r.stderr + r.stdout)
+
+    def test_tile_paths_have_map_scale_rate_zone(self):
+        text = NGINX_CONF.read_text(encoding="utf-8")
+        self.assertGreaterEqual(_zone_rate_rps(text, "meridian_tiles"), 100)
+        self.assertEqual(_zone_rate_rps(text, "meridian_v1"), 10)
+
+        tiles = _location_block(text, "location ^~ /v1/tiles/")
+        self.assertIn("limit_req zone=meridian_tiles", tiles)
+        burst = re.search(r"limit_req zone=meridian_tiles burst=(\d+)", tiles)
+        self.assertIsNotNone(burst)
+        self.assertGreaterEqual(int(burst.group(1)), 200)
+        self.assertNotIn("zone=meridian_v1", tiles)
+
+        raster = _location_block(
+            text,
+            r"location ~ ^/v1/raster/tilesets/[^/]+/[0-9]+/[0-9]+/[0-9]+\.(png|webp|terrarium)$",
+        )
+        self.assertIn("limit_req zone=meridian_tiles", raster)
+        self.assertNotIn("zone=meridian_v1", raster)
+
+        api = _location_block(text, "location /v1/ {")
+        self.assertIn("limit_req zone=meridian_v1 burst=20 nodelay;", api)
+        self.assertNotIn("meridian_tiles", api)
+
+        data = _location_block(
+            text, r"location ~ ^/v1/data/(artifacts/|regions/[^/]+/package)"
+        )
+        self.assertIn("limit_req zone=meridian_v1 burst=20 nodelay;", data)
+
+    def test_rate_limit_rejections_are_429_json_envelope(self):
+        text = NGINX_CONF.read_text(encoding="utf-8")
+        self.assertIn("limit_req_status 429;", text)
+        self.assertIn("limit_conn_status 429;", text)
+        self.assertIn("error_page 429 = @rate_limited;", text)
+        body = _location_block(text, "location @rate_limited")
+        self.assertIn("default_type application/json;", body)
+        self.assertIn('"code":"rate_limited"', body)
+        self.assertIn('"message":', body)
+        self.assertIn('"request_id":"$request_id"', body)
+        self.assertIn("return 429", body)
+        # Default nginx reject status must not remain the effective contract.
+        self.assertNotIn("limit_req_status 503", text)
+        self.assertNotIn("limit_conn_status 503", text)
+
+    def test_self_hosted_docs_state_effective_nginx_limits(self):
+        docs = SELF_HOSTED.read_text(encoding="utf-8")
+        self.assertIn("100 req/s", docs)
+        self.assertIn("10 req/s", docs)
+        self.assertIn("burst 300", docs)
+        self.assertIn("429", docs)
+        self.assertIn("meridian_tiles", docs)
+        self.assertIn("/v1/tiles/", docs)
+        self.assertIn("PMTiles", docs)
+        self.assertIn("rate_limited", docs)
+        self.assertRegex(docs, r"6000")
 
 
 if __name__ == "__main__":

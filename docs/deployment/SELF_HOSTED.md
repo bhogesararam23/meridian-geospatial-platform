@@ -102,8 +102,26 @@ nginx (`deploy/nginx.conf`, included from http `conf.d`) applies
 `server_tokens off`, `limit_req`/`limit_conn` on `/v1/` and static
 files, gzip for JS/CSS, security headers (including a CSP matched to
 `index.html`), and split `proxy_read_timeout` values for large
-`/v1/data/*` downloads vs interactive API calls. Raise rate limits if a
-single map session issues more tile requests than the burst allows.
+`/v1/data/*` downloads vs interactive API calls.
+
+Effective per-IP nginx limits (before the gateway per-key rpm cap):
+
+| Path | Zone | Rate | Burst | Concurrent connections |
+|---|---|---|---|---|
+| `/v1/tiles/` (MVT, TileJSON, dynamic MVT, PMTiles Range) | `meridian_tiles` | 100 req/s | 300 | 64 |
+| `/v1/raster/tilesets/{key}/{z}/{x}/{y}.{png,webp,terrarium}` | `meridian_tiles` | 100 req/s | 300 | 64 |
+| other `/v1/` (auth, search, geocode, routing, admin, catalogue, raster metadata, data downloads) | `meridian_v1` | 10 req/s | 20 | 16 |
+| static map shell (`/`) | `meridian_static` | 50 req/s | 100 | — |
+
+The 100 req/s tile zone matches the browser-key guidance of
+`--rate-limit-rpm ≥ 6000`; tile locations use `limit_req ... burst 300
+nodelay` and `limit_conn ... 64`. nginx rejects excess `limit_req` and
+`limit_conn` hits with **429** and a JSON body matching the gateway
+error envelope (`error.code=rate_limited`). Tune by editing the
+`limit_req_zone` rates and the matching `limit_req`/`limit_conn`
+values in `deploy/nginx.conf`, then recreating the `web` container.
+Clients that share one public IP (NAT, campus, carrier) share these
+per-IP buckets.
 
 `webdist` copies the image's built web assets into the `webroot` volume,
 then generates `config.js` with `scripts/render_browser_config.py`

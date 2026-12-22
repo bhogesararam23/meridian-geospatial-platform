@@ -41,7 +41,10 @@ Failed authentications are counted per client IP
 `MERIDIAN_AUTH_FAIL_UNDER_TEST=1`.)
 `X-Forwarded-For` is used only when `MERIDIAN_TRUST_PROXY=1`. nginx
 `limit_req` / `limit_conn` on `/v1/` is the first layer
-(`deploy/nginx.conf`).
+(`deploy/nginx.conf`): tile, PMTiles, and raster-tile paths allow
+100 req/s per IP (burst 300); remaining `/v1/` paths stay at 10 req/s
+(burst 20). Excess nginx hits return 429 with the gateway JSON error
+envelope. See `docs/deployment/SELF_HOSTED.md`.
 
 Keys are issued by operators only — `meridian apikey create|list|revoke`
 or `POST /v1/admin/keys` with `X-Admin-Token` (`MERIDIAN_ADMIN_TOKEN`)
