@@ -1,13 +1,21 @@
 name: commit-message-hint
 
-# Warn-only hygiene for PR subjects. Does not rewrite history and does not
-# fail the required check set until the owner opts into --strict (see #64 / #25).
+# Enforces type(TASK-ID): strictly on pull requests (PR title + every commit
+# in the PR range). Historical push ranges on main remain warn-only, plus a
+# report-only job flags direct non-PR commits pushed to main (#64).
 
 on:
   pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  hint:
+  pr-commit-hygiene:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,7 +26,36 @@ jobs:
           python-version: "3.12"
       - name: Unit tests for commit-message checker
         run: python -m unittest tests.test_check_commit_messages -v
-      - name: Warn on non-conforming PR commit subjects
+      - name: Strictly enforce PR title and commit subjects
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           python scripts/check_commit_messages.py \
-            --range "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+            --strict \
+            --pr-title "$PR_TITLE" \
+            --range "${BASE_SHA}..${HEAD_SHA}"
+
+  report-non-pr-main:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Report direct non-PR commits on main (report-only)
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          if [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            RANGE="${AFTER_SHA}~1..${AFTER_SHA}"
+          else
+            RANGE="${BEFORE_SHA}..${AFTER_SHA}"
+          fi
+          python scripts/check_commit_messages.py --range "$RANGE" --report-non-pr-main
+          python scripts/check_commit_messages.py --range "$RANGE"
