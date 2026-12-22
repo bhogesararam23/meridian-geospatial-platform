@@ -64,6 +64,7 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
 def _connect_pinned(ip: str, info: dict, timeout: float):
     """Single pinned-IP connection attempt. Returns (conn, response)."""
     host, port = info["host"], info["port"]
+    conn: http.client.HTTPConnection
     if info["scheme"] == "https":
         conn = _PinnedHTTPSConnection(ip, server_hostname=host, port=port,
                                       timeout=timeout)

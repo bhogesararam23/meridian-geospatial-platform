@@ -44,7 +44,8 @@ def main() -> int:
         print(f"ci_assert_db_tests_ran: missing junit file {junit_path}", file=sys.stderr)
         return 2
 
-    root = ET.parse(junit_path).getroot()
+    # Local CI-generated pytest JUnit XML (not untrusted external input).
+    root = ET.parse(junit_path).getroot()  # nosec B314
     db_passed = 0
     db_skipped = 0
     bad_skips: list[str] = []

@@ -39,11 +39,12 @@ def _looks_text(head: bytes) -> bool:
 
 def detect(path: str | Path) -> dict:
     """Return a profile report for the file at `path`."""
+    from typing import Any
     p = Path(path)
-    rep = {"profile_version": PROFILE_VERSION, "path": str(p),
-           "format": "unknown", "family": "unknown",
-           "confidence": "none", "detection": "magic_bytes",
-           "details": {}, "warnings": []}
+    rep: dict[str, Any] = {"profile_version": PROFILE_VERSION, "path": str(p),
+                           "format": "unknown", "family": "unknown",
+                           "confidence": "none", "detection": "magic_bytes",
+                           "details": {}, "warnings": []}
     try:
         info = _sniff(p)
     except OSError as e:

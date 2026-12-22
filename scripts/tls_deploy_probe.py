@@ -33,10 +33,12 @@ def probe_files(cert: str | None, key: str | None, ca: str | None) -> dict:
 
 def handshake(url: str, timeout: float = 10.0) -> dict:
     import urllib.request
+    if not url.startswith(("https://", "http://")):
+        return {"ok": False, "url": url, "error": "scheme must be http or https"}
     ctx = ssl.create_default_context()
     req = urllib.request.Request(url, method="HEAD")
     try:
-        with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:  # nosec B310 — scheme validated above
             return {
                 "ok": True,
                 "url": url,

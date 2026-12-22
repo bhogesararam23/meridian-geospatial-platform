@@ -15,8 +15,10 @@ def main() -> int:
     report = {"base": args.base, "ok": True, "checks": []}
     for path in ("/health", "/tiles"):
         url = args.base.rstrip("/") + path
+        if not url.startswith(("http://", "https://")):
+            raise SystemExit(f"refusing non-http(s) URL: {url!r}")
         try:
-            with urllib.request.urlopen(url, timeout=5) as resp:
+            with urllib.request.urlopen(url, timeout=5) as resp:  # nosec B310 — scheme validated above
                 body = resp.read()
                 entry = {
                     "path": path,
