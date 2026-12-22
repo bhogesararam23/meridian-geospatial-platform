@@ -328,7 +328,8 @@ class TileBuildService:
                     g = geom.simplify(base * (4 ** step),
                                       preserve_topology=True)
                 except Exception:
-                    continue
+                    # Simplify can fail on degenerate geometry; keep original.
+                    g = geom
                 simplified = True
                 if g is None or g.is_empty or not _same_family(geom, g):
                     continue

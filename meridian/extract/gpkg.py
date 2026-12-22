@@ -121,7 +121,7 @@ def extract_gpkg(data: bytes, *, layers: list[str] | None = None,
         tables = [t for t in geom_cols if t in contents
                   and contents[t]["data_type"] in ("features", "attributes")]
         if layers:
-            missing = [l for l in layers if l not in tables]
+            missing = [layer for layer in layers if layer not in tables]
             if missing:
                 raise ValueError(
                     f"gpkg layers not found: {missing}; available: {sorted(tables)}")

@@ -139,10 +139,10 @@ def subset_cog(src: str | Path, bounds, out: str | Path,
     with rasterio.open(src) as ds:
         if ds.crs is None:
             raise ValueError("raster has no CRS")
-        l, btm, r, t = transform_bounds("EPSG:4326", ds.crs, b["west"],
+        left, btm, r, t = transform_bounds("EPSG:4326", ds.crs, b["west"],
                                         b["south"], b["east"], b["north"],
                                         densify_pts=21)
-        win = from_bounds(l, btm, r, t, transform=ds.transform)
+        win = from_bounds(left, btm, r, t, transform=ds.transform)
         col0 = max(0, int(math.floor(win.col_off)))
         row0 = max(0, int(math.floor(win.row_off)))
         col1 = min(ds.width, int(math.ceil(win.col_off + win.width)))

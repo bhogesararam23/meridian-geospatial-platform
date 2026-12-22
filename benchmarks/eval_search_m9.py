@@ -52,8 +52,8 @@ def pct(vals: list[float], p: float) -> float:
 
 
 def load_golden(path: Path = GOLDEN):
-    rows = [json.loads(l) for l in path.read_text(encoding="utf-8")
-            .splitlines() if l.strip()]
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8")
+            .splitlines() if line.strip()]
     meta = rows[0].pop("_meta") if "_meta" in rows[0] else {}
     return meta, [r for r in rows if "query" in r]
 

@@ -29,7 +29,11 @@ from meridian.raster.service import (  # noqa: E402
 )
 
 
-PUBLIC_RESOLVER = lambda host, port: ["93.184.216.34"]
+def public_resolver(host, port):
+    return ["93.184.216.34"]
+
+
+PUBLIC_RESOLVER = public_resolver
 
 
 def make_card(**over):

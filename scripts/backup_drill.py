@@ -279,7 +279,7 @@ def main() -> int:
         e["PYTHONPATH"] = str(ROOT)
         t0 = time.time()
         # Operator-supplied --verify-cmd from trusted local CLI only.
-        r = subprocess.run(  # nosec B602
+        r = subprocess.run(  # nosec B602  # noqa: S602 — operator-supplied local CLI
             a.verify_cmd, shell=True, env=e,
             capture_output=True, text=True, cwd=str(ROOT))
         res["verify"] = {"cmd": a.verify_cmd, "returncode": r.returncode,

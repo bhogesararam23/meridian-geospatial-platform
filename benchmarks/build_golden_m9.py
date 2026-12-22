@@ -135,7 +135,7 @@ def build(conn, features_sha: str, alt_sha: str) -> list[dict]:
         taken: dict[str, int] = {}
         used: set = set()      # one query per (place, category)
 
-        def emit(cat, gid, query, **extra):
+        def emit(cat, gid, query, *, taken=taken, used=used, region=region, **extra):
             if taken.get(cat, 0) >= PER_CATEGORY[cat]:
                 return False
             if (gid, cat) in used or not query or len(query) < 2:

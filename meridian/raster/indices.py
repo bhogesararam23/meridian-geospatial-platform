@@ -109,8 +109,8 @@ def compute_index_cog(index: str, bands: dict[str, dict], bounds: dict,
         w, s, e, n = (float(bounds[k]) for k in ("west", "south", "east", "north"))
         if not (w < e and s < n):
             raise ValueError("empty bounds")
-        l, b, r, t = transform_bounds("EPSG:4326", ds_pos.crs, w, s, e, n)
-        full = ds_pos.window(l, b, r, t).round_offsets().round_lengths()
+        left, b, r, t = transform_bounds("EPSG:4326", ds_pos.crs, w, s, e, n)
+        full = ds_pos.window(left, b, r, t).round_offsets().round_lengths()
         try:
             full = full.intersection(Window(0, 0, ds_pos.width, ds_pos.height))
         except rasterio.errors.WindowError:

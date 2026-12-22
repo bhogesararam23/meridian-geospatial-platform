@@ -220,8 +220,8 @@ class Sampler(threading.Thread):
 # ------------------------------------------------------------ workloads
 
 def load_golden():
-    rows = [json.loads(l) for l in (ROOT / "benchmarks/golden/search_m9.jsonl")
-            .read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows = [json.loads(line) for line in (ROOT / "benchmarks/golden/search_m9.jsonl")
+            .read_text(encoding="utf-8").splitlines() if line.strip()]
     rows = [r for r in rows if "query" in r]
     return ([r["query"] for r in rows if r["category"] != "prefix"],
             [r["query"] for r in rows if r["category"] == "prefix"])

@@ -308,7 +308,7 @@ class TestExternalIdsAndProvenance(unittest.TestCase):
                                         licence_domains=["open"])
         self.svc.link("source_record", str(ids.uuid7()), "assertion", aid, "supports")
         links = self.svc.provenance_for("assertion", aid, direction="in")
-        self.assertTrue(any(l["relation"] == "supports" for l in links))
+        self.assertTrue(any(link["relation"] == "supports" for link in links))
 
     def test_licence_domain_propagates_to_entity(self):
         eid = _mk_entity(self.ps, domains=("osm",), key="lic1")

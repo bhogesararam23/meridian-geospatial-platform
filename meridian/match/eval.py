@@ -130,7 +130,7 @@ def evaluate(conn, run_id: str, labels: dict, config: dict | None = None
                            1 for c in wrong
                            if c["decision"] == "strong")})
 
-    positives = sum(1 for l in labels.values() if l["expected"])
+    positives = sum(1 for label in labels.values() if label["expected"])
     n_entities = conn.execute(
         "SELECT count(*) FROM entities").fetchone()[0]
     total_cands = len(rows)

@@ -45,7 +45,7 @@ def main() -> int:
         return 2
 
     # Local CI-generated pytest JUnit XML (not untrusted external input).
-    root = ET.parse(junit_path).getroot()  # nosec B314
+    root = ET.parse(junit_path).getroot()  # nosec B314  # noqa: S314 — local CI JUnit only
     db_passed = 0
     db_skipped = 0
     bad_skips: list[str] = []

@@ -86,7 +86,10 @@ class RequestContract(unittest.TestCase):
         """Caller-supplied ids must not rewrite the request path (#36)."""
         f = Fake((200, {}, {}))
         c = client(f)
-        q = lambda s: urllib.parse.quote(s, safe="")
+        def quote_id(s):
+            return urllib.parse.quote(s, safe="")
+
+        q = quote_id
 
         c.release("../admin/keys")
         self.assertIn(f"/v1/data/releases/{q('../admin/keys')}", f.calls[-1]["url"])

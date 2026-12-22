@@ -270,9 +270,9 @@ class ReleaseService:
         # provenance (review 3, finding 5)
         for e in entities:
             eid = e["entity_id"]
-            has_sr = any(l["relation"] == "derived_from"
-                         and l["from"].startswith("source_record:")
-                         for l in prov.get(eid, []))
+            has_sr = any(link["relation"] == "derived_from"
+                         and link["from"].startswith("source_record:")
+                         for link in prov.get(eid, []))
             if not has_sr and not srcs.get(eid):
                 errs.append(f"entity {eid} has no source-record lineage")
         # quality gate: source records in scope with fail/quarantined

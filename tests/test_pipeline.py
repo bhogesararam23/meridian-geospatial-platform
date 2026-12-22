@@ -27,9 +27,21 @@ from meridian.acquire.urlsafety import (UrlSafetyError, validate_redirect,  # no
 from meridian.archive.store import ArchiveError, ArchiveStore, IntegrityError  # noqa: E402
 from meridian.profiler.profiler import profile_file  # noqa: E402
 
-PUBLIC_RESOLVER = lambda host, port: ["93.184.216.34"]  # example.com-ish public IP
-PRIVATE_RESOLVER = lambda host, port: ["10.0.0.5"]
-LOOPBACK_RESOLVER = lambda host, port: ["127.0.0.1"]
+def public_resolver(host, port):
+    return ["93.184.216.34"]  # example.com-ish public IP
+
+
+def private_resolver(host, port):
+    return ["10.0.0.5"]
+
+
+def loopback_resolver(host, port):
+    return ["127.0.0.1"]
+
+
+PUBLIC_RESOLVER = public_resolver
+PRIVATE_RESOLVER = private_resolver
+LOOPBACK_RESOLVER = loopback_resolver
 
 
 def make_card(**over):

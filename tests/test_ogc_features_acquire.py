@@ -21,7 +21,11 @@ from meridian.acquire.urlsafety import UrlSafetyError  # noqa: E402
 from meridian.archive.store import ArchiveStore  # noqa: E402
 from meridian.extract.adapters import extract_geojson  # noqa: E402
 
-PUBLIC_RESOLVER = lambda host, port: ["93.184.216.34"]
+def public_resolver(host, port):
+    return ["93.184.216.34"]
+
+
+PUBLIC_RESOLVER = public_resolver
 
 
 class _BytesStream:

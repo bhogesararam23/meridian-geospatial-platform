@@ -9,9 +9,9 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).resolve().parents[1]
-
 from meridian.archive import retention as R
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class ArchiveRetentionTest(unittest.TestCase):

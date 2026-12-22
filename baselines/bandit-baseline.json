@@ -1,14 +1,14 @@
 {
   "errors": [],
-  "generated_at": "2026-12-22T10:23:58Z",
+  "generated_at": "2026-12-22T10:34:57Z",
   "metrics": {
     "_totals": {
-      "CONFIDENCE.HIGH": 82,
+      "CONFIDENCE.HIGH": 81,
       "CONFIDENCE.LOW": 6,
       "CONFIDENCE.MEDIUM": 25,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
-      "SEVERITY.LOW": 84,
+      "SEVERITY.LOW": 83,
       "SEVERITY.MEDIUM": 29,
       "SEVERITY.UNDEFINED": 0,
       "loc": 51739,
@@ -4397,12 +4397,12 @@
       "skipped_tests": 0
     },
     "meridian/tile/engine.py": {
-      "CONFIDENCE.HIGH": 1,
+      "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
       "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
-      "SEVERITY.LOW": 1,
+      "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
       "loc": 617,
