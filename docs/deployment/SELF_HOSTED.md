@@ -105,10 +105,12 @@ files, gzip for JS/CSS, security headers (including a CSP matched to
 `/v1/data/*` downloads vs interactive API calls. Raise rate limits if a
 single map session issues more tile requests than the burst allows.
 
-`config.js` is generated at container start by
-`scripts/render_browser_config.py` (JSON-encoded env values) — API keys
-are never baked into the image. The admin token must never appear in
-browser config.
+`webdist` copies the image's built web assets into the `webroot` volume,
+then generates `config.js` with `scripts/render_browser_config.py`
+(JSON-encoded env values). The runtime file is written last so it wins.
+`.dockerignore` excludes `renderer/public/config.js` and `renderer/dist`
+from the build context, so a local browser key is not copied into the
+image. The admin token must never appear in browser config.
 
 Public **HTTPS** is not terminated inside the default compose file; use
 the supported outer proxy profile in [`docs/deployment/TLS.md`](TLS.md)
