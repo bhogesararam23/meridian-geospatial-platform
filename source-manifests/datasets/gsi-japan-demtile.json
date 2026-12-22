@@ -5,18 +5,33 @@
   "title": "GSI Japan — 基本測量成果 web tiles and DEM",
   "description": "Geospatial Information Authority of Japan fundamental geospatial data (基本測量成果): web map tiles, aerial photographs and elevation models (DEM5A/10B) for Japan, provided under PDL 1.0 (Public Domain Dedication and Licence).",
   "category": "elevation",
-  "feature_classes": ["dem", "web_map_tile", "aerial_photograph", "topographic_base"],
+  "feature_classes": [
+    "dem",
+    "web_map_tile",
+    "aerial_photograph",
+    "topographic_base"
+  ],
   "coverage": {
     "type": "countries",
-    "countries": ["JP"],
-    "regions": ["Japan"],
+    "countries": [
+      "JP"
+    ],
+    "regions": [
+      "Japan"
+    ],
     "crs": "EPSG:3857 (tiles) / EPSG:4326 (source DEM)",
     "crs_axis_order": "unknown"
   },
-  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "dates": {
+    "discovered": "2026-12-02",
+    "licence_evaluated": "2026-12-22"
+  },
   "access": {
     "landing_page": "https://maps.gsi.go.jp/",
-    "formats": ["XYZ tiles (PNG/GeoTIFF)", "DEM GeoTIFF"],
+    "formats": [
+      "XYZ tiles (PNG/GeoTIFF)",
+      "DEM GeoTIFF"
+    ],
     "access_mechanism": "api",
     "auth_required": "none",
     "rate_limits": "Tile services have usage guidelines; bulk DEM download via FTP",
@@ -29,7 +44,12 @@
     "licence_url": "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html",
     "scope": "dataset",
     "attribution": "Source must be marked as 国土地理院 (Geospatial Information Authority of Japan / GSI).",
-    "permissions": {"redistribution": "yes", "modification": "conditional", "commercial_use": "yes", "share_alike": "no"},
+    "permissions": {
+      "redistribution": "yes",
+      "modification": "conditional",
+      "commercial_use": "yes",
+      "share_alike": "no"
+    },
     "database_rights": "none_identified",
     "restrictions": [
       "Source attribution 国土地理院 required",
@@ -37,24 +57,56 @@
       "基本測量成果 (Fundamental Geospatial Data) may require application/notification under the Japanese Survey Act for some uses — legal review item L6 must be resolved per product before bulk ingest",
       "PDL 1.0 terms apply (free use including commercial; attribution + no-end implication conditions)"
     ],
-    "verification": {"status": "verified", "method": "GSI licence page read", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+    "verification": {
+      "status": "unverified",
+      "method": "Declared licence URL failed TLS negotiation on 2026-12-22.",
+      "evaluated_at": "2026-12-22",
+      "reviewed_by": "devin-swe2"
+    }
   },
   "licence_domain": "open",
-  "evaluation_status": "verified",
-  "admission_status": "accepted_with_restrictions",
+  "evaluation_status": "under_evaluation",
+  "admission_status": "candidate",
   "provenance": {
     "original_publisher": "Geospatial Information Authority of Japan (国土地理院, GSI)",
-    "upstream_datasets": ["Japanese national survey programmes"],
+    "upstream_datasets": [
+      "Japanese national survey programmes"
+    ],
     "lineage_notes": "Authoritative Japanese government geospatial data.",
     "confidence": "high"
   },
   "quality": {
-    "publisher_reported": {"accuracy": "National mapping authority quality", "completeness": "Japan", "freshness": "Periodic", "notes": "DEM5A (5 m) and DEM10B (10 m) meshes available."},
-    "known_limitations": ["Japan coverage only", "English documentation limited", "基本測量成果 application requirement (L6) unresolved"],
-    "last_verified": "2026-12-02"
+    "publisher_reported": {
+      "accuracy": "National mapping authority quality",
+      "completeness": "Japan",
+      "freshness": "Periodic",
+      "notes": "DEM5A (5 m) and DEM10B (10 m) meshes available."
+    },
+    "known_limitations": [
+      "Japan coverage only",
+      "English documentation limited",
+      "基本測量成果 application requirement (L6) unresolved",
+      "NOT independently reviewed. Declared licence URL failed TLS negotiation on 2026-12-22."
+    ],
+    "last_verified": "2026-12-22"
   },
   "evidence": [
-    {"url": "https://maps.gsi.go.jp/", "supports": ["access", "identity"], "checked_at": "2026-12-02", "result": "ok"},
-    {"url": "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html", "supports": ["licence"], "checked_at": "2026-12-02", "result": "ok"}
+    {
+      "url": "https://maps.gsi.go.jp/",
+      "supports": [
+        "access",
+        "identity"
+      ],
+      "checked_at": "2026-12-02",
+      "result": "ok"
+    },
+    {
+      "url": "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html",
+      "supports": [
+        "licence"
+      ],
+      "checked_at": "2026-12-02",
+      "result": "ok"
+    }
   ]
 }

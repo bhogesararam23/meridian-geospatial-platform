@@ -60,7 +60,7 @@ ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,127}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 URI_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://[^/\s]+(?:/\S*)?$")
 
-EVALUATION_STATUSES = {"discovered", "under_evaluation", "verified", "rejected"}
+EVALUATION_STATUSES = {"discovered", "under_evaluation", "rule_admitted", "verified", "rejected"}
 ADMISSION_STATUSES = {"candidate", "accepted", "accepted_with_restrictions",
                       "quarantined", "rejected", "deprecated"}
 ACQUISITION_ELIGIBLE = {"accepted", "accepted_with_restrictions"}
@@ -139,6 +139,36 @@ def check_evidence_list(ctx: str, ev) -> None:
             err(c, "supports must be a string or non-empty string array")
         if "result" in e and (not is_str(e["result"]) or e["result"] not in EVIDENCE_RESULTS):
             err(c, f"result must be one of {sorted(EVIDENCE_RESULTS)}")
+
+
+def _review_date(rec: dict) -> str | None:
+    if is_str(rec.get("last_reviewed")):
+        return rec["last_reviewed"]
+    quality = rec.get("quality")
+    if is_obj(quality) and is_str(quality.get("last_verified")):
+        return quality["last_verified"]
+    dates = rec.get("dates")
+    if is_obj(dates) and is_str(dates.get("licence_evaluated")):
+        return dates["licence_evaluated"]
+    return None
+
+
+def verified_licence_evidence(rec: dict) -> bool:
+    """True when verified status is backed by hashed, dated licence evidence."""
+    review = _review_date(rec)
+    for e in rec.get("evidence") or []:
+        if not is_obj(e):
+            continue
+        sha = e.get("sha256")
+        checked = e.get("checked_at")
+        if e.get("result") != "ok" or not is_str(sha) or len(sha) != 64:
+            continue
+        if not is_str(checked):
+            continue
+        if review and checked > review:
+            continue
+        return True
+    return False
 
 
 def evidence_supports(ev_list, claim: str) -> bool:
@@ -284,6 +314,10 @@ def validate_dataset(path: Path, provider_ids: set[str]) -> dict | None:
             err(ctx, f"admission '{ads}' requires licence.verification.status='verified' (got {lic_verify_status!r})")
         if not evidence_supports(rec.get("evidence"), "licence"):
             err(ctx, f"admission '{ads}' requires ≥1 evidence entry with result 'ok' supporting 'licence'")
+        if lic_verify_status == "verified" and not verified_licence_evidence(rec):
+            err(ctx, "licence.verification.status='verified' requires ≥1 evidence "
+                     "entry with result 'ok', a 64-char sha256, and checked_at "
+                     "not later than the card review date")
         if ads == "accepted_with_restrictions":
             restr = lic.get("restrictions") if is_obj(lic) else None
             ov_restr = any(
@@ -348,6 +382,10 @@ def validate_dataset(path: Path, provider_ids: set[str]) -> dict | None:
                 check_date(ctx, f"dates.{k}", dates[k])
 
     check_evidence_list(ctx, rec.get("evidence"))
+    if rec.get("evaluation_status") == "verified" and not verified_licence_evidence(rec):
+        err(ctx, "evaluation_status='verified' requires ≥1 evidence entry with "
+                 "result 'ok', a 64-char sha256, and checked_at not later than "
+                 "the card review date")
     return rec
 
 

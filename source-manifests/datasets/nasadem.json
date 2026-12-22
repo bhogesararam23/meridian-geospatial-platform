@@ -5,17 +5,28 @@
   "title": "NASADEM — merged SRTM/ASTER GDEM elevation",
   "description": "NASADEM HGT v001: near-global digital elevation model (±60° latitude) merging Shuttle Radar Topography Mission C-band data with ASTER GDEM v2 void-fill, distributed via NASA LP DAAC / USGS under US-government data terms; the ASTER GDEM v2 void-fill component is a joint NASA/METI product whose upstream terms still need checking.",
   "category": "elevation",
-  "feature_classes": ["digital_elevation_model", "terrain"],
+  "feature_classes": [
+    "digital_elevation_model",
+    "terrain"
+  ],
   "coverage": {
     "type": "global",
-    "regions": ["All land between 60°N and 60°S"],
+    "regions": [
+      "All land between 60°N and 60°S"
+    ],
     "crs": "EPSG:4326",
     "crs_axis_order": "lat_lon"
   },
-  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "dates": {
+    "discovered": "2026-12-02",
+    "licence_evaluated": "2026-12-22"
+  },
   "access": {
     "landing_page": "https://lpdaac.usgs.gov/products/nasadem_hgtv001/",
-    "formats": ["GeoTIFF", "HDF-EOS"],
+    "formats": [
+      "GeoTIFF",
+      "HDF-EOS"
+    ],
     "access_mechanism": "direct_download",
     "auth_required": "none",
     "update_cadence": "static release",
@@ -27,29 +38,62 @@
     "licence_url": "https://lpdaac.usgs.gov/products/nasadem_hgtv001/",
     "scope": "dataset",
     "attribution": "Suggested: 'NASA Shuttle Radar Topography Mission / NASADEM'.",
-    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "permissions": {
+      "redistribution": "yes",
+      "modification": "yes",
+      "commercial_use": "yes",
+      "share_alike": "no"
+    },
     "database_rights": "none_identified",
     "restrictions": [
       "ASTER GDEM v2 void-fill component is a joint NASA/METI product, not a US-government work — upstream terms check pending before treating merged product as unrestricted public domain",
       "LP DAAC citation requested per product page"
     ],
-    "verification": {"status": "verified", "method": "LP DAAC product page read; ASTER upstream terms NOT yet verified", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+    "verification": {
+      "status": "unverified",
+      "method": "Declared licence URL returned HTTP 503 on 2026-12-22.",
+      "evaluated_at": "2026-12-22",
+      "reviewed_by": "devin-swe2"
+    }
   },
   "licence_domain": "open",
-  "evaluation_status": "verified",
-  "admission_status": "accepted_with_restrictions",
+  "evaluation_status": "under_evaluation",
+  "admission_status": "candidate",
   "provenance": {
     "original_publisher": "NASA Jet Propulsion Laboratory / LP DAAC",
-    "upstream_datasets": ["SRTM C-band (2000)", "ASTER GDEM v2 (void-fill)"],
+    "upstream_datasets": [
+      "SRTM C-band (2000)",
+      "ASTER GDEM v2 (void-fill)"
+    ],
     "lineage_notes": "Static product (2000-era); no updates planned — record as fixed vintage.",
     "confidence": "high"
   },
   "quality": {
-    "publisher_reported": {"accuracy": "~30 m posting; void-filled", "completeness": "±60° latitude", "freshness": "Static", "notes": "Horizontal/vertical accuracy documented in Crippen et al. 2017."},
-    "known_limitations": ["Static vintage (no temporal updates)", "Polar regions absent", "ASTER void-fill lower accuracy in cloudy tropics", "ASTER GDEM v2 upstream licence check pending"],
-    "last_verified": "2026-12-02"
+    "publisher_reported": {
+      "accuracy": "~30 m posting; void-filled",
+      "completeness": "±60° latitude",
+      "freshness": "Static",
+      "notes": "Horizontal/vertical accuracy documented in Crippen et al. 2017."
+    },
+    "known_limitations": [
+      "Static vintage (no temporal updates)",
+      "Polar regions absent",
+      "ASTER void-fill lower accuracy in cloudy tropics",
+      "ASTER GDEM v2 upstream licence check pending",
+      "NOT independently reviewed. Declared licence URL returned HTTP 503 on 2026-12-22."
+    ],
+    "last_verified": "2026-12-22"
   },
   "evidence": [
-    {"url": "https://lpdaac.usgs.gov/products/nasadem_hgtv001/", "supports": ["licence", "access", "coverage"], "checked_at": "2026-12-02", "result": "ok"}
+    {
+      "url": "https://lpdaac.usgs.gov/products/nasadem_hgtv001/",
+      "supports": [
+        "licence",
+        "access",
+        "coverage"
+      ],
+      "checked_at": "2026-12-02",
+      "result": "ok"
+    }
   ]
 }

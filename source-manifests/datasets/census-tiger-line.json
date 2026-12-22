@@ -35,7 +35,7 @@
   },
   "dates": {
     "discovered": "2026-12-02",
-    "licence_evaluated": "2026-12-02"
+    "licence_evaluated": "2026-12-22"
   },
   "access": {
     "landing_page": "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
@@ -91,15 +91,15 @@
       "TIGER/Line is a registered trademark of the U.S. Census Bureau; do not use as product name"
     ],
     "verification": {
-      "status": "verified",
-      "method": "Census TIGER documentation + copyright FAQ",
-      "evaluated_at": "2026-12-02",
+      "status": "unverified",
+      "method": "Declared licence_url is a code-list page, and Census copyright/terms pages did not reproduce a licence statement on 2026-12-22.",
+      "evaluated_at": "2026-12-22",
       "reviewed_by": "devin-swe2"
     }
   },
   "licence_domain": "open",
-  "evaluation_status": "verified",
-  "admission_status": "accepted_with_restrictions",
+  "evaluation_status": "under_evaluation",
+  "admission_status": "candidate",
   "provenance": {
     "original_publisher": "U.S. Census Bureau",
     "upstream_datasets": [],
@@ -115,9 +115,10 @@
     },
     "known_limitations": [
       "Generalized geometry",
-      "Legal boundary disputes deferred to authoritative state sources"
+      "Legal boundary disputes deferred to authoritative state sources",
+      "NOT independently reviewed. Declared licence_url is a code-list page, and Census copyright/terms pages did not reproduce a licence statement on 2026-12-22."
     ],
-    "last_verified": "2026-12-02"
+    "last_verified": "2026-12-22"
   },
   "evidence": [
     {

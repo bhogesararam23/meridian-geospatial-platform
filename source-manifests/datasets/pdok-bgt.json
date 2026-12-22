@@ -5,21 +5,42 @@
   "title": "Basisregistratie Kadaster (BGT)",
   "description": "Dutch national large-scale topographic database (Basisregistratie Kadaster): buildings, roads, water, vegetation, terrain at ~1:1 000 detail. Daily updates via PDOK.",
   "category": "landcover",
-  "feature_classes": ["building", "road", "water", "vegetation", "terrain"],
+  "feature_classes": [
+    "building",
+    "road",
+    "water",
+    "vegetation",
+    "terrain"
+  ],
   "coverage": {
     "type": "countries",
-    "countries": ["NL"],
+    "countries": [
+      "NL"
+    ],
     "crs": "EPSG:28992 (Amersfoort / RD New)",
     "crs_axis_order": "projected_xy"
   },
-  "dates": {"discovered": "2026-12-02", "licence_evaluated": "2026-12-02"},
+  "dates": {
+    "discovered": "2026-12-02",
+    "licence_evaluated": "2026-12-22"
+  },
   "access": {
     "landing_page": "https://www.pdok.nl/introductie/-/article/basisregistratie-kadaster-bgt-",
     "api_endpoint": "https://api.pdok.nl/kadaster/bgt/ogc/v1",
     "download_urls": [
-      {"url": "https://api.pdok.nl/lv/bgt/latest/atom/downloads/DATA.zip", "format": "CityGML/XML zip", "access": "api"}
+      {
+        "url": "https://api.pdok.nl/lv/bgt/latest/atom/downloads/DATA.zip",
+        "format": "CityGML/XML zip",
+        "access": "api"
+      }
     ],
-    "formats": ["CityGML", "GeoPackage", "GML", "WFS", "MVT"],
+    "formats": [
+      "CityGML",
+      "GeoPackage",
+      "GML",
+      "WFS",
+      "MVT"
+    ],
     "access_mechanism": "api",
     "auth_required": "none",
     "rate_limits": "PDOK API fair-use; bulk via atom feed",
@@ -32,10 +53,20 @@
     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "scope": "dataset",
     "attribution": "BGT © Kadaster (credit appreciated, not required).",
-    "permissions": {"redistribution": "yes", "modification": "yes", "commercial_use": "yes", "share_alike": "no"},
+    "permissions": {
+      "redistribution": "yes",
+      "modification": "yes",
+      "commercial_use": "yes",
+      "share_alike": "no"
+    },
     "database_rights": "sui_generis_considered",
     "restrictions": [],
-    "verification": {"status": "verified", "method": "PDOK BGT product page + CC0 deed", "evaluated_at": "2026-12-02", "reviewed_by": "devin-swe2"}
+    "verification": {
+      "status": "verified",
+      "method": "PDOK BGT product page + CC0 deed",
+      "evaluated_at": "2026-12-02",
+      "reviewed_by": "devin-swe2"
+    }
   },
   "licence_domain": "open",
   "evaluation_status": "verified",
@@ -47,12 +78,49 @@
     "confidence": "high"
   },
   "quality": {
-    "publisher_reported": {"accuracy": "Survey-grade large-scale topography", "completeness": "Nationwide daily", "freshness": "Daily updates", "notes": "One of the world's most detailed open topographic registers."},
-    "known_limitations": ["NL only", "EPSG:28992 projected CRS", "Object model (IMX/BGT) requires mapping to Meridian classes"],
-    "last_verified": "2026-12-02"
+    "publisher_reported": {
+      "accuracy": "Survey-grade large-scale topography",
+      "completeness": "Nationwide daily",
+      "freshness": "Daily updates",
+      "notes": "One of the world's most detailed open topographic registers."
+    },
+    "known_limitations": [
+      "NL only",
+      "EPSG:28992 projected CRS",
+      "Object model (IMX/BGT) requires mapping to Meridian classes",
+      "NOT independently reviewed. Licence-page bytes hashed on 2026-12-22; page body is not stored in Git."
+    ],
+    "last_verified": "2026-12-22"
   },
   "evidence": [
-    {"url": "https://www.pdok.nl/introductie/-/article/basisregistratie-kadaster-bgt-", "supports": ["licence", "identity", "access", "coverage"], "checked_at": "2026-12-02", "result": "ok"},
-    {"url": "https://api.pdok.nl/", "supports": ["access"], "checked_at": "2026-12-02", "result": "ok"}
+    {
+      "url": "https://www.pdok.nl/introductie/-/article/basisregistratie-kadaster-bgt-",
+      "supports": [
+        "licence",
+        "identity",
+        "access",
+        "coverage"
+      ],
+      "checked_at": "2026-12-02",
+      "result": "ok"
+    },
+    {
+      "url": "https://api.pdok.nl/",
+      "supports": [
+        "access"
+      ],
+      "checked_at": "2026-12-02",
+      "result": "ok"
+    },
+    {
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "supports": [
+        "licence"
+      ],
+      "checked_at": "2026-12-22",
+      "result": "ok",
+      "sha256": "4b4d86b412bb3ce57a35cc025ed999a2c6ee03f6ad9abdb46326cabd1e9a3295",
+      "notes": "NOT independently reviewed. Licence-page bytes hashed on 2026-12-22; page body is not stored in Git."
+    }
   ]
 }

@@ -38,9 +38,11 @@ def base_dataset(**over):
             "verification": {"status": "verified", "method": "licence text read",
                              "evaluated_at": "2026-12-02"},
         },
+        "quality": {"last_verified": "2026-12-02"},
         "evidence": [
             {"url": "https://example.org/licence", "supports": ["licence", "access"],
-             "checked_at": "2026-12-02", "result": "ok"},
+             "checked_at": "2026-12-02", "result": "ok",
+             "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
             {"url": "https://example.org/landing", "supports": ["coverage", "publisher"],
              "checked_at": "2026-12-02", "result": "ok"},
         ],
@@ -173,6 +175,18 @@ class RegistryCase(unittest.TestCase):
         rec["licence"]["verification"]["status"] = "unverified"
         self.check(rec)
         self.assertTrue(any("requires licence.verification.status='verified'" in e for e in rc.errors))
+
+    def test_verified_requires_hashed_licence_evidence(self):
+        rec = base_dataset()
+        rec["evidence"][0].pop("sha256")
+        self.check(rec)
+        self.assertTrue(any("sha256" in e for e in rc.errors))
+
+    def test_verified_rejects_evidence_checked_after_review(self):
+        rec = base_dataset()
+        rec["evidence"][0]["checked_at"] = "2026-12-03"
+        self.check(rec)
+        self.assertTrue(any("checked_at" in e for e in rc.errors))
 
     def test_accepted_requires_licence_evidence(self):
         rec = base_dataset()
