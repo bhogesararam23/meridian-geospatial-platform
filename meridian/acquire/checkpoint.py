@@ -37,7 +37,11 @@ def plan_checkpoint_recovery(
 ) -> dict:
     """Classify tickets into resume / skip / dead-letter / cancel sets."""
     done = {str(k) for k in (completed_idempotency_keys or []) if str(k)}
-    resume, skip, dead, cancel, invalid = [], [], [], [], []
+    resume: list = []
+    skip: list = []
+    dead: list = []
+    cancel: list = []
+    invalid: list = []
     for raw in tickets:
         if not isinstance(raw, Mapping):
             invalid.append({"reason": "not_mapping"})

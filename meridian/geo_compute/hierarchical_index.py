@@ -47,7 +47,7 @@ def plan_hierarchy(
     """Emit parent (and optional child) links for a capped region set."""
     if max_nodes < 1:
         raise ValueError("max_nodes must be >= 1")
-    nodes = []
+    nodes: list = []
     truncated = False
     seen: set[str] = set()
     for rid in region_ids:

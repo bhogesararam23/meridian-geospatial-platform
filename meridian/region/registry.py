@@ -68,7 +68,7 @@ def _region(conn, region_id: str) -> tuple:
 
 
 def _source_versions(conn, manifest: dict, countries: list[str]) -> dict:
-    out = {"vector": [], "raster": [], "search_generations": []}
+    out: dict = {"vector": [], "raster": [], "search_generations": []}
     for c in manifest.get("contents", []):
         item = {"id": c["id"], "source_sha256": c.get("source_sha256")
                 or c.get("sha256")}

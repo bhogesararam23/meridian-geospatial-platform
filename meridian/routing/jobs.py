@@ -248,7 +248,7 @@ def routing_topology(ctx) -> dict:
                   e["licence_domain"])
                  for i2, e in enumerate(chunk, start=i)])
         # node degrees
-        deg = {}
+        deg: dict = {}
         for e in edges:
             deg[e["from_node"]] = deg.get(e["from_node"], 0) + 1
             deg[e["to_node"]] = deg.get(e["to_node"], 0) + 1

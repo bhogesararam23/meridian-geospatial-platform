@@ -312,7 +312,7 @@ class ProposalService:
 
     @staticmethod
     def _union(*domain_sets) -> list:
-        out = set()
+        out: set = set()
         for s in domain_sets:
             out.update(s or [])
         return sorted(out)

@@ -196,22 +196,22 @@ def retrieve(conn, query: str, *, generation_id: str | None = None,
                " minx, miny, maxx, maxy"
                " FROM search_documents WHERE generation_id=%s"
                " AND doc_id = ANY(%s::uuid[])")
-        params: list = [gid, chunk]
+        doc_params: list = [gid, chunk]
         if country:
             sql += " AND upper(country_code)=%s"
-            params.append(country.upper()[:3])
+            doc_params.append(country.upper()[:3])
         if feature_types:
             sql += " AND feature_type = ANY(%s)"
-            params.append(feature_types)
+            doc_params.append(feature_types)
         boxes = _as_boxes(bbox)
         if boxes:
             parts = []
             for b in boxes:
                 parts.append("(minx <= %s AND maxx >= %s AND miny <= %s"
                              " AND maxy >= %s)")
-                params += [b[2], b[0], b[3], b[1]]
+                doc_params += [b[2], b[0], b[3], b[1]]
             sql += " AND (" + " OR ".join(parts) + ")"
-        for r in conn.execute(sql, params).fetchall():
+        for r in conn.execute(sql, doc_params).fetchall():
             docs[str(r[0])] = {
                 "doc_id": str(r[0]), "entity_id": str(r[1]),
                 "public_id": r[2], "entity_class": r[3],

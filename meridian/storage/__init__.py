@@ -450,7 +450,7 @@ class S3Store:
             age_s = None
             try:
                 # boto3 may return datetime already; str() path for mocks.
-                if hasattr(initiated, "timestamp"):
+                if not isinstance(initiated, str) and hasattr(initiated, "timestamp"):
                     initiated_dt = initiated
                     if initiated_dt.tzinfo is None:
                         initiated_dt = initiated_dt.replace(tzinfo=UTC)

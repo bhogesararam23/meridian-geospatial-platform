@@ -116,7 +116,8 @@ def check_dataset(conn, dataset_id: str, *, timeout: float = 15.0,
     access = record.get("access") or {}
     card = {"access": access}
     url = pick_download_url(card)
-    now_status, probe = "not_monitorable", {}
+    probe: dict = {}
+    now_status = "not_monitorable"
     if url:
         probe = (opener or _probe)(url, timeout)
         if "error" in probe:
@@ -206,7 +207,7 @@ def report(conn) -> dict:
 
 
 def _summary(rows: list[dict]) -> dict:
-    s = {}
+    s: dict = {}
     for r in rows:
         s[r["state"]] = s.get(r["state"], 0) + 1
     return s

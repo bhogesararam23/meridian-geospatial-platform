@@ -776,7 +776,7 @@ class ArchiveStore:
         errors = []
         prev = GENESIS
         n_entries = 0
-        seen_blobs = {}
+        seen_blobs: dict = {}
         try:
             raw_lines = self.ledger_path.read_text(encoding="utf-8").splitlines()
         except (OSError, UnicodeDecodeError) as e:

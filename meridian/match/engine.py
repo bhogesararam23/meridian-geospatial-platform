@@ -235,7 +235,7 @@ class MatchEngine:
     def _extid_candidates(self, sr: dict, cfg: dict) -> dict:
         """entity_id -> {namespace, external_id} for confirmed mappings."""
         attrs = sr.get("attributes") or {}
-        out = {}
+        out: dict = {}
         for ns, field in (cfg.get("ext_ids") or {}).items():
             val = attrs.get(field)
             if val in (None, ""):
