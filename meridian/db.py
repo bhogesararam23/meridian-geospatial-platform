@@ -114,7 +114,7 @@ class ProcessLocalPool:
         for c in leftover:
             try:
                 c.close()
-            except Exception:
+            except Exception:  # noqa: S110 — best-effort close of idle conn
                 pass
 
     def release(self, conn, *, discard: bool = False) -> None:
@@ -126,7 +126,7 @@ class ProcessLocalPool:
         if discard:
             try:
                 conn.close()
-            except Exception:
+            except Exception:  # noqa: S110 — best-effort close of discarded conn
                 pass
             self._sem.release()
             return
@@ -135,7 +135,7 @@ class ProcessLocalPool:
         except Exception:
             try:
                 conn.close()
-            except Exception:
+            except Exception:  # noqa: S110 — best-effort close after rollback failure
                 pass
             self._sem.release()
             return

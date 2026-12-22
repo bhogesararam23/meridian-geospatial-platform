@@ -60,7 +60,7 @@ def smoke(path: Path, host: str = "127.0.0.1", port: int = 0) -> dict:
     try:
         url = f"http://{host}:{port}/archive.pmtiles"
         req = urllib.request.Request(url, headers={"Range": "bytes=0-15"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with urllib.request.urlopen(req, timeout=5) as resp:  # noqa: S310 — URL is a localhost server spawned above
             body = resp.read()
             report = {
                 "path": str(path),

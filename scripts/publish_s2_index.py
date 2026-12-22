@@ -35,7 +35,7 @@ def main() -> int:
     from meridian.db import connect
     from meridian.pipeline import build_engine
     from meridian.workflow.worker import Worker
-    item = json.loads(urllib.request.urlopen(urllib.request.Request(  # nosec B310 — scheme validated above
+    item = json.loads(urllib.request.urlopen(urllib.request.Request(  # nosec B310  # noqa: S310 — scheme validated above; operator-supplied CLI arg
         a.item_url, headers={"User-Agent": "meridian-raster/1.0"}), timeout=60).read())
     need = {"ndvi": ("nir", "red"), "ndwi": ("green", "nir")}[a.index]
     bands = {}

@@ -148,10 +148,10 @@ def _bin_points(conn, layer, dataset_id, snapshot, points_sql, params,
             "DELETE FROM coverage_cells WHERE layer=%s AND dataset_id=%s"
             " AND snapshot_sha256=%s", (layer, dataset_id, snapshot))
         seen, non_point = conn.execute(
-            f"SELECT count(*), count(*) FILTER (WHERE lon IS NULL OR"
+            f"SELECT count(*), count(*) FILTER (WHERE lon IS NULL OR"  # noqa: S608 — internal fragments; values bound via %s
             f" lat IS NULL) FROM ({points_sql}) q", params).fetchone()
         conn.execute(
-            f"INSERT INTO coverage_cells (layer, dataset_id,"
+            f"INSERT INTO coverage_cells (layer, dataset_id,"  # noqa: S608 — xs/ys/n derived from validated int zoom
             f" snapshot_sha256, zoom, x, y, country_code, feature_count)"
             f" SELECT %s, %s, %s, %s, LEAST({n - 1}, GREATEST(0, tx)),"
             f" LEAST({n - 1}, GREATEST(0, ty)), COALESCE(cc,''), count(*)"
@@ -408,7 +408,7 @@ def cell_grid(conn, zoom: int = 4, bbox=None) -> dict:
         raise ValueError(f"zoom must be 0..{BASE_ZOOM}")
     clause, cp = _bbox_cells_clause(bbox, zoom)
     rows = conn.execute(
-        "SELECT x, y, sum(feature_count) FILTER (WHERE layer='staged'),"
+        "SELECT x, y, sum(feature_count) FILTER (WHERE layer='staged'),"  # noqa: S608 — _SERVED/clause internal literals; values bound via %s
         " sum(feature_count) FILTER (WHERE " + _SERVED + "),"
         " (array_agg(country_code ORDER BY feature_count DESC)"
         "  FILTER (WHERE country_code<>''))[1]"
@@ -442,7 +442,7 @@ def attribution(conn, zoom: int = 6, limit: int = 50) -> dict:
     if not (0 <= zoom <= BASE_ZOOM):
         raise ValueError(f"zoom must be 0..{BASE_ZOOM}")
     rows = conn.execute(
-        "WITH c AS (SELECT x, y, country_code,"
+        "WITH c AS (SELECT x, y, country_code,"  # noqa: S608 — _SERVED internal literal; values bound via %s
         "  COALESCE(sum(feature_count) FILTER (WHERE layer='staged'),0) st,"
         "  COALESCE(sum(feature_count) FILTER (WHERE " + _SERVED +
         "),0) sv FROM coverage_cells WHERE zoom=%s"

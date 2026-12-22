@@ -322,7 +322,7 @@ def prune_usage(conn, *, days: int | None = None,
 
     def _count(table: str, where: str, params: tuple) -> int:
         return conn.execute(
-            f"SELECT count(*) FROM {table} WHERE {where}",  # nosec B608 — table/where are internal literals; values bound via %s params
+            f"SELECT count(*) FROM {table} WHERE {where}",  # nosec B608  # noqa: S608 — table/where are internal literals; values bound via %s params
             params).fetchone()[0]
 
     ue_where = ("ts < clock_timestamp() - (%s || ' days')::interval")
@@ -338,7 +338,7 @@ def prune_usage(conn, *, days: int | None = None,
     # batched delete: ctid subselect keeps each statement bounded
     while True:
         cur = conn.execute(
-            "DELETE FROM api_usage_events WHERE ctid IN ("  # nosec B608 — WHERE clause is a module constant; LIMIT bound via %s
+            "DELETE FROM api_usage_events WHERE ctid IN ("  # nosec B608  # noqa: S608 — WHERE clause is a module constant; values bound via %s
             "  SELECT ctid FROM api_usage_events WHERE " + ue_where +
             "  LIMIT %s)", ue_params + (batch,))
         n = cur.rowcount

@@ -18,7 +18,7 @@ def main() -> int:
         if not url.startswith(("http://", "https://")):
             raise SystemExit(f"refusing non-http(s) URL: {url!r}")
         try:
-            with urllib.request.urlopen(url, timeout=5) as resp:  # nosec B310 — scheme validated above
+            with urllib.request.urlopen(url, timeout=5) as resp:  # noqa: S310 # nosec B310 — scheme validated above
                 body = resp.read()
                 entry = {
                     "path": path,

@@ -117,7 +117,7 @@ def h3_cells(item, res, k=1):
         try:
             c = h3.latlng_to_cell(lat, lon, res)
             cells.update(h3.grid_disk(c, k))
-        except Exception:
+        except Exception:  # noqa: S110 — invalid coords are skipped in benchmarks
             pass
     return cells
 
@@ -143,7 +143,7 @@ def s2_cells(item, level):
             # neighbor ring for boundary safety
             for nb in cid.get_edge_neighbors():
                 cells.add(nb.parent(level).to_token())
-        except Exception:
+        except Exception:  # noqa: S110 — invalid cells are skipped in benchmarks
             pass
     return cells
 

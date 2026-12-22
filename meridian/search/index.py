@@ -446,10 +446,10 @@ def active_generation(conn, scope: str | None = None):
             " ranking_version, doc_count, name_count, activated_at")
     if scope:
         return conn.execute(
-            f"SELECT {cols} FROM search_index_generations"
+            f"SELECT {cols} FROM search_index_generations"  # noqa: S608 — cols is a fixed literal column list
             " WHERE status='active' AND scope=%s", (scope,)).fetchone()
     return conn.execute(
-        f"SELECT {cols} FROM search_index_generations WHERE"
+        f"SELECT {cols} FROM search_index_generations WHERE"  # noqa: S608 — cols is a fixed literal column list
         " status='active' ORDER BY (scope='global') DESC, activated_at"
         " LIMIT 1").fetchone()
 

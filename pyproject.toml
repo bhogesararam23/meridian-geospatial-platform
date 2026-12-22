@@ -43,7 +43,7 @@ markers = [
 # Other selected codes are configured for local/CI visibility but ignored
 # until burn-down follow-ups land — do not remove ignores without fixing.
 # Decision: ruff format --check is NOT enabled yet (large style churn);
-# track enablement in the format follow-up issue.
+# enablement criteria recorded in decisions/adr/ADR-0020-ruff-format-deferral.md.
 # ---------------------------------------------------------------------------
 [tool.ruff]
 target-version = "py312"
@@ -54,15 +54,15 @@ src = ["meridian", "tests", "scripts", "benchmarks"]
 select = ["E", "F", "B", "S", "UP"]
 ignore = [
     # Volume baseline — burn down via follow-up issues; F and UP stay enforced.
-    "E501",  # line length (deferred with format decision)
+    "E501",  # line length (deferred with format decision, ADR-0020)
     "S101",  # assert — allowed in tests via per-file; keep global for scripts
-    "S104", "S110",
-    "S310", "S603", "S607", "S608",
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S108", "S311"]
-"benchmarks/**" = ["S101", "S311", "E402"]
+# tests/benchmarks legitimately spawn fixed-argv subprocesses (Rust/Go parity
+# binaries, docker, psql, the CLI under test); scripts/ are operator tooling.
+"tests/**" = ["S101", "S105", "S108", "S311", "S603"]
+"benchmarks/**" = ["S101", "S311", "E402", "S603"]
 "scripts/**" = ["S101", "S603", "S607"]
 
 [tool.mypy]

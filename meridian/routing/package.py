@@ -109,7 +109,7 @@ def export(conn, generation_id: str, out_path: str,
                        "(%s,%s,%s,%s,4326))")
         params += bbox
     edge_rows = conn.execute(
-        "SELECT edge_id, from_node, to_node,"
+        "SELECT edge_id, from_node, to_node,"  # noqa: S608 — edge_where is internal literals; values bound via %s
         " ST_AsGeoJSON(geom)::json->>'coordinates' coords,"
         " length_m, road_class, road_kind, name, oneway,"
         " access_vehicle, access_bicycle, access_foot,"

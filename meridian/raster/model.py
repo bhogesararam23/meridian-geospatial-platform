@@ -140,7 +140,7 @@ def software_versions() -> dict:
         out["rasterio"] = rasterio.__version__
         try:
             out["gdal"] = rasterio.__gdal_version__
-        except Exception:
+        except Exception:  # noqa: S110 — optional version probe
             pass
     except ImportError:
         out["rasterio"] = None

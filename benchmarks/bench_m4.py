@@ -37,9 +37,9 @@ _opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 def _http(url: str, headers: dict | None = None) -> tuple[float, int, bytes]:
     t0 = time.perf_counter()
-    req = urllib.request.Request(url, headers=headers or {})
+    req = urllib.request.Request(url, headers=headers or {})  # noqa: S310 — localhost benchmark URL
     try:
-        with _opener.open(req, timeout=30) as r:
+        with _opener.open(req, timeout=30) as r:  # noqa: S310 — localhost benchmark URL
             data = r.read()
             return (time.perf_counter() - t0) * 1000, r.status, data
     except urllib.error.HTTPError as e:
@@ -160,7 +160,7 @@ def bench_serving():
     vals = [_http(base, {"Range": "bytes=1000-50000"})[0] for _ in range(20)]
     out["mid_range_ms"] = {"p50": pct(vals, 50), "p95": pct(vals, 95)}
     # tail range
-    size = int(_opener.open(urllib.request.Request(
+    size = int(_opener.open(urllib.request.Request(  # noqa: S310 — localhost benchmark URL
         base, method="HEAD")).headers["Content-Length"])
     vals = [_http(base, {"Range": f"bytes={size - 50000}-{size - 1}"})[0]
             for _ in range(20)]

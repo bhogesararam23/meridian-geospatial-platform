@@ -123,7 +123,7 @@ class MrgbinRouter:
         self.restrictions_path = side
         self.nodes_path = nodes
         self.alt_table_path = alt_table_path
-        self._proc = subprocess.Popen(
+        self._proc = subprocess.Popen(  # noqa: S603 — argv list, no shell; binary resolved from repo target dirs
             cmd,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, bufsize=1)
@@ -193,7 +193,7 @@ class MrgbinRouter:
                 try:
                     if stream:
                         stream.close()
-                except Exception:
+                except Exception:  # noqa: S110 — best-effort stream close
                     pass
             self._proc = None
 

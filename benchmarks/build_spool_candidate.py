@@ -11,6 +11,7 @@ import argparse
 import ctypes
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -51,8 +52,11 @@ def _ensure_pilot_db() -> dict[str, str | None]:
     os.environ["MERIDIAN_PG_USER"] = "meridian"
     os.environ["MERIDIAN_PG_DB"] = "meridian"
     if not os.environ.get("MERIDIAN_PG_PASSWORD"):
+        docker = shutil.which("docker")
+        if docker is None:
+            raise SystemExit("docker not found on PATH; cannot read POSTGRES_PASSWORD")
         raw = subprocess.check_output(
-            ["docker", "exec", "meridian-geospatial-platform-postgis-1",
+            [docker, "exec", "meridian-geospatial-platform-postgis-1",
              "printenv", "POSTGRES_PASSWORD"],
             text=True)
         os.environ["MERIDIAN_PG_PASSWORD"] = raw.strip()

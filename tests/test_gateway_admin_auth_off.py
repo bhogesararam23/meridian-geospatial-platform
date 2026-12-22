@@ -24,7 +24,7 @@ ADMIN_PATHS = (
 _AUTH_OFF = {
     "MERIDIAN_GATEWAY_AUTH": "off",
     "MERIDIAN_ADMIN_TOKEN": "secret-admin",
-    "MERIDIAN_GATEWAY_BIND": "0.0.0.0",
+    "MERIDIAN_GATEWAY_BIND": "0.0.0.0",  # noqa: S104 — deliberately non-loopback to exercise the warning path
 }
 
 
@@ -76,7 +76,7 @@ class AdminAuthOffTest(unittest.TestCase):
 
     def test_insecure_bind_warning_when_auth_off(self):
         with patch.dict(os.environ, _AUTH_OFF, clear=False):
-            msg = self.gw.insecure_auth_bind_warning("0.0.0.0")
+            msg = self.gw.insecure_auth_bind_warning("0.0.0.0")  # noqa: S104 — deliberately non-loopback to exercise the warning path
             self.assertIsNotNone(msg)
             self.assertIn("loopback", msg)
             self.assertIsNone(self.gw.insecure_auth_bind_warning("127.0.0.1"))

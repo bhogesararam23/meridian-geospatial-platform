@@ -149,7 +149,7 @@ class SearchService:
                 except Exception:
                     try:
                         self.conn.rollback()
-                    except Exception:
+                    except Exception:  # noqa: S110 — best-effort rollback before re-raise
                         pass
                     raise
             return out
@@ -173,7 +173,7 @@ class SearchService:
                 if conn is not None:
                     try:
                         conn.rollback()
-                    except Exception:
+                    except Exception:  # noqa: S110 — best-effort rollback on failed regional search
                         pass
                 return None
             finally:

@@ -22,7 +22,7 @@ def _host_from_long_syntax(item: dict) -> str | None:
         return None
     host_ip = str(item.get("host_ip") or item.get("host_ip".replace("_", "")) or "")
     # Compose JSON uses host_ip; empty means 0.0.0.0
-    return host_ip or "0.0.0.0"  # nosec B104 — detection sentinel, not a socket bind
+    return host_ip or "0.0.0.0"  # noqa: S104 # nosec B104 — detection sentinel, not a socket bind
 
 
 def violations_from_compose_json(doc: dict) -> list[str]:
@@ -72,10 +72,10 @@ def _host_from_short_syntax(spec: str) -> str | None:
     stripped = re.sub(r"\$\{[^}]+\}", "X", text)
     parts = stripped.split(":")
     if len(parts) >= 3:
-        return parts[0] or "0.0.0.0"  # nosec B104 — detection sentinel, not a socket bind
+        return parts[0] or "0.0.0.0"  # noqa: S104 # nosec B104 — detection sentinel, not a socket bind
     if len(parts) == 2:
-        return "0.0.0.0"  # nosec B104 — detection sentinel, not a socket bind
-    return "0.0.0.0"  # nosec B104 — detection sentinel, not a socket bind
+        return "0.0.0.0"  # noqa: S104 # nosec B104 — detection sentinel, not a socket bind
+    return "0.0.0.0"  # noqa: S104 # nosec B104 — detection sentinel, not a socket bind
 
 
 def violations_from_compose_yaml(text: str) -> list[str]:

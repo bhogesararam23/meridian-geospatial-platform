@@ -36,9 +36,9 @@ def handshake(url: str, timeout: float = 10.0) -> dict:
     if not url.startswith(("https://", "http://")):
         return {"ok": False, "url": url, "error": "scheme must be http or https"}
     ctx = ssl.create_default_context()
-    req = urllib.request.Request(url, method="HEAD")
+    req = urllib.request.Request(url, method="HEAD")  # noqa: S310 — scheme validated below
     try:
-        with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:  # nosec B310 — scheme validated above
+        with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:  # noqa: S310 # nosec B310 — scheme validated above
             return {
                 "ok": True,
                 "url": url,

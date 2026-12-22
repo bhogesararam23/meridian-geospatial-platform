@@ -156,7 +156,7 @@ class ReleaseService:
             where += " AND e.entity_class=%s"
             params.append(eclass)
         rows = self.conn.execute(
-            f"SELECT e.entity_id, e.entity_class, e.licence_domains, e.public_id"
+            f"SELECT e.entity_id, e.entity_class, e.licence_domains, e.public_id"  # noqa: S608 — where clause is internal literals; values bound via %s
             f" FROM entities e WHERE {where} ORDER BY e.entity_id",
             params).fetchall()
         return [{"entity_id": str(r[0]), "entity_class": r[1],

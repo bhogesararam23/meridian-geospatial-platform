@@ -174,7 +174,7 @@ def main() -> int:
     for tname in ("entities", "assertions", "source_records", "geometry_versions",
                   "proposals", "change_events"):
         m[f"rows_{tname}"] = conn.execute(
-            f"SELECT count(*) FROM {tname}").fetchone()[0]
+            f"SELECT count(*) FROM {tname}").fetchone()[0]  # noqa: S608 — tname from fixed literal tuple above
     m["db_size_mb"] = conn.execute(
         "SELECT pg_database_size(current_database())").fetchone()[0] / 1e6
 

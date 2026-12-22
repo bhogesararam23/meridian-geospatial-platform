@@ -131,7 +131,7 @@ def urllib_opener(url: str, timeout: float) -> tuple[BinaryIO, dict]:
             super().__init__({})
 
     _opener = urllib.request.build_opener(_NoRedirect(), _NoProxy())
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})  # noqa: S310 — scheme/host validated upstream; SSRF-pinned IP, redirects+proxies disabled
     resp = _opener.open(req, timeout=timeout)
     headers = {k.lower(): v for k, v in resp.headers.items()}
     return resp, headers
@@ -187,7 +187,7 @@ def _ingest_stream(stream, headers: dict, archive, *, meta: dict,
     finally:
         try:
             stream.close()
-        except Exception:
+        except Exception:  # noqa: S110 — best-effort stream close
             pass
 
     sha = h.hexdigest()
@@ -242,7 +242,7 @@ def _read_capped(stream, headers: dict, max_bytes: int) -> bytes:
     finally:
         try:
             stream.close()
-        except Exception:
+        except Exception:  # noqa: S110 — best-effort stream close
             pass
     return b"".join(parts)
 

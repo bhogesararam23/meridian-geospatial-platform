@@ -100,7 +100,7 @@ def _tiff_compression(path: str) -> str | None:
             for k, v in ds.tags(ns="IMAGE_STRUCTURE").items():
                 if k.upper() == "COMPRESSION":
                     return v
-    except Exception:
+    except Exception:  # noqa: S110 — optional metadata probe; absence is fine
         pass
     return None
 
