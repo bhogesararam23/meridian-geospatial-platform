@@ -22,6 +22,7 @@ import json
 import httpx
 
 from .acquire.engine import pick_download_url
+from datetime import UTC
 
 CHECK_STATUSES = ("current", "changed", "unavailable",
                   "not_monitorable")
@@ -174,9 +175,9 @@ def report(conn) -> dict:
     ).fetchall()
     datasets = {r[0]: (r[1] or {}) for r in conn.execute(
         "SELECT dataset_id, record FROM datasets")}
-    from datetime import datetime, timezone, timedelta
+    from datetime import datetime, timedelta
     out = []
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for did, checked_at, status, url, hs, etag, lm, cl, detail in rows:
         rec = datasets.get(did) or {}
         cadence = ((rec.get("dates") or {}).get("update_cadence_days"))
@@ -263,12 +264,12 @@ def classify_snapshot(manifest: dict, probe: dict) -> tuple[str, list]:
     if up_len is not None and manifest.get("size_bytes") is not None \
             and int(up_len) != int(manifest["size_bytes"]):
         reasons.append(f"size {manifest['size_bytes']} -> {up_len}")
-    from datetime import datetime, timezone
+    from datetime import datetime
     lm = _http_date(probe.get("last_modified"))
     acq = manifest.get("acquired_at")
     try:
         acq_dt = datetime.strptime(acq, "%Y-%m-%dT%H:%M:%SZ").replace(
-            tzinfo=timezone.utc) if acq else None
+            tzinfo=UTC) if acq else None
     except ValueError:
         acq_dt = None
     if lm and acq_dt and lm > acq_dt:
@@ -363,7 +364,7 @@ def evaluate_staleness(
 
     Returns ``status`` in {``fresh``, ``aging``, ``stale``, ``unknown``} plus ``age_days``.
     """
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     if not observed_at:
         return {"status": "unknown", "age_days": None, "warning": "no observation timestamp"}
@@ -375,10 +376,10 @@ def evaluate_staleness(
     except ValueError:
         return {"status": "unknown", "age_days": None, "warning": f"unparseable timestamp: {observed_at!r}"}
     if obs.tzinfo is None:
-        obs = obs.replace(tzinfo=timezone.utc)
-    ref = now if now is not None else datetime.now(timezone.utc)
+        obs = obs.replace(tzinfo=UTC)
+    ref = now if now is not None else datetime.now(UTC)
     if ref.tzinfo is None:
-        ref = ref.replace(tzinfo=timezone.utc)
+        ref = ref.replace(tzinfo=UTC)
     age_days = max(0.0, (ref - obs).total_seconds() / 86400.0)
     limit = _CADENCE_DAYS.get((cadence or "").strip().lower())
     if limit is None:

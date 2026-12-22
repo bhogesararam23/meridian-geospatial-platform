@@ -5,7 +5,7 @@ replacing XYZ with H3/S2 and without materializing a planet tile list.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from .spatial_shard import parent_region_id
 

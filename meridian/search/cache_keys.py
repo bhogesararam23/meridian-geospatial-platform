@@ -5,7 +5,8 @@ operators. TTL default remains 0 (off) — this module does not enable caching.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any
+from collections.abc import Mapping
 
 from .query_cache import normalize_cache_key
 

@@ -6,7 +6,7 @@ or costs from the offline/online engines.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def compare_route_costs(

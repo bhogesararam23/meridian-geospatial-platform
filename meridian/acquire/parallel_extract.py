@@ -5,7 +5,7 @@ Does not unzip archives or bypass dataset authorization.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .extract_plan import batch_members
 from .quota_enforce import plan_and_filter

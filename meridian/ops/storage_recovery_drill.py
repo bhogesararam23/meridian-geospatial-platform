@@ -5,7 +5,7 @@ without claiming PITR/backup success from config alone.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .storage_recovery import plan_storage_recovery, score_storage_recovery
 from .recovery_evidence import evaluate_artifact_integrity_evidence

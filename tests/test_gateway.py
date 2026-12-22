@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 from db_util import fresh_conn, requires_pg
 
@@ -50,7 +50,7 @@ class ApiKeyDBTests(unittest.TestCase):
 
     def test_expired_key_rejected(self):
         from meridian.gateway import auth
-        past = datetime.now(timezone.utc) - timedelta(hours=1)
+        past = datetime.now(UTC) - timedelta(hours=1)
         res = auth.create_key(self.conn, actor="tester", label="exp",
                               scopes=["map:read"], environment="dev",
                               rate_limit_rpm=60, expires_at=past)

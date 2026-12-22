@@ -4,7 +4,7 @@ Never marks PITR/TLS complete without live drill files.
 """
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 from .disaster_recovery import plan_disaster_recovery, score_disaster_recovery
 from .recovery_evidence import (

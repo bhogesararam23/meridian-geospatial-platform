@@ -4,7 +4,7 @@ Propagates cancel_requested and reclaim expired leases without a bus.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .cancel_plan import plan_cancel_jobs
 from .lease_recovery import plan_lease_recovery

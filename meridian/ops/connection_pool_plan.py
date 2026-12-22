@@ -5,7 +5,7 @@ Does not open connections or enable the budget flag.
 """
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 
 def plan_connection_pool(

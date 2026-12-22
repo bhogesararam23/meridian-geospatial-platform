@@ -658,8 +658,8 @@ class RoutingService:
         return match_payload
 
 
-def _viterbi_segment(cands: list, g: "engine.RoutingGraph",
-                     g_short: "engine.RoutingGraph",
+def _viterbi_segment(cands: list, g: engine.RoutingGraph,
+                     g_short: engine.RoutingGraph,
                      chosen: list, offset: int) -> None:
     """Viterbi decode one run of candidate lists into `chosen`.
 

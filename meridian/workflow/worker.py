@@ -11,16 +11,17 @@ import time
 import traceback
 import uuid
 from types import SimpleNamespace
-from typing import Callable
+from collections.abc import Callable
 
 from ..observability import get_logger as _obs_logger, timed as _timed
 from .engine import Engine
 from .errors import PermanentError, RetryableError, WorkflowError
+from datetime import UTC
 
 
 def _utcnow():
-    from datetime import datetime, timezone
-    return datetime.now(timezone.utc)
+    from datetime import datetime
+    return datetime.now(UTC)
 
 log = _obs_logger("meridian.workflow.worker")
 

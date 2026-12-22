@@ -4,7 +4,7 @@ Offline planning only — does not invent place membership or completions.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .autocomplete_plan import plan_autocomplete_regions
 from .reverse_plan import plan_reverse_regions

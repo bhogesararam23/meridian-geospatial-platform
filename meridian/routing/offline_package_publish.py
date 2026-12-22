@@ -5,7 +5,7 @@ production_ready or auto-publishes soft-mode bundles.
 """
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 from .offline_package_gate import (
     plan_offline_package_gate,

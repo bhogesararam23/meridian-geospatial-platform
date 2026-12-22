@@ -5,7 +5,7 @@ Does not invent GTFS schedules or enable time-dependent costs in production.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .time_dependent import time_dependent_ready
 

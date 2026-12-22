@@ -6,7 +6,7 @@ factors. Does not invent coordinates or claim live relevance.
 from __future__ import annotations
 
 import math
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def _haversine_m(lon1: float, lat1: float, lon2: float, lat2: float) -> float:

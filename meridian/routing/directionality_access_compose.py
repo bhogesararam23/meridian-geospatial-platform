@@ -4,7 +4,7 @@ Never maps unknown → asserted no; does not invent attributes.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .access_completeness import score_access_completeness
 from .directionality_completeness import score_directionality_completeness

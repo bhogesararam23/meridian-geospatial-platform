@@ -5,7 +5,7 @@ without inventing geometry, restrictions, or directionality.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from . import alternatives_qc as AQ
 from . import disconnected_differential as DD

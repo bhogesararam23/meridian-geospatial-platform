@@ -6,9 +6,9 @@ ops discovery without requiring Postgres. Does not invent formats.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
-from typing import Mapping
+from collections.abc import Mapping
 
 
 def load_catalogue(path: str | Path) -> dict:
@@ -47,7 +47,7 @@ def register(path: str | Path, record: Mapping, *,
         "partition_set_sha256": record.get("partition_set_sha256"),
         "overlay_sha256": record.get("overlay_sha256"),
         "graph_sha256": record.get("graph_sha256"),
-        "registered_at": datetime.now(timezone.utc).isoformat(),
+        "registered_at": datetime.now(UTC).isoformat(),
         "record": dict(record),
     }
     arts = [a for a in arts if a.get("sha256") != entry["sha256"]]
@@ -176,7 +176,7 @@ def retire(path: str | Path, sha256: str, *, reason: str | None = None) -> dict:
     for a in doc.get("artifacts") or []:
         if a.get("sha256") == sha:
             a["retired"] = True
-            a["retired_at"] = datetime.now(timezone.utc).isoformat()
+            a["retired_at"] = datetime.now(UTC).isoformat()
             if reason:
                 a["retire_reason"] = reason
             found = a

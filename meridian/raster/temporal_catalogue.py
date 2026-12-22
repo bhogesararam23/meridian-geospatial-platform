@@ -5,7 +5,7 @@ and mosaics without inventing acquisition times or licences.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 REQUIRED_FIELDS = (

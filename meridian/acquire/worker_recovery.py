@@ -5,7 +5,8 @@ or auto-writing tickets to a bus.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from typing import Any
+from collections.abc import Mapping, Sequence
 
 from .lease_recovery import plan_lease_recovery
 from .cancel_plan import plan_cancel_jobs

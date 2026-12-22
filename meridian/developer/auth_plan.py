@@ -5,7 +5,7 @@ tokens, or claiming a hosted IdP is live.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 AUTH_MODES = (

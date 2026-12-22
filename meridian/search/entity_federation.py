@@ -5,7 +5,7 @@ entity resolve without inventing membership or merge results.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .query_plan import plan_search_regions
 

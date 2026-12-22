@@ -5,7 +5,7 @@ Reports presence/absence/unknown of access-related fields without mapping
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 ACCESS_FIELDS = (

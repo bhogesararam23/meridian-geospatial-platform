@@ -131,7 +131,7 @@ class RoutingGraph:
     @classmethod
     def load(cls, conn, generation_id: str, profile: str,
              objective: str = "fastest", *,
-             strict_direction: bool = False) -> "RoutingGraph":
+             strict_direction: bool = False) -> RoutingGraph:
         g = cls(generation_id, profile, objective)
         g.strict_direction = bool(strict_direction)
         for nid, lon, lat in conn.execute(
@@ -192,7 +192,7 @@ class RoutingGraph:
     def from_topology(cls, topo: dict, profile: str,
                       objective: str = "fastest",
                       restrictions=None, *,
-                      strict_direction: bool = False) -> "RoutingGraph":
+                      strict_direction: bool = False) -> RoutingGraph:
         """Build a query-ready graph directly from network.build_topology
         output — used by tests and offline tooling (no DB)."""
         g = cls("synthetic", profile, objective)

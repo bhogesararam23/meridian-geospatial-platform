@@ -22,7 +22,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from datetime import date, datetime, timezone
+from datetime import date, datetime, UTC
 from pathlib import Path
 
 from psycopg.types.json import Jsonb
@@ -526,7 +526,7 @@ class ReleaseService:
                          "record_count": a["record_count"]}
                         for a in artifacts],
             "build": {
-                "built_at": datetime.now(timezone.utc).isoformat(),
+                "built_at": datetime.now(UTC).isoformat(),
                 "builder": self.actor,
                 "reproducibility": "canonical JSON (sorted keys), "
                                    "deterministic entity ordering by id; "
@@ -708,7 +708,7 @@ class ReleaseService:
                          "record_count": a["record_count"]}
                         for a in artifacts],
             "build": {
-                "built_at": datetime.now(timezone.utc).isoformat(),
+                "built_at": datetime.now(UTC).isoformat(),
                 "builder": self.actor,
                 "reproducibility": "canonical JSON (sorted keys), "
                                    "deterministic entity ordering by id; "
@@ -913,7 +913,7 @@ class ReleaseService:
     def _next_key(self) -> str:
         n = self.conn.execute(
             "SELECT count(*) FROM releases").fetchone()[0] + 1
-        return f"rel-{datetime.now(timezone.utc):%Y%m%d}-{n:03d}"
+        return f"rel-{datetime.now(UTC):%Y%m%d}-{n:03d}"
 
     def _next_version(self) -> int:
         r = self.conn.execute(

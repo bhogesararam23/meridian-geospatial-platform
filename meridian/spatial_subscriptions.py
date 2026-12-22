@@ -6,7 +6,7 @@ this module validates shapes and detects overlap for planning only.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def validate_bbox(bbox: Sequence[float]) -> list[float]:

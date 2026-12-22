@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,10 +25,10 @@ def main() -> int:
         "tile_count": len(tiles),
         "rows": rows,
         "note": rows[0]["note"],
-        "recorded_at": datetime.now(timezone.utc).isoformat(),
+        "recorded_at": datetime.now(UTC).isoformat(),
     }
     RESULTS.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    stamp = datetime.now(UTC).strftime("%Y-%m-%d")
     path_out = RESULTS / f"parallel_encode_makespan_{stamp}.json"
     path_out.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({

@@ -4,7 +4,7 @@ Does not invent live A/B timings or change QueryCache TTL default 0.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .latency_eval import summarize_latencies
 from .query_cache_federation import fold_federated_metrics

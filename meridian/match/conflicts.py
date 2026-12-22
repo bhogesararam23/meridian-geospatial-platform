@@ -6,7 +6,8 @@ historical records.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from typing import Any
+from collections.abc import Mapping, Sequence
 
 
 def normalize_assertion(value: Any) -> str | None:

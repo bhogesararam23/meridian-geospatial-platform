@@ -6,7 +6,7 @@ global payloads into memory.
 """
 from __future__ import annotations
 
-from typing import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 
 from .cross_region import regions_for_bbox
 from .hierarchical_index import dirty_ancestors

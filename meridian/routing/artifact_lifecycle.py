@@ -5,7 +5,7 @@ binary format. MRGBIN02 is not introduced here.
 """
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 # Ordered lifecycle stages (publication path).
 STAGES = (

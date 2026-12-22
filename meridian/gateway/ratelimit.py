@@ -16,8 +16,8 @@ from __future__ import annotations
 import os
 import threading
 import time
-from datetime import datetime, timezone
-from typing import Mapping
+from datetime import datetime, UTC
+from collections.abc import Mapping
 
 from psycopg.types.json import Jsonb  # noqa: F401  (kept for symmetry)
 
@@ -79,7 +79,7 @@ def reservation_snapshot() -> dict:
 def _window_start(now: float | None = None) -> datetime:
     ts = int(now if now is not None else time.time())
     ws = ts - (ts % WINDOW_SECONDS)
-    return datetime.fromtimestamp(ws, tz=timezone.utc)
+    return datetime.fromtimestamp(ws, tz=UTC)
 
 
 def _retry_after(now_ts: float, ws: datetime) -> int:

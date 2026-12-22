@@ -5,7 +5,7 @@ bike lanes, or mapping unknown → no.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 ACCESS_KEYS = ("access", "motor_vehicle", "bicycle", "foot", "hgv", "bus")

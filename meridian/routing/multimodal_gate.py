@@ -5,7 +5,7 @@ production_ready and never invents sidewalks, bike lanes, or GTFS.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .mode_profile_inventory import inventory_mode_profiles
 from .multimodal import profile_edge_coverage, soft_mode_gap

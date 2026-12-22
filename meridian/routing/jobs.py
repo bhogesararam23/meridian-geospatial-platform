@@ -196,7 +196,8 @@ def _sha256_file(p: Path) -> str:
 
 
 def _looks_like_tiger(data: bytes) -> bool:
-    import zipfile, io
+    import zipfile
+    import io
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as zf:
             names = {n.lower() for n in zf.namelist()}

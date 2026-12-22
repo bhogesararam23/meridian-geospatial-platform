@@ -5,7 +5,7 @@ sample_ok outcomes or purging leftovers.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def plan_integrity_sample(

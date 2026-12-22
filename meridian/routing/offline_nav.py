@@ -7,7 +7,7 @@ production offline apps.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Mapping
+from collections.abc import Mapping
 
 
 REQUIRED_KINDS = (

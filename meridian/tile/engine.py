@@ -16,7 +16,7 @@ explicit per layer — internal fields never leak into tiles.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 from psycopg.types.json import Jsonb
 
@@ -613,7 +613,7 @@ class TileBuildService:
                 "rejection_override": (rejection_override_reason or "").strip(),
                 "rejection_ratio": ratio,
                 "rejection_threshold": threshold,
-                "at": datetime.now(timezone.utc).isoformat(),
+                "at": datetime.now(UTC).isoformat(),
             }
         with self.conn.transaction():
             if audit_entry:

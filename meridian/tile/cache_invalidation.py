@@ -5,7 +5,7 @@ activating tilesets or inventing purge traffic.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from .cdn_invalidate_plan import plan_cdn_invalidation
 

@@ -53,14 +53,13 @@ src = ["meridian", "tests", "scripts", "benchmarks"]
 [tool.ruff.lint]
 select = ["E", "F", "B", "S", "UP"]
 ignore = [
-    # Volume baseline — burn down via follow-up issues; F stays enforced.
+    # Volume baseline — burn down via follow-up issues; F and UP stay enforced.
     "E501",  # line length (deferred with format decision)
-    "E401", "E402", "E702", "E731", "E741",
+    "E402", "E702", "E731", "E741",
     "B007", "B023", "B904", "B905",
     "S101",  # assert — allowed in tests via per-file; keep global for scripts
-    "S104", "S105", "S108", "S110", "S112",
-    "S310", "S311", "S314", "S324", "S602", "S603", "S607", "S608",
-    "UP015", "UP017", "UP022", "UP031", "UP032", "UP033", "UP035", "UP037",
+    "S104", "S110", "S112",
+    "S310", "S311", "S314", "S602", "S603", "S607", "S608",
 ]
 
 [tool.ruff.lint.per-file-ignores]

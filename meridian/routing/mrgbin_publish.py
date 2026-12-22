@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 STORE_KIND = "routing/mrgbin"
@@ -57,7 +57,7 @@ def publish_file(path: str | os.PathLike, store=None, *,
         "size_bytes": ref.size_bytes,
         "generation_id": generation_id,
         "directionality": directionality,
-        "published_at": datetime.now(timezone.utc).isoformat(),
+        "published_at": datetime.now(UTC).isoformat(),
         "published_by": actor,
         "backend": ref.backend,
     }

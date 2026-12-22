@@ -6,7 +6,8 @@ generations, catalogues, and in-progress workflows stay protected.
 """
 from __future__ import annotations
 
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
+from collections.abc import Iterable, Mapping, Sequence
 
 from meridian.archive.gc_protect import (
     protect_set_from_catalogue,

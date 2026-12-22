@@ -28,7 +28,7 @@ from __future__ import annotations
 import hashlib
 import json
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 from ..storage import _local_path, read_ref
@@ -282,7 +282,7 @@ def build_region(conn, *, region_id: str, name: str,
     if not entries:
         raise ValueError("no active artifacts match the region bounds")
 
-    built_at = datetime.now(timezone.utc).isoformat()
+    built_at = datetime.now(UTC).isoformat()
     manifest = {
         "schema_version": (MANIFEST_SCHEMA_SUBSET if subset
                            else MANIFEST_SCHEMA),

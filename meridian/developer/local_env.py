@@ -5,7 +5,7 @@ API smoke tests. Does not start containers or invent credentials.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 PROFILES = {

@@ -6,7 +6,7 @@ that must be re-verified before any admission workflow.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 # Explicit research inventory — not an admission list.
 CANDIDATE_SOURCES: tuple[dict, ...] = (

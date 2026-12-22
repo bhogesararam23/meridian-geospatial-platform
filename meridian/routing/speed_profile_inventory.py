@@ -5,7 +5,7 @@ Does not invent km/h defaults for missing speeds.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 SPEED_FIELDS = ("maxspeed", "maxspeed_kmh", "speed_kmh", "road_class", "highway")

@@ -5,7 +5,7 @@ or writing live indexes.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .index_incremental import plan_incremental_index
 from .query_plan import plan_search_regions

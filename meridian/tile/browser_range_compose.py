@@ -4,7 +4,7 @@ Does not activate tilesets or invent decode timings.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .browser_decode_plan import plan_browser_decode_verify
 from .http_range_verify import plan_range_verify_chain

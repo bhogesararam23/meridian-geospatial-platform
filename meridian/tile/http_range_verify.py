@@ -5,7 +5,7 @@ inventing CDN behaviour.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .http_range_plan import parse_range_header, plan_cdn_headers
 

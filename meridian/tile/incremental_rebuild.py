@@ -6,7 +6,7 @@ production encode stays sequential unless owner-approved.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from meridian.geo_compute.incremental import plan_incremental
 from .region_encode_plan import plan_regional_encode

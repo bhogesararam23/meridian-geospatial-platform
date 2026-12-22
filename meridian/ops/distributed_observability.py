@@ -5,7 +5,7 @@ scrape targets or message buses.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from .worker_observability import plan_worker_observability
 from .observability_plan import plan_observability

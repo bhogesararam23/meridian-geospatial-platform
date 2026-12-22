@@ -5,7 +5,7 @@ a byte budget. Does not download artifacts and does not activate tilesets.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def plan_cache_residency(

@@ -5,7 +5,7 @@ pixel values. Prefers GDAL/Rasterio for production reads.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def inventory_cog_catalogue(

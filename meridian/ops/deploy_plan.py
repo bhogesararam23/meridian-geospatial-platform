@@ -5,7 +5,7 @@ deploy succeeded. Pair with ``ops.recovery_evidence`` for live proof.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 REQUIRED_STEPS = (

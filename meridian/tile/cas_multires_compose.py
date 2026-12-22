@@ -4,7 +4,7 @@ Does not activate tilesets or invent digests.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from .content_addressed_verify import plan_content_addressed_verify
 from .multires_verify import plan_multires_verify

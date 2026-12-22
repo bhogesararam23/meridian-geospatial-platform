@@ -5,7 +5,7 @@ CAS digests without activating tilesets or inventing remote copies.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from meridian.archive.content_addressed_tile_store import tile_cas_key
 from meridian.tile.http_range_plan import plan_cdn_headers

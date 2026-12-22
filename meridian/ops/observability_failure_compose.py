@@ -4,7 +4,7 @@ Never invents drill passes or enables live failure modes.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from .distributed_observability import plan_distributed_observability
 from .failure_injection_drill import plan_failure_injection_drill

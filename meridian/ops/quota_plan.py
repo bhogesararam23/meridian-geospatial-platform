@@ -5,7 +5,7 @@ tile jobs. Does not admit datasets and does not talk to Kafka/NATS/gRPC.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def plan_source_quotas(

@@ -5,7 +5,7 @@ claiming pool health from config alone.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .connection_pool_plan import plan_connection_pool
 

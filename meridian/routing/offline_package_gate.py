@@ -5,7 +5,7 @@ gate. Never auto-admits soft-mode or enables production flags.
 """
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 
 REQUIRED = (

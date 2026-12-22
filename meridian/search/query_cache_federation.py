@@ -5,7 +5,7 @@ changing the default TTL of 0.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .cache_keys import build_cache_key
 from .query_cache_metrics import summarize_cache_samples

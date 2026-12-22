@@ -5,7 +5,7 @@ inventing speedups or adopting fashion-driven runtimes.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .native_batch_plan import plan_engine_batch
 

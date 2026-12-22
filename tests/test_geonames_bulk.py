@@ -58,7 +58,7 @@ class StageFeaturesTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.lines = [_feature(1000 + i, f"Place{i}", 46 + i / 1000,
-                               8 + i / 1000, alts="Alt%d,Bis%d" % (i, i))
+                               8 + i / 1000, alts=f"Alt{i},Bis{i}")
                       for i in range(25)]
         self.zip = Path(self.tmp.name) / "all.zip"
         self.sha = _zip(self.zip, "allCountries.txt", self.lines,

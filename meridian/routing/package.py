@@ -53,7 +53,7 @@ import math
 import os
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 FORMAT_ID = "meridian.routing.package"
 FORMAT_VERSION = 1
@@ -191,7 +191,7 @@ def export(conn, generation_id: str, out_path: str,
                           if edges else None),
         "counts": {"nodes": len(nodes), "edges": len(edges),
                    "restrictions": len(restrictions)},
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "created_by": actor,
         "payload_sha256": _sha256(payload),
     }
@@ -444,7 +444,7 @@ def publish(conn, generation_id: str, store=None, bbox: list | None = None,
             "bbox_filter": meta.get("bbox_filter"),
             "exported_bbox": meta.get("exported_bbox"),
             "licence_domains": meta.get("licence_domains"),
-            "published_at": datetime.now(timezone.utc).isoformat(),
+            "published_at": datetime.now(UTC).isoformat(),
             "published_by": actor,
             # informational only — resolution uses ``key`` + open_store()
             "backend": ref.backend,

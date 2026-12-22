@@ -4,7 +4,7 @@ Does not rewrite WebGL2 or invent residency measurements.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .offline_maps_plan import plan_offline_maps_pack
 from .artifact_cache_plan import plan_cache_residency

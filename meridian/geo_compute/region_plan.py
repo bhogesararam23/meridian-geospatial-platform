@@ -9,7 +9,7 @@ Research / planning only: does not launch workers or invent coverage.
 from __future__ import annotations
 
 import math
-from typing import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 
 
 def _clamp_lat(lat: float) -> float:

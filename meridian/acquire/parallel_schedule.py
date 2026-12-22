@@ -5,7 +5,7 @@ bypassing authorization or inventing completions.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .parallel_extract import plan_parallel_extract
 from .distributed_schedule import plan_distributed_schedule

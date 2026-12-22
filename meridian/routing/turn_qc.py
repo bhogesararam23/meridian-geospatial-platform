@@ -5,7 +5,7 @@ recognisable kind vocabulary. Missing fields are reported — never filled.
 """
 from __future__ import annotations
 
-from typing import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 
 KNOWN_KINDS = frozenset({
     "no_left_turn", "no_right_turn", "no_straight_on", "no_u_turn",

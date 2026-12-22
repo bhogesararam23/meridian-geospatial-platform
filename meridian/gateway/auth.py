@@ -12,7 +12,7 @@ import secrets
 import threading
 import time
 from collections import OrderedDict
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from urllib.parse import urlparse
 
 from ..canonical import ids
@@ -226,7 +226,7 @@ def _cache_put(key_hash: str, key: dict) -> None:
 
 
 def _enforce_lifetime(key: dict) -> dict:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if key["revoked_at"] is not None:
         raise AuthError("API key revoked", 403)
     if key["expires_at"] is not None and key["expires_at"] < now:
@@ -365,7 +365,7 @@ def create_key(conn, *, actor: str, label: str | None = None,
     if bad:
         raise ValueError(f"unknown scopes {bad}; valid: {SCOPES}")
     if expires_at is not None and expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
+        expires_at = expires_at.replace(tzinfo=UTC)
     origins = list(allowed_origins or [])
     for o in origins:
         if not isinstance(o, str) or not o.startswith(("http://", "https://")):

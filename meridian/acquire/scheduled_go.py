@@ -6,7 +6,8 @@ leases / idempo / concurrency around ``go_worker.publish_local_file``.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
+from collections.abc import Mapping, Sequence
 
 from meridian.acquire.go_worker import publish_local_file, use_go_acquire
 from meridian.acquire.leases import FileLeaseManager

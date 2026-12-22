@@ -5,7 +5,7 @@ rewrite the WebGL2 renderer or spawn workers.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .platform_strategy import gate_adoption
 

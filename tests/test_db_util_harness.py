@@ -22,11 +22,11 @@ class DbUtilImportSafetyTest(unittest.TestCase):
         env["MERIDIAN_PG_HOST"] = "127.0.0.1"
         env["MERIDIAN_PG_PORT"] = "1"
         env["MERIDIAN_PG_DB"] = "meridian_test"
-        code = """
+        code = f"""
 import sys
 from pathlib import Path
 from unittest import mock
-ROOT = Path({root!r})
+ROOT = Path({str(ROOT)!r})
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 with mock.patch("meridian.db.migrate") as migrate:
     if "tests.db_util" in sys.modules:
@@ -35,7 +35,7 @@ with mock.patch("meridian.db.migrate") as migrate:
         del sys.modules["db_util"]
     import db_util  # noqa: F401
     migrate.assert_not_called()
-""".format(root=str(ROOT))
+"""
         proc = subprocess.run(
             [sys.executable, "-c", code],
             env=env,

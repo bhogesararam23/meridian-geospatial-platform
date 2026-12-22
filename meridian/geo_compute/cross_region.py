@@ -6,7 +6,7 @@ out to per-region stores and merge results.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .region_plan import lonlat_to_tile, plan_xyz_regions, tile_bounds_deg
 

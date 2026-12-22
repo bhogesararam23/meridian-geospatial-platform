@@ -5,7 +5,7 @@ owner ADR. Never marks production_wired or publishable.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .ch_readiness import plan_ch_readiness, score_ch_readiness
 

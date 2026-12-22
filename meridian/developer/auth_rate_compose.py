@@ -4,7 +4,7 @@ Does not invent API keys or raise MERIDIAN_RATELIMIT_RESERVE.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .auth_plan import plan_client_auth, score_auth_evidence
 from .rate_limit_smoke import plan_rate_limit_smoke

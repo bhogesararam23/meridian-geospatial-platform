@@ -6,7 +6,7 @@ peak RAM tracks one region, not the full mosaic.
 """
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 from meridian.geo_compute import plan_xyz_regions
 from meridian.raster.mosaic_plan import build_mosaic_plan

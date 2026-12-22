@@ -5,7 +5,7 @@ loading a planet graph into one process. Does not invent edges.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .locality import plan_locality_assignments
 from .region_plan import plan_xyz_regions

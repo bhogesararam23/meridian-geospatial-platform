@@ -5,7 +5,7 @@ or live API results.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .local_env import plan_local_env
 from .fixture_pack import inventory_fixture_pack

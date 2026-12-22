@@ -4,7 +4,7 @@ Never sets production_ready or invents sidewalks/cycleways.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .multimodal_gate import evaluate_multimodal_gate
 from .soft_mode_publish_gate import gate_soft_mode_publish

@@ -5,7 +5,7 @@ admitted feed descriptor before any time-expanded graph work.
 """
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 
 class FeedNotAdmitted(ValueError):

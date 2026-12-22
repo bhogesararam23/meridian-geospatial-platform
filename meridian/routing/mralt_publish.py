@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 STORE_KIND = "routing/alt"
@@ -53,7 +53,7 @@ def publish_file(path: str | os.PathLike, *,
         "graph_sha256": graph_sha256.lower(),
         "landmarks": landmarks,
         "generation_id": generation_id,
-        "published_at": datetime.now(timezone.utc).isoformat(),
+        "published_at": datetime.now(UTC).isoformat(),
         "published_by": actor,
         "backend": ref.backend,
     }

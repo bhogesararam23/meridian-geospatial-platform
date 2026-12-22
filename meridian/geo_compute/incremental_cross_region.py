@@ -5,7 +5,7 @@ partitioned — without loading a planet into RAM or inventing dirty sets.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .cross_region_query import plan_cross_region_query
 from .incremental_locality import plan_incremental_locality

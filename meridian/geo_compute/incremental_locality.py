@@ -6,7 +6,7 @@ their artifacts — without inventing dirty sets or copying blobs.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .incremental import plan_incremental
 from .artifact_locality import plan_artifact_placement

@@ -7,7 +7,7 @@ routing packages, or mrgbin artifacts referenced in metadata.
 from __future__ import annotations
 
 import re
-from typing import Iterable, Mapping
+from collections.abc import Iterable, Mapping
 
 _SHA_RE = re.compile(r"\b([a-fA-F0-9]{64})\b")
 _KEY_SHA_RE = re.compile(

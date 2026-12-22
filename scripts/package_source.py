@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,7 +52,7 @@ def main() -> None:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     files = sorted(p for p in ROOT.rglob("*") if p.is_file() and not _skip(p))
     manifest = {
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "file_count": len(files),
         "excluded_directories": sorted(SKIP_ANYWHERE | SKIP_TOP_LEVEL),
         "excluded_suffixes": sorted(EXCLUDE_SUFFIXES),

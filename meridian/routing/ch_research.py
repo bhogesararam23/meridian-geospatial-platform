@@ -7,7 +7,7 @@ customization, no stall-on-demand, no large-graph memory profile.
 from __future__ import annotations
 
 from heapq import heappop, heappush
-from typing import Sequence
+from collections.abc import Sequence
 
 
 Adj = list[list[tuple[int, float]]]

@@ -67,7 +67,7 @@ def _rust_mode(bin_path: Path, payload: dict) -> dict:
     t0 = time.perf_counter()
     proc = subprocess.run(
         [str(bin_path), "dijkstra"],
-        input=raw, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+        input=raw, capture_output=True, timeout=120)
     wall = time.perf_counter() - t0
     if proc.returncode != 0:
         return {"ok": False, "error": proc.stderr.decode("utf-8", "replace")[:300],

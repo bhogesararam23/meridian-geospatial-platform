@@ -17,7 +17,7 @@ This module never invents direction from geometry or heuristics.
 from __future__ import annotations
 
 from collections import Counter
-from typing import Iterable, Mapping
+from collections.abc import Iterable, Mapping
 
 # Source-asserted values.
 ASSERTED = frozenset({"yes", "reverse", "no"})

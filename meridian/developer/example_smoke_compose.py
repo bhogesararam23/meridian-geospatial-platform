@@ -4,7 +4,7 @@ Does not start gateways, invent API keys, or raise rate-limit reserve.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .example_apps import list_example_apps
 from .sdk_smoke_matrix import plan_sdk_smoke_matrix

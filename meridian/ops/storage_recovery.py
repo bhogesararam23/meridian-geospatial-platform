@@ -5,7 +5,7 @@ Does not rewrite blobs or invent digests.
 """
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 
 RECOVERY_CHECKS = (

@@ -5,7 +5,7 @@ scaffold C++ without measured benefit.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 
 def evaluate_simd_case(

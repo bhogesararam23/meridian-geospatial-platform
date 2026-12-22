@@ -9,7 +9,8 @@ admission paths.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from typing import Any
+from collections.abc import Mapping, Sequence
 
 # Criteria keys used in comparison reports (stable contract).
 CRITERIA = (

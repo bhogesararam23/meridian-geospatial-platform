@@ -5,7 +5,7 @@ DLQ depth, and backpressure actions without inventing scrape targets.
 """
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 from .observability_plan import plan_observability, score_observability
 

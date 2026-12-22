@@ -21,9 +21,9 @@ import tempfile
 import time
 import urllib.parse
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable
 
 from ..archive.store import ArchiveStore
 from ..profiler.profiler import profile_file
@@ -121,7 +121,7 @@ def acquire_ogc_collection(
     next_url: str | None = start_url or _build_collection_items_url(
         str(endpoint), collection_id, limit=limit, bbox=bbox
     )
-    started_dt = datetime.now(timezone.utc)
+    started_dt = datetime.now(UTC)
     started_ts = time.time()
     seen_urls: set[str] = set()
     page_hashes: list[dict] = []
@@ -235,7 +235,7 @@ def acquire_ogc_collection(
                             "pages_fetched": pages_fetched,
                             "features_fetched": feature_count,
                             "next_url": next_url,
-                            "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                            "updated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
                         }, indent=2),
                         encoding="utf-8",
                     )

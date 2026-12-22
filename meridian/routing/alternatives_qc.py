@@ -5,7 +5,7 @@ Does not invent routes or claim traffic-aware optimality.
 """
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 
 def summarize_alternatives(result: Mapping | None) -> dict:
