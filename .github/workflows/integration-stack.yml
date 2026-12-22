@@ -84,7 +84,7 @@ jobs:
       - name: Build and start
         run: |
           docker compose -f docker-compose.integration.yml --env-file .env.integration \
-            up -d --build postgis migrate tile search routing gateway
+            up -d --build postgis migrate tile search routing raster gateway
       - name: Wait for gateway
         run: |
           for i in $(seq 1 60); do
