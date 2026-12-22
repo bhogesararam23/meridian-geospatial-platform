@@ -29,6 +29,7 @@ jobs:
           pip install pip-audit
           pip install -r requirements.txt -r requirements-raster.txt
       - name: Run pip-audit (non-blocking)
+        continue-on-error: true
         run: pip-audit
 
   npm-audit-renderer:
