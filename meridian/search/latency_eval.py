@@ -20,8 +20,11 @@ def summarize_latencies(
         if not isinstance(raw, Mapping):
             continue
         kind = str(raw.get("kind") or "unknown").strip().lower()
+        lat_raw = raw.get("latency_ms")
+        if lat_raw is None:
+            continue
         try:
-            lat = float(raw.get("latency_ms"))
+            lat = float(lat_raw)
         except (TypeError, ValueError):
             continue
         if lat < 0:

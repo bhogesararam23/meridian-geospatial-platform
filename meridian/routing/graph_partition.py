@@ -6,6 +6,7 @@ hints without inventing edge cuts or enabling production CH/ALT.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from typing import Any
 
 
 def plan_graph_partitions(
@@ -21,7 +22,7 @@ def plan_graph_partitions(
     """
     if not str(graph_id).strip():
         raise ValueError("graph_id required")
-    rows = []
+    rows: list[dict[str, Any]] = []
     skipped = []
     oversized = 0
     for raw in partitions:

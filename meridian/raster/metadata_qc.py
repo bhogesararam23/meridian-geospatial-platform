@@ -75,7 +75,11 @@ def validate_inspect_doc(doc: Mapping[str, Any] | None) -> dict:
     issues = []
     width = doc.get("width")
     height = doc.get("height")
+    w: int | None
+    h: int | None
     try:
+        if width is None or height is None:
+            raise TypeError("dimensions missing")
         w = int(width)
         h = int(height)
         if w <= 0 or h <= 0:

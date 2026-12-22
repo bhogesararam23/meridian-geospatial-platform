@@ -294,7 +294,7 @@ def expand_lonlat_bbox(min_lon: float, min_lat: float,
             north = max(north, n)
             if w > e:
                 wrapping = True
-            if west is None:
+            if west is None or east is None:
                 west, east = w, e
             else:
                 # Merge in lon space; if either side wraps, force wrap merge.

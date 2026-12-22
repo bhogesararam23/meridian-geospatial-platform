@@ -22,8 +22,8 @@ def plan_reproject_benchmark(
     if not str(asset_id).strip():
         raise ValueError("asset_id required")
     refs = [str(r) for r in (evidence_refs or []) if str(r).strip()]
-    rows = []
-    baseline_ms = None
+    rows: list[dict[str, object]] = []
+    baseline_ms: float | None = None
     for raw in candidates:
         if not isinstance(raw, Mapping):
             continue
@@ -43,20 +43,23 @@ def plan_reproject_benchmark(
             "speedup": None,
         })
     for row in rows:
-        if baseline_ms and row["mean_ms"] and row["mean_ms"] > 0:
-            row["speedup"] = float(baseline_ms) / float(row["mean_ms"])
-    winner = None
+        row_ms = row["mean_ms"]
+        if baseline_ms and isinstance(row_ms, float) and row_ms > 0:
+            row["speedup"] = baseline_ms / row_ms
+    winner: dict[str, object] | None = None
+    winner_speed = float("-inf")
     for row in rows:
         if row["backend"] == "gdal":
             continue
         sp = row.get("speedup")
         if (
-            sp is not None
+            isinstance(sp, float)
             and sp >= 1.2
             and row.get("equal_pixels") is True
             and refs
         ):
-            if winner is None or sp > winner["speedup"]:
+            if sp > winner_speed:
+                winner_speed = sp
                 winner = {"backend": row["backend"], "speedup": sp}
     return {
         "ok": True,

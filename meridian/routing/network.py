@@ -75,9 +75,10 @@ def build_topology(features: list[dict]) -> dict:
     node_id = {k: i for i, k in enumerate(node_list)}
 
     edges: list[dict] = []
-    stats = {"features_in": len(features), "parts_in": 0,
-             "degenerate_parts": 0, "duplicate_edges": 0,
-             "max_node_degree": 0}
+    stats: dict[str, float | int] = {
+        "features_in": len(features), "parts_in": 0,
+        "degenerate_parts": 0, "duplicate_edges": 0,
+        "max_node_degree": 0}
     degree: dict[int, int] = defaultdict(int)
 
     for feat in features:

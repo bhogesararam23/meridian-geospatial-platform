@@ -38,8 +38,8 @@ def score_hierarchical_bakeoff(
     if not str(graph_id).strip():
         raise ValueError("graph_id required")
     refs = [str(r) for r in (evidence_refs or []) if str(r).strip()]
-    rows = []
-    baseline_ms = None
+    rows: list[dict[str, object]] = []
+    baseline_ms: float | None = None
     for raw in results:
         if not isinstance(raw, Mapping):
             continue
@@ -61,20 +61,23 @@ def score_hierarchical_bakeoff(
             "speedup": None,
         })
     for row in rows:
-        if baseline_ms and row["mean_ms"] and row["mean_ms"] > 0:
-            row["speedup"] = float(baseline_ms) / float(row["mean_ms"])
-    winner = None
+        row_ms = row["mean_ms"]
+        if baseline_ms and isinstance(row_ms, float) and row_ms > 0:
+            row["speedup"] = baseline_ms / row_ms
+    winner: dict[str, object] | None = None
+    winner_speed = float("-inf")
     for row in rows:
         if row["algorithm"] == "dijkstra":
             continue
         sp = row.get("speedup")
         if (
-            sp is not None
+            isinstance(sp, float)
             and sp >= float(min_speedup)
             and row.get("equal_cost") is True
             and refs
         ):
-            if winner is None or sp > winner["speedup"]:
+            if sp > winner_speed:
+                winner_speed = sp
                 winner = {
                     "algorithm": row["algorithm"],
                     "speedup": sp,
