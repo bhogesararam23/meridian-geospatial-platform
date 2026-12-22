@@ -14,14 +14,10 @@ pub fn tile_xy(lon: f64, lat: f64, zoom: u32) -> (u32, u32) {
     let lat = lat.clamp(-MAX_LAT, MAX_LAT);
     let x = (((lon + 180.0) / 360.0) * f64::from(z)).floor() as i64;
     let r = lat.to_radians();
-    let y = (((1.0 - (r.tan() + 1.0 / r.cos()).ln() / std::f64::consts::PI) / 2.0)
-        * f64::from(z))
-    .floor() as i64;
+    let y = (((1.0 - (r.tan() + 1.0 / r.cos()).ln() / std::f64::consts::PI) / 2.0) * f64::from(z))
+        .floor() as i64;
     let xmax = i64::from(z) - 1;
-    (
-        x.clamp(0, xmax) as u32,
-        y.clamp(0, xmax) as u32,
-    )
+    (x.clamp(0, xmax) as u32, y.clamp(0, xmax) as u32)
 }
 
 /// Lon/lat AABB `(west, south, east, north)` for XYZ tile `(zoom, x, y)`.
@@ -53,10 +49,7 @@ pub fn tile_bounds_deg(zoom: u32, x: u32, y: u32) -> Option<[f64; 4]> {
 /// binned (parity with `meridian.coverage` build semantics). Returns a
 /// sorted map of `(x,y) → count` plus out-of-range tally. Research helper
 /// for offline coverage QC — production binning remains SQL/`append_points`.
-pub fn aggregate_cells(
-    points: &[(f64, f64)],
-    zoom: u32,
-) -> (BTreeMap<(u32, u32), u64>, u64) {
+pub fn aggregate_cells(points: &[(f64, f64)], zoom: u32) -> (BTreeMap<(u32, u32), u64>, u64) {
     let mut cells: BTreeMap<(u32, u32), u64> = BTreeMap::new();
     let mut out_of_range = 0u64;
     for &(lon, lat) in points {

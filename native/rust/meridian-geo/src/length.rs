@@ -8,8 +8,7 @@ fn hav_r(lon1: f64, lat1: f64, lon2: f64, lat2: f64, radius_m: f64) -> f64 {
     let p2 = lat2.to_radians();
     let dp = (lat2 - lat1).to_radians();
     let dl = (lon2 - lon1).to_radians();
-    let a = (dp / 2.0).sin().powi(2)
-        + p1.cos() * p2.cos() * (dl / 2.0).sin().powi(2);
+    let a = (dp / 2.0).sin().powi(2) + p1.cos() * p2.cos() * (dl / 2.0).sin().powi(2);
     2.0 * radius_m * a.sqrt().asin()
 }
 

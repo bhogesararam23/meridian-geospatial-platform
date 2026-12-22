@@ -48,13 +48,7 @@ mod tests {
     #[test]
     fn equator_quad_positive() {
         // Roughly 1°×1° near equator ≈ (111195 m)^2.
-        let ring = [
-            [0.0, 0.0],
-            [1.0, 0.0],
-            [1.0, 1.0],
-            [0.0, 1.0],
-            [0.0, 0.0],
-        ];
+        let ring = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [0.0, 0.0]];
         let a = spherical_ring_area_m2(&ring);
         let expect = 111_195.0_f64.powi(2);
         assert!(a > 0.0, "a={a}");

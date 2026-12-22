@@ -12,74 +12,69 @@ mod antimeridian;
 mod bbox;
 mod ch;
 mod clip;
-pub mod engine;
 mod connectivity;
-mod destination;
-mod midpoint;
-mod radius_bbox;
-mod length;
-mod track;
-mod rhumb;
 mod densify;
-mod sphere_area;
-mod stats;
-mod geohash;
-mod terrain;
+mod destination;
 mod edge_route;
+pub mod engine;
+mod geohash;
+mod length;
+mod midpoint;
 pub mod mrgbin;
 mod ndvi;
 mod normalize;
+mod radius_bbox;
 mod resample;
+mod rhumb;
 mod ring;
 mod simplify;
+mod sphere_area;
+mod stats;
+mod terrain;
+mod track;
 mod webmerc;
 
+pub use alt::{shortest_path_alt, shortest_path_alt_stats, AltTable};
 pub use antimeridian::{normalize_lon, split_bbox as split_antimeridian_bbox};
 pub use bbox::{
     coords_aabb, filter_points_in_aabb, filter_points_in_boxes, filter_points_in_radius,
     filter_points_in_radius_ex, overlaps_any, point_in_aabb,
 };
-pub use clip::{clip_polyline, clip_segment, Aabb};
-pub use destination::destination_point;
-pub use midpoint::midpoint;
-pub use radius_bbox::{expand_lonlat_bbox, radius_bbox};
-pub use length::{polyline_length_m, polyline_length_m_r, polyline_length_routing_m};
-pub use track::{
-    along_track_m, closest_on_segment, cross_track_m, interpolate_geodesic,
-};
-pub use rhumb::{
-    interpolate_rhumb, rhumb_bearing_deg, rhumb_destination, rhumb_distance_m,
-};
-pub use densify::{corridor_aabb_geodesic, densify_geodesic, densify_rhumb};
-pub use sphere_area::spherical_ring_area_m2;
-pub use stats::finite_minmax_mean;
-pub use geohash::{decode as geohash_decode, encode as geohash_encode};
-pub use terrain::{
-    aspect_deg as terrain_aspect_deg, hillshade as terrain_hillshade,
-    slope_deg as terrain_slope_deg, NODATA as TERRAIN_NODATA,
-};
-pub use alt::{shortest_path_alt, shortest_path_alt_stats, AltTable};
 pub use ch::{
     contract_order_by_edge_difference, contract_with_witnesses, dijkstra as ch_dijkstra,
     edge_difference, parity_report as ch_parity_report, query_up_down,
 };
+pub use clip::{clip_polyline, clip_segment, Aabb};
 pub use connectivity::{
-    degree_stats, strongly_connected_components, undirected_components, ComponentStats,
-    DegreeStats,
+    degree_stats, strongly_connected_components, undirected_components, ComponentStats, DegreeStats,
 };
+pub use densify::{corridor_aabb_geodesic, densify_geodesic, densify_rhumb};
+pub use destination::destination_point;
 pub use edge_route::{
-    bearing_deg, bearing_delta_deg, car_speed_kmh, final_bearing_deg,
-    parse_nodes_sidecar, parse_restriction_sidecar, turn_kind, Edge, EdgeGraph, Objective,
-    Oneway, RouteResult, RouteSegment,
+    bearing_deg, bearing_delta_deg, car_speed_kmh, final_bearing_deg, parse_nodes_sidecar,
+    parse_restriction_sidecar, turn_kind, Edge, EdgeGraph, Objective, Oneway, RouteResult,
+    RouteSegment,
 };
+pub use geohash::{decode as geohash_decode, encode as geohash_encode};
+pub use length::{polyline_length_m, polyline_length_m_r, polyline_length_routing_m};
+pub use midpoint::midpoint;
 pub use ndvi::{normalised_difference as ndvi_normalised_difference, NODATA as NDVI_NODATA};
 pub use normalize::normalize_name;
+pub use radius_bbox::{expand_lonlat_bbox, radius_bbox};
 pub use resample::bilinear as resample_bilinear;
+pub use rhumb::{interpolate_rhumb, rhumb_bearing_deg, rhumb_destination, rhumb_distance_m};
 pub use ring::{
-    flip_y, point_in_polygon, point_in_polygon_class, point_in_ring,
-    point_in_ring_winding, point_on_ring_edge, signed_area,
+    flip_y, point_in_polygon, point_in_polygon_class, point_in_ring, point_in_ring_winding,
+    point_on_ring_edge, signed_area,
 };
 pub use simplify::simplify_rdp;
+pub use sphere_area::spherical_ring_area_m2;
+pub use stats::finite_minmax_mean;
+pub use terrain::{
+    aspect_deg as terrain_aspect_deg, hillshade as terrain_hillshade,
+    slope_deg as terrain_slope_deg, NODATA as TERRAIN_NODATA,
+};
+pub use track::{along_track_m, closest_on_segment, cross_track_m, interpolate_geodesic};
 pub use webmerc::{
     aggregate_cells as webmerc_aggregate_cells, coarsen_cells as webmerc_coarsen_cells,
     tile_bounds_deg as webmerc_tile_bounds_deg, tile_xy as webmerc_tile_xy,
@@ -104,8 +99,7 @@ pub fn haversine_m(lon1: f64, lat1: f64, lon2: f64, lat2: f64) -> f64 {
     let p2 = lat2.to_radians();
     let dp = (lat2 - lat1).to_radians();
     let dl = (lon2 - lon1).to_radians();
-    let a = (dp / 2.0).sin().powi(2)
-        + p1.cos() * p2.cos() * (dl / 2.0).sin().powi(2);
+    let a = (dp / 2.0).sin().powi(2) + p1.cos() * p2.cos() * (dl / 2.0).sin().powi(2);
     2.0 * EARTH_RADIUS_M * a.sqrt().asin()
 }
 
@@ -456,10 +450,7 @@ mod tests {
 
     #[test]
     fn dijkstra_prefers_shorter() {
-        let g = Digraph::from_edges(
-            3,
-            &[(0, 1, 100.0), (1, 2, 100.0), (0, 2, 50.0)],
-        );
+        let g = Digraph::from_edges(3, &[(0, 1, 100.0), (1, 2, 100.0), (0, 2, 50.0)]);
         let (cost, path) = g.shortest_path(0, 2).unwrap();
         assert!((cost - 50.0).abs() < 1e-9);
         assert_eq!(path, vec![0, 2]);

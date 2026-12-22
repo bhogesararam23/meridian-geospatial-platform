@@ -258,10 +258,7 @@ mod tests {
 
     #[test]
     fn isolated_node_counts() {
-        let g = EdgeGraph::from_edges(
-            3,
-            vec![Edge::bidirectional(1, 0, 1, 5.0)],
-        );
+        let g = EdgeGraph::from_edges(3, vec![Edge::bidirectional(1, 0, 1, 5.0)]);
         let s = undirected_components(&g);
         assert_eq!(s.component_count, 2); // {0,1} and {2}
         assert_eq!(s.isolated_nodes, 1);

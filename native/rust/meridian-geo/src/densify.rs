@@ -6,8 +6,8 @@
 
 use crate::clip::Aabb;
 use crate::{
-    bearing_deg, coords_aabb, destination_point, haversine_m, rhumb_bearing_deg,
-    rhumb_destination, rhumb_distance_m,
+    bearing_deg, coords_aabb, destination_point, haversine_m, rhumb_bearing_deg, rhumb_destination,
+    rhumb_distance_m,
 };
 
 /// Densify a lon/lat polyline so consecutive points are ≤ `max_step_m`.

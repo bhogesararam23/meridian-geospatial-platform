@@ -153,8 +153,8 @@ pub fn contract_with_witnesses(
     }
 
     let mut seen = HashSet::new();
-    for u in 0..n {
-        for &(v, w) in &work[u] {
+    for (u, edges) in work.iter().enumerate().take(n) {
+        for &(v, w) in edges {
             let (a, b) = if u < v { (u, v) } else { (v, u) };
             if !seen.insert((a, b)) {
                 continue;

@@ -99,7 +99,10 @@ impl AltTable {
         let n = u32::from_le_bytes(data[12..16].try_into().unwrap()) as usize;
         let need = 16 + k * 4 + k * n * 8;
         if data.len() < need {
-            return Err(format!("truncated MRALT01: need {need} have {}", data.len()));
+            return Err(format!(
+                "truncated MRALT01: need {need} have {}",
+                data.len()
+            ));
         }
         let mut landmarks = Vec::with_capacity(k);
         let mut off = 16;

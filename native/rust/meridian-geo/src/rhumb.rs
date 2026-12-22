@@ -10,12 +10,7 @@ const EPS: f64 = 1e-12;
 
 /// Rhumb (loxodrome) destination: travel `distance_m` at constant
 /// `bearing_deg` (clockwise from north) from `(lon, lat)`.
-pub fn rhumb_destination(
-    lon: f64,
-    lat: f64,
-    bearing_deg: f64,
-    distance_m: f64,
-) -> [f64; 2] {
+pub fn rhumb_destination(lon: f64, lat: f64, bearing_deg: f64, distance_m: f64) -> [f64; 2] {
     if distance_m == 0.0 {
         return [lon, lat];
     }
@@ -24,11 +19,10 @@ pub fn rhumb_destination(
     let phi1 = lat.to_radians();
     let mut phi2 = phi1 + delta * theta.cos();
     // Clamp to poles.
-    if phi2 > std::f64::consts::FRAC_PI_2 - EPS {
-        phi2 = std::f64::consts::FRAC_PI_2 - EPS;
-    } else if phi2 < -std::f64::consts::FRAC_PI_2 + EPS {
-        phi2 = -std::f64::consts::FRAC_PI_2 + EPS;
-    }
+    phi2 = phi2.clamp(
+        -std::f64::consts::FRAC_PI_2 + EPS,
+        std::f64::consts::FRAC_PI_2 - EPS,
+    );
     let d_psi = ((phi2 / 2.0 + std::f64::consts::FRAC_PI_4).tan().ln())
         - ((phi1 / 2.0 + std::f64::consts::FRAC_PI_4).tan().ln());
     let q = if d_psi.abs() > EPS {

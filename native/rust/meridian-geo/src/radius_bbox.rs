@@ -15,7 +15,10 @@ pub fn radius_bbox(lon_deg: f64, lat_deg: f64, radius_m: f64) -> [f64; 4] {
         (-180.0..=180.0).contains(&lon_deg) && (-90.0..=90.0).contains(&lat_deg),
         "lon/lat out of range"
     );
-    assert!(radius_m.is_finite() && radius_m >= 0.0, "radius_m must be finite >= 0");
+    assert!(
+        radius_m.is_finite() && radius_m >= 0.0,
+        "radius_m must be finite >= 0"
+    );
     if radius_m == 0.0 {
         return [lon_deg, lat_deg, lon_deg, lat_deg];
     }
@@ -62,7 +65,10 @@ pub fn expand_lonlat_bbox(
     max_lat: f64,
     meters: f64,
 ) -> Vec<[f64; 4]> {
-    assert!(meters.is_finite() && meters >= 0.0, "meters must be finite >= 0");
+    assert!(
+        meters.is_finite() && meters >= 0.0,
+        "meters must be finite >= 0"
+    );
     if meters == 0.0 {
         return split_bbox(min_lon, min_lat, max_lon, max_lat)
             .into_iter()
@@ -114,7 +120,7 @@ pub fn expand_lonlat_bbox(
         };
         for b in boxes {
             let row = [b.min_x, b.min_y, b.max_x, b.max_y];
-            if !out.iter().any(|x| *x == row) {
+            if !out.contains(&row) {
                 out.push(row);
             }
         }

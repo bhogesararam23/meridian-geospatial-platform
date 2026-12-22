@@ -34,9 +34,8 @@ pub fn destination_point(
     let cos_delta = delta.cos();
 
     let phi2 = (sin_phi1 * cos_delta + cos_phi1 * sin_delta * theta.cos()).asin();
-    let lambda2 = lambda1
-        + (theta.sin() * sin_delta * cos_phi1)
-            .atan2(cos_delta - sin_phi1 * phi2.sin());
+    let lambda2 =
+        lambda1 + (theta.sin() * sin_delta * cos_phi1).atan2(cos_delta - sin_phi1 * phi2.sin());
 
     let mut lon2 = lambda2.to_degrees();
     lon2 = ((lon2 + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;

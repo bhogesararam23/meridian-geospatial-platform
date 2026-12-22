@@ -44,8 +44,9 @@ fn rdp_mark(pts: &[(f64, f64)], i0: usize, i1: usize, tol: f64, keep: &mut [bool
     let b = pts[i1];
     let mut max_d = -1.0_f64;
     let mut max_i = i0;
-    for i in (i0 + 1)..i1 {
-        let d = perp_dist(pts[i], a, b);
+    for (offset, &pt) in pts[(i0 + 1)..i1].iter().enumerate() {
+        let i = i0 + 1 + offset;
+        let d = perp_dist(pt, a, b);
         if d > max_d {
             max_d = d;
             max_i = i;
