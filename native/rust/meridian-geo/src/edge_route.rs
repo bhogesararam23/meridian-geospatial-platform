@@ -152,11 +152,7 @@ impl EdgeGraph {
     }
 
     fn turn_blocked(&self, via: usize, in_ei: usize, out_ei: usize) -> bool {
-        let key = (
-            via,
-            self.edges[in_ei].id,
-            self.edges[out_ei].id,
-        );
+        let key = (via, self.edges[in_ei].id, self.edges[out_ei].id);
         let Some(kinds) = self.restrictions.get(&key) else {
             return false;
         };
@@ -192,10 +188,7 @@ impl EdgeGraph {
     /// Apply package-style absolute bans:
     /// `[[via, in_edge_id, out_edge_id, kind], ...]` or
     /// `{"restrictions":[...]}`.
-    pub fn apply_restriction_rows(
-        &mut self,
-        rows: &[(usize, u64, u64, String)],
-    ) -> usize {
+    pub fn apply_restriction_rows(&mut self, rows: &[(usize, u64, u64, String)]) -> usize {
         let mut n = 0;
         for (via, ein, eout, kind) in rows {
             self.restrictions
@@ -318,19 +311,14 @@ impl EdgeGraph {
             } else {
                 0.0
             };
-            if goal_turn_ok
-                && node == ge.from
-                && matches!(ge.oneway, Oneway::No | Oneway::Forward)
+            if goal_turn_ok && node == ge.from && matches!(ge.oneway, Oneway::No | Oneway::Forward)
             {
                 let finish = cost + ge_full * gf + turn_onto_goal;
                 if best.map(|b| finish < b.0).unwrap_or(true) {
                     best = Some((finish, node, true));
                 }
             }
-            if goal_turn_ok
-                && node == ge.to
-                && matches!(ge.oneway, Oneway::No | Oneway::Reverse)
-            {
+            if goal_turn_ok && node == ge.to && matches!(ge.oneway, Oneway::No | Oneway::Reverse) {
                 let finish = cost + ge_full * (1.0 - gf) + turn_onto_goal;
                 if best.map(|b| finish < b.0).unwrap_or(true) {
                     best = Some((finish, node, false));
@@ -359,7 +347,10 @@ impl EdgeGraph {
                     dist[nxt] = nd;
                     prev_edge[nxt] = Some(ei);
                     prev_node[nxt] = Some(node);
-                    heap.push(State { cost: nd, node: nxt });
+                    heap.push(State {
+                        cost: nd,
+                        node: nxt,
+                    });
                 }
             }
         }
@@ -770,9 +761,7 @@ fn restriction_matches(kind: &str, actual: &str) -> bool {
         "no_u_turn" => actual == "uturn",
         "no_straight_on" => actual == "straight",
         "no_left_turn" | "no_right_turn" => kind_map(actual) == Some(kind),
-        "only_straight_on" | "only_left_turn" | "only_right_turn" => {
-            only_map(actual) != Some(kind)
-        }
+        "only_straight_on" | "only_left_turn" | "only_right_turn" => only_map(actual) != Some(kind),
         // Unknown / absolute-style kinds remain blocking when coords exist.
         _ => true,
     }
@@ -919,9 +908,7 @@ mod tests {
         let dijk = g
             .route_objective_detailed(0, 0.25, 1, 0.75, Objective::Shortest)
             .unwrap();
-        let (a, settled) = g
-            .route_objective_alt_stats(0, 0.25, 1, 0.75, &alt)
-            .unwrap();
+        let (a, settled) = g.route_objective_alt_stats(0, 0.25, 1, 0.75, &alt).unwrap();
         assert!(
             (dijk.cost - a.cost).abs() < 1e-9,
             "dijk={} alt={}",

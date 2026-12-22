@@ -5,13 +5,10 @@
 //! source of truth for algorithms; this facade only groups common workflows.
 
 use crate::alt::{shortest_path_alt, AltTable};
-use crate::ch::{
-    contract_order_by_edge_difference, contract_with_witnesses, query_up_down,
-};
+use crate::ch::{contract_order_by_edge_difference, contract_with_witnesses, query_up_down};
 use crate::clip::Aabb;
 use crate::connectivity::{
-    degree_stats, strongly_connected_components, undirected_components, ComponentStats,
-    DegreeStats,
+    degree_stats, strongly_connected_components, undirected_components, ComponentStats, DegreeStats,
 };
 use crate::edge_route::{Edge, EdgeGraph, Objective, Oneway, RouteResult};
 use crate::ring::{point_in_polygon_class, signed_area};
@@ -40,10 +37,7 @@ pub fn corridor_bbox(coords: &[[f64; 2]], max_step_m: f64) -> Option<Aabb> {
 }
 
 /// Densify then return both the densified polyline and its AABB.
-pub fn densify_and_bbox(
-    coords: &[[f64; 2]],
-    max_step_m: f64,
-) -> (Vec<[f64; 2]>, Option<Aabb>) {
+pub fn densify_and_bbox(coords: &[[f64; 2]], max_step_m: f64) -> (Vec<[f64; 2]>, Option<Aabb>) {
     let dense = densify_geodesic(coords, max_step_m);
     let bb = coords_aabb(&dense);
     (dense, bb)
@@ -142,10 +136,7 @@ pub fn route_nodes_ch_research(
 /// ``oneway``: 0 = both, 1 = forward-only, 2 = reverse-only. Unknown
 /// directionality is not invented here — callers must map source semantics
 /// before encoding.
-pub fn edge_graph_from_rows(
-    node_count: usize,
-    rows: &[(u64, usize, usize, f64, u8)],
-) -> EdgeGraph {
+pub fn edge_graph_from_rows(node_count: usize, rows: &[(u64, usize, usize, f64, u8)]) -> EdgeGraph {
     let edges: Vec<Edge> = rows
         .iter()
         .map(|&(id, from, to, length_m, ow)| Edge {
@@ -254,24 +245,12 @@ pub fn graph_degree_stats(g: &EdgeGraph) -> DegreeStats {
 }
 
 /// Horn slope degrees for a dense `h×w` elevation grid (edges NODATA).
-pub fn terrain_slope(
-    elev: &[f64],
-    h: usize,
-    w: usize,
-    csx: f64,
-    csy: f64,
-) -> Vec<f32> {
+pub fn terrain_slope(elev: &[f64], h: usize, w: usize, csx: f64, csy: f64) -> Vec<f32> {
     terrain_slope_deg(elev, h, w, csx, csy)
 }
 
 /// Horn aspect degrees (clockwise from north) for a dense elevation grid.
-pub fn terrain_aspect(
-    elev: &[f64],
-    h: usize,
-    w: usize,
-    csx: f64,
-    csy: f64,
-) -> Vec<f32> {
+pub fn terrain_aspect(elev: &[f64], h: usize, w: usize, csx: f64, csy: f64) -> Vec<f32> {
     terrain_aspect_deg(elev, h, w, csx, csy)
 }
 
@@ -327,17 +306,12 @@ mod tests {
 
     #[test]
     fn route_edge_fraction_line() {
-        let g = edge_graph_from_rows(
-            3,
-            &[(1, 0, 1, 100.0, 0), (2, 1, 2, 100.0, 0)],
-        );
+        let g = edge_graph_from_rows(3, &[(1, 0, 1, 100.0, 0), (2, 1, 2, 100.0, 0)]);
         let (cost, path) = route_edge_fraction(&g, 0, 0.0, 1, 1.0).unwrap();
         assert!((cost - 200.0).abs() < 1e-6);
         assert_eq!(path, vec![1, 2]);
-        let detailed = route_edge_fraction_detailed(
-            &g, 0, 0.5, 1, 0.5, Objective::Shortest,
-        )
-        .unwrap();
+        let detailed =
+            route_edge_fraction_detailed(&g, 0, 0.5, 1, 0.5, Objective::Shortest).unwrap();
         assert!((detailed.cost - 100.0).abs() < 1e-6);
     }
 
@@ -371,10 +345,7 @@ mod tests {
         let (w, s, e, n) = tile_bounds(1, 1, 1).expect("in-range tile");
         assert!(w < e && s < n);
         assert!(w >= -180.0 && e <= 180.0);
-        let g = edge_graph_from_rows(
-            4,
-            &[(1, 0, 1, 1.0, 0), (2, 1, 2, 1.0, 0)],
-        );
+        let g = edge_graph_from_rows(4, &[(1, 0, 1, 1.0, 0), (2, 1, 2, 1.0, 0)]);
         let u = graph_undirected_components(&g);
         assert_eq!(u.component_count, 2); // {0,1,2} and {3}
     }

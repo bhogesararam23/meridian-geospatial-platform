@@ -120,6 +120,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: cargo fmt --check
+        run: cargo fmt --manifest-path native/rust/meridian-geo/Cargo.toml -- --check
+      - name: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --manifest-path native/rust/meridian-geo/Cargo.toml --all-targets -- -D warnings
       - name: cargo test
         run: cargo test --manifest-path native/rust/meridian-geo/Cargo.toml
       - name: cargo build --release
@@ -186,3 +192,11 @@ jobs:
           tests.test_interpolate_rhumb_parity
           tests.test_corridor_aabb_parity
           -v
+
+  rust-advisory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@cargo-audit
+      - name: cargo audit (RustSec advisory check)
+        run: cargo audit -f native/rust/meridian-geo/Cargo.lock

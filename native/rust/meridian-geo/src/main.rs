@@ -220,7 +220,8 @@ fn cmd_terrain_hillshade(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut csy = 1.0_f64;
     let mut azimuth = 315.0_f64;
     let mut altitude = 45.0_f64;
-    let usage = "usage: terrain-hillshade --h N --w N --csx F --csy F [--azimuth F --altitude F] < [..]";
+    let usage =
+        "usage: terrain-hillshade --h N --w N --csx F --csy F [--azimuth F --altitude F] < [..]";
     while let Some(a) = args.next() {
         match (a.as_str(), args.next()) {
             ("--h", Some(v)) => h = v.parse().ok(),
@@ -404,7 +405,10 @@ fn cmd_split_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
             })
         })
         .collect();
-    println!("{}", serde_json::json!({"boxes": json, "count": json.len()}));
+    println!(
+        "{}",
+        serde_json::json!({"boxes": json, "count": json.len()})
+    );
     ExitCode::SUCCESS
 }
 
@@ -453,7 +457,10 @@ fn cmd_geohash_encode(mut args: impl Iterator<Item = String>) -> ExitCode {
     };
     match geohash_encode(lon, lat, precision) {
         Ok(h) => {
-            println!("{}", serde_json::json!({"geohash": h, "precision": precision}));
+            println!(
+                "{}",
+                serde_json::json!({"geohash": h, "precision": precision})
+            );
             ExitCode::SUCCESS
         }
         Err(e) => {
@@ -552,10 +559,16 @@ fn cmd_filter_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
                 return ExitCode::from(2);
             }
         };
-        pts.push((p[0].as_f64().unwrap_or(f64::NAN), p[1].as_f64().unwrap_or(f64::NAN)));
+        pts.push((
+            p[0].as_f64().unwrap_or(f64::NAN),
+            p[1].as_f64().unwrap_or(f64::NAN),
+        ));
     }
     let idx = filter_points_in_aabb(&pts, Aabb::new(minx, miny, maxx, maxy));
-    println!("{}", serde_json::json!({"indices": idx, "count": idx.len()}));
+    println!(
+        "{}",
+        serde_json::json!({"indices": idx, "count": idx.len()})
+    );
     ExitCode::SUCCESS
 }
 
@@ -566,15 +579,11 @@ fn cmd_filter_radius(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut lat = None;
     let mut radius_m = None;
     let mut prefilter = false;
-    let usage =
-        "usage: filter-radius --lon F --lat F --radius-m F [--prefilter] < [[lon,lat],...]";
+    let usage = "usage: filter-radius --lon F --lat F --radius-m F [--prefilter] < [[lon,lat],...]";
     while let Some(a) = args.next() {
-        match a.as_str() {
-            "--prefilter" => {
-                prefilter = true;
-                continue;
-            }
-            _ => {}
+        if a.as_str() == "--prefilter" {
+            prefilter = true;
+            continue;
         }
         match (a.as_str(), args.next()) {
             ("--lon", Some(v)) => lon = v.parse().ok(),
@@ -618,13 +627,19 @@ fn cmd_filter_radius(mut args: impl Iterator<Item = String>) -> ExitCode {
                 return ExitCode::from(2);
             }
         };
-        pts.push((p[0].as_f64().unwrap_or(f64::NAN), p[1].as_f64().unwrap_or(f64::NAN)));
+        pts.push((
+            p[0].as_f64().unwrap_or(f64::NAN),
+            p[1].as_f64().unwrap_or(f64::NAN),
+        ));
     }
     let idx = filter_points_in_radius_ex(&pts, lon, lat, radius_m, prefilter);
-    println!("{}", serde_json::json!({
-        "indices": idx, "count": idx.len(), "radius_m": radius_m,
-        "prefilter": prefilter,
-    }));
+    println!(
+        "{}",
+        serde_json::json!({
+            "indices": idx, "count": idx.len(), "radius_m": radius_m,
+            "prefilter": prefilter,
+        })
+    );
     ExitCode::SUCCESS
 }
 
@@ -661,7 +676,10 @@ fn cmd_filter_boxes() -> ExitCode {
                 return ExitCode::from(2);
             }
         };
-        pts.push((p[0].as_f64().unwrap_or(f64::NAN), p[1].as_f64().unwrap_or(f64::NAN)));
+        pts.push((
+            p[0].as_f64().unwrap_or(f64::NAN),
+            p[1].as_f64().unwrap_or(f64::NAN),
+        ));
     }
     let mut boxes = Vec::with_capacity(barr.len());
     for b in barr {
@@ -680,7 +698,10 @@ fn cmd_filter_boxes() -> ExitCode {
         ));
     }
     let idx = filter_points_in_boxes(&pts, &boxes);
-    println!("{}", serde_json::json!({"indices": idx, "count": idx.len()}));
+    println!(
+        "{}",
+        serde_json::json!({"indices": idx, "count": idx.len()})
+    );
     ExitCode::SUCCESS
 }
 
@@ -756,7 +777,9 @@ fn cmd_ch_parity() -> ExitCode {
     let adj_v = match v.get("adj").and_then(|x| x.as_array()) {
         Some(a) => a,
         None => {
-            eprintln!("usage: ch-parity < {{\"adj\":[...],\"pairs\":[[s,t],...],\"order\":[...]?}}");
+            eprintln!(
+                "usage: ch-parity < {{\"adj\":[...],\"pairs\":[[s,t],...],\"order\":[...]?}}"
+            );
             return ExitCode::from(2);
         }
     };
@@ -815,11 +838,7 @@ fn cmd_ch_parity() -> ExitCode {
                 .collect()
         })
     });
-    let report = meridian_geo::ch_parity_report(
-        &adj,
-        &pairs,
-        order_owned.as_deref(),
-    );
+    let report = meridian_geo::ch_parity_report(&adj, &pairs, order_owned.as_deref());
     match serde_json::to_string(&report) {
         Ok(s) => {
             println!("{s}");
@@ -882,7 +901,10 @@ fn cmd_engine_batch() -> ExitCode {
                 }));
             }
             "corridor_bbox" => {
-                let max_step = opv.get("max_step_m").and_then(|x| x.as_f64()).unwrap_or(0.0);
+                let max_step = opv
+                    .get("max_step_m")
+                    .and_then(|x| x.as_f64())
+                    .unwrap_or(0.0);
                 let mut coords = Vec::new();
                 if let Some(arr) = opv.get("coords").and_then(|x| x.as_array()) {
                     for p in arr {
@@ -911,7 +933,10 @@ fn cmd_engine_batch() -> ExitCode {
                 let lon = opv.get("lon").and_then(|x| x.as_f64()).unwrap_or(0.0);
                 let lat = opv.get("lat").and_then(|x| x.as_f64()).unwrap_or(0.0);
                 let radius = opv.get("radius_m").and_then(|x| x.as_f64()).unwrap_or(0.0);
-                let prefilter = opv.get("prefilter").and_then(|x| x.as_bool()).unwrap_or(false);
+                let prefilter = opv
+                    .get("prefilter")
+                    .and_then(|x| x.as_bool())
+                    .unwrap_or(false);
                 let mut pts = Vec::new();
                 if let Some(arr) = opv.get("points").and_then(|x| x.as_array()) {
                     for p in arr {
@@ -968,18 +993,9 @@ fn cmd_engine_batch() -> ExitCode {
             }
             "ch_research" => {
                 // Research-only toy CH — not production routing.
-                let nodes = opv
-                    .get("nodes")
-                    .and_then(|x| x.as_u64())
-                    .unwrap_or(0) as usize;
-                let source = opv
-                    .get("source")
-                    .and_then(|x| x.as_u64())
-                    .unwrap_or(0) as usize;
-                let target = opv
-                    .get("target")
-                    .and_then(|x| x.as_u64())
-                    .unwrap_or(0) as usize;
+                let nodes = opv.get("nodes").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
+                let source = opv.get("source").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
+                let target = opv.get("target").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
                 let mut edges = Vec::new();
                 if let Some(arr) = opv.get("edges").and_then(|x| x.as_array()) {
                     for e in arr {
@@ -1040,7 +1056,10 @@ fn cmd_engine_batch() -> ExitCode {
             }
         }
     }
-    println!("{}", serde_json::json!({"results": results, "count": results.len()}));
+    println!(
+        "{}",
+        serde_json::json!({"results": results, "count": results.len()})
+    );
     ExitCode::SUCCESS
 }
 
@@ -1061,11 +1080,14 @@ fn cmd_coords_aabb() -> ExitCode {
     };
     match coords_aabb(&raw) {
         Some(bb) => {
-            println!("{}", serde_json::json!({
-                "min_lon": bb.min_x, "min_lat": bb.min_y,
-                "max_lon": bb.max_x, "max_lat": bb.max_y,
-                "count": raw.len(),
-            }));
+            println!(
+                "{}",
+                serde_json::json!({
+                    "min_lon": bb.min_x, "min_lat": bb.min_y,
+                    "max_lon": bb.max_x, "max_lat": bb.max_y,
+                    "count": raw.len(),
+                })
+            );
             ExitCode::SUCCESS
         }
         None => {
@@ -1146,15 +1168,12 @@ fn cmd_destination(mut args: impl Iterator<Item = String>) -> ExitCode {
             ("--bearing", Some(v)) => bearing = v.parse().ok(),
             ("--distance-m", Some(v)) => distance_m = v.parse().ok(),
             _ => {
-                eprintln!(
-                    "usage: destination --lon F --lat F --bearing F --distance-m F"
-                );
+                eprintln!("usage: destination --lon F --lat F --bearing F --distance-m F");
                 return ExitCode::from(2);
             }
         }
     }
-    let (Some(lon), Some(lat), Some(bearing), Some(distance_m)) =
-        (lon, lat, bearing, distance_m)
+    let (Some(lon), Some(lat), Some(bearing), Some(distance_m)) = (lon, lat, bearing, distance_m)
     else {
         eprintln!("usage: destination --lon F --lat F --bearing F --distance-m F");
         return ExitCode::from(2);
@@ -1184,8 +1203,7 @@ fn cmd_rhumb_destination(mut args: impl Iterator<Item = String>) -> ExitCode {
             }
         }
     }
-    let (Some(lon), Some(lat), Some(bearing), Some(distance_m)) =
-        (lon, lat, bearing, distance_m)
+    let (Some(lon), Some(lat), Some(bearing), Some(distance_m)) = (lon, lat, bearing, distance_m)
     else {
         eprintln!("{usage}");
         return ExitCode::from(2);
@@ -1215,8 +1233,7 @@ fn cmd_rhumb_bearing(mut args: impl Iterator<Item = String>) -> ExitCode {
             }
         }
     }
-    let (Some(lon1), Some(lat1), Some(lon2), Some(lat2)) = (lon1, lat1, lon2, lat2)
-    else {
+    let (Some(lon1), Some(lat1), Some(lon2), Some(lat2)) = (lon1, lat1, lon2, lat2) else {
         eprintln!("{usage}");
         return ExitCode::from(2);
     };
@@ -1245,8 +1262,7 @@ fn cmd_rhumb_distance(mut args: impl Iterator<Item = String>) -> ExitCode {
             }
         }
     }
-    let (Some(lon1), Some(lat1), Some(lon2), Some(lat2)) = (lon1, lat1, lon2, lat2)
-    else {
+    let (Some(lon1), Some(lat1), Some(lon2), Some(lat2)) = (lon1, lat1, lon2, lat2) else {
         eprintln!("{usage}");
         return ExitCode::from(2);
     };
@@ -1274,8 +1290,7 @@ fn cmd_midpoint(mut args: impl Iterator<Item = String>) -> ExitCode {
             }
         }
     }
-    let (Some(lon1), Some(lat1), Some(lon2), Some(lat2)) = (lon1, lat1, lon2, lat2)
-    else {
+    let (Some(lon1), Some(lat1), Some(lon2), Some(lat2)) = (lon1, lat1, lon2, lat2) else {
         eprintln!("usage: midpoint --lon1 F --lat1 F --lon2 F --lat2 F");
         return ExitCode::from(2);
     };
@@ -1354,7 +1369,10 @@ fn cmd_expand_bbox(mut args: impl Iterator<Item = String>) -> ExitCode {
             })
         })
         .collect();
-    println!("{}", serde_json::json!({"boxes": json, "count": json.len()}));
+    println!(
+        "{}",
+        serde_json::json!({"boxes": json, "count": json.len()})
+    );
     ExitCode::SUCCESS
 }
 
@@ -1410,8 +1428,7 @@ fn cmd_interpolate_geodesic(mut args: impl Iterator<Item = String>) -> ExitCode 
     let mut lon2 = None;
     let mut lat2 = None;
     let mut fraction = None;
-    let usage =
-        "usage: interpolate-geodesic --lon1 F --lat1 F --lon2 F --lat2 F --fraction F";
+    let usage = "usage: interpolate-geodesic --lon1 F --lat1 F --lon2 F --lat2 F --fraction F";
     while let Some(a) = args.next() {
         match (a.as_str(), args.next()) {
             ("--lon1", Some(v)) => lon1 = v.parse().ok(),
@@ -1444,8 +1461,7 @@ fn cmd_interpolate_rhumb(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut lon2 = None;
     let mut lat2 = None;
     let mut fraction = None;
-    let usage =
-        "usage: interpolate-rhumb --lon1 F --lat1 F --lon2 F --lat2 F --fraction F";
+    let usage = "usage: interpolate-rhumb --lon1 F --lat1 F --lon2 F --lat2 F --fraction F";
     while let Some(a) = args.next() {
         match (a.as_str(), args.next()) {
             ("--lon1", Some(v)) => lon1 = v.parse().ok(),
@@ -1736,11 +1752,14 @@ fn cmd_point_in_polygon(mut args: impl Iterator<Item = String>) -> ExitCode {
     let hole_refs: Vec<&[[f64; 2]]> = hole_owned.iter().map(|h| h.as_slice()).collect();
     if classify {
         let class = point_in_polygon_class(x, y, &exterior, &hole_refs, eps);
-        println!("{}", serde_json::json!({
-            "class": class,
-            "inside": class == "inside",
-            "eps": eps,
-        }));
+        println!(
+            "{}",
+            serde_json::json!({
+                "class": class,
+                "inside": class == "inside",
+                "eps": eps,
+            })
+        );
     } else {
         let inside = point_in_polygon(x, y, &exterior, &hole_refs);
         println!("{}", serde_json::json!({"inside": inside}));
@@ -1762,9 +1781,7 @@ fn cmd_clip_polyline(mut args: impl Iterator<Item = String>) -> ExitCode {
             ("--maxx", Some(v)) => maxx = v.parse().ok(),
             ("--maxy", Some(v)) => maxy = v.parse().ok(),
             _ => {
-                eprintln!(
-                    "usage: clip-polyline --minx F --miny F --maxx F --maxy F < [[x,y],...]"
-                );
+                eprintln!("usage: clip-polyline --minx F --miny F --maxx F --maxy F < [[x,y],...]");
                 return ExitCode::from(2);
             }
         }
@@ -1801,7 +1818,10 @@ fn cmd_clip_polyline(mut args: impl Iterator<Item = String>) -> ExitCode {
                 return ExitCode::from(2);
             }
         };
-        pts.push((p[0].as_f64().unwrap_or(f64::NAN), p[1].as_f64().unwrap_or(f64::NAN)));
+        pts.push((
+            p[0].as_f64().unwrap_or(f64::NAN),
+            p[1].as_f64().unwrap_or(f64::NAN),
+        ));
     }
     let parts = clip_polyline(&pts, Aabb::new(minx, miny, maxx, maxy));
     let json: Vec<serde_json::Value> = parts
@@ -1872,10 +1892,13 @@ fn cmd_tile_bounds(mut args: impl Iterator<Item = String>) -> ExitCode {
     };
     match webmerc_tile_bounds_deg(zoom, x, y) {
         Some([west, south, east, north]) => {
-            println!("{}", serde_json::json!({
-                "west": west, "south": south, "east": east, "north": north,
-                "z": zoom, "x": x, "y": y,
-            }));
+            println!(
+                "{}",
+                serde_json::json!({
+                    "west": west, "south": south, "east": east, "north": north,
+                    "z": zoom, "x": x, "y": y,
+                })
+            );
             ExitCode::SUCCESS
         }
         None => {
@@ -1924,13 +1947,16 @@ fn cmd_aggregate_cells(mut args: impl Iterator<Item = String>) -> ExitCode {
         .iter()
         .map(|(&(x, y), &n)| serde_json::json!({"x": x, "y": y, "count": n}))
         .collect();
-    println!("{}", serde_json::json!({
-        "zoom": zoom,
-        "cells": listing,
-        "cell_count": listing.len(),
-        "features_binned": points.len() as u64 - oor,
-        "out_of_range": oor,
-    }));
+    println!(
+        "{}",
+        serde_json::json!({
+            "zoom": zoom,
+            "cells": listing,
+            "cell_count": listing.len(),
+            "features_binned": points.len() as u64 - oor,
+            "out_of_range": oor,
+        })
+    );
     ExitCode::SUCCESS
 }
 
@@ -1975,11 +2001,14 @@ fn cmd_coarsen_cells() -> ExitCode {
         .iter()
         .map(|(&(x, y), &n)| serde_json::json!({"x": x, "y": y, "count": n}))
         .collect();
-    println!("{}", serde_json::json!({
-        "cells": listing,
-        "cell_count": listing.len(),
-        "features": listing.iter().map(|c| c["count"].as_u64().unwrap_or(0)).sum::<u64>(),
-    }));
+    println!(
+        "{}",
+        serde_json::json!({
+            "cells": listing,
+            "cell_count": listing.len(),
+            "features": listing.iter().map(|c| c["count"].as_u64().unwrap_or(0)).sum::<u64>(),
+        })
+    );
     ExitCode::SUCCESS
 }
 
@@ -2135,7 +2164,10 @@ fn cmd_ring_area() -> ExitCode {
         ring.push([p[0].as_f64().unwrap_or(0.0), p[1].as_f64().unwrap_or(0.0)]);
     }
     let a = signed_area(&ring);
-    println!("{}", serde_json::json!({"signed_area": a, "abs_area": a.abs()}));
+    println!(
+        "{}",
+        serde_json::json!({"signed_area": a, "abs_area": a.abs()})
+    );
     ExitCode::SUCCESS
 }
 
@@ -2207,11 +2239,14 @@ fn cmd_densify_geodesic(mut args: impl Iterator<Item = String>) -> ExitCode {
         }
     };
     let out = densify_geodesic(&raw, max_step_m);
-    println!("{}", serde_json::json!({
-        "coords": out,
-        "count": out.len(),
-        "max_step_m": max_step_m,
-    }));
+    println!(
+        "{}",
+        serde_json::json!({
+            "coords": out,
+            "count": out.len(),
+            "max_step_m": max_step_m,
+        })
+    );
     ExitCode::SUCCESS
 }
 
@@ -2246,18 +2281,24 @@ fn cmd_corridor_aabb(mut args: impl Iterator<Item = String>) -> ExitCode {
     };
     match corridor_aabb_geodesic(&raw, max_step_m) {
         Some(bb) => {
-            println!("{}", serde_json::json!({
-                "min_lon": bb.min_x, "min_lat": bb.min_y,
-                "max_lon": bb.max_x, "max_lat": bb.max_y,
-                "max_step_m": max_step_m,
-                "input_count": raw.len(),
-            }));
+            println!(
+                "{}",
+                serde_json::json!({
+                    "min_lon": bb.min_x, "min_lat": bb.min_y,
+                    "max_lon": bb.max_x, "max_lat": bb.max_y,
+                    "max_step_m": max_step_m,
+                    "input_count": raw.len(),
+                })
+            );
             ExitCode::SUCCESS
         }
         None => {
-            println!("{}", serde_json::json!({
-                "empty": true, "max_step_m": max_step_m, "input_count": 0,
-            }));
+            println!(
+                "{}",
+                serde_json::json!({
+                    "empty": true, "max_step_m": max_step_m, "input_count": 0,
+                })
+            );
             ExitCode::SUCCESS
         }
     }
@@ -2293,11 +2334,14 @@ fn cmd_densify_rhumb(mut args: impl Iterator<Item = String>) -> ExitCode {
         }
     };
     let out = densify_rhumb(&raw, max_step_m);
-    println!("{}", serde_json::json!({
-        "coords": out,
-        "count": out.len(),
-        "max_step_m": max_step_m,
-    }));
+    println!(
+        "{}",
+        serde_json::json!({
+            "coords": out,
+            "count": out.len(),
+            "max_step_m": max_step_m,
+        })
+    );
     ExitCode::SUCCESS
 }
 
@@ -2318,7 +2362,10 @@ fn cmd_normalize_name(mut args: impl Iterator<Item = String>) -> ExitCode {
         eprintln!("usage: normalize-name --text STR");
         return ExitCode::from(2);
     };
-    println!("{}", serde_json::json!({"normalized": normalize_name(&text)}));
+    println!(
+        "{}",
+        serde_json::json!({"normalized": normalize_name(&text)})
+    );
     ExitCode::SUCCESS
 }
 
@@ -2566,7 +2613,7 @@ fn route_query_value(
 }
 
 fn load_graph_with_optional_restrictions(
-    graph: &PathBuf,
+    graph: &std::path::Path,
     restrictions: Option<&PathBuf>,
     nodes: Option<&PathBuf>,
 ) -> Result<EdgeGraph, String> {
@@ -2775,7 +2822,10 @@ fn cmd_edge_route_bin_server(mut args: impl Iterator<Item = String>) -> ExitCode
                 let _ = io::stdout().flush();
             }
             Err(e) => {
-                println!("{}", serde_json::json!({"ok": false, "error": format!("json: {e}")}));
+                println!(
+                    "{}",
+                    serde_json::json!({"ok": false, "error": format!("json: {e}")})
+                );
                 let _ = io::stdout().flush();
             }
         }
@@ -2891,7 +2941,10 @@ fn cmd_encode_mvt_layers() -> ExitCode {
                     };
                     let x = c[0].as_f64().unwrap_or(0.0);
                     let y = c[1].as_f64().unwrap_or(0.0);
-                    match GeomEncoder::new(GeomType::Point).point(x, y).and_then(|e| e.encode()) {
+                    match GeomEncoder::new(GeomType::Point)
+                        .point(x, y)
+                        .and_then(|e| e.encode())
+                    {
                         Ok(g) => g,
                         Err(e) => {
                             eprintln!("geom: {e}");
@@ -3054,10 +3107,7 @@ fn cmd_edge_route() -> ExitCode {
             "reverse" => Oneway::Reverse,
             _ => Oneway::No,
         };
-        let road_class = e["road_class"]
-            .as_str()
-            .unwrap_or("S1400")
-            .to_string();
+        let road_class = e["road_class"].as_str().unwrap_or("S1400").to_string();
         let maxspeed_kmh = e["maxspeed_kmh"].as_f64();
         edges.push(Edge {
             id,
@@ -3386,7 +3436,8 @@ fn cmd_bench_edge_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode
     }
     let dig = Digraph::from_edge_graph(&eg);
     let t_pre = std::time::Instant::now();
-    let alt = meridian_geo::AltTable::build(&dig, landmarks, seed.min(dig.adj.len().saturating_sub(1)));
+    let alt =
+        meridian_geo::AltTable::build(&dig, landmarks, seed.min(dig.adj.len().saturating_sub(1)));
     let preprocess_s = t_pre.elapsed().as_secs_f64();
     let stride = (n_edges / (pairs + 1)).max(1);
     let mut rows = Vec::new();
@@ -3418,7 +3469,12 @@ fn cmd_bench_edge_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode
                     ("equal", Some(d.cost), Some(a.cost), Some(*settled))
                 } else if (d.cost - a.cost).abs() <= 1e-6 * d.cost.max(1.0) {
                     equal += 1;
-                    ("equal_cost_path_diff", Some(d.cost), Some(a.cost), Some(*settled))
+                    (
+                        "equal_cost_path_diff",
+                        Some(d.cost),
+                        Some(a.cost),
+                        Some(*settled),
+                    )
                 } else {
                     ("cost_mismatch", Some(d.cost), Some(a.cost), Some(*settled))
                 }
@@ -3582,18 +3638,8 @@ fn cmd_bench_alt_mrgbin(mut args: impl Iterator<Item = String>) -> ExitCode {
                         )
                     }
                 }
-                (None, None, None) => {
-                    ("both_unreachable", None, None, None, None, None, None)
-                }
-                _ => (
-                    "reachability_mismatch",
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                ),
+                (None, None, None) => ("both_unreachable", None, None, None, None, None, None),
+                _ => ("reachability_mismatch", None, None, None, None, None, None),
             };
         rows.push(serde_json::json!({
             "s": s,
@@ -3721,12 +3767,7 @@ fn cmd_bench_dijkstra(mut args: impl Iterator<Item = String>) -> ExitCode {
     // Warmup once
     let _ = match mode.as_str() {
         "bi" | "bidirectional" => g.shortest_path_bidirectional(0, nodes - 1),
-        "alt" => meridian_geo::shortest_path_alt(
-            &g,
-            alt.as_ref().unwrap(),
-            0,
-            nodes - 1,
-        ),
+        "alt" => meridian_geo::shortest_path_alt(&g, alt.as_ref().unwrap(), 0, nodes - 1),
         _ => g.shortest_path(0, nodes - 1),
     };
     let t0 = std::time::Instant::now();
@@ -3734,12 +3775,7 @@ fn cmd_bench_dijkstra(mut args: impl Iterator<Item = String>) -> ExitCode {
     for _ in 0..repeats {
         last = match mode.as_str() {
             "bi" | "bidirectional" => g.shortest_path_bidirectional(0, nodes - 1),
-            "alt" => meridian_geo::shortest_path_alt(
-                &g,
-                alt.as_ref().unwrap(),
-                0,
-                nodes - 1,
-            ),
+            "alt" => meridian_geo::shortest_path_alt(&g, alt.as_ref().unwrap(), 0, nodes - 1),
             _ => g.shortest_path(0, nodes - 1),
         };
     }
@@ -3823,18 +3859,9 @@ fn cmd_dijkstra() -> ExitCode {
         let w = arr[2].as_f64().unwrap_or(f64::NAN);
         edges.push((u, vtx, w));
     }
-    let mode = v
-        .get("mode")
-        .and_then(|x| x.as_str())
-        .unwrap_or("uni");
-    let landmarks = v
-        .get("landmarks")
-        .and_then(|x| x.as_u64())
-        .unwrap_or(4) as usize;
-    let seed = v
-        .get("seed")
-        .and_then(|x| x.as_u64())
-        .unwrap_or(0) as usize;
+    let mode = v.get("mode").and_then(|x| x.as_str()).unwrap_or("uni");
+    let landmarks = v.get("landmarks").and_then(|x| x.as_u64()).unwrap_or(4) as usize;
+    let seed = v.get("seed").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
     let g = Digraph::from_edges(nodes, &edges);
     let t0 = std::time::Instant::now();
     let result = match mode {

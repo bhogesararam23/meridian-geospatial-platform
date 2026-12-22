@@ -9,13 +9,7 @@
 ///
 /// `src` length must be `src_h * src_w`. Non-finite source values
 /// poison neighbouring outputs (NaN). Empty dims panic.
-pub fn bilinear(
-    src: &[f64],
-    src_h: usize,
-    src_w: usize,
-    out_h: usize,
-    out_w: usize,
-) -> Vec<f64> {
+pub fn bilinear(src: &[f64], src_h: usize, src_w: usize, out_h: usize, out_w: usize) -> Vec<f64> {
     assert!(src_h > 0 && src_w > 0 && out_h > 0 && out_w > 0);
     assert_eq!(src.len(), src_h * src_w);
     let mut out = vec![0.0_f64; out_h * out_w];

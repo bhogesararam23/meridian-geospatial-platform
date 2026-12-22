@@ -199,18 +199,12 @@ mod tests {
 
     #[test]
     fn reject_bad_magic_and_truncated() {
-        assert!(matches!(
-            parse_graph(b"NOPE"),
-            Err(MrgbinError::Format(_))
-        ));
+        assert!(matches!(parse_graph(b"NOPE"), Err(MrgbinError::Format(_))));
         let mut ok = Vec::from(*MAGIC);
         ok.extend_from_slice(&3u32.to_le_bytes());
         ok.extend_from_slice(&1u32.to_le_bytes());
         // claim one edge but supply no records
-        assert!(matches!(
-            parse_graph(&ok),
-            Err(MrgbinError::Format(_))
-        ));
+        assert!(matches!(parse_graph(&ok), Err(MrgbinError::Format(_))));
     }
 
     #[test]

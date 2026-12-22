@@ -28,8 +28,7 @@ pub fn point_in_ring(x: f64, y: f64, ring: &[[f64; 2]]) -> bool {
         let (xj, yj) = (ring[j][0], ring[j][1]);
         // Half-open: cross only when the edge straddles y with the
         // upper vertex exclusive — avoids double-counting vertices.
-        let crosses = ((yi > y) != (yj > y))
-            && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+        let crosses = ((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
         if crosses {
             inside = !inside;
         }
@@ -79,12 +78,7 @@ fn is_left(x0: f64, y0: f64, x1: f64, y1: f64, x: f64, y: f64) -> f64 {
 ///
 /// Inside the exterior and outside every hole ⇒ true. Hole rings are
 /// assumed valid (contained, non-overlapping) and are not validated.
-pub fn point_in_polygon(
-    x: f64,
-    y: f64,
-    exterior: &[[f64; 2]],
-    holes: &[&[[f64; 2]]],
-) -> bool {
+pub fn point_in_polygon(x: f64, y: f64, exterior: &[[f64; 2]], holes: &[&[[f64; 2]]]) -> bool {
     if !point_in_ring(x, y, exterior) {
         return false;
     }
@@ -238,14 +232,26 @@ mod tests {
 
     #[test]
     fn on_edge_detects_mid_edge() {
-        let ring = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0], [0.0, 0.0]];
+        let ring = [
+            [0.0, 0.0],
+            [10.0, 0.0],
+            [10.0, 10.0],
+            [0.0, 10.0],
+            [0.0, 0.0],
+        ];
         assert!(point_on_ring_edge(5.0, 0.0, &ring, 1e-9));
         assert!(!point_on_ring_edge(5.0, 5.0, &ring, 1e-9));
     }
 
     #[test]
     fn class_boundary_vs_inside() {
-        let exterior = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0], [0.0, 0.0]];
+        let exterior = [
+            [0.0, 0.0],
+            [10.0, 0.0],
+            [10.0, 10.0],
+            [0.0, 10.0],
+            [0.0, 0.0],
+        ];
         let holes: &[&[[f64; 2]]] = &[];
         assert_eq!(
             point_in_polygon_class(5.0, 0.0, &exterior, holes, 1e-9),
@@ -263,7 +269,13 @@ mod tests {
 
     #[test]
     fn flip_y_preserves_abs_area() {
-        let ring = [[10.0, 20.0], [50.0, 20.0], [50.0, 60.0], [10.0, 60.0], [10.0, 20.0]];
+        let ring = [
+            [10.0, 20.0],
+            [50.0, 20.0],
+            [50.0, 60.0],
+            [10.0, 60.0],
+            [10.0, 20.0],
+        ];
         let flipped = flip_y(&ring, 4096.0);
         assert!((signed_area(&ring).abs() - signed_area(&flipped).abs()).abs() < 1e-9);
     }

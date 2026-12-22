@@ -82,3 +82,17 @@ jobs:
         env:
           MERIDIAN_ACQUIRE_BIN: native/go/meridian-acquire/meridian-acquire
         run: python scripts/verify_native_cli.py
+
+  go-vulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+      - name: govulncheck (meridian-hash)
+        working-directory: native/go/meridian-hash
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - name: govulncheck (meridian-acquire)
+        working-directory: native/go/meridian-acquire
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
