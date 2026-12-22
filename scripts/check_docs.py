@@ -136,7 +136,7 @@ def check_adr_headers(root: Path = ROOT) -> list[str]:
         status_lines = [
             line for line in text.splitlines() if ADR_STATUS_LINE_ANY.match(line)
         ]
-        canon = [l for l in status_lines if ADR_STATUS_LINE_CANON.match(l)]
+        canon = [s for s in status_lines if ADR_STATUS_LINE_CANON.match(s)]
         for line in status_lines:
             if not line.startswith("- **Status:**"):
                 errs.append(
