@@ -28,6 +28,34 @@ SUBJECT_RE = re.compile(
 )
 
 MERGE_RE = re.compile(r"^Merge\b")
+PR_SUFFIX_RE = re.compile(r"\(#\d+\)\s*$")
+
+
+def is_pr_commit_subject(subject: str) -> bool:
+    """True when a commit on main looks like a PR merge/squash commit."""
+    text = subject.strip()
+    if not text:
+        return False
+    return bool(MERGE_RE.match(text) or PR_SUFFIX_RE.search(text))
+
+
+def flag_non_pr_commits(
+    subjects: Iterable[tuple[str, str]],
+) -> tuple[int, list[str]]:
+    """Report-only check flagging direct non-PR commits on main (#64)."""
+    lines: list[str] = []
+    flagged = 0
+    total = 0
+    for sha, subject in subjects:
+        total += 1
+        short = sha[:12] if sha else "-"
+        if not is_pr_commit_subject(subject):
+            flagged += 1
+            lines.append(
+                f"REPORT  {short}: direct non-PR commit on main (no (#N) suffix or Merge) -> {subject!r}"
+            )
+    lines.append(f"\nmain non-PR commit report: total={total} direct_non_pr={flagged}")
+    return flagged, lines
 
 
 def classify_subject(subject: str) -> str:
@@ -109,6 +137,16 @@ def main(argv: list[str] | None = None) -> int:
         help="check a single subject (repeatable); skips git",
     )
     parser.add_argument(
+        "--pr-title",
+        dest="pr_title",
+        help="check a pull request title (may be combined with --range)",
+    )
+    parser.add_argument(
+        "--report-non-pr-main",
+        action="store_true",
+        help="report-only mode: flag direct commits on main without (#N) PR suffix (exits 0)",
+    )
+    parser.add_argument(
         "--strict",
         action="store_true",
         help="exit 1 when any subject is non-conforming",
@@ -118,21 +156,30 @@ def main(argv: list[str] | None = None) -> int:
     if args.message and args.commit_range:
         print("FAIL  use either --message or --range, not both", file=sys.stderr)
         return 2
-    if not args.message and not args.commit_range:
-        print("FAIL  provide --range or --message", file=sys.stderr)
+    if not args.message and not args.commit_range and not args.pr_title:
+        print("FAIL  provide --range, --message, or --pr-title", file=sys.stderr)
         return 2
 
+    subjects: list[tuple[str, str]] = []
+    if args.pr_title:
+        subjects.append(("PR-TITLE", args.pr_title))
     if args.message:
-        subjects = [("", m) for m in args.message]
-    else:
+        subjects.extend(("", m) for m in args.message)
+    elif args.commit_range:
         try:
-            subjects = read_range_subjects(args.commit_range)
+            subjects.extend(read_range_subjects(args.commit_range))
         except (OSError, subprocess.CalledProcessError) as exc:
             print(f"FAIL  git log failed: {exc}", file=sys.stderr)
             return 2
 
     if not subjects:
         print("ok  no commits in range")
+        return 0
+
+    if args.report_non_pr_main:
+        _, lines = flag_non_pr_commits(subjects)
+        for line in lines:
+            print(line)
         return 0
 
     bad, lines = format_report(subjects, strict=args.strict)

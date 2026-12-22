@@ -70,6 +70,32 @@ class CommitMessageConventionTests(unittest.TestCase):
         )
         self.assertEqual(code, 0)
 
+    def test_pr_title_strict_enforced(self):
+        self.assertEqual(
+            self.mod.main(["--pr-title", "fix(#64): enforce strict PR checks", "--strict"]),
+            0,
+        )
+        self.assertEqual(
+            self.mod.main(["--pr-title", "update workflow", "--strict"]),
+            1,
+        )
+
+    def test_flag_non_pr_commits_report_only(self):
+        flagged, lines = self.mod.flag_non_pr_commits([
+            ("aaa111111111", "fix(#64): enforce strict PR checks (#150)"),
+            ("bbb222222222", "Merge pull request #151 from foo/bar"),
+            ("ccc333333333", "feat(GEO-0015): direct push to main"),
+        ])
+        self.assertEqual(flagged, 1)
+        self.assertTrue(any("ccc333333333" in ln for ln in lines))
+        self.assertEqual(
+            self.mod.main([
+                "--message", "feat(GEO-0015): direct push to main",
+                "--report-non-pr-main",
+            ]),
+            0,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
