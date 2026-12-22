@@ -5,7 +5,7 @@ MERIDIAN_RATELIMIT_RESERVE above 1.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from .rate_limit_plan import plan_sdk_rate_limits
 

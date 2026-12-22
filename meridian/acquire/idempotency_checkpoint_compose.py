@@ -4,7 +4,8 @@ File-lease model retained — no message bus; does not invent completions.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from typing import Any
+from collections.abc import Mapping, Sequence
 
 from .checkpoint import plan_checkpoint_recovery
 from .idempotency_store import plan_idempotency_filter

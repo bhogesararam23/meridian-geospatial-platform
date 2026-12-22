@@ -6,7 +6,7 @@ activate tilesets or claim browser screenshots.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 CHAIN_STEPS = (

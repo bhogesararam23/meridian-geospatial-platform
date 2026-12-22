@@ -5,7 +5,7 @@ DR runbook plan. Does not execute failover.
 """
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 from .backup_plan import plan_backup_pitr, score_backup_pitr
 from .deploy_plan import plan_graceful_deploy, score_deploy_evidence

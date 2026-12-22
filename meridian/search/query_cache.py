@@ -9,7 +9,8 @@ import hashlib
 import json
 import time
 from collections import OrderedDict
-from typing import Any, Mapping
+from typing import Any
+from collections.abc import Mapping
 
 
 def normalize_cache_key(

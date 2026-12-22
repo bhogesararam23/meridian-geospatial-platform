@@ -7,7 +7,7 @@ tunnel grade-separation — those require admitted sources with provenance.
 from __future__ import annotations
 
 import math
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def grade_from_elevations(

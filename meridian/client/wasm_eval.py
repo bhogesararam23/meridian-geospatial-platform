@@ -5,7 +5,7 @@ versus the existing WebGL2 + Worker decode stack.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 
 CANDIDATES = (

@@ -5,7 +5,7 @@ import json
 import sys
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,7 +16,7 @@ from meridian.freshness import diff_geojson_snapshots, evaluate_staleness  # noq
 
 class FreshnessDiffAndStalenessTest(unittest.TestCase):
     def test_evaluate_staleness_fresh_aging_stale_unknown(self):
-        now = datetime(2026, 12, 21, 12, 0, tzinfo=timezone.utc)
+        now = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
         self.assertEqual(evaluate_staleness("2026-12-20T12:00:00Z", "daily", now=now)["status"], "fresh")
         self.assertEqual(evaluate_staleness("2026-12-10T12:00:00Z", "weekly", now=now)["status"], "aging")
         self.assertEqual(evaluate_staleness("2025-01-01T00:00:00Z", "annual", now=now)["status"], "stale")

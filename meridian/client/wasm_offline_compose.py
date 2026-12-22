@@ -4,7 +4,7 @@ Does not scaffold crates or rewrite WebGL2 without measured benefit.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .offline_cache_compose import compose_offline_cache
 from .wasm_eval import gate_wasm_adoption, inventory_wasm_candidates

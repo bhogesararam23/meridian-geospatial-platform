@@ -5,7 +5,8 @@ production COG workflows; this planner only schedules kwargs.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from typing import Any
+from collections.abc import Mapping, Sequence
 
 from .mosaic_plan import attach_path, build_mosaic_plan
 

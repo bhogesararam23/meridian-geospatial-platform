@@ -5,7 +5,7 @@ translations or live A/B results.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .relevance_eval import evaluate_suite
 

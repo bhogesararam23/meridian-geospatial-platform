@@ -5,7 +5,7 @@ results or adopting SIMD/C++ scaffolds.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .native_surface import ENGINE_GROUPS, inventory_engine_surface
 

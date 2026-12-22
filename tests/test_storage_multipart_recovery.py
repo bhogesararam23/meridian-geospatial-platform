@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from unittest.mock import MagicMock
 
 from meridian.storage import S3Store
@@ -25,7 +25,7 @@ class MultipartRecoveryTest(unittest.TestCase):
                 {
                     "Key": "artifacts/routing/a" + "0" * 63,
                     "UploadId": "u1",
-                    "Initiated": datetime(2026, 1, 1, tzinfo=timezone.utc),
+                    "Initiated": datetime(2026, 1, 1, tzinfo=UTC),
                     "StorageClass": "STANDARD",
                 },
             ],
@@ -38,8 +38,8 @@ class MultipartRecoveryTest(unittest.TestCase):
 
     def test_abort_stale_dry_run_and_execute(self):
         store = self._store()
-        old = datetime(2026, 1, 1, tzinfo=timezone.utc)
-        young = datetime(2026, 6, 1, 12, 0, tzinfo=timezone.utc)
+        old = datetime(2026, 1, 1, tzinfo=UTC)
+        young = datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
         store._s3.list_multipart_uploads.return_value = {
             "Uploads": [
                 {"Key": "artifacts/old", "UploadId": "old",

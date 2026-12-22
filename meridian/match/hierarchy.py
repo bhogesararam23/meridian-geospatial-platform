@@ -6,7 +6,8 @@ but agree on admin1/country.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from typing import Any
+from collections.abc import Mapping, Sequence
 
 from .conflicts import normalize_assertion
 

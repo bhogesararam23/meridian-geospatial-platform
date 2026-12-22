@@ -6,7 +6,7 @@ import json
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,10 +76,10 @@ def main() -> int:
             "Toy undirected CH — research only; not production CH/CRP "
             "and not wired into the router."
         ),
-        "ts": datetime.now(timezone.utc).isoformat(),
+        "ts": datetime.now(UTC).isoformat(),
     }
     RESULTS.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     path = RESULTS / f"ch_native_parity_{stamp}.json"
     path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"wrote": str(path.relative_to(ROOT)).replace("\\", "/"),

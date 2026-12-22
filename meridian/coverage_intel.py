@@ -6,7 +6,9 @@ coverage cell / generation tables; does not replace XYZ cell IDs.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any
+from collections.abc import Mapping
+from datetime import UTC
 
 
 def summarize_layer_rows(rows: list[Mapping[str, Any]]) -> dict:
@@ -212,14 +214,14 @@ def freshness_report(
     Rows missing ``updated_at`` are ``unknown_age`` — not assumed fresh.
     ``as_of`` is an ISO date/datetime string; defaults to UTC now.
     """
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     if as_of:
         now = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
     else:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
     if now.tzinfo is None:
-        now = now.replace(tzinfo=timezone.utc)
+        now = now.replace(tzinfo=UTC)
     fresh, stale, unknown = [], [], []
     for r in rows:
         if not isinstance(r, Mapping):
@@ -237,7 +239,7 @@ def freshness_report(
             unknown.append(key)
             continue
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         age_days = (now - ts).total_seconds() / 86400.0
         slot = {"key": key, "updated_at": str(upd), "age_days": round(age_days, 2)}
         if age_days > stale_after_days:

@@ -5,7 +5,7 @@ them into asserted facts. This module only classifies and reports.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .directionality import normalize_oneway
 

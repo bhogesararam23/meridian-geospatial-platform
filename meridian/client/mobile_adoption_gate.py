@@ -5,7 +5,7 @@ is adopted. Does not create native projects.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .desktop_adoption_gate import gate_desktop_adoption
 

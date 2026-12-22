@@ -4,7 +4,7 @@ Never sets simd_adopted or cxx_scaffold true from this composition alone.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .native_simd_eval import (
     evaluate_cxx_case,

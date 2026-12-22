@@ -4,7 +4,7 @@ Does not invent digests, copy blobs, or activate tilesets.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .artifact_locality import plan_artifact_placement
 from .vector_tile_jobs import plan_distributed_vector_tiles

@@ -5,7 +5,7 @@ XYZ with H3/S2.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from meridian.geo_compute.region_plan import plan_xyz_regions
 

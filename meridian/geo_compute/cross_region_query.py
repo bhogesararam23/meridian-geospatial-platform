@@ -5,7 +5,7 @@ per-region cards without loading global payloads into RAM.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .cross_region import regions_for_bbox, regions_for_point
 from .cross_region_aggregate import aggregate_region_results

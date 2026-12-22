@@ -4,7 +4,7 @@ Composes multires_plan with verify_chain without activating tilesets.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from .multires_plan import plan_multires_pyramid
 from .verify_chain import plan_verify_chain

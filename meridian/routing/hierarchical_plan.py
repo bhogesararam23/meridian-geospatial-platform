@@ -9,7 +9,7 @@ opt-in research paths and are not production-wired here.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def plan_partitioned_route(

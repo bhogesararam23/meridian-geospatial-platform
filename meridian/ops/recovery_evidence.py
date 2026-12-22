@@ -6,7 +6,8 @@ and passes structural checks. This module never invents evidence.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
+from collections.abc import Mapping
 
 
 REQUIRED_PITR_FIELDS = (

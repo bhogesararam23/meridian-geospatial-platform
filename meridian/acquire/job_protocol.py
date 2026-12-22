@@ -11,7 +11,8 @@ import json
 import time
 import uuid
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
+from collections.abc import Mapping, Sequence
 
 
 PROTOCOL_VERSION = "meridian-job-v1"

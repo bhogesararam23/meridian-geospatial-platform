@@ -16,7 +16,7 @@ A dataset card is acquisition-eligible only when ALL hold:
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 ELIGIBLE_ADMISSION = {"accepted", "accepted_with_restrictions"}
 ELIGIBLE_DOMAINS = {"open", "sharealike"}
@@ -31,7 +31,7 @@ def _parse_iso_utc(value: str | None) -> datetime | None:
     if s.endswith("Z"):
         s = s[:-1] + "+00:00"
     dt = datetime.fromisoformat(s)
-    return dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(UTC) if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 class PolicyDenied(Exception):
@@ -68,9 +68,9 @@ def check_eligibility(card: dict, *, now: datetime | None = None) -> list[str]:
             reasons.append("rule_admitted requires evidence observation timestamp")
         exp = _parse_iso_utc(ver_block.get("expires_at"))
         if exp is not None:
-            ref = now if now is not None else datetime.now(timezone.utc)
+            ref = now if now is not None else datetime.now(UTC)
             if ref.tzinfo is None:
-                ref = ref.replace(tzinfo=timezone.utc)
+                ref = ref.replace(tzinfo=UTC)
             if ref >= exp:
                 reasons.append(f"rule_admitted evidence expired at {ver_block.get('expires_at')}")
     else:

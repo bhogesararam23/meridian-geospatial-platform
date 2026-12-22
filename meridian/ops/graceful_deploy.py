@@ -6,7 +6,7 @@ success or executing swaps.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from .deploy_plan import plan_graceful_deploy
 from .rollback_plan import plan_graceful_rollback

@@ -4,7 +4,7 @@ Scores measured CH evidence without enabling toy CH in HTTP routers.
 """
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 
 REQUIRED_EVIDENCE = (

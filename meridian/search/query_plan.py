@@ -6,7 +6,7 @@ into memory or inventing generation membership.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def _norm_countries(countries: Sequence[str] | None) -> list[str]:

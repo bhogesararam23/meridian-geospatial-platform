@@ -9,7 +9,8 @@ from __future__ import annotations
 import json
 import threading
 from pathlib import Path
-from typing import Any, Callable, Mapping
+from typing import Any
+from collections.abc import Callable, Mapping
 
 from meridian.acquire.leases import FileLeaseManager
 from meridian.acquire.scheduler import AcquireScheduler, TicketFn

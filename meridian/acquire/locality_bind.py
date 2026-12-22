@@ -4,7 +4,7 @@ Helpers only — does not start workers or move artifacts.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from meridian.geo_compute.locality import (
     plan_locality_assignments,

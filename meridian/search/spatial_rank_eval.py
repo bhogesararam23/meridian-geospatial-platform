@@ -5,7 +5,7 @@ membership. Pair with relevance_eval for text MRR.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def evaluate_spatial_rank_case(case: Mapping) -> dict:

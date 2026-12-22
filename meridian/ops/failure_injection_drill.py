@@ -5,7 +5,7 @@ Acquire ``wrap_worker`` remains the execution harness when tests run.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from .failure_drill import plan_failure_drill
 from .recovery_evidence import ops_readiness

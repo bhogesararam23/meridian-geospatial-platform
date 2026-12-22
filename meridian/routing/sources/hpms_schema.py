@@ -23,7 +23,8 @@ specific NTAD/HPMS redistribution card before any product use.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any
+from collections.abc import Mapping
 
 # Not an admission. Evaluation vocabulary only.
 SOURCE_ID = "fhwa_hpms_arnold"

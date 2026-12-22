@@ -5,7 +5,7 @@ without inventing quotas or enabling production reserve changes.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 DEFAULT_HINTS = (

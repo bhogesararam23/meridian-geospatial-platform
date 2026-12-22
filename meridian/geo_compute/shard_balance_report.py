@@ -5,7 +5,7 @@ or materializing planet lists.
 """
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 from .spatial_shard import summarize_shard_balance
 

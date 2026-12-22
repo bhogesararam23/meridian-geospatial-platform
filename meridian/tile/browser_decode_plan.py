@@ -5,7 +5,7 @@ gates. Does not run the renderer or claim FPS.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from meridian.client.decode_offload_plan import plan_decode_offload
 from .verify_chain import plan_verify_chain

@@ -7,7 +7,7 @@ border-overlay protocol. Does not invent directionality or write packages.
 from __future__ import annotations
 
 from heapq import heappop, heappush
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def node_quadrant(lon: float, lat: float, mid_lon: float, mid_lat: float) -> int:

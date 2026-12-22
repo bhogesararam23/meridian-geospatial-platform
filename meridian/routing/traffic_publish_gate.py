@@ -5,7 +5,7 @@ or inventing speeds. OSM evaluation_only feeds stay refused.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .traffic_boundary import plan_traffic_coupling, validate_traffic_feed
 

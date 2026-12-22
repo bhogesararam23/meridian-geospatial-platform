@@ -5,7 +5,7 @@ inventing digests.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from meridian.archive.content_addressed_tile_store import plan_tile_cas_puts
 from .verify_chain import plan_verify_chain

@@ -6,7 +6,7 @@ entity ids or claims an index was rebuilt.
 """
 from __future__ import annotations
 
-from typing import Iterable, Sequence
+from collections.abc import Iterable, Sequence
 
 
 def _norm_ids(ids: Sequence[str] | Iterable[str] | None) -> list[str]:

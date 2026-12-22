@@ -5,7 +5,7 @@ caller-supplied per-lang candidate pools. Does not invent translations.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def plan_language_fanout(

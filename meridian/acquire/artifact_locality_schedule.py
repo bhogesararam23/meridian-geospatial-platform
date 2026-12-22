@@ -5,7 +5,7 @@ without a message bus or blob copies.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from meridian.geo_compute.locality import plan_locality_assignments
 from .distributed_schedule import plan_distributed_schedule

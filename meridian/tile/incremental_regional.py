@@ -5,7 +5,7 @@ tilesets.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from .incremental_rebuild import plan_incremental_rebuild
 from .regional_publication import plan_regional_publication

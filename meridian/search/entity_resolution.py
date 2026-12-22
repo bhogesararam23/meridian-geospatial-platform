@@ -6,7 +6,7 @@ location without inventing entities or asserting merges.
 from __future__ import annotations
 
 import math
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def _norm_name(text: str) -> str:

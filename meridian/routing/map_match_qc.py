@@ -6,7 +6,8 @@ statistics. Does not invent sigma, device models, or road-class priors.
 from __future__ import annotations
 
 import math
-from typing import Any, Mapping
+from typing import Any
+from collections.abc import Mapping
 
 
 def _matched_rows(result: Mapping[str, Any]) -> list[dict]:

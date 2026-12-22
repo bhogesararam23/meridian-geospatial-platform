@@ -5,7 +5,7 @@ or inventing completions.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .checkpoint import plan_checkpoint_recovery
 from .distributed_schedule import plan_distributed_schedule

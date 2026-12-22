@@ -5,7 +5,7 @@ digests should be present on which worker homes. Does not copy blobs.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .locality import plan_locality_assignments
 

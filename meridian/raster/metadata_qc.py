@@ -6,7 +6,8 @@ Does not open datasets in this module.
 from __future__ import annotations
 
 import math
-from typing import Any, Mapping, Sequence
+from typing import Any
+from collections.abc import Mapping, Sequence
 
 
 def validate_band_scale_offset(bands: Sequence[Mapping[str, Any]]) -> dict:

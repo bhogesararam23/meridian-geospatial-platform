@@ -5,7 +5,7 @@ inventing DEM values.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .cog_catalogue import inventory_cog_catalogue
 from .mosaic_plan import build_mosaic_plan

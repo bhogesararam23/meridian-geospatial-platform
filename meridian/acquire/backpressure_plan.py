@@ -5,7 +5,7 @@ caller-supplied budgets. Does not authorize datasets or invent load.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def plan_backpressure(

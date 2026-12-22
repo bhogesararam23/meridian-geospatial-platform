@@ -5,7 +5,8 @@ exercised without flaky networks. Never bypasses authorization.
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Mapping, MutableMapping, Sequence
+from typing import Any
+from collections.abc import Callable, Mapping, MutableMapping, Sequence
 
 from meridian.acquire import job_protocol as JP
 

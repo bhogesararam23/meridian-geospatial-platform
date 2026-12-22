@@ -5,7 +5,8 @@ coordinates, feature geometries, or claiming a live subscription bus.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any
+from collections.abc import Mapping
 
 
 def _key(row: Mapping[str, Any]) -> str:

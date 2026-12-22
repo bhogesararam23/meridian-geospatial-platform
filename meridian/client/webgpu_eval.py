@@ -5,7 +5,7 @@ scaffold WebGPU renderers.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from .platform_strategy import gate_adoption
 

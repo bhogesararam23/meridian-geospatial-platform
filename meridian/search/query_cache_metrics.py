@@ -5,7 +5,7 @@ timings or enabling TTL by default (default TTL remains 0).
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def summarize_cache_samples(samples: Sequence[Mapping]) -> dict:

@@ -4,7 +4,7 @@ Does not invent reflectance calibration or acquisition times.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .temporal_catalogue import inventory_temporal_assets, plan_temporal_pairs
 from .vegetation_catalogue import (

@@ -4,7 +4,7 @@ Fixture MRR/hit@k only — not live A/B; does not invent place membership.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .entity_resolve_eval import evaluate_entity_resolution_suite
 from .spatial_rank_eval import evaluate_spatial_rank_suite

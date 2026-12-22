@@ -5,7 +5,7 @@ owners or opening a message bus.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .parallel_schedule import plan_parallel_schedule
 from .worker_recovery import plan_worker_recovery

@@ -37,7 +37,8 @@ def build_gpkg(layers=("places",)) -> bytes:
     """Minimal valid GeoPackage with one point layer per name."""
     io.BytesIO()
     # sqlite needs a real file path; use tempfile via tempfile module
-    import tempfile, os
+    import tempfile
+    import os
     fd, path = tempfile.mkstemp(suffix=".gpkg")
     os.close(fd)
     try:
@@ -128,7 +129,8 @@ def build_geoparquet() -> bytes:
 def build_shapefile_zip() -> bytes:
     """Real shapefile set (shp/shx/dbf/prj) zipped in memory."""
     import shapefile as shp_mod
-    import tempfile, os
+    import tempfile
+    import os
 
     tmp = tempfile.mkdtemp()
     base = os.path.join(tmp, "test")
@@ -200,7 +202,8 @@ class GpkgAdapterTest(unittest.TestCase):
                             for r in recs))
 
     def test_non_gpkg_rejected(self):
-        import tempfile, os
+        import tempfile
+        import os
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         try:
@@ -237,7 +240,8 @@ class GeoParquetAdapterTest(unittest.TestCase):
         self.assertTrue(any("positional fallback" in w for w in warns))
 
     def test_missing_geo_metadata_rejected(self):
-        import pyarrow as pa, pyarrow.parquet as pq
+        import pyarrow as pa
+        import pyarrow.parquet as pq
         buf = io.BytesIO()
         pq.write_table(pa.table({"a": [1]}), buf)
         with self.assertRaises(ValueError):
@@ -265,7 +269,8 @@ class ShapefileAdapterTest(unittest.TestCase):
         self.assertEqual(recs[0].geometry["axis_order"], "lon_lat")
 
     def test_unknown_prj_passed_through_unlabeled_axis(self):
-        import io, zipfile
+        import io
+        import zipfile
         buf = io.BytesIO()
         # reuse fixture but swap prj for an unrecognized projected CRS
         with zipfile.ZipFile(io.BytesIO(self.data), "r") as zin, \
@@ -284,7 +289,8 @@ class ShapefileAdapterTest(unittest.TestCase):
         """Review 2: real-world DBFs are cp1252, not utf-8. A high-byte
         char must degrade to replacement chars + warning, not kill the
         whole extraction."""
-        import io, zipfile
+        import io
+        import zipfile
         buf = io.BytesIO()
         with zipfile.ZipFile(io.BytesIO(self.data), "r") as zin, \
                 zipfile.ZipFile(buf, "w") as zout:

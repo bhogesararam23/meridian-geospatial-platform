@@ -5,7 +5,7 @@ values or opening datasets.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .terrain_plan import KNOWN_KINDS, build_terrain_plan
 

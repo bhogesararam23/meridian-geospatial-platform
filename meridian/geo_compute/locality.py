@@ -6,7 +6,7 @@ NATS/gRPC and no automatic data movement.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .region_plan import lonlat_to_tile, tile_bounds_deg
 

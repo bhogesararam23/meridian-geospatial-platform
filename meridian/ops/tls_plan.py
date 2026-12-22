@@ -5,7 +5,7 @@ complete without ``ops.recovery_evidence`` handshake artifacts.
 """
 from __future__ import annotations
 
-from typing import Mapping
+from collections.abc import Mapping
 
 
 STEPS = (

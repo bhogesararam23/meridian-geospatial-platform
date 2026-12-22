@@ -5,7 +5,7 @@ hints without inventing edge cuts or enabling production CH/ALT.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def plan_graph_partitions(

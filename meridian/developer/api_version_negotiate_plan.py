@@ -5,7 +5,7 @@ sandboxes.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 
 def plan_api_version_negotiate(

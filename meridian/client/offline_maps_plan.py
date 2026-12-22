@@ -5,7 +5,7 @@ bounded offline pack. Does not download tiles or activate tilesets.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .artifact_cache_plan import plan_cache_residency
 from meridian.tile.verify_chain import plan_verify_chain

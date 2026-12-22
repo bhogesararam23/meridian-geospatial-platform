@@ -5,7 +5,7 @@ edges or claiming full-network coverage.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def classify_route_result(doc: Mapping | None) -> dict:

@@ -6,7 +6,7 @@ or bike lanes.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .access_inventory import inventory_edge_access, soft_mode_readiness
 from .speed_profile_inventory import inventory_speed_profiles

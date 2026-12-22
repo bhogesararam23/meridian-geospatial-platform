@@ -5,7 +5,7 @@ bus. Does not bypass dataset authorization or invent worker capacity.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .idempotency_store import plan_idempotency_filter
 from .backpressure_plan import plan_backpressure

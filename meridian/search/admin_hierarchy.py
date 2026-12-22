@@ -5,7 +5,7 @@ not invent jurisdictions or load PostGIS boundaries.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def index_edges(edges: Sequence[Mapping]) -> dict:

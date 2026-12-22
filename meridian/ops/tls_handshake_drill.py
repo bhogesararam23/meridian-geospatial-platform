@@ -5,7 +5,7 @@ success from config alone.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from .tls_plan import plan_tls_deployment
 from .recovery_evidence import evaluate_tls_evidence

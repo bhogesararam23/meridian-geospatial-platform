@@ -6,7 +6,7 @@ without inventing sidewalks, bike lanes, or transit schedules.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from . import costing
 

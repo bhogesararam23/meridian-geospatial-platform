@@ -5,7 +5,7 @@ production_ready or inventing sidewalks/cycleways.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .mode_profile_inventory import inventory_mode_profiles, gate_mode_enablement
 from .soft_mode_gate import evaluate_soft_mode_gate

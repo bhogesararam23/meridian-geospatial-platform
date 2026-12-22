@@ -4,7 +4,7 @@ Never wires CH into HTTP routers or invents DE-scale speedups.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .ch_publish_gate import gate_ch_publish
 from .hierarchical_bakeoff import (

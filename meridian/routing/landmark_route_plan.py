@@ -5,7 +5,7 @@ Does not enable production routers or invent MRALT01 digests.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .landmark_inventory import inventory_landmarks, gate_alt_enablement
 

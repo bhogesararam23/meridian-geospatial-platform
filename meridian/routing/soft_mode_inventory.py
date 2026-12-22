@@ -5,7 +5,7 @@ fields Meridian already carries on edges and which remain absent.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 # Fields the routing topology may already expose (TIGER-oriented).
 KNOWN_EDGE_FIELDS = (

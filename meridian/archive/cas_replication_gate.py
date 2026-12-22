@@ -5,7 +5,7 @@ digests. Local verify stays opt-in via caller-supplied archive_root.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .replication_plan import plan_replication
 

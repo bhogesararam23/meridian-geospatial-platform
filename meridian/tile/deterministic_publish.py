@@ -5,7 +5,7 @@ tilesets or inventing digests.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .deterministic_archive import build_tile_manifest
 from .regional_publication import plan_regional_publication

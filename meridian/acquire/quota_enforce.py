@@ -4,7 +4,7 @@ Planning/enforcement helpers only — does not authorize datasets.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from meridian.ops.quota_plan import plan_source_quotas
 

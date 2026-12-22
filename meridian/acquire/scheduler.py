@@ -13,7 +13,8 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any
+from collections.abc import Callable, Mapping, Sequence
 
 from meridian.acquire.leases import FileLeaseManager
 from meridian.acquire.rate_policy import DEFAULT_RATE_PER_SEC

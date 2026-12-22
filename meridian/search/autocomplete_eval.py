@@ -5,7 +5,8 @@ Does not hit PostGIS and does not invent live traffic quality claims.
 """
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from typing import Any
+from collections.abc import Mapping, Sequence
 
 from .relevance_eval import hit_at_k, reciprocal_rank
 

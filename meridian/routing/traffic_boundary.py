@@ -5,7 +5,7 @@ traffic feeds. Does not invent speeds or enable traffic in production.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 REQUIRED_TRAFFIC_FIELDS = (

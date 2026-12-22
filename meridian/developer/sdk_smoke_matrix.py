@@ -5,7 +5,7 @@ raising MERIDIAN_RATELIMIT_RESERVE.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .fixture_pack import inventory_fixture_pack
 from .api_contract import inventory_api_contracts

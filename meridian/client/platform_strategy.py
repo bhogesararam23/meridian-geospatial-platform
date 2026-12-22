@@ -5,7 +5,7 @@ Tauri / Electron / native. Does not scaffold rewrites or claim adoption.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 CANDIDATES = (

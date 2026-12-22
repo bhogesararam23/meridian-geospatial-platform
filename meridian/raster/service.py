@@ -24,7 +24,7 @@ import hashlib
 import os
 import shutil
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 from psycopg.types.json import Jsonb
@@ -253,7 +253,7 @@ def build_metadata(path: str, *, acquired_at: str | None = None,
         "overviews": sorted({o for ovs in info["overviews"].values()
                              for o in ovs}),
         "acquired_at": acquired_at or datetime.now(
-            timezone.utc).isoformat(),
+            UTC).isoformat(),
         "processing": {"software": "meridian-raster",
                        "version": "1.0",
                        "parameters": processing_params or {},

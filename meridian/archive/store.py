@@ -20,7 +20,8 @@ import os
 import re
 import time
 from pathlib import Path
-from typing import BinaryIO, Iterator
+from typing import BinaryIO
+from collections.abc import Iterator
 
 GENESIS = "0" * 64
 CHUNK = 1024 * 1024
@@ -137,7 +138,7 @@ class ArchiveStore:
             pass
 
     def ledger_entries(self) -> Iterator[dict]:
-        with open(self.ledger_path, "r", encoding="utf-8") as f:
+        with open(self.ledger_path, encoding="utf-8") as f:
             for line in f:
                 if line.strip():
                     yield json.loads(line)

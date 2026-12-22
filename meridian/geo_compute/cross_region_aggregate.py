@@ -5,7 +5,7 @@ loading global payloads into one process.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 def aggregate_region_results(

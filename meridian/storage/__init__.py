@@ -22,6 +22,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
+from datetime import UTC
 
 
 def sha256_hex(data: bytes) -> str:
@@ -436,12 +437,12 @@ class S3Store:
         Default is dry-run. Never deletes completed objects — only
         abandons incomplete multipart sessions.
         """
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         inv = self.inventory_incomplete_uploads(prefix=prefix)
-        now_dt = now if now is not None else datetime.now(timezone.utc)
+        now_dt = now if now is not None else datetime.now(UTC)
         if getattr(now_dt, "tzinfo", None) is None:
-            now_dt = now_dt.replace(tzinfo=timezone.utc)
+            now_dt = now_dt.replace(tzinfo=UTC)
         stale = []
         kept = []
         for row in inv["uploads"]:
@@ -452,7 +453,7 @@ class S3Store:
                 if hasattr(initiated, "timestamp"):
                     initiated_dt = initiated
                     if initiated_dt.tzinfo is None:
-                        initiated_dt = initiated_dt.replace(tzinfo=timezone.utc)
+                        initiated_dt = initiated_dt.replace(tzinfo=UTC)
                 else:
                     initiated_dt = datetime.fromisoformat(
                         str(initiated).replace("Z", "+00:00"))

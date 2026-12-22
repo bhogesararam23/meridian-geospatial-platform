@@ -4,7 +4,7 @@ Does not wire HTTP map-match or admit soft-mode packages.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .map_match_publish_gate import gate_map_match_publish
 from .offline_package_gate import plan_offline_package_gate, score_offline_package_gate

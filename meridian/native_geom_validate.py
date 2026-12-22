@@ -5,7 +5,7 @@ adopting SIMD/C++.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from meridian.native_surface import inventory_engine_surface
 

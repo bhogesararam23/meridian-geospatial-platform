@@ -5,7 +5,7 @@ success from config alone.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from .backup_plan import plan_backup_pitr
 from .recovery_evidence import evaluate_pitr_evidence

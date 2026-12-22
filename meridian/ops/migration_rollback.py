@@ -5,7 +5,7 @@ Does not execute SQL or claim rollback success from config alone.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 
 REQUIRED_STEPS = (

@@ -52,7 +52,7 @@ def _run_ticket(ticket: dict, *, require_ok: bool = True) -> dict:
     # meridian-acquire exits 1 on ticket failure but still emits JSON on stdout.
     proc = subprocess.run(
         [bin_path], input=json.dumps(ticket).encode(),
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        capture_output=True)
     if not proc.stdout:
         err = (proc.stderr or b"").decode("utf-8", "replace")[:500]
         raise RuntimeError(err or f"go acquire exited {proc.returncode} with empty stdout")
@@ -361,7 +361,7 @@ def run_worker_batch(tickets: list[dict], *, concurrency: int = 4,
             proc = subprocess.run(
                 cmd,
                 input=body.encode(),
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                capture_output=True,
                 timeout=timeout_s)
         finally:
             if tmp_rate:

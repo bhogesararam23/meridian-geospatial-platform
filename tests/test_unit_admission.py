@@ -14,6 +14,7 @@ from db_util import requires_pg, truncate_canonical, fresh_conn  # noqa: E402
 from meridian.acquire import downloader  # noqa: E402
 from meridian.acquire.urlsafety import UrlSafetyError  # noqa: E402
 from meridian.admission import units as U  # noqa: E402
+from datetime import UTC
 
 GJ = "https://www.geoboundaries.org/data/snapshots/x/gbOpen/{}/ADM1/g.geojson"
 PUBLIC_RESOLVER = lambda host, port: ["93.184.216.34"]
@@ -224,11 +225,11 @@ class AdmissionEvidenceHonestyTest(unittest.TestCase):
         )
 
     def test_rule_based_card_is_rule_admitted_and_dated_at_observation(self):
-        from datetime import datetime, timezone
+        from datetime import datetime
         from meridian.acquire.policy import check_eligibility
 
         conn = _StubAdmissionConn(self._row())
-        now_fresh = datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc)
+        now_fresh = datetime(2026, 1, 15, 12, 0, tzinfo=UTC)
         card = U.admitted_unit_card(
             conn, self.base, "NZL-ADM1", GJ.format("NZL"), now=now_fresh
         )
@@ -252,17 +253,17 @@ class AdmissionEvidenceHonestyTest(unittest.TestCase):
         jsonschema.validate(instance=card, schema=self.schema)
 
     def test_stale_admission_is_refused_fail_closed(self):
-        from datetime import datetime, timezone
+        from datetime import datetime
         from meridian.acquire.policy import check_eligibility
 
         conn = _StubAdmissionConn(self._row(expires_at="2026-01-01T00:00:00Z"))
-        after_expiry = datetime(2026, 1, 2, 0, 0, tzinfo=timezone.utc)
+        after_expiry = datetime(2026, 1, 2, 0, 0, tzinfo=UTC)
         with self.assertRaises(PermissionError):
             U.admitted_unit_card(
                 conn, self.base, "NZL-ADM1", GJ.format("NZL"), now=after_expiry
             )
         # Even if materialized earlier, policy gate also rejects expired card
-        before_expiry = datetime(2025, 12, 31, 0, 0, tzinfo=timezone.utc)
+        before_expiry = datetime(2025, 12, 31, 0, 0, tzinfo=UTC)
         card = U.admitted_unit_card(
             conn, self.base, "NZL-ADM1", GJ.format("NZL"), now=before_expiry
         )
@@ -270,9 +271,9 @@ class AdmissionEvidenceHonestyTest(unittest.TestCase):
         self.assertTrue(any("expired" in r for r in reasons), reasons)
 
     def test_re_evaluation_flag_and_unverified_status_refused(self):
-        from datetime import datetime, timezone
+        from datetime import datetime
 
-        now_fresh = datetime(2026, 1, 15, tzinfo=timezone.utc)
+        now_fresh = datetime(2026, 1, 15, tzinfo=UTC)
         with self.assertRaises(PermissionError):
             U.admitted_unit_card(
                 _StubAdmissionConn(self._row(requires_re_evaluation=True)),
@@ -285,10 +286,10 @@ class AdmissionEvidenceHonestyTest(unittest.TestCase):
             )
 
     def test_blanket_dataset_rule_admitted_card_denied_by_policy(self):
-        from datetime import datetime, timezone
+        from datetime import datetime
         from meridian.acquire.policy import check_eligibility
 
-        now_fresh = datetime(2026, 1, 15, tzinfo=timezone.utc)
+        now_fresh = datetime(2026, 1, 15, tzinfo=UTC)
         card = U.admitted_unit_card(
             _StubAdmissionConn(self._row()),
             self.base, "NZL-ADM1", GJ.format("NZL"), now=now_fresh,
@@ -298,10 +299,10 @@ class AdmissionEvidenceHonestyTest(unittest.TestCase):
         self.assertTrue(any("asset scope" in r for r in reasons), reasons)
 
     def test_independently_verified_maps_to_verified(self):
-        from datetime import datetime, timezone
+        from datetime import datetime
         from meridian.acquire.policy import check_eligibility
 
-        now_fresh = datetime(2026, 1, 15, tzinfo=timezone.utc)
+        now_fresh = datetime(2026, 1, 15, tzinfo=UTC)
         card = U.admitted_unit_card(
             _StubAdmissionConn(self._row(verification_status="independently_verified")),
             self.base, "NZL-ADM1", GJ.format("NZL"), now=now_fresh,

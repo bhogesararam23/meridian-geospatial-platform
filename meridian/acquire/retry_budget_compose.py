@@ -5,7 +5,7 @@ retries or bypassing authorization.
 """
 from __future__ import annotations
 
-from typing import Mapping, Sequence
+from collections.abc import Mapping, Sequence
 
 from .dlq_plan import plan_retry_budget_gate, plan_dlq_actions
 from .backpressure_plan import plan_backpressure

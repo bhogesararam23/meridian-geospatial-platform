@@ -7,7 +7,7 @@ makespan before enabling any real parallel path.
 from __future__ import annotations
 
 import time
-from typing import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 
 from .shard_plan import plan_shards, shard_balance
 

@@ -18,13 +18,13 @@ produces is marked ``accepted_with_restrictions`` with the attribution duty.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 import hashlib
 import json
 import posixpath
 import re
 import urllib.parse
-from typing import Callable
+from collections.abc import Callable
 
 from ..acquire.downloader import DownloadTooLarge, fetch_bytes
 
@@ -200,14 +200,14 @@ def _to_utc_dt(value: datetime | str | None) -> datetime | None:
     if value is None:
         return None
     if isinstance(value, datetime):
-        return value.astimezone(timezone.utc) if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return value.astimezone(UTC) if value.tzinfo else value.replace(tzinfo=UTC)
     s = str(value).strip()
     if not s:
         return None
     if s.endswith("Z"):
         s = s[:-1] + "+00:00"
     dt = datetime.fromisoformat(s)
-    return dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(UTC) if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 def _iso_utc(value: datetime | str | None) -> str | None:
@@ -227,7 +227,7 @@ def is_admission_stale(adm: dict, *, now: datetime | None = None) -> bool:
     exp = _to_utc_dt(adm.get("expires_at"))
     if exp is None:
         return False
-    ref = _to_utc_dt(now) if now is not None else datetime.now(timezone.utc)
+    ref = _to_utc_dt(now) if now is not None else datetime.now(UTC)
     assert ref is not None
     return ref >= exp
 
@@ -253,7 +253,7 @@ def record_admissions(
     matches, never ``verified``), ``rule_version``, and the actual
     ``observed_at`` timestamp of the upstream evidence.
     """
-    obs_dt = _to_utc_dt(observed_at) or datetime.now(timezone.utc)
+    obs_dt = _to_utc_dt(observed_at) or datetime.now(UTC)
     if expires_at is not None:
         exp_dt = _to_utc_dt(expires_at)
     elif ttl_days is not None:

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from typing import Mapping
+from collections.abc import Mapping
 
 # Recorded on every placement attempt; not counted as feature rejections.
 _NON_REJECTION_REASONS = frozenset({"simplified", "repaired"})

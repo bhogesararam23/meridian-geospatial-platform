@@ -207,7 +207,8 @@ def extract_gpkg(data: bytes, *, layers: list[str] | None = None,
 
 
 def _jsonable(v):
-    import datetime, uuid
+    import datetime
+    import uuid
     if isinstance(v, (datetime.datetime, datetime.date)):
         return v.isoformat()
     if isinstance(v, bytes):
