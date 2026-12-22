@@ -12,7 +12,7 @@
     "bench:decode": "node bench/decode_bench.mjs"
   },
   "dependencies": {
-    "earcut": "^3.0.1"
+    "earcut": "^3.2.5"
   },
   "devDependencies": {
     "playwright": "1.63.0"
