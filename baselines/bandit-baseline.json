@@ -1,19 +1,19 @@
 {
   "errors": [],
-  "generated_at": "2026-12-22T10:54:24Z",
+  "generated_at": "2026-12-22T15:18:32Z",
   "metrics": {
     "_totals": {
-      "CONFIDENCE.HIGH": 81,
+      "CONFIDENCE.HIGH": 78,
       "CONFIDENCE.LOW": 6,
-      "CONFIDENCE.MEDIUM": 25,
+      "CONFIDENCE.MEDIUM": 21,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 83,
-      "SEVERITY.MEDIUM": 29,
+      "SEVERITY.MEDIUM": 22,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 51761,
+      "loc": 51822,
       "nosec": 0,
-      "skipped_tests": 8
+      "skipped_tests": 15
     },
     "meridian/__init__.py": {
       "CONFIDENCE.HIGH": 0,
@@ -770,17 +770,17 @@
       "skipped_tests": 0
     },
     "meridian/cli.py": {
-      "CONFIDENCE.HIGH": 1,
+      "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
       "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 0,
-      "SEVERITY.MEDIUM": 1,
+      "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
       "loc": 1942,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 1
     },
     "meridian/client/__init__.py": {
       "CONFIDENCE.HIGH": 0,
@@ -1396,15 +1396,15 @@
     "meridian/gateway/ratelimit.py": {
       "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
-      "CONFIDENCE.MEDIUM": 2,
+      "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 0,
-      "SEVERITY.MEDIUM": 2,
+      "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
       "loc": 291,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 2
     },
     "meridian/gateway/reserve_analysis.py": {
       "CONFIDENCE.HIGH": 0,
@@ -1422,15 +1422,15 @@
     "meridian/gateway/server.py": {
       "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
-      "CONFIDENCE.MEDIUM": 2,
+      "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 0,
-      "SEVERITY.MEDIUM": 2,
+      "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
       "loc": 887,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 2
     },
     "meridian/geo_compute/__init__.py": {
       "CONFIDENCE.HIGH": 0,
@@ -2442,7 +2442,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 100,
+      "loc": 104,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -2520,7 +2520,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 71,
+      "loc": 74,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -3001,7 +3001,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 70,
+      "loc": 71,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -3027,7 +3027,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 88,
+      "loc": 91,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -3144,7 +3144,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 216,
+      "loc": 218,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -3235,7 +3235,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 138,
+      "loc": 139,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -3586,7 +3586,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 88,
+      "loc": 89,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -3976,7 +3976,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 61,
+      "loc": 64,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -4223,7 +4223,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 104,
+      "loc": 105,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -4917,17 +4917,17 @@
       "skipped_tests": 0
     },
     "scripts/publish_s2_index.py": {
-      "CONFIDENCE.HIGH": 1,
+      "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
       "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 0,
-      "SEVERITY.MEDIUM": 1,
+      "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 74,
+      "loc": 78,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 1
     },
     "scripts/ratelimit_reserve_trial.py": {
       "CONFIDENCE.HIGH": 2,
@@ -4964,7 +4964,7 @@
       "SEVERITY.LOW": 0,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 392,
+      "loc": 426,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -4982,17 +4982,17 @@
       "skipped_tests": 0
     },
     "scripts/s2_index.py": {
-      "CONFIDENCE.HIGH": 1,
+      "CONFIDENCE.HIGH": 0,
       "CONFIDENCE.LOW": 0,
       "CONFIDENCE.MEDIUM": 0,
       "CONFIDENCE.UNDEFINED": 0,
       "SEVERITY.HIGH": 0,
       "SEVERITY.LOW": 0,
-      "SEVERITY.MEDIUM": 1,
+      "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 63,
+      "loc": 67,
       "nosec": 0,
-      "skipped_tests": 0
+      "skipped_tests": 1
     },
     "scripts/serving_rebuild_1_3_checklist.py": {
       "CONFIDENCE.HIGH": 0,
@@ -5061,27 +5061,6 @@
     }
   },
   "results": [
-    {
-      "code": "777         try:\n778             meta = json.loads(urllib.request.urlopen(urllib.request.Request(\n779                 api, headers={\"User-Agent\": \"meridian-admission/1.0\"}), timeout=60).read())\n780         except (urllib.error.URLError, OSError, ValueError) as e:\n",
-      "col_offset": 30,
-      "end_col_offset": 83,
-      "filename": "meridian/cli.py",
-      "issue_confidence": "HIGH",
-      "issue_cwe": {
-        "id": 22,
-        "link": "https://cwe.mitre.org/data/definitions/22.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
-      "line_number": 778,
-      "line_range": [
-        778,
-        779
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b310-urllib-urlopen",
-      "test_id": "B310",
-      "test_name": "blacklist"
-    },
     {
       "code": "150         seen, non_point = conn.execute(\n151             f\"SELECT count(*), count(*) FILTER (WHERE lon IS NULL OR\"\n152             f\" lat IS NULL) FROM ({points_sql}) q\", params).fetchone()\n153         conn.execute(\n",
       "col_offset": 14,
@@ -5248,89 +5227,6 @@
       "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html",
       "test_id": "B608",
       "test_name": "hardcoded_sql_expressions"
-    },
-    {
-      "code": "324         return conn.execute(\n325             f\"SELECT count(*) FROM {table} WHERE {where}\",\n326             params).fetchone()[0]\n",
-      "col_offset": 14,
-      "end_col_offset": 35,
-      "filename": "meridian/gateway/ratelimit.py",
-      "issue_confidence": "MEDIUM",
-      "issue_cwe": {
-        "id": 89,
-        "link": "https://cwe.mitre.org/data/definitions/89.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Possible SQL injection vector through string-based query construction.",
-      "line_number": 325,
-      "line_range": [
-        325
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html",
-      "test_id": "B608",
-      "test_name": "hardcoded_sql_expressions"
-    },
-    {
-      "code": "340         cur = conn.execute(\n341             \"DELETE FROM api_usage_events WHERE ctid IN (\"\n342             \"  SELECT ctid FROM api_usage_events WHERE \" + ue_where +\n343             \"  LIMIT %s)\", ue_params + (batch,))\n",
-      "col_offset": 12,
-      "end_col_offset": 56,
-      "filename": "meridian/gateway/ratelimit.py",
-      "issue_confidence": "MEDIUM",
-      "issue_cwe": {
-        "id": 89,
-        "link": "https://cwe.mitre.org/data/definitions/89.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Possible SQL injection vector through string-based query construction.",
-      "line_number": 341,
-      "line_range": [
-        341,
-        342
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html",
-      "test_id": "B608",
-      "test_name": "hardcoded_sql_expressions"
-    },
-    {
-      "code": "117     host = (bind if bind is not None else os.environ.get(\n118         \"MERIDIAN_GATEWAY_BIND\", \"0.0.0.0\")).strip() or \"0.0.0.0\"\n119     if host in _LOOPBACK_BINDS:\n120         return None\n",
-      "col_offset": 33,
-      "end_col_offset": 42,
-      "filename": "meridian/gateway/server.py",
-      "issue_confidence": "MEDIUM",
-      "issue_cwe": {
-        "id": 605,
-        "link": "https://cwe.mitre.org/data/definitions/605.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Possible binding to all interfaces.",
-      "line_number": 118,
-      "line_range": [
-        117,
-        118
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b104_hardcoded_bind_all_interfaces.html",
-      "test_id": "B104",
-      "test_name": "hardcoded_bind_all_interfaces"
-    },
-    {
-      "code": "117     host = (bind if bind is not None else os.environ.get(\n118         \"MERIDIAN_GATEWAY_BIND\", \"0.0.0.0\")).strip() or \"0.0.0.0\"\n119     if host in _LOOPBACK_BINDS:\n120         return None\n",
-      "col_offset": 56,
-      "end_col_offset": 65,
-      "filename": "meridian/gateway/server.py",
-      "issue_confidence": "MEDIUM",
-      "issue_cwe": {
-        "id": 605,
-        "link": "https://cwe.mitre.org/data/definitions/605.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Possible binding to all interfaces.",
-      "line_number": 118,
-      "line_range": [
-        117,
-        118
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b104_hardcoded_bind_all_interfaces.html",
-      "test_id": "B104",
-      "test_name": "hardcoded_bind_all_interfaces"
     },
     {
       "code": "271         rows = self.conn.execute(\n272             \"SELECT DISTINCT a.subject_id FROM assertions a\"\n273             \" WHERE a.subject_type='entity' AND \"\n274             + (\"a.predicate='name'\" if lit else \"a.predicate=%s\") +\n275             \"   AND a.status='current'\"\n",
@@ -5683,48 +5579,6 @@
       "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html",
       "test_id": "B608",
       "test_name": "hardcoded_sql_expressions"
-    },
-    {
-      "code": "33     from meridian.workflow.worker import Worker\n34     item = json.loads(urllib.request.urlopen(urllib.request.Request(\n35         a.item_url, headers={\"User-Agent\": \"meridian-raster/1.0\"}), timeout=60).read())\n36     need = {\"ndvi\": (\"nir\", \"red\"), \"ndwi\": (\"green\", \"nir\")}[a.index]\n",
-      "col_offset": 22,
-      "end_col_offset": 79,
-      "filename": "scripts/publish_s2_index.py",
-      "issue_confidence": "HIGH",
-      "issue_cwe": {
-        "id": 22,
-        "link": "https://cwe.mitre.org/data/definitions/22.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
-      "line_number": 34,
-      "line_range": [
-        34,
-        35
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b310-urllib-urlopen",
-      "test_id": "B310",
-      "test_name": "blacklist"
-    },
-    {
-      "code": "31     from meridian.raster import indices as ix\n32     item = json.loads(urllib.request.urlopen(urllib.request.Request(\n33         a.item_url, headers={\"User-Agent\": \"meridian-raster/1.0\"}), timeout=60).read())\n34     p = item[\"properties\"]\n",
-      "col_offset": 22,
-      "end_col_offset": 79,
-      "filename": "scripts/s2_index.py",
-      "issue_confidence": "HIGH",
-      "issue_cwe": {
-        "id": 22,
-        "link": "https://cwe.mitre.org/data/definitions/22.html"
-      },
-      "issue_severity": "MEDIUM",
-      "issue_text": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
-      "line_number": 32,
-      "line_range": [
-        32,
-        33
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b310-urllib-urlopen",
-      "test_id": "B310",
-      "test_name": "blacklist"
     }
   ]
 }

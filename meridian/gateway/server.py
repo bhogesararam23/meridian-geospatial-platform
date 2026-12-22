@@ -115,7 +115,7 @@ def insecure_auth_bind_warning(bind: str | None = None) -> str | None:
     if not _auth_disabled():
         return None
     host = (bind if bind is not None else os.environ.get(
-        "MERIDIAN_GATEWAY_BIND", "0.0.0.0")).strip() or "0.0.0.0"
+        "MERIDIAN_GATEWAY_BIND", "0.0.0.0")).strip() or "0.0.0.0"  # nosec B104 — bind default string literal, not a socket bind
     if host in _LOOPBACK_BINDS:
         return None
     return (

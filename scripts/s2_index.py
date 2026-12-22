@@ -10,6 +10,7 @@ baseline and the asset URLs, which are recorded in the output JSON.
 import argparse
 import json
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -28,8 +29,11 @@ def main() -> int:
                     help="OVERRIDE the item's declared offset for all bands; use only "
                          "with evidence the declared value is wrong (recorded in the output)")
     a = ap.parse_args()
+    if urllib.parse.urlparse(a.item_url).scheme not in ("http", "https"):
+        print(json.dumps({"error": "item_url must be an http(s) URL"}))
+        return 1
     from meridian.raster import indices as ix
-    item = json.loads(urllib.request.urlopen(urllib.request.Request(
+    item = json.loads(urllib.request.urlopen(urllib.request.Request(  # nosec B310 — scheme validated above
         a.item_url, headers={"User-Agent": "meridian-raster/1.0"}), timeout=60).read())
     p = item["properties"]
     need = {"ndvi": ("nir", "red"), "ndwi": ("green", "nir")}[a.index]

@@ -775,7 +775,7 @@ def cmd_admit(args) -> int:
         iso, level = m.groups()
         api = f"{U.GEOBOUNDARIES_API}/{iso}/{level}/"
         try:
-            meta = json.loads(urllib.request.urlopen(urllib.request.Request(
+            meta = json.loads(urllib.request.urlopen(urllib.request.Request(  # nosec B310 — URL is https constant + regex-validated path segments
                 api, headers={"User-Agent": "meridian-admission/1.0"}), timeout=60).read())
         except (urllib.error.URLError, OSError, ValueError) as e:
             print(json.dumps({"error": f"could not read the unit's metadata: {e}"}))
