@@ -620,16 +620,17 @@ class RegistryPolicyConsistency(unittest.TestCase):
         # dataset requires updating this set deliberately.
         # geoboundaries removed 2026-12-05 (M9-B): its licence is per unit
         # (live index survey), so it is admitted unit-by-unit, not as a whole.
-        # pdok-bestuurlijke-gebieden and usdot-nad added 2026-12-21 (GEO-0015):
-        # primary-verified CC-BY-4.0 (PDOK OGC API) and US PD with notice (NAD).
+        # pdok-bestuurlijke-gebieden remains eligible after a 2026-12-22
+        # licence-page hash. Cards whose licence page could not be
+        # reproduced that day were downgraded to candidate (#148).
         expected = {
-            "bkg-basemap-de", "census-tiger-line", "cop-dem-glo-30",
+            "bkg-basemap-de",
             "gebco-2026-grid", "geonames",
-            "geoscape-g-naf", "gsi-japan-demtile", "nasadem",
+            "geoscape-g-naf",
             "natural-earth-10m-cultural", "os-opendata-boundary-line",
             "overture-places", "pdok-bestuurlijke-gebieden", "pdok-bgt",
-            "pmgsy-rural-connectivity", "sentinel-2-cogs", "usdot-nad",
-            "usgs-gnis", "whosonfirst-places", "worldpop-global2",
+            "sentinel-2-cogs",
+            "whosonfirst-places", "worldpop-global2",
         }
         self.assertEqual(set(eligible), expected,
                          f"eligible diff: "
