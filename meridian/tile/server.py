@@ -364,53 +364,76 @@ def dynamic_tile(release_key: str, layer: str, z: int, x: int, y: int,
         conn.close()
 
 
-def _assertion_text(value) -> str | None:
-    """Normalize an assertions.value jsonb payload to display text."""
-    if value is None:
-        return None
-    if isinstance(value, dict):
-        v = value.get("value", value.get("text"))
-        return str(v) if v is not None else None
-    if isinstance(value, (list, tuple)):
-        return None
-    return str(value)
+def _assertion_attr_bag(attr_rows) -> dict[str, dict]:
+    """entity_id -> {predicate: raw value} mirroring the release export.
+
+    ``attr_rows`` are (subject_id, predicate, value) tuples already
+    ordered by ``assertion_id`` — the same ordering the GeoJSON export
+    uses when it builds ``attr:<predicate>`` feature properties. A later
+    assertion for the same predicate overwrites the earlier value while
+    keeping the first-insertion position, exactly like the export's
+    ``props[f"attr:{pred}"] = value`` loop.
+    """
+    attrs: dict[str, dict] = {}
+    for sid, pred, val in attr_rows:
+        attrs.setdefault(str(sid), {})[pred] = val
+    return attrs
+
+
+def _dynamic_tile_properties(entity_class, public_id, entity_id,
+                             attr_rows) -> tuple[dict, int]:
+    """(tile properties, stable feature id) with archive parity.
+
+    Rebuilds the same ``properties`` bag the release GeoJSON export
+    produces (``entity_id``/``entity_class``/``public_id`` plus one
+    ``attr:<predicate>`` key per assertion) and runs it through the
+    versioned archive allowlist ``_tile_properties`` — so the dynamic
+    endpoint emits exactly the properties a built archive would
+    (``public_id``, first name-ish ``name``, ``population``) with the
+    same first-match/last-wins semantics and the same stable feature
+    id. Property keys are sorted to match ``_canonical_mvt_feature``.
+    """
+    from .engine import _stable_feature_id, _tile_properties
+
+    props = {"entity_id": str(entity_id),
+             "entity_class": entity_class,
+             "public_id": public_id}
+    props.update({f"attr:{p}": v for p, v in attr_rows.items()})
+    out = _tile_properties({"properties": props},
+                           entity_class or "feature")
+    out = {k: out[k] for k in sorted(out)}
+    fid = _stable_feature_id({"properties": props})
+    return out, fid
 
 
 def _encode_dynamic_mvt(conn, rows) -> bytes:
     """Encode dynamic tile rows into MVT bytes with static parity:
     one layer per sanitized entity_class, properties limited to the
-    versioned allowlist (public_id + first name-ish assertion), and
+    versioned allowlist via the shared ``_tile_properties`` helper, and
     the same deterministic feature ids as the build pipeline."""
     import mapbox_vector_tile as mvt
-    from .engine import _layer_name, _stable_feature_id, _NAME_PREDICATES
+    from .engine import _layer_name, _NAME_PREDICATES
 
     eids = sorted({str(r[2]) for r in rows})
-    name_rows = conn.execute(
+    # Same assertion set the release export turns into tile properties:
+    # every name-ish predicate plus population. ORDER BY assertion_id
+    # matches the export's canonical ordering so first-name-match and
+    # last-wins-per-predicate selection are identical to archives.
+    preds = list(_NAME_PREDICATES) + ["population"]
+    attr_rows = conn.execute(
         "SELECT subject_id, predicate, value FROM assertions"
         " WHERE subject_type='entity' AND subject_id = ANY(%s::text[])"
         " AND predicate = ANY(%s) AND status='current'"
-        " AND superseded_at IS NULL ORDER BY recorded_at",
-        (eids, list(_NAME_PREDICATES))).fetchall()
-    # entity_id -> {predicate: text}; first recorded wins per predicate
-    names: dict[str, dict[str, str]] = {}
-    for sid, pred, val in name_rows:
-        txt = _assertion_text(val)
-        if txt is None:
-            continue
-        names.setdefault(str(sid), {}).setdefault(pred, txt)
+        " AND superseded_at IS NULL ORDER BY assertion_id",
+        (eids, preds)).fetchall()
+    attrs = _assertion_attr_bag(attr_rows)
 
     layers: dict[str, list] = {}
     order: list[str] = []
     for entity_class, public_id, entity_id, gj in rows:
         eid = str(entity_id)
-        props = {}
-        if public_id:
-            props["public_id"] = public_id
-        ent_names = names.get(eid) or {}
-        for pred in _NAME_PREDICATES:
-            if pred in ent_names:
-                props["name"] = ent_names[pred]
-                break
+        props, fid = _dynamic_tile_properties(
+            entity_class, public_id, eid, attrs.get(eid) or {})
         cls = _layer_name(entity_class or "feature")
         if cls not in layers:
             layers[cls] = []
@@ -419,9 +442,7 @@ def _encode_dynamic_mvt(conn, rows) -> bytes:
             "type": "Feature",
             "geometry": json.loads(gj),
             "properties": props,
-            "id": _stable_feature_id(
-                {"properties": {"entity_id": eid,
-                                "public_id": public_id}})})
+            "id": fid})
     mvt_layers = [{"name": c, "version": 2, "extent": 4096,
                    "features": layers[c]} for c in order]
     return mvt.encode(mvt_layers)
