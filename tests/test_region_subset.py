@@ -157,6 +157,23 @@ class SubsetCogTest(unittest.TestCase):
             subset.subset_cog(self.src, (-10, -10, -9, -9),
                               Path(self.tmp.name) / "x.tif")
 
+    def test_subset_leaves_no_locked_or_temp_files(self):
+        # Regression for #194: a leaked mkstemp fd / unclosed dataset kept
+        # the temp COG locked on Windows (PermissionError on unlink) and
+        # could leave tmp*.tif litter behind on any platform.
+        import os
+        from rasterio.warp import transform_bounds
+        left, b, r, t = transform_bounds("EPSG:32632", "EPSG:4326",
+                                      470000, 5200000, 490000, 5230000)
+        out = Path(self.tmp.name) / "sub.tif"
+        subset.subset_cog(self.src, (left, b, r, t), out)
+        leftovers = [p for p in Path(self.tmp.name).glob("tmp*.tif*")
+                     if p != out]
+        self.assertEqual(leftovers, [])
+        # every produced file must be removable/renamable (Windows lock check)
+        for p in Path(self.tmp.name).glob("*.tif*"):
+            os.rename(p, p)
+
 
 def o_width(p):
     import rasterio
