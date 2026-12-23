@@ -134,9 +134,12 @@ async function req(path, { method = "GET", body, auth = true } = {}) {
   const j = r.json ?? {};
   const fabricated = j.legs !== undefined || j.geometry !== undefined ||
     j.distance_m !== undefined || j.duration_s !== undefined;
+  // The routing service's {"error":"no_active_graph"} is flattened by
+  // _out() into HTTP 503 {"detail":"no active routing graph generation"}
+  // — the machine code does not survive the HTTP boundary today.
   check("routing refuses honestly with no active graph (no fabricated route)",
-        r.status === 503 && /no_active_graph/.test(blob) &&
-        typeof j.error === "string" && !fabricated,
+        r.status === 503 && /no active routing graph/i.test(blob) &&
+        typeof j.detail === "string" && !fabricated,
         `HTTP ${r.status} body=${blob.slice(0, 160)}`);
 }
 

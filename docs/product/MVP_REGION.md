@@ -59,7 +59,7 @@ Wilmington, DE — not a government extract). Measurable contract:
 | Entities | **5** places (`manifest.expected_place_count`) | `integration_load_fixture.py` output `entities == 5` |
 | Entity classes | `city` ×4, `neighbourhood` ×1 (source placetype `locality` maps to canonical `city` — the DB rejects the GeoNames code `locality`) | seeded by loader; no road/raster entities |
 | Zoom range | n/a — no tileset activated | `/v1/tiles` returns `tilesets: []` (honest unpublished) |
-| Routing | **No graph loaded** — 0 nodes / 0 edges | `POST /v1/routing/route` must return **503 `no_active_graph`**, never a fabricated route; TIGER direction stays `unknown` → exploratory wherever a graph exists |
+| Routing | **No graph loaded** — 0 nodes / 0 edges | `POST /v1/routing/route` must return **503** `{"detail":"no active routing graph generation"}` (service code `no_active_graph` is flattened to `detail` at the HTTP boundary), never a fabricated route; TIGER direction stays `unknown` → exploratory wherever a graph exists |
 | Search | 1 active generation over the 5-entity release | `/v1/search?q=Wilmington` returns `Fixture Wilmington Center`; coverage reports `search.status=active`, `documents>0` |
 | Search latency | p95 budget **< 5000 ms** over 15 fixture queries (`e2e/live_journey.mjs`) | guards pathological regressions only; not a product SLO |
 | Coverage honesty | `vector_tiles=[]`, `raster_tiles=[]`, `routing=null` | `/v1/data/coverage` must report empty families, not omit or invent them |
