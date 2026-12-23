@@ -32,6 +32,11 @@ GEOBOUNDARIES_API = "https://www.geoboundaries.org/api/current/gbOpen"
 GEOBOUNDARIES_INDEX_MAX_BYTES = 64 * 1024 * 1024
 RULE_VERSION = "admission-rules/1.1"
 DEFAULT_STALENESS_DAYS = 180
+# verification_status values record_admissions will persist. Anything else is
+# rejected: a rule-based survey must never mint a status the acquisition gate
+# would read as independent verification (review #195 / I1-3).
+_ALLOWED_VERIFICATION_STATUS = {"rule_admitted", "quarantined",
+                                "independently_verified"}
 METHOD = ("publisher-declared per-unit licence matched against an explicit "
           "allowlist (rule-based; not legal review)")
 
@@ -70,6 +75,11 @@ _RULES: list[tuple[str, str, str]] = [
 # "Attribution 4.0 NonCommercial", "CC BY-NC-ND").
 _RESTRICTIVE = re.compile(r"non-?\s?commercial|no-?\s?deriv|\bnc\b|\bnd\b|by-nc|by-nd|"
                           r"research only|academic use|educational use", re.I)
+# boundarySource spellings that mark OpenStreetMap lineage: "OpenStreetMap",
+# "OSM", "Open Street Map", "openstreetmap.org", ... Matched on _norm() output
+# (lowercased, whitespace collapsed); \b keeps "osm" inside longer words
+# (e.g. "cosmographer") from false-positiving.
+_OSM_SOURCE = re.compile(r"\bosm\b|open\s?street\s?map")
 _TRIVIAL_DETAIL = {"", "nan", "n/a", "na", "none"}
 
 
@@ -106,7 +116,7 @@ def classify_geoboundary(meta: dict) -> dict:
                          "are not reproduced by the publisher): needs review")
         return out
     out["licence_id"], out["licence_domain"] = m
-    if "openstreetmap" in _norm(source):
+    if _OSM_SOURCE.search(_norm(source)):
         out["licence_domain"] = "osm"
         out["reason"] = ("OpenStreetMap-derived source: ODbL lineage stays in "
                          "the osm domain (ADR-0008), not admitted to open")
@@ -244,6 +254,7 @@ def record_admissions(
     ttl_days: int | None = DEFAULT_STALENESS_DAYS,
     rule_version: str = RULE_VERSION,
     verification_status: str | None = None,
+    allow_independent_verification: bool = False,
     source_snapshot_sha256: str | None = None,
     requires_re_evaluation: bool = False,
 ) -> int:
@@ -252,6 +263,13 @@ def record_admissions(
     Records explicit ``verification_status`` (``rule_admitted`` for rule-based
     matches, never ``verified``), ``rule_version``, and the actual
     ``observed_at`` timestamp of the upstream evidence.
+
+    Trust boundary: ``verification_status`` is restricted to
+    ``rule_admitted``/``quarantined`` by default. ``independently_verified``
+    is refused unless the caller passes ``allow_independent_verification=True``
+    — that flag is the privileged path for a genuinely independent
+    verification workflow, not for rule-based surveys. Any other value is
+    rejected outright.
     """
     obs_dt = _to_utc_dt(observed_at) or datetime.now(UTC)
     if expires_at is not None:
@@ -266,6 +284,15 @@ def record_admissions(
         vstat = verification_status
         if vstat is None:
             vstat = "rule_admitted" if d["decision"] == "admitted" else "quarantined"
+        if vstat not in _ALLOWED_VERIFICATION_STATUS:
+            raise ValueError(
+                f"verification_status {vstat!r} is not recordable; allowed: "
+                f"{sorted(_ALLOWED_VERIFICATION_STATUS)}")
+        if vstat == "independently_verified" and not allow_independent_verification:
+            raise ValueError(
+                "verification_status='independently_verified' requires "
+                "allow_independent_verification=True (privileged path for a "
+                "genuine independent verification workflow)")
         lic_doc = d.get("licence_doc_url") or LICENCE_DOC_URLS.get(d.get("licence_id") or "")
         conn.execute(
             "INSERT INTO unit_admissions (dataset_id, unit_key, boundary_id,"
