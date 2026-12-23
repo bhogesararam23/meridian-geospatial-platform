@@ -1,0 +1,219 @@
+{
+  "issue": 131,
+  "generatedAt": "2026-12-23T11:55:16.086Z",
+  "env": {
+    "node": "v24.13.1",
+    "playwright": "1.66.1",
+    "chromium": "chromium (playwright bundled)",
+    "platform": "win32",
+    "viewport": "1400x900",
+    "flags": [
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+      "--enable-precise-memory-info",
+      "--js-flags=--expose-gc"
+    ]
+  },
+  "fixture": {
+    "path": "C:\\Users\\Ram\\AppData\\Local\\Temp\\residency_test.pmtiles",
+    "bytes": 848247,
+    "sha256": "7388ef280bfff2eb380c16f2c3bce9f64b4a8482517f775b736092a02354d5d6",
+    "note": "synthetic bench archive (e2e/residency_fixture.py); RESIDENCY_FEATURES_PER_TILE=200"
+  },
+  "caveats": [
+    "performance.memory.usedJSHeapSize covers the V8 JS heap only; WebGL buffers/textures and browser process memory are NOT included.",
+    "mock gateway serves ONE synthetic archive; no raster/DEM/search/route traffic, no auth, no network latency.",
+    "fixture is synthetic points, not the production Natural Earth/GeoNames corpus — absolute numbers do not transfer to live deployments."
+  ],
+  "samples": [
+    {
+      "label": "initial",
+      "heapUsed": 11473572,
+      "heapTotal": 39920972,
+      "heapLimit": 4395630592,
+      "zoom": 4,
+      "center": [
+        8,
+        46.75000000000002
+      ],
+      "diag": "zoom 4.00 tiles 1+0 decode 1 (2135ms) frame 29.6ms",
+      "tilesTotal": 35,
+      "tilesReady": 1,
+      "tilesEmpty": 34,
+      "tilesOther": 0,
+      "decodedFeatures": 200,
+      "tileKinds": {},
+      "decodeIdle": true,
+      "cumPmtilesRequests": 37,
+      "cumPmtilesBytes": 18214
+    },
+    {
+      "label": "alps-z6",
+      "heapUsed": 17264615,
+      "heapTotal": 77121831,
+      "heapLimit": 4395630592,
+      "zoom": 6,
+      "center": [
+        8,
+        46.6
+      ],
+      "diag": "zoom 6.00 tiles 3+0 decode 3 (2363ms) frame 43.3ms",
+      "tilesTotal": 70,
+      "tilesReady": 3,
+      "tilesEmpty": 67,
+      "tilesOther": 0,
+      "decodedFeatures": 600,
+      "tileKinds": {},
+      "decodeIdle": true,
+      "cumPmtilesRequests": 39,
+      "cumPmtilesBytes": 24196
+    },
+    {
+      "label": "zurich-z8",
+      "heapUsed": 77515822,
+      "heapTotal": 125051394,
+      "heapLimit": 4395630592,
+      "zoom": 8,
+      "center": [
+        8.539999999999992,
+        47.370000000000005
+      ],
+      "diag": "zoom 8.00 tiles 23+0 decode 23 (32334ms) frame 275.5ms",
+      "tilesTotal": 100,
+      "tilesReady": 23,
+      "tilesEmpty": 77,
+      "tilesOther": 0,
+      "decodedFeatures": 4600,
+      "tileKinds": {},
+      "decodeIdle": true,
+      "cumPmtilesRequests": 59,
+      "cumPmtilesBytes": 84180
+    },
+    {
+      "label": "genf-z9",
+      "heapUsed": 54849917,
+      "heapTotal": 128392413,
+      "heapLimit": 4395630592,
+      "zoom": 9,
+      "center": [
+        6.150000000000006,
+        46.199999999999996
+      ],
+      "diag": "zoom 9.00 tiles 48+0 decode 48 (59185ms) frame 371.9ms",
+      "tilesTotal": 130,
+      "tilesReady": 48,
+      "tilesEmpty": 82,
+      "tilesOther": 0,
+      "decodedFeatures": 9600,
+      "tileKinds": {},
+      "decodeIdle": true,
+      "cumPmtilesRequests": 84,
+      "cumPmtilesBytes": 159201
+    },
+    {
+      "label": "milano-z9",
+      "heapUsed": 55521965,
+      "heapTotal": 104860765,
+      "heapLimit": 4395630592,
+      "zoom": 9,
+      "center": [
+        9.199999999999989,
+        45.6
+      ],
+      "diag": "zoom 9.00 tiles 57+0 decode 57 (65791ms) frame 227.6ms",
+      "tilesTotal": 148,
+      "tilesReady": 57,
+      "tilesEmpty": 91,
+      "tilesOther": 0,
+      "decodedFeatures": 11400,
+      "tileKinds": {},
+      "decodeIdle": true,
+      "cumPmtilesRequests": 93,
+      "cumPmtilesBytes": 186223
+    },
+    {
+      "label": "north-z10",
+      "heapUsed": 61662829,
+      "heapTotal": 118298841,
+      "heapLimit": 4395630592,
+      "zoom": 10,
+      "center": [
+        8.300000000000011,
+        47.899999999999984
+      ],
+      "diag": "zoom 10.00 tiles 85+0 decode 85 (102449ms) frame 322.0ms",
+      "tilesTotal": 183,
+      "tilesReady": 85,
+      "tilesEmpty": 98,
+      "tilesOther": 0,
+      "decodedFeatures": 17000,
+      "tileKinds": {},
+      "decodeIdle": true,
+      "cumPmtilesRequests": 121,
+      "cumPmtilesBytes": 270450
+    },
+    {
+      "label": "west-z10",
+      "heapUsed": 89174637,
+      "heapTotal": 127959577,
+      "heapLimit": 4395630592,
+      "zoom": 10,
+      "center": [
+        5.900000000000006,
+        46.499999999999986
+      ],
+      "diag": "zoom 10.00 tiles 110+0 decode 110 (140143ms) frame 313.3ms",
+      "tilesTotal": 213,
+      "tilesReady": 110,
+      "tilesEmpty": 103,
+      "tilesOther": 0,
+      "decodedFeatures": 22000,
+      "tileKinds": {},
+      "decodeIdle": true,
+      "cumPmtilesRequests": 146,
+      "cumPmtilesBytes": 345631
+    },
+    {
+      "label": "back-z5",
+      "heapUsed": 36453664,
+      "heapTotal": 82272116,
+      "heapLimit": 4395630592,
+      "zoom": 5,
+      "center": [
+        8,
+        46.900000000000006
+      ],
+      "diag": "zoom 5.00 tiles 111+0 decode 111 (140167ms) frame 31.4ms",
+      "tilesTotal": 248,
+      "tilesReady": 111,
+      "tilesEmpty": 137,
+      "tilesOther": 0,
+      "decodedFeatures": 22200,
+      "tileKinds": {},
+      "decodeIdle": true,
+      "cumPmtilesRequests": 147,
+      "cumPmtilesBytes": 348632
+    },
+    {
+      "label": "revisit-z9",
+      "heapUsed": 75506296,
+      "heapTotal": 120960052,
+      "heapLimit": 4395630592,
+      "zoom": 9,
+      "center": [
+        8.539999999999992,
+        47.370000000000005
+      ],
+      "diag": "zoom 9.00 tiles 129+0 decode 129 (166092ms) frame 369.8ms",
+      "tilesTotal": 266,
+      "tilesReady": 129,
+      "tilesEmpty": 137,
+      "tilesOther": 0,
+      "decodedFeatures": 25800,
+      "tileKinds": {},
+      "decodeIdle": true,
+      "cumPmtilesRequests": 165,
+      "cumPmtilesBytes": 402558
+    }
+  ]
+}
