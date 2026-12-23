@@ -33,7 +33,7 @@ def _geo_bin() -> Path | None:
 
 def _run_json(bin_path: Path, args: list[str]) -> dict | None:
     try:
-        raw = subprocess.check_output(
+        raw = subprocess.check_output(  # noqa: S603 — argv list, no shell; binary resolved from repo target dirs
             [str(bin_path), *args], text=True, stderr=subprocess.STDOUT)
         return json.loads(raw)
     except (OSError, subprocess.CalledProcessError, json.JSONDecodeError):

@@ -567,7 +567,7 @@ class RasterService:
         return self._asset_row(asset_id)
 
     def list_assets(self, status: str | None = None) -> list[dict]:
-        q = ("SELECT asset_id FROM raster_assets"
+        q = ("SELECT asset_id FROM raster_assets"  # noqa: S608 — status clause is a literal; value bound via %s
              + (" WHERE status=%s" if status else "")
              + " ORDER BY created_at DESC")
         rows = self.conn.execute(
@@ -575,7 +575,7 @@ class RasterService:
         return [self._asset_row(str(r[0])) for r in rows]
 
     def list_tilesets(self, status: str | None = None) -> list[dict]:
-        q = ("SELECT t.tileset_key, t.generation, t.asset_id, t.config,"
+        q = ("SELECT t.tileset_key, t.generation, t.asset_id, t.config,"  # noqa: S608 — status clause is a literal; value bound via %s
              " t.min_zoom, t.max_zoom, t.status, t.manifest,"
              " a.attribution"
              " FROM raster_tilesets t JOIN raster_assets a"
@@ -676,7 +676,7 @@ def _download_bounded(gpath: str, td: str) -> str:
             bx, by = src.block_shapes[0]
             if bx and by and bx <= 4096 and by <= 4096:
                 block_x, block_y = int(bx), int(by)
-        except Exception:
+        except Exception:  # noqa: S110 — block-shape probe; defaults are fine
             pass
         profile = src.profile.copy()
         profile.update(driver="GTiff", tiled=True,

@@ -33,7 +33,7 @@ def main() -> int:
         print(json.dumps({"error": "item_url must be an http(s) URL"}))
         return 1
     from meridian.raster import indices as ix
-    item = json.loads(urllib.request.urlopen(urllib.request.Request(  # nosec B310 — scheme validated above
+    item = json.loads(urllib.request.urlopen(urllib.request.Request(  # nosec B310  # noqa: S310 — scheme validated above; operator-supplied CLI arg
         a.item_url, headers={"User-Agent": "meridian-raster/1.0"}), timeout=60).read())
     p = item["properties"]
     need = {"ndvi": ("nir", "red"), "ndwi": ("green", "nir")}[a.index]

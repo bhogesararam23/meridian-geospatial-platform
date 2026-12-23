@@ -236,7 +236,7 @@ def routing_topology(ctx) -> dict:
         for i in range(0, len(edges), CH):
             chunk = edges[i:i + CH]
             cur.executemany(
-                f"INSERT INTO routing_edges ({cols}) VALUES ("
+                f"INSERT INTO routing_edges ({cols}) VALUES ("  # noqa: S608 — cols is a fixed literal column list
                 "%s,%s,%s,%s,ST_GeomFromText(%s,4326),%s,%s,%s,%s,"
                 "%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 [(gid, i2, e["from_node"], e["to_node"],

@@ -375,7 +375,7 @@ class S3Store:
                 self._s3.abort_multipart_upload(
                     Bucket=self.bucket, Key=full,
                     UploadId=upload["UploadId"])
-            except Exception:
+            except Exception:  # noqa: S110 — best-effort abort of stale multipart upload
                 pass
 
     def inventory_incomplete_uploads(
@@ -495,7 +495,7 @@ class S3Store:
     def _delete_quiet(self, full: str) -> None:
         try:
             self._s3.delete_object(Bucket=self.bucket, Key=full)
-        except Exception:
+        except Exception:  # noqa: S110 — best-effort delete; name says quiet
             pass
 
     @staticmethod

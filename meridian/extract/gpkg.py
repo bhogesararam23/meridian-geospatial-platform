@@ -50,6 +50,14 @@ def _gpkg_binary_to_wkb(blob: bytes) -> tuple[bytes, int | None]:
     return blob[wkb_start:], (None if srs_id == 0 else srs_id)
 
 
+def _qident(name: str) -> str:
+    """Double-quote a SQLite identifier, escaping embedded quotes.
+
+    Table/column names come from the GeoPackage file's own schema, so they
+    are untrusted input to the SQL text."""
+    return '"' + name.replace('"', '""') + '"'
+
+
 def _srs_label(srs_id: int | None, conn: sqlite3.Connection | None,
                table: str | None = None) -> str | None:
     if srs_id is None:
@@ -134,12 +142,13 @@ def extract_gpkg(data: bytes, *, layers: list[str] | None = None,
         for table in sorted(tables):
             gc = geom_cols[table]
             col = gc["column"]
-            cols = [r[1] for r in conn.execute(f'PRAGMA table_info("{table}")')]
+            cols = [r[1] for r in conn.execute(
+                f"PRAGMA table_info({_qident(table)})")]
             has_fid = "fid" in cols
             srs_label = _srs_label(gc["srs_id"], conn, table)
-            select_cols = ", ".join(f'"{c}"' for c in cols)
+            select_cols = ", ".join(_qident(c) for c in cols)
             rows = conn.execute(
-                f'SELECT rowid AS __rid, {select_cols} FROM "{table}"')
+                f"SELECT rowid AS __rid, {select_cols} FROM {_qident(table)}")  # noqa: S608 — identifiers quote-escaped via _qident
             colnames = [d[0] for d in rows.description]
             for i, row in enumerate(rows):
                 rec = dict(zip(colnames, row, strict=False))

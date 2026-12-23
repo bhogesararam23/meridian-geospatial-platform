@@ -38,7 +38,7 @@ def probe_health() -> dict | None:
     if not bin_path:
         return None
     try:
-        out = subprocess.check_output(
+        out = subprocess.check_output(  # noqa: S603 — argv list, no shell; binary path from MERIDIAN_ACQUIRE_BIN env config
             [bin_path, "version"], stderr=subprocess.PIPE, text=True, timeout=5)
         return json.loads(out)
     except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
@@ -50,7 +50,7 @@ def _run_ticket(ticket: dict, *, require_ok: bool = True) -> dict:
     if not bin_path:
         raise RuntimeError("MERIDIAN_ACQUIRE_BIN not set or missing")
     # meridian-acquire exits 1 on ticket failure but still emits JSON on stdout.
-    proc = subprocess.run(
+    proc = subprocess.run(  # noqa: S603 — argv list, no shell; binary path from env config, ticket JSON on stdin
         [bin_path], input=json.dumps(ticket).encode(),
         capture_output=True)
     if not proc.stdout:
@@ -358,7 +358,7 @@ def run_worker_batch(tickets: list[dict], *, concurrency: int = 4,
         elif rate_per_sec is not None and float(rate_per_sec) > 0:
             cmd.extend(["--rate-per-sec", str(float(rate_per_sec))])
         try:
-            proc = subprocess.run(
+            proc = subprocess.run(  # noqa: S603 — argv list, no shell; binary path from env config
                 cmd,
                 input=body.encode(),
                 capture_output=True,

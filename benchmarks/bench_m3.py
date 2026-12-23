@@ -167,7 +167,7 @@ def main() -> int:
                 try:
                     ps.submit(**pspec)
                     submitted += 1
-                except Exception:
+                except Exception:  # noqa: S110 — duplicate/invalid proposals are skipped in benchmarks
                     pass
         conn.commit()
         t_prop = time.perf_counter() - t0

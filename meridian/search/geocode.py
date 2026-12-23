@@ -261,7 +261,7 @@ def _structured_scan(conn, gid: str, fields: dict, limit: int):
         if v:
             where.append(f"lower({col}) = lower(%s)")
             params.append(str(v))
-    sql = ("SELECT doc_id, entity_id, public_id, entity_class,"
+    sql = ("SELECT doc_id, entity_id, public_id, entity_class,"  # noqa: S608 — where/cfilter clauses are literals; values bound via %s
            " feature_type, display_name, country_code, admin1_code,"
            " admin2_code, admin1_name, admin2_name, locality_name,"
            " neighbourhood, postal_code, street_name, house_number,"
@@ -329,7 +329,7 @@ def reverse_geocode(conn, lat: float, lon: float, *,
     # 2) nearest point features in expanding tiers
     boxes = _nearby_boxes(lon, lat, MAX_NEAREST)
     nearest = conn.execute(
-        "SELECT doc_id, entity_id, public_id, entity_class, feature_type,"
+        "SELECT doc_id, entity_id, public_id, entity_class, feature_type,"  # noqa: S608 — clauses are literals; values bound via %s
         " display_name, country_code, admin1_code, admin2_code,"
         " admin1_name, admin2_name, locality_name, neighbourhood,"
         " postal_code, street_name, house_number, category, categories,"
@@ -484,7 +484,7 @@ def autocomplete(conn, query: str, *, generation_id=None, lang=None,
         cfilter = " AND upper(d.country_code)=%s"
         cparams = [country.upper()[:3]]
     rows = conn.execute(
-        "SELECT n.name_id, n.doc_id, n.name, n.norm, n.kind, n.lang,"
+        "SELECT n.name_id, n.doc_id, n.name, n.norm, n.kind, n.lang,"  # noqa: S608 — cfilter is a literal; values bound via %s
         " n.script FROM search_name_prefixes p"
         " JOIN search_names n ON n.name_id=p.name_id"
         "  AND n.generation_id=p.generation_id"

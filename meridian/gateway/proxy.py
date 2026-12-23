@@ -123,7 +123,7 @@ class ProxyStream:
     async def aclose(self) -> None:
         try:
             await self._resp.aclose()
-        except Exception:
+        except Exception:  # noqa: S110 — best-effort upstream close
             pass
 
 

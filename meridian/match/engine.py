@@ -269,7 +269,7 @@ class MatchEngine:
         # btree range in a generic plan.
         lit = pred == "name"
         rows = self.conn.execute(
-            "SELECT DISTINCT a.subject_id FROM assertions a"
+            "SELECT DISTINCT a.subject_id FROM assertions a"  # noqa: S608 — predicate branch is a literal; LIKE value bound via %s
             " WHERE a.subject_type='entity' AND "
             + ("a.predicate='name'" if lit else "a.predicate=%s") +
             "   AND a.status='current'"

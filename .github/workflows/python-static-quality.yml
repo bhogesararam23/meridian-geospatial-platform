@@ -3,7 +3,8 @@
 #   - ruff check (F enforced; E/B/S/UP selected with documented ignores)
 #   - mypy piped through mypy-baseline (new errors fail)
 #   - bandit -ll against baselines/bandit-baseline.json (new findings fail)
-# Deferred (follow-up issues): ruff format --check, enabling ignored ruff codes,
+# Deferred: ruff format --check — enablement criteria in
+# decisions/adr/ADR-0020-ruff-format-deferral.md. Remaining deferred work:
 # burning down the mypy/bandit baselines, native clippy/fmt/audit.
 name: python-static-quality
 

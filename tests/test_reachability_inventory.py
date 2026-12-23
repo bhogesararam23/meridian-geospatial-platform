@@ -4,6 +4,7 @@ from __future__ import annotations
 import ast
 import json
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -75,7 +76,7 @@ class InventorySmoke(unittest.TestCase):
 class CliIntegration(unittest.TestCase):
     def test_check_passes_with_committed_allowlist(self):
         proc = subprocess.run(
-            ["python", str(SCRIPT), "--check"],
+            [sys.executable, str(SCRIPT), "--check"],
             cwd=ROOT,
             capture_output=True,
             text=True,

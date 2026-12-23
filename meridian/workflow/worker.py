@@ -176,7 +176,7 @@ class Worker:
         finally:
             try:
                 hb_conn.close()
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001, S110 — best-effort heartbeat conn close
                 pass
 
     def _discard_partial(self) -> None:
@@ -187,7 +187,7 @@ class Worker:
         bookkeeping commit."""
         try:
             self.engine.conn.rollback()
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001, S110 — best-effort rollback of partial work
             pass
 
     def run_once(self) -> dict | None:
