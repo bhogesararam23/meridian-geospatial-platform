@@ -1,6 +1,7 @@
 # ADR-0001 — Separate source records, assertions, observations, and canonical representations
 
-- **Status:** accepted (the *decision* to separate evidence from canonical claims is accepted per agreed project direction in PROJECT_STATUS.md / master report §7; the field-level schema details in the companion document remain proposed)
+- **Status:** accepted
+- **Scope:** the *decision* to separate evidence from canonical claims is accepted per agreed project direction in PROJECT_STATUS.md / master report §7; the field-level schema details in the companion document remain proposed
 - **Date:** 2026-12-02
 - **Decision owner:** Meridian architecture (GEO-0001); acceptance derives from the agreed strategy recorded in PROJECT_STATUS.md, not from this task's own assertion
 - **Related tasks:** GEO-0001; implements agreed strategy in PROJECT_STATUS.md and master report §7

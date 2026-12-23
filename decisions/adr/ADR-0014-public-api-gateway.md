@@ -1,6 +1,8 @@
-# ADR-0014: Unified public API gateway (single FastAPI transport)
+# ADR-0014 — Unified public API gateway (single FastAPI transport)
 
-Status: proposed (GEO-0010, 2026-12-04)
+- **Status:** proposed
+- **Date:** 2026-12-04
+- **Decision owner:** Meridian architecture (GEO-0010)
 
 ## Context
 

@@ -1,6 +1,7 @@
 # ADR-0008 — OSM-derived data isolation and licence-domain architecture
 
-- **Status:** proposed (policy direction agreed; legal questions gate implementation details)
+- **Status:** proposed
+- **Scope:** policy direction agreed; legal questions gate implementation details
 - **Date:** 2026-12-02
 - **Decision owner:** Meridian architecture (GEO-0001)
 - **Related tasks:** GEO-0001; legal review register L1–L4 in DATA_AND_LICENSING_POLICY.md §11

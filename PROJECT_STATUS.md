@@ -40,7 +40,7 @@
 4. Define OSM isolation and cross-domain controls — drafted (ADR-0008); **legal review L1–L12 required before M2 publication**.
 5. Define agent task contracts, handoffs, and quality gates — extended (AUTONOMOUS_DATA_OPERATIONS.md, GEO-0001).
 6. Research sources and rights for the first feature classes — 23 dataset records registered across 22 providers (10 accepted, 7 accepted_with_restrictions, 2 candidate, 2 quarantined, 2 rejected); coverage report at `docs/data/REGISTRY_COVERAGE.md`; still gaps in Middle East/Central Asia/islands — expand in GEO-0004+.
-7. Record binding choices as ADRs — ADR-0001…0010 created (1 accepted, 1 deferred, 8 proposed).
+7. Record binding choices as ADRs — ADR-0001…0019 on file (7 accepted, 1 deferred, 11 proposed); eight implemented decisions still await owner accept/reject (#40).
 
 ## Not decided
 

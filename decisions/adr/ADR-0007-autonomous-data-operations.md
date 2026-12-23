@@ -1,6 +1,7 @@
 # ADR-0007 — Autonomous data operations: proposal pipeline + durable orchestration
 
-- **Status:** accepted (orchestration binding decided at GEO-0005)
+- **Status:** accepted
+- **Scope:** orchestration binding decided at GEO-0005
 - **Date:** 2026-12-02
 - **Decision owner:** Meridian architecture (GEO-0001)
 - **Related tasks:** GEO-0001; spec in `docs/agent-protocol/AUTONOMOUS_DATA_OPERATIONS.md`

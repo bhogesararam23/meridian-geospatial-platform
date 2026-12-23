@@ -1,6 +1,8 @@
-# ADR-0015: API key authentication + Postgres-backed rate limiting
+# ADR-0015 — API key authentication + Postgres-backed rate limiting
 
-Status: proposed (GEO-0010, 2026-12-04)
+- **Status:** proposed
+- **Date:** 2026-12-04
+- **Decision owner:** Meridian architecture (GEO-0010)
 
 ## Context
 
