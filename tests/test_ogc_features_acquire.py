@@ -124,6 +124,8 @@ class OgcFeaturesAcquireTest(unittest.TestCase):
             self.assertEqual(manifest["pages_fetched"], 2)
             self.assertEqual(manifest["feature_count"], 3)
             self.assertEqual(manifest["licence_spdx"], "CC-BY-4.0")
+            self.assertEqual(manifest["endpoint_binding"],
+                             "card_declared_download_url")
             self.assertEqual(len(manifest["page_hashes"]), 2)
             self.assertTrue(ckpt.exists())
             self.assertEqual(json.loads(ckpt.read_text(encoding="utf-8"))["next_url"], None)
@@ -220,6 +222,62 @@ class OgcFeaturesAcquireTest(unittest.TestCase):
             )
             self.assertEqual(attempts["n"], 2)
             self.assertEqual(m["pages_fetched"], 1)
+
+    def test_endpoint_not_declared_in_card_is_refused_before_network(self):
+        # review #195 / I4-1: an operator-named endpoint must not inherit the
+        # card's licence identity.
+        called = []
+
+        def boom_opener(url, timeout):
+            called.append(url)
+            raise AssertionError("network must not be touched")
+
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(OgcAcquisitionError) as cm:
+                acquire_ogc_collection(
+                    "pdok-bestuurlijke-gebieden", "provinciegebied",
+                    ArchiveStore(td), card=self.pdok_card,
+                    api_endpoint="https://evil.example.com/ogc", limit=10,
+                    opener=boom_opener, resolver=PUBLIC_RESOLVER,
+                )
+        self.assertIn("not declared", str(cm.exception))
+        self.assertEqual(called, [])
+
+    def test_collection_not_declared_in_card_is_refused(self):
+        # same host/path family but a collection the card does not declare
+        called = []
+
+        def boom_opener(url, timeout):
+            called.append(url)
+            raise AssertionError("network must not be touched")
+
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(OgcAcquisitionError):
+                acquire_ogc_collection(
+                    "pdok-bestuurlijke-gebieden", "onbekende-collectie",
+                    ArchiveStore(td), card=self.pdok_card, limit=10,
+                    opener=boom_opener, resolver=PUBLIC_RESOLVER,
+                )
+        self.assertEqual(called, [])
+
+    def test_unbound_endpoint_requires_explicit_override_and_is_recorded(self):
+        body = json.dumps({"type": "FeatureCollection",
+                           "features": [], "links": []}).encode()
+
+        def opener(url, timeout):
+            return _BytesStream(body), {"Content-Type": "application/json"}
+
+        with tempfile.TemporaryDirectory() as td:
+            m = acquire_ogc_collection(
+                "pdok-bestuurlijke-gebieden", "provinciegebied",
+                ArchiveStore(td), card=self.pdok_card,
+                api_endpoint="https://tiles.example.com/ogc", limit=10,
+                allow_unbound_endpoint=True,
+                opener=opener, resolver=PUBLIC_RESOLVER,
+            )
+            self.assertEqual(m["endpoint_binding"], "unbound_operator_override")
+            self.assertIn("https://api.pdok.nl/",
+                          m["declared_access_urls"][0])
 
     def test_fetch_bytes_pinned_unpacks_three_tuple(self):
         """Regression for downloader._fetch_bytes_pinned unpacking _open_pinned 3-tuple."""
