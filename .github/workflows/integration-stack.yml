@@ -17,6 +17,8 @@ on:
       - ".env.integration.example"
       - "fixtures/integration/**"
       - "scripts/integration_bootstrap.py"
+      - "scripts/integration_load_fixture.py"
+      - "e2e/**"
       - "deploy/nginx.conf"
       - "Dockerfile"
       - ".github/workflows/integration-stack.yml"
@@ -27,6 +29,8 @@ on:
       - ".env.integration.example"
       - "fixtures/integration/**"
       - "scripts/integration_bootstrap.py"
+      - "scripts/integration_load_fixture.py"
+      - "e2e/**"
       - "Dockerfile"
       - ".github/workflows/integration-stack.yml"
 
@@ -119,6 +123,33 @@ jobs:
           assert data.get("ok") is True, data
           print("services", sorted((data.get("services") or {}).keys()))
           PY
+      - name: Load integration fixture
+        # Seeds fixtures/integration/places.geojson (5 hand-authored DE
+        # points), builds a release, activates a search generation.
+        # Refuses non-test DBs (guard in the script itself).
+        run: |
+          set -a; source .env.integration; set +a
+          export MERIDIAN_PG_HOST=127.0.0.1 MERIDIAN_PG_PORT=55434
+          python scripts/integration_load_fixture.py | tee /tmp/fixture.json
+          python - <<'PY'
+          import json, pathlib
+          data = json.loads(pathlib.Path("/tmp/fixture.json").read_text())
+          assert data.get("ok") and data.get("entities") == 5, data
+          print("fixture entities", data.get("entities"),
+                "search_docs", data.get("search_docs"))
+          PY
+      - name: Live journey API checks
+        # API-level journey against the real gateway on the fixture
+        # stack: honest empty coverage, fixture search + p95 latency,
+        # honest routing refusal, auth rejection. The full browser
+        # journey (e2e/run.mjs) still needs a pilot-scale stack.
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version: "20"
+      - run: |
+          KEY=$(python -c "import json; print(json.load(open('/tmp/bootstrap.json'))['api_key'])")
+          E2E_API=http://127.0.0.1:18800 MERIDIAN_API_KEY="$KEY" \
+            node e2e/live_journey.mjs | tee /tmp/live-journey.txt
       - name: Collect logs on failure
         if: failure()
         run: docker compose -f docker-compose.integration.yml --env-file .env.integration logs --no-color > /tmp/integration-logs.txt
@@ -126,7 +157,10 @@ jobs:
         if: failure()
         with:
           name: integration-logs
-          path: /tmp/integration-logs.txt
+          path: |
+            /tmp/integration-logs.txt
+            /tmp/live-journey.txt
+            /tmp/fixture.json
       - name: Tear down
         if: always()
         run: docker compose -f docker-compose.integration.yml --env-file .env.integration down -v
