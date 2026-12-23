@@ -193,7 +193,11 @@ def convert_to_cog(src_path: str, dst_path: str, **create_options) -> dict:
             "overview_resampling": "average"}
     opts.update(create_options)
     try:
-        rio_shutil.copy(src_path, dst_path, **opts)
+        # rasterio.shutil.copy returns None on rasterio>=1.4 but older
+        # versions return an open DatasetReader — close it either way.
+        copied = rio_shutil.copy(src_path, dst_path, **opts)
+        if copied is not None:
+            copied.close()
     except RasterioError:
         # fall back: plain GTiff + explicit overviews (still rangeable,
         # weaker COG guarantees — reported honestly by validate_cog)

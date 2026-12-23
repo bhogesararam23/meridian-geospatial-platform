@@ -13,6 +13,7 @@ from __future__ import annotations
 import gzip  # noqa: F401  (tiles stay compressed; kept for clarity)
 import hashlib
 import math
+import os
 import tempfile
 from pathlib import Path
 
@@ -158,7 +159,10 @@ def subset_cog(src: str | Path, bounds, out: str | Path,
                        compress="deflate", BIGTIFF="IF_SAFER")
         for k in ("photometric", "interleave"):
             profile.pop(k, None)
-        tmp = Path(tempfile.mkstemp(suffix=".tif", dir=out.parent)[1])
+        fd, tmp_name = tempfile.mkstemp(suffix=".tif", dir=out.parent)
+        os.close(fd)  # mkstemp returns (fd, path); an open fd locks the
+        # file on Windows and would make tmp.unlink raise PermissionError
+        tmp = Path(tmp_name)
         try:
             with rasterio.open(tmp, "w", **profile) as dst:
                 for r0 in range(0, h, block):
@@ -171,8 +175,12 @@ def subset_cog(src: str | Path, bounds, out: str | Path,
                 dst.update_tags(**ds.tags())
                 for i in range(1, ds.count + 1):
                     dst.update_tags(i, **ds.tags(i))
-            rio_copy(tmp, out, driver="COG", compress="DEFLATE",
-                     BLOCKSIZE=block)
+            # rasterio.shutil.copy returns None on rasterio>=1.4 but older
+            # versions return an open DatasetReader — close it either way.
+            copied = rio_copy(tmp, out, driver="COG", compress="DEFLATE",
+                              BLOCKSIZE=block)
+            if copied is not None:
+                copied.close()
         finally:
             tmp.unlink(missing_ok=True)
         src_px = ds.width * ds.height
