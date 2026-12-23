@@ -1,7 +1,7 @@
 # MVP region definition
 
-**Version:** 1.0.0  
-**Decision date:** 2026-12-14  
+**Version:** 1.1.0  
+**Decision date:** 2026-12-14 (v1.0.0); v1.1.0 adds the CI fixture contract (#62)  
 **Commit baseline:** `74180af`
 
 ## Decision
@@ -47,3 +47,27 @@ For the Delaware MVP release label:
 ## CI fixture vs product region
 
 Campaign 04 CI uses a **tiny deterministic fixture** (synthetic or minimized PD extract) so every PR does not need the pilot volume. The fixture must still exercise gateway→search→tiles→routing→browser. Product marketing language refers to Delaware MVP, not the fixture.
+
+### CI integration fixture contract (v1.1.0, #62)
+
+The fixture actually loaded by `live-stack` CI is `fixtures/integration/`
+(`c04-integration-places-v1`, CC0-1.0 hand-authored test geometry near
+Wilmington, DE — not a government extract). Measurable contract:
+
+| Measure | Fixture value | CI assertion |
+| --- | --- | --- |
+| Entities | **5** places (`manifest.expected_place_count`) | `integration_load_fixture.py` output `entities == 5` |
+| Entity classes | `locality` ×4, `neighbourhood` ×1 | seeded by loader; no road/raster entities |
+| Zoom range | n/a — no tileset activated | `/v1/tiles` returns `tilesets: []` (honest unpublished) |
+| Routing | **No graph loaded** — 0 nodes / 0 edges | `POST /v1/routing/route` must return **503 `no_active_graph`**, never a fabricated route; TIGER direction stays `unknown` → exploratory wherever a graph exists |
+| Search | 1 active generation over the 5-entity release | `/v1/search?q=Wilmington` returns `Fixture Wilmington Center`; coverage reports `search.status=active`, `documents>0` |
+| Search latency | p95 budget **< 5000 ms** over 15 fixture queries (`e2e/live_journey.mjs`) | guards pathological regressions only; not a product SLO |
+| Coverage honesty | `vector_tiles=[]`, `raster_tiles=[]`, `routing=null` | `/v1/data/coverage` must report empty families, not omit or invent them |
+| Auth | publishable key, scopes `map/search/geocode/routing/data:read` | unauthenticated `/v1/search` → 401 |
+
+Not covered by this fixture (explicitly out of scope for the CI journey):
+vector tiles, raster/DEM, an active routing graph, turn restrictions,
+direction-of-travel data, and the browser journey `e2e/run.mjs` (still
+requires the pilot-scale stack). The Delaware MVP product region above
+remains the *product* claim; the fixture is a *test* harness and must
+never be described as coverage.
