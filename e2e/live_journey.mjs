@@ -16,6 +16,10 @@
 
 const API = process.env.E2E_API ?? "http://127.0.0.1:18800";
 const KEY = process.env.MERIDIAN_API_KEY ?? "";
+// The bootstrap key is publishable: gateway auth.enforce allowed_origins
+// requires an Origin (or Referer) matching MERIDIAN_CORS_ORIGINS. Default
+// matches .env.integration.example / integration_bootstrap.py.
+const ORIGIN = process.env.E2E_ORIGIN ?? "http://127.0.0.1:18080";
 
 // Latency budget for the 5-entity fixture search. Deliberately generous:
 // this guards against pathological regressions (full scans, connection
@@ -37,7 +41,7 @@ if (!KEY) {
 }
 
 async function req(path, { method = "GET", body, auth = true } = {}) {
-  const headers = { Accept: "application/json" };
+  const headers = { Accept: "application/json", Origin: ORIGIN };
   if (auth) headers.Authorization = `Bearer ${KEY}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const t0 = performance.now();

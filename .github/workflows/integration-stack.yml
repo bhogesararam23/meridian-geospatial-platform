@@ -147,6 +147,7 @@ jobs:
         with:
           node-version: "20"
       - run: |
+          set -o pipefail
           KEY=$(python -c "import json; print(json.load(open('/tmp/bootstrap.json'))['api_key'])")
           E2E_API=http://127.0.0.1:18800 MERIDIAN_API_KEY="$KEY" \
             node e2e/live_journey.mjs | tee /tmp/live-journey.txt
