@@ -1,7 +1,11 @@
 // Decoded-MVT geometry -> render primitives in world-unit coords.
 // All output is plain JS arrays the engine streams into GPU buffers.
 
-import earcut from "earcut";
+// earcut is vendored at the site root (/vendor/earcut.js, copied into
+// dist/ by scripts/build.mjs). Browsers only implement INLINE import
+// maps, and the deploy CSP (script-src 'self') forbids inline ones — so
+// we import the vendored ESM file directly instead of a bare specifier.
+import earcut from "../vendor/earcut.js";
 
 // MVT extent coords -> unit coords via tile bounds closure
 export function extentToUnitFn(tileBounds, extent = 4096) {

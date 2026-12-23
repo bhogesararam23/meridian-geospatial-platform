@@ -76,6 +76,7 @@
 | PITR, TLS | Evidence gates ready; live drills not run | `ops.recovery_evidence` |
 | Second road source | Eval gate (TIGER/HPMS/OSM/USGS NTD/BTS NTAD); only TIGER admitted_pilot | `second_source_eval.py` |
 | Renderer tile cache | LRU + zoom-band invalidate + fingerprint | `invalidateOutsideZoom` |
+| Renderer residency evidence | Measured browser heap + LRU residency (mock gateway, synthetic fixture; cap 300 observed enforced) | `e2e/measure_residency.mjs`; `benchmarks/RESULTS_RENDERER_RESIDENCY.md` |
 | Acquire scheduler | Bounded inflight + leases + idempo + drain + ticket-file loop | `scheduler.py`; `worker_loop.py` |
 | CAS retention | Dry-run protect-set / grace plan CLI | `archive/retention.py` |
 | Spatial subscriptions | Overlap + change-diff interest match (no bus) | `match_change_diff` |

@@ -65,9 +65,13 @@ class NginxDeployHardeningTest(unittest.TestCase):
     def test_index_has_no_inline_script_or_style_blocks(self):
         html = INDEX.read_text(encoding="utf-8")
         self.assertNotIn("<style>", html)
-        self.assertNotIn('type="importmap">\n{', html)
+        # No import map at all: browsers only implement INLINE import
+        # maps, which script-src 'self' forbids, and external
+        # <script type="importmap" src=...> is not fetched by any
+        # shipping browser — src/geometry.js imports ../vendor/earcut.js
+        # directly instead (#131).
+        self.assertNotIn("importmap", html)
         self.assertIn('href="/app.css"', html)
-        self.assertIn('src="/importmap.json"', html)
 
     def test_dockerignore_allows_render_browser_config(self):
         """Dockerfile COPY scripts/render_browser_config.py must not be excluded."""
