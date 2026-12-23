@@ -1,6 +1,7 @@
 // Build the static site into dist/: public/ + src/ + vendor/.
-// The importmap in index.html maps "earcut" -> /vendor/earcut.js,
-// so vendor must sit at the site root alongside src/.
+// src/geometry.js imports "../vendor/earcut.js", so vendor must sit at
+// the site root alongside src/ (no import map — browsers only implement
+// inline import maps, which script-src 'self' forbids).
 import { cpSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
