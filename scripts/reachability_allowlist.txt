@@ -29,7 +29,6 @@ meridian.geo_compute.distributed_tile_locality
 meridian.geo_compute.incremental_cross_region
 meridian.geo_compute.region_fingerprint_store
 meridian.geo_compute.shard_balance_report
-meridian.match.eval
 meridian.native_accel_compose
 meridian.native_coord_transform
 meridian.native_geom_validate
@@ -51,7 +50,6 @@ meridian.raster.vegetation_temporal_compose
 meridian.raster.windowed_pipeline
 meridian.routing.accessibility
 meridian.routing.artifact_lifecycle
-meridian.routing.ch_research
 meridian.routing.directionality_access_compose
 meridian.routing.graph_partition
 meridian.routing.hierarchical_ch_compose
@@ -60,11 +58,8 @@ meridian.routing.landmark_route_plan
 meridian.routing.map_match_algo_plan
 meridian.routing.map_match_offline_compose
 meridian.routing.mralt_publish
-meridian.routing.mrgbin_publish
 meridian.routing.offline_nav
 meridian.routing.offline_package_publish
-meridian.routing.partition_overlay
-meridian.routing.restrictions_sidecar
 meridian.routing.road_class_inventory
 meridian.routing.soft_mode_multimodal_compose
 meridian.routing.sources
@@ -96,4 +91,3 @@ meridian.tile.cdn_range_compose
 meridian.tile.deterministic_publish
 meridian.tile.incremental_regional
 meridian.tile.metadata_validate
-meridian.tile.parallel_encode_bench

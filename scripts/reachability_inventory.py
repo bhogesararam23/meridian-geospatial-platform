@@ -148,9 +148,12 @@ def extract_meridian_targets(path: Path, current_module: str | None, known: set[
         if isinstance(node, ast.Import):
             for alias in node.names:
                 found |= meridian_prefixes(alias.name, known)
-        elif isinstance(node, ast.ImportFrom) and current_module:
-            for raw in resolve_import_from(current_module, node):
-                found |= meridian_prefixes(raw, known)
+        elif isinstance(node, ast.ImportFrom):
+            # level == 0 absolute imports resolve without a current module
+            # (scripts/, tests/, benchmarks/); relative imports need one.
+            if node.level == 0 or current_module:
+                for raw in resolve_import_from(current_module or "", node):
+                    found |= meridian_prefixes(raw, known)
     return found
 
 
