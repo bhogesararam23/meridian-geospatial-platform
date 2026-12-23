@@ -25,6 +25,12 @@
 
 ## 3. Unresolved Items & Next Actions
 
+> **Independent review (2026-12-23, #51):** an independent agent session
+> reviewed `meridian/acquire/ogc_features.py` together with the M9
+> rights-sensitive paths; findings I4-1 (endpoint/collection not bound to
+> the dataset card) and the overall verdicts are recorded in
+> `tasks/active/GEO-0011/REVIEWS.md` §"Independent review — issue #51".
+
 1. **Full PostGIS multi-region release build on a live operator stack (NL + DE):** Local Docker was unavailable; run `acquire_ogc_collection` → canonical ingest → `build_release` → `build_region` against a throwaway PostGIS instance or CI integration stack.
 2. **Independent human review (#51) & legal register L1–L12 (#47):** Requires owner/counsel; not automatable.
 3. **Non-Latin script independent evaluation v2:** Expand `fixtures/eval/independent_places_v1.json` beyond Latin scripts in a follow-on pass.

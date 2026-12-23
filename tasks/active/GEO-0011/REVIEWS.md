@@ -138,3 +138,190 @@ before M9 is called complete.
 | S5-7 | A 2s key cache can serve a revoked key. | Cache design. | Medium | **Accepted with a bound.** `revoke_key` drops the id immediately in-process. SQL revocation elsewhere waits for the TTL. Failures are not cached. Usage and rate limits are not cached. |
 | S5-8 | Pilot RSS, load benchmark, and `test_tile_jobs_db.py` were not run. | No `MERIDIAN_PG_PASSWORD`, Docker daemon absent. | High (evidence) | **OPEN.** Do not treat the synthetic `tracemalloc` ratio as the pilot result. |
 | S5-9 | This review is not independent. | Same author. | Process | **OPEN.** |
+
+---
+
+## Independent review — issue #51 (2026-12-23)
+
+**Reviewer:** independent agent session (Devin subagent), not the author of
+any code under review. **Commit reviewed:** `origin/main` @
+`94f1a588c49a3025699b4d2908a9d86ec7f1a698`. **Scope per #51:**
+`meridian/admission/`, `meridian/raster/indices.py` + the `--assume-offset`
+override, `meridian/region/`, `meridian/acquire/ogc_features.py` (GEO-0015
+Campaign 05). Method: read the code, traced the enforcement path end-to-end
+(card → policy gate → stage → package), ran the targeted offline test files,
+and checked the Sentinel-2 offset claim against primary documentation.
+
+### I1 — Per-unit licence admission (`meridian/admission/units.py`, `meridian/acquire/policy.py`, `meridian/pipeline/stages.py`, `meridian/cli.py` admit)
+
+**Verdict: substantially confirmed-good; one low-severity gap.**
+
+Confirmed by reading + tests (`test_unit_admission*.py`, offline-runnable
+subset green; PostGIS-gated tests skipped locally — `MERIDIAN_PG_OPTIONAL=1`):
+
+- Fail-closed classification is real, not cosmetic: ODbL→`osm` domain,
+  ShareAlike→quarantine, NC/ND/research-only/educational terms quarantine in
+  *either* the licence text or `licenseDetail` (`units.py:71-72,100-102`),
+  non-trivial detail must reconcile with the declared licence
+  (`units.py:121-126`), unknown/custom licences quarantine
+  (`units.py:103-107`). OSM-derived `boundarySource` is forced into the osm
+  domain (`units.py:109-113`).
+- Evidence honesty holds: `record_admissions` defaults `verification_status`
+  to `rule_admitted`/`quarantined`, never `verified` (`units.py:266-268`);
+  `observed_at`/`decided_at`/`expires_at`/`rule_version` are separate fields
+  (`units.py:256-283`); `admitted_unit_card` refuses stale, expired,
+  re-evaluation-flagged, URL-mismatched, and non-rule_admitted/non-verified
+  admissions (`units.py:322-345`); the policy gate independently re-checks
+  `rule_admitted` scope/expiry (`policy.py:57-75`). The dataset-level
+  geoBoundaries card is `admission_status: candidate`,
+  `licence_domain: unclassified`, `verification.status: unverified`
+  (`source-manifests/datasets/geoboundaries.json:60-68`) → fail-closed; there
+  is no dataset-level bypass of per-unit admission.
+- P1/P2 fixes verified in code: `admission_url_matches` normalises scheme/
+  host/port/path before comparison (`units.py:138-165`); `admit acquire`
+  re-classifies the *live* publisher record and refuses on any drift in
+  decision/boundary_id/licence_text/URL (`cli.py:791-804`); the `acquire`
+  stage additionally pins host + admitted URL (`stages.py:114-124`).
+- Append-only `unit_admissions` with latest-decision-wins ordering
+  (`units.py:288-304`) means a later quarantine supersedes an earlier admit.
+
+Defects / gaps:
+
+| # | Finding | Evidence | Sev |
+|---|---|---|---|
+| I1-1 | `extract` stage re-checks only `decision == "admitted"` — it does **not** enforce `requires_re_evaluation` or `expires_at` staleness, unlike `admitted_unit_card`. A workflow whose `acquire` completed before expiry can still extract/propose after the admission lapses (replayed stages skip acquire). | `meridian/pipeline/stages.py:186-191` vs `units.py:327-331` | Low |
+| I1-2 | OSM-source detection matches only the substring `openstreetmap` in `boundarySource`; abbreviations/other spellings ("OSM", "Open Street Map") would not be caught by that check — the ODbL licence rules still catch most such units, so impact is limited. | `units.py:109` | Low |
+| I1-3 | `record_admissions` accepts a caller-supplied `verification_status` including `independently_verified`, which would produce a card claiming `verified`. No in-repo caller passes it (CLI survey omits it → `rule_admitted`), but the trust boundary is the caller, not the schema. | `units.py:246,266-268,337-339` | Low (note) |
+
+### I2 — Sentinel-2 spectral indices + `--assume-offset` (`meridian/raster/indices.py`, `scripts/s2_index.py`, `scripts/publish_s2_index.py`, `meridian/raster/jobs.py`)
+
+**Verdict: mechanism confirmed-good and honestly disclosed; the offset claim
+is now partially verified against primary documentation — one residual gap.**
+
+- `compute_index_cog` uses the source's declared scale/offset, masks negative
+  reflectance and zero-sum pixels with counted reasons, refuses (and deletes
+  the partial output) when >10 % of usable pixels go negative
+  (`indices.py:162-170`), and echoes all inputs in the result
+  (`indices.py:187`). Nothing is silently clipped.
+- The override path is explicit and recorded end-to-end:
+  `s2_index.py:63-64` emits `offset_override{declared,used}`;
+  `publish_s2_index.py:46-47,53-54` stores `declared_offset` and
+  `offset_override_reason` into the workflow scene metadata →
+  `index_compute` → asset `extra_meta.derivative` (`jobs.py:231-239`). The
+  published asset therefore carries the override disclosure; the BLOCKERS.md
+  entry (lines 66-68) and RESULTS_M9 §13 disclose that ESA docs were not
+  consulted at publish time.
+
+External verification performed for this review (2026-12-23):
+
+- **ESA primary docs confirm the physics:** Copernicus S2 PSD / SciHub
+  bulletin — processing baseline ≥ 04.00 (operational 2022-01-25) adds a
+  band-dependent `BOA_ADD_OFFSET` = −1000 DN so that
+  `BOA = (DN + BOA_ADD_OFFSET)/QUANTIFICATION_VALUE`, i.e. STAC
+  `scale=0.0001, offset=-0.1` is the correct conversion *when the COG DN
+  retains the +1000 offset*.
+- **The provider's own docs confirm per-item variance:** Element84 Earth
+  Search `docs/collections/sentinel-2-l2a.md` — "the offset has been applied
+  to *some* of the Items"; whether it was applied must be determined per
+  asset/item.
+- **The provider has a documented metadata defect matching this case:**
+  Element84/earth-search issue #71 (open) — `raster:bands[].offset` is
+  unreliable for some `sentinel-2-l2a` items; the authoritative signal is the
+  item property `earthsearch:boa_offset_applied`. The Meridian scripts read
+  only `raster:bands[].scale/offset` and never consult
+  `earthsearch:boa_offset_applied` (`s2_index.py:43-48`,
+  `publish_s2_index.py:43-47`). For the pilot scene the pixel-statistics
+  evidence (85 % of red DNs < 1000, vegetation median DN 421) is exactly the
+  signature of an item whose COGs already carry the offset while
+  `raster:bands.offset` still declares −0.1 — consistent with issue #71 —
+  so `--assume-offset 0` is *plausible and honestly recorded*, but it remains
+  **an inference, not a verified fact for that item**. Cheap authoritative
+  fix: read `earthsearch:boa_offset_applied` (fall back to processing
+  baseline heuristic) before trusting or overriding `raster:bands.offset`.
+
+Defects / gaps:
+
+| # | Finding | Evidence | Sev |
+|---|---|---|---|
+| I2-1 | `compute_index_cog` never checks that the SCL layer's CRS matches the band CRS. `ds_scl.window()` interprets bounds in the SCL dataset's own CRS; a mismatched-CRS classification layer would silently sample the wrong geography (docstring claims "any resolution", not "any CRS"). Holds for Sentinel-2 same-tile assets in practice. | `indices.py:103,141-148` | Low-Medium (latent) |
+| I2-2 | `raster_index`/`index_compute` opens operator-supplied `/vsicurl/` paths with no host allowlist — already recorded as P9 (accepted, BLOCKERS.md:77). Confirmed still open; do not expose submission to clients. | `jobs.py:198-226`, BLOCKERS.md | Accepted-risk (re-confirmed) |
+| I2-3 | `--assume-offset` override verified as *consistent with* a known provider defect, but the scripts do not read the authoritative `earthsearch:boa_offset_applied` item property; per-item verification remains undone for the published asset. | `s2_index.py:43-52`; earth-search issue #71 | Medium (evidence gap, disclosed) |
+
+### I3 — Regional packages (`meridian/region/package.py`, `subset.py`, `registry.py`)
+
+**Verdict: one real defect found and reproduced; package/registry security
+otherwise confirmed-good.**
+
+- **Defect I3-1 (reproduced):** `subset_cog` leaks an open GDAL dataset —
+  `rasterio.shutil.copy(tmp, out, ...)` returns a `DatasetReader` that is
+  never closed, so on Windows `tmp.unlink(missing_ok=True)` raises
+  `PermissionError` and the whole subset fails. Reproduced locally:
+  `tests/test_region_subset.py::SubsetCogTest::test_window_matches_source_pixels_and_metadata`
+  FAILED + teardown ERROR (WinError 32) on this Windows host; POSIX unlink of
+  an open file succeeds, so Linux CI cannot see it. Every `subset_cog` call
+  also leaks a dataset handle until GC on all platforms.
+  Evidence: `meridian/region/subset.py:174-177`. Fix: close the returned
+  dataset (`with rio_copy(...) as _:` or `.close()`). Severity: **Medium**
+  (correctness on Windows; resource leak everywhere). Not fixed here —
+  reported for issue filing per #51 instructions.
+- Confirmed good: `_validate_arcname` rejects absolute paths, drive letters,
+  backslashes and `..` (`package.py:49-59`); `load_manifest` caps manifest
+  size pre- and post-decompression (`package.py:317-330`);
+  `extract_package_safe` enforces member-count + total-decompression caps,
+  resolves and re-checks every target against the destination
+  (`package.py:426-480`); `verify_package(deep=True)` re-checks subsetting
+  (tiles inside bounds, counts, raster window) (`package.py:333-423`);
+  `build_release` deep-verifies before registering and `activate_release`
+  re-hashes stored bytes before activation with per-region atomic retire
+  (`registry.py:104-107,154-169`); staleness is content-sha based
+  (`registry.py:189-228`).
+- No quarantine leak path found: package contents come only from
+  `status='active'` tile tilesets and `status='published'` raster assets
+  (`package.py:152,181`), which are downstream of the governed release/policy
+  gates; licence domains/attribution are carried into the manifest
+  (`package.py:62-118`).
+
+### I4 — OGC API Features acquisition (`meridian/acquire/ogc_features.py`, GEO-0015)
+
+**Verdict: substantially confirmed-good; one provenance-binding gap.**
+
+- Confirmed good: `require_eligible(card)` runs before any network I/O
+  (`ogc_features.py:113`); every page and every `rel="next"` hop goes through
+  `downloader.fetch_bytes` → pinned-IP SSRF validation with per-hop redirect
+  revalidation (`ogc_features.py:154-161`, `downloader.py:276-307`); relative
+  next links are `urljoin`-resolved then re-validated on the next fetch
+  (`ogc_features.py:223-228`); per-page (16 MiB), total (128 MiB), feature
+  (100k) and page (200) caps plus a `seen_urls` pagination-loop guard
+  (`ogc_features.py:140-148,179-183,204-207`); streaming temp-file write —
+  bounded memory; manifest records page hashes, counts, and the card's
+  licence identity (`ogc_features.py:248-269`). Tests
+  `test_ogc_features_acquire.py` cover SSRF next-links, loops, caps, and the
+  policy gate (offline suite green in this review).
+- **Defect I4-1 (low-medium):** `api_endpoint`, `collection_id` and
+  `start_url` are caller-supplied and are **not bound to the dataset card** —
+  the manifest stamps the card's `licence_domain`/`licence_spdx`/
+  `attribution` on whatever endpoint/collection the operator names
+  (`ogc_features.py:115-123,266-268`). Unlike the unit-admission path
+  (`admission_url_matches`) or the pipeline `url_override` declared-URL check
+  (`stages.py:138-143`), there is no provenance binding between fetched bytes
+  and the licence evidence. Operator-only input today, but for a
+  rights-sensitive pipeline the endpoint/collection should be required to
+  appear in the card's `access` block (or an explicit override flag recorded
+  in the manifest).
+- Minor: the docstring advertises "cursor/checkpoint resume", but
+  `checkpoint_path` is write-only in this module — nothing reads the
+  checkpoint back here (`ogc_features.py:13,230-241`). Resume may live in a
+  caller; if not, the claim overstates. Low.
+
+### Net assessment
+
+The rights-sensitive machinery is genuinely fail-closed and the evidence
+fields are honest (`rule_admitted`, observation vs decision timestamps,
+staleness gates) — the #56/#148 fixes are real in code, not just in docs.
+One reproducible defect (I3-1, Windows handle leak in `subset_cog`), two
+low-severity enforcement asymmetries (I1-1, I1-2), one provenance-binding gap
+(I4-1), one latent CRS assumption (I2-1), and the Sentinel-2 offset override
+is consistent with a *documented provider defect* but still lacks the
+authoritative per-item check (`earthsearch:boa_offset_applied`) — recorded
+honestly as inferred, not verified. This review does not certify legal
+sufficiency; L1–L12 human/legal review remains required per AGENTS.md §5/§6.
