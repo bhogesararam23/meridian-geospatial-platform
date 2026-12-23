@@ -57,6 +57,25 @@ class FixtureLoadGuardTest(unittest.TestCase):
         os.environ["MERIDIAN_PG_HOST"] = "127.0.0.1"
         mod._refuse_pilot()  # must not raise
 
+    def test_fixture_placetypes_map_to_valid_entity_classes(self):
+        """Regression: 'locality' is a GeoNames placetype, NOT a valid
+        entity_class — the entities_class_check constraint rejected it in
+        CI (run 51323311253). Every placetype in places.geojson must map
+        into VALID_ENTITY_CLASSES."""
+        import json
+        from meridian.canonical.ids import VALID_ENTITY_CLASSES
+        mod = _load()
+        fc = json.loads(
+            (ROOT / "fixtures" / "integration" / "places.geojson")
+            .read_text(encoding="utf-8"))
+        placetypes = {(f.get("properties") or {}).get("placetype")
+                      for f in fc.get("features") or []}
+        self.assertTrue(placetypes)
+        for pt in placetypes:
+            cls = mod._PLACE_CLASS.get(pt, "place")
+            self.assertIn(cls, VALID_ENTITY_CLASSES,
+                          f"placetype {pt!r} -> entity_class {cls!r}")
+
 
 if __name__ == "__main__":
     unittest.main()
