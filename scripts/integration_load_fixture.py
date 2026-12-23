@@ -59,11 +59,22 @@ def _seed_source_record(conn) -> str:
     return str(srid)
 
 
+# GeoNames-style placetypes -> canonical entity_class vocabulary
+# (meridian/canonical/ids.py VALID_ENTITY_CLASSES; the DB check
+# constraint entities_class_check rejects anything else, e.g. the
+# GeoNames "locality" code). Unknown placetypes fall back to "place".
+_PLACE_CLASS = {
+    "locality": "city", "city": "city", "town": "town",
+    "village": "village", "hamlet": "village",
+    "neighbourhood": "neighbourhood", "suburb": "neighbourhood",
+}
+
+
 def _seed_place(conn, svc, *, name: str, placetype: str, lon: float, lat: float):
     from meridian.canonical import ids
     from meridian.canonical.geometry import GeometryInput
 
-    cls = "locality" if placetype in ("locality", "city") else "neighbourhood"
+    cls = _PLACE_CLASS.get(placetype, "place")
     eid = str(uuid.uuid4())
     conn.execute(
         "INSERT INTO entities (entity_id, entity_class, public_id,"

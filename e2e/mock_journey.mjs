@@ -5,9 +5,41 @@ import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "renderer");
-const APP = "http://127.0.0.1:8096/public/index.html";
+const E2E = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(E2E, "..", "renderer");
+// The shell uses site-root absolute paths (/app.css, /importmap.json,
+// /vendor/earcut.js), so serve a dist-shaped tree — same layout as
+// renderer/scripts/build.mjs — not the renderer source root.
+const SITE = join(E2E, ".mocksite");
+rmSync(SITE, { recursive: true, force: true });
+mkdirSync(SITE, { recursive: true });
+for (const d of ["src", "vendor"]) {
+  cpSync(join(ROOT, d), join(SITE, d), { recursive: true });
+}
+for (const f of readdirSync(join(ROOT, "public"))) {
+  cpSync(join(ROOT, "public", f), join(SITE, f), { recursive: true });
+}
+// Chromium does not apply the external importmap (/importmap.json) in
+// this harness — same reason renderer/visual/scene.html inlines its
+// map. Inline it into the served copy so "earcut" resolves.
+{
+  const mapPath = join(SITE, "importmap.json");
+  const map = JSON.parse(readFileSync(mapPath, "utf8"));
+  const idxPath = join(SITE, "index.html");
+  const html = readFileSync(idxPath, "utf8").replace(
+    /<script type="importmap" src="\/importmap\.json"><\/script>/,
+    `<script type="importmap">${JSON.stringify(map)}</script>`);
+  writeFileSync(idxPath, html);
+}
+// config.js is generated (gitignored) in real deploys; the mock serves a
+// fixed one carrying a dummy key so the share-link check below proves the
+// key never leaks into URLs even when one is configured.
+writeFileSync(join(SITE, "config.js"),
+  'window.MERIDIAN_CONFIG = { apiUrl: "http://127.0.0.1:8800",' +
+  ' apiKey: "mrk_d_mockjourney000000000000000000" };\n');
+const APP = "http://127.0.0.1:8096/index.html";
 const results = [];
 function check(name, ok, detail = "") {
   results.push({ name, ok, detail });
@@ -36,14 +68,26 @@ function fulfill(route, status, body) {
   });
 }
 
-const server = spawn("python", ["-m", "http.server", "8096"], { cwd: ROOT, stdio: "ignore" });
-await new Promise(r => setTimeout(r, 400));
+const server = spawn("python", ["-m", "http.server", "8096"], { cwd: SITE, stdio: "ignore" });
+for (let i = 0; i < 50; i++) {
+  try {
+    const r = await fetch("http://127.0.0.1:8096/index.html");
+    if (r.ok) break;
+  } catch { /* not up yet */ }
+  await new Promise(r => setTimeout(r, 200));
+}
 
 const browser = await chromium.launch({
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 });
 try {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+  // clipboard permissions so the share-link check can read what "Copy map
+  // link" actually puts on the clipboard.
+  const context = await browser.newContext({
+    viewport: { width: 1200, height: 800 },
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const page = await context.newPage();
   await page.route("http://127.0.0.1:8800/**", route => {
     const url = new URL(route.request().url());
     if (url.pathname === "/v1/tiles") {
@@ -139,6 +183,19 @@ try {
   check("route can be saved", (await page.locator("#savedroutes div").count()) === 1);
   const cov = await page.locator("#coverage").innerText();
   check("coverage does not claim the whole world", /not complete world coverage/i.test(cov), cov.slice(0, 80));
+  // Honest-coverage: the mocked route carries warnings:["estimated"] and
+  // the shell must surface them next to the summary, not swallow them.
+  const routeInfo = await page.locator("#routeinfo").innerText();
+  check("route warnings are shown", /estimated/.test(routeInfo),
+    routeInfo.slice(0, 80));
+  // Honest-coverage: share links carry view state only — never the
+  // configured API key (config.js above sets a dummy mrk_ key).
+  await page.click("#share");
+  await page.waitForTimeout(300);
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  check("share link contains no API key",
+    /mrk_|api_?key/i.test(clip) === false && /[?&]lon=/.test(clip),
+    clip.slice(0, 120));
 
   await page.setViewportSize({ width: 390, height: 700 });
   const overflow = await page.evaluate(() =>
@@ -149,6 +206,9 @@ try {
 } finally {
   await browser.close();
   server.kill();
+  // Windows: the killed server may still hold SITE as its cwd — the
+  // directory is gitignored, so a failed cleanup is harmless.
+  try { rmSync(SITE, { recursive: true, force: true }); } catch { /* ignore */ }
 }
 
 const failed = results.filter(r => !r.ok);
