@@ -64,8 +64,13 @@
 - **Still open (all partial, none complete):** dataset admissions beyond one geoBoundaries unit (M9-B), a second lawful road source (M9-H), regional DEM/terrain pilots (M9-I), coverage explorer UI, TLS profile, PITR, pilot tile rebuild on ADR-0016 bins, independent review. Centroid fallback is closed.
 
 - **EO offset provenance (M9-I):** the NDVI pilot used `--assume-offset 0` on
-  evidence from pixel statistics; confirm against ESA/Sinergise product
-  documentation for each processing baseline before scaling EO products.
+  evidence from pixel statistics. `scripts/s2_index.py` and
+  `scripts/publish_s2_index.py` now resolve the offset per item via the
+  authoritative `earthsearch:boa_offset_applied` property (earth-search issue
+  #71; `raster:bands.offset` is unreliable) and refuse an `--assume-offset`
+  that contradicts it (#195). Items lacking both the flag and
+  `s2:processing_baseline` remain `unverified` — recorded in the published
+  asset's `scene.offset_evidence`, not silently trusted.
 
 - **Polygon outlines (M9-F):** `line` layers skip polygon features by an accepted
   guard (GEO-0006 review #1); the demo style's `-line` layers over polygon

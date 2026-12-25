@@ -17,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import posixpath
 import tempfile
 import time
 import urllib.parse
@@ -41,6 +42,83 @@ DEFAULT_RETRIES = 2
 
 class OgcAcquisitionError(AcquisitionError):
     pass
+
+
+def _url_key(url: str) -> tuple[str, str, str]:
+    """Normalised (scheme, netloc, path) for provenance comparison.
+
+    Query strings are ignored: pagination parameters (limit, cursor) are
+    request details, not identity. Mirrors the normalisation discipline of
+    ``admission.units.normalize_admission_url``.
+    """
+    parts = urllib.parse.urlsplit((url or "").strip())
+    if not parts.scheme or not parts.hostname:
+        raise ValueError(f"bad url: {url!r}")
+    scheme = parts.scheme.lower()
+    host = parts.hostname.lower()
+    port = parts.port
+    if port and not ((scheme == "https" and port == 443)
+                     or (scheme == "http" and port == 80)):
+        netloc = f"{host}:{port}"
+    else:
+        netloc = host
+    path = posixpath.normpath(urllib.parse.unquote(parts.path or "/"))
+    if not path.startswith("/"):
+        path = "/" + path
+    return scheme, netloc, path
+
+
+def _declared_access_urls(card: dict) -> list[str]:
+    access = card.get("access") or {}
+    urls = [u.get("url") for u in access.get("download_urls") or []
+            if isinstance(u, dict) and u.get("url")]
+    if access.get("api_endpoint"):
+        urls.append(access["api_endpoint"])
+    return [u for u in urls if isinstance(u, str)]
+
+
+def endpoint_binding_status(card: dict, first_url: str) -> str | None:
+    """Return a binding description if `first_url` is declared by the card.
+
+    The fetched bytes inherit the card's licence identity, so the first page
+    URL must be bound to the card's ``access`` block (review #195 / I4-1):
+
+    - If the card declares ``download_urls``, the URL's normalised
+      scheme/host/path must equal one of them (query ignored) — this binds
+      both endpoint and collection.
+    - Otherwise, if the card declares only ``access.api_endpoint``, the URL
+      must live under that endpoint (path-prefix on a boundary).
+
+    Returns None when the URL is not bound to the card.
+    """
+    access = card.get("access") or {}
+    declared_downloads = [u.get("url") for u in access.get("download_urls") or []
+                          if isinstance(u, dict) and u.get("url")]
+    try:
+        ckey = _url_key(first_url)
+    except ValueError:
+        return None
+    if declared_downloads:
+        for d in declared_downloads:
+            if not isinstance(d, str):
+                continue
+            try:
+                if _url_key(d) == ckey:
+                    return "card_declared_download_url"
+            except ValueError:
+                continue
+        return None
+    endpoint = access.get("api_endpoint")
+    if isinstance(endpoint, str) and endpoint:
+        try:
+            ekey = _url_key(endpoint)
+        except ValueError:
+            return None
+        if ckey[:2] == ekey[:2] and (
+                ckey[2] == ekey[2]
+                or ckey[2].startswith(ekey[2].rstrip("/") + "/")):
+            return "card_declared_api_endpoint"
+    return None
 
 
 def _find_next_link(payload: dict) -> str | None:
@@ -101,6 +179,7 @@ def acquire_ogc_collection(
     resolver=None,
     allow_http: bool = False,
     start_url: str | None = None,
+    allow_unbound_endpoint: bool = False,
     checkpoint_path: str | Path | None = None,
     sleep_fn: Callable[[float], None] = time.sleep,
 ) -> dict:
@@ -118,9 +197,24 @@ def acquire_ogc_collection(
             f"{dataset_id}: no access.api_endpoint or start_url provided"
         )
 
-    next_url: str | None = start_url or _build_collection_items_url(
+    first_url: str = start_url or _build_collection_items_url(
         str(endpoint), collection_id, limit=limit, bbox=bbox
     )
+    # The snapshot inherits the card's licence identity, so the fetched URL
+    # must be bound to the card's access block — same discipline as
+    # admission_url_matches for unit downloads (review #195 / I4-1).
+    binding = endpoint_binding_status(card, first_url)
+    if binding is None:
+        if not allow_unbound_endpoint:
+            raise OgcAcquisitionError(
+                f"{dataset_id}: start/collection URL {first_url!r} is not "
+                "declared in the dataset card's access block; refusing to "
+                "stamp card licence identity on an unbound endpoint "
+                "(pass allow_unbound_endpoint=True to override explicitly)"
+            )
+        binding = "unbound_operator_override"
+
+    next_url: str | None = first_url
     started_dt = datetime.now(UTC)
     started_ts = time.time()
     seen_urls: set[str] = set()
@@ -253,9 +347,7 @@ def acquire_ogc_collection(
             "adapter": "ogc_api_features/1.0",
             "acquired_at": started_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "duration_s": round(time.time() - started_ts, 3),
-            "source_url": start_url or _build_collection_items_url(
-                str(endpoint), collection_id, limit=limit, bbox=bbox
-            ),
+            "source_url": first_url,
             "bbox": list(bbox) if bbox is not None else None,
             "pages_fetched": pages_fetched,
             "feature_count": feature_count,
@@ -266,6 +358,8 @@ def acquire_ogc_collection(
             "licence_domain": card.get("licence_domain"),
             "licence_spdx": (card.get("licence") or {}).get("spdx_id"),
             "attribution": (card.get("licence") or {}).get("attribution"),
+            "endpoint_binding": binding,
+            "declared_access_urls": _declared_access_urls(card),
         }
         archive.write_manifest(manifest_id, manifest)
         return manifest

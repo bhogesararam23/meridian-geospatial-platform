@@ -42,6 +42,23 @@ class ResolveImports(unittest.TestCase):
             ["meridian.db.connect"],
         )
 
+    def test_from_import_in_non_meridian_file_counts(self):
+        """scripts/ files have no current_module; absolute from-imports must
+        still register their target module (#195 reachability gate)."""
+        ri = _load_inventory_script()
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "tool.py"
+            path.write_text(
+                "from meridian.raster.s2_offset import resolve_s2_offset\n",
+                encoding="utf-8",
+            )
+            targets = ri.extract_meridian_targets(
+                path, None, {"meridian.raster.s2_offset"}
+            )
+        self.assertIn("meridian.raster.s2_offset", targets)
+
 
 class InventorySmoke(unittest.TestCase):
     def test_summary_matches_audit_scale(self):

@@ -106,6 +106,14 @@ def compute_index_cog(index: str, bands: dict[str, dict], bounds: dict,
                 or ds_pos.transform != ds_neg.transform \
                 or ds_pos.shape != ds_neg.shape:
             raise ValueError(f"{pos} and {neg} are not on the same grid")
+        if ds_scl is not None and ds_scl.crs != ds_pos.crs:
+            # ds_scl.window() interprets bounds in the SCL dataset's own CRS;
+            # a mismatched CRS would silently sample the wrong geography
+            # (review #195 / I2-1). Resolution may differ (nearest resample),
+            # the CRS may not.
+            raise ValueError(
+                f"SCL layer CRS {ds_scl.crs} does not match band CRS "
+                f"{ds_pos.crs}; reproject the classification layer first")
         w, s, e, n = (float(bounds[k]) for k in ("west", "south", "east", "north"))
         if not (w < e and s < n):
             raise ValueError("empty bounds")

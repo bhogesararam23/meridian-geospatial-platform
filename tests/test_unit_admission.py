@@ -99,6 +99,23 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(self.d(rec("XXI", NZL["boundaryLicense"], "x", url=False))["decision"],
                          "quarantined")
 
+    def test_osm_source_spellings_beyond_openstreetmap_substring(self):
+        # review #195 / I1-2: "OSM", "Open Street Map", hostnames and
+        # mixed spellings must all force the osm licence domain.
+        for src in ("OSM", "Open Street Map", "openstreetmap.org",
+                    "Geofabrik OSM extract", "OpenStreetMap contributors"):
+            x = self.d(rec("XXS", NZL["boundaryLicense"], src))
+            self.assertEqual((x["decision"], x["licence_domain"]),
+                             ("quarantined", "osm"), src)
+
+    def test_osm_substring_inside_unrelated_words_does_not_match(self):
+        # \b boundaries: 'osm' inside a longer word is not OSM lineage.
+        for src in ("Cosmographer Institute", "Osmosis Data Cooperative",
+                    "NZ Stats"):
+            x = self.d(rec("XXT", NZL["boundaryLicense"], src))
+            self.assertEqual((x["decision"], x["licence_domain"]),
+                             ("admitted", "open"), src)
+
     def test_consistent_detail_admitted(self):
         x = self.d(rec("XXJ", "Creative Commons Attribution 4.0 International (CC BY 4.0)",
                        "x", "CC-BY 4.0"))
@@ -377,6 +394,131 @@ class AdmissionGateTest(unittest.TestCase):
             with self.assertRaises(PolicyDenied):
                 acquire("geoboundaries", ArchiveStore(t), card=self.base,
                         url_override=GJ.format("NZL"))
+
+
+class _RecordingConn:
+    """Captures INSERT attempts; no real DB needed for guard tests."""
+
+    def __init__(self):
+        self.calls = 0
+
+    def execute(self, sql, params=()):
+        self.calls += 1
+        return self
+
+
+class AdmissionTrustBoundaryTest(unittest.TestCase):
+    """review #195 / I1-3: record_admissions must not let a caller mint
+    'independently_verified' (or any unlisted status) without the explicit
+    privileged flag."""
+
+    def _decisions(self):
+        return [U.classify_geoboundary(NZL)]
+
+    def test_independently_verified_requires_privileged_flag(self):
+        conn = _RecordingConn()
+        with self.assertRaises(ValueError):
+            U.record_admissions(conn, "geoboundaries", self._decisions(),
+                                index_url="https://x/", index_sha256="a" * 64,
+                                verification_status="independently_verified")
+        self.assertEqual(conn.calls, 0, "nothing may be persisted")
+
+    def test_unknown_verification_status_rejected(self):
+        conn = _RecordingConn()
+        with self.assertRaises(ValueError):
+            U.record_admissions(conn, "geoboundaries", self._decisions(),
+                                index_url="https://x/", index_sha256="a" * 64,
+                                verification_status="verified")
+        self.assertEqual(conn.calls, 0)
+
+    def test_privileged_path_records_independently_verified(self):
+        conn = _RecordingConn()
+        n = U.record_admissions(conn, "geoboundaries", self._decisions(),
+                                index_url="https://x/", index_sha256="a" * 64,
+                                verification_status="independently_verified",
+                                allow_independent_verification=True)
+        self.assertEqual(n, 1)
+        self.assertEqual(conn.calls, 1)
+
+    def test_default_statuses_still_recordable(self):
+        conn = _RecordingConn()
+        n = U.record_admissions(conn, "geoboundaries", self._decisions(),
+                                index_url="https://x/", index_sha256="a" * 64)
+        self.assertEqual(n, 1)
+
+
+class _ExtractCtx:
+    """Minimal stage context; extract() fails before engine/archive access
+    for every case exercised here."""
+
+    def __init__(self, conn, inp, prior=None):
+        self.conn = conn
+        self.input = inp
+        self.prior_outputs = prior or {}
+        self.workflow_id = "wf-test"
+        self.engine = self
+
+
+def _adm_row(*, expires_at="2099-01-01T00:00:00Z", requires_re_evaluation=False):
+    return (
+        "admitted", "open", "CC-BY-4.0",
+        "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        "recognised open licence; " + U.METHOD,
+        "NZL-ADM1-1", GJ.format("NZL"),
+        "https://www.geoboundaries.org/api/current/gbOpen/ALL/ADM1/",
+        "b" * 64, "2026-01-01T00:00:00Z",
+        "rule_admitted", U.RULE_VERSION, "2026-01-01T00:00:00Z",
+        expires_at, U.LICENCE_DOC_URLS["CC-BY-4.0"], "c" * 64,
+        requires_re_evaluation,
+    )
+
+
+class ExtractStageAdmissionGuardTest(unittest.TestCase):
+    """review #195 / I1-1: the extract stage must enforce the same
+    staleness / re-evaluation gates as admitted_unit_card."""
+
+    def setUp(self):
+        import tempfile
+        self._td = tempfile.TemporaryDirectory()
+        self.addCleanup(self._td.cleanup)
+        ds = Path(self._td.name) / "datasets"
+        ds.mkdir()
+        card = json.loads(
+            (ROOT / "source-manifests/datasets/geoboundaries.json")
+            .read_text(encoding="utf-8"))
+        (ds / "geoboundaries.json").write_text(json.dumps(card))
+        self.ds_dir = str(ds)
+
+    def _ctx(self, row):
+        inp = {"dataset_id": "geoboundaries", "unit_key": "NZL-ADM1",
+               "licence_domain": "open", "adapter": "geojson",
+               "datasets_dir": self.ds_dir,
+               "archive_root": str(Path(self._td.name) / "arc")}
+        return _ExtractCtx(_StubAdmissionConn(row), inp)
+
+    def test_fresh_admission_passes_the_guard(self):
+        from meridian.pipeline import stages
+        from meridian.workflow.errors import PermanentError
+        ctx = self._ctx(_adm_row())
+        # the admission guard passes; the stage then fails later only
+        # because no acquire output exists in this offline harness
+        with self.assertRaises(PermanentError) as cm:
+            stages.extract(ctx)
+        self.assertIn("requires acquire output", str(cm.exception))
+
+    def test_re_evaluation_flag_blocks_extract(self):
+        from meridian.pipeline import stages
+        from meridian.workflow.errors import PermanentError
+        with self.assertRaises(PermanentError) as cm:
+            stages.extract(self._ctx(_adm_row(requires_re_evaluation=True)))
+        self.assertIn("re-evaluation", str(cm.exception))
+
+    def test_expired_admission_blocks_extract(self):
+        from meridian.pipeline import stages
+        from meridian.workflow.errors import PermanentError
+        with self.assertRaises(PermanentError) as cm:
+            stages.extract(self._ctx(_adm_row(expires_at="2020-01-01T00:00:00Z")))
+        self.assertIn("expired", str(cm.exception))
 
 
 if __name__ == "__main__":

@@ -34,24 +34,39 @@ def main() -> int:
         return 1
     from meridian.db import connect
     from meridian.pipeline import build_engine
+    from meridian.raster.s2_offset import resolve_s2_offset
     from meridian.workflow.worker import Worker
     item = json.loads(urllib.request.urlopen(urllib.request.Request(  # nosec B310  # noqa: S310 — scheme validated above; operator-supplied CLI arg
         a.item_url, headers={"User-Agent": "meridian-raster/1.0"}), timeout=60).read())
+    p = item["properties"]
     need = {"ndvi": ("nir", "red"), "ndwi": ("green", "nir")}[a.index]
     bands = {}
+    offset_evidence = None
     for k in need:
         asset = item["assets"][k]
         rb = (asset.get("raster:bands") or [{}])[0]
-        bands[k] = {"path": "/vsicurl/" + asset["href"], "href": asset["href"], "scale": rb["scale"],
-                    "offset": rb["offset"] if a.assume_offset is None else a.assume_offset,
+        try:
+            # raster:bands.offset is unreliable for sentinel-2-l2a
+            # (earth-search issue #71); earthsearch:boa_offset_applied is the
+            # authoritative per-item signal — verified before publishing.
+            res = resolve_s2_offset(p, rb["offset"], a.assume_offset)
+        except ValueError as exc:
+            print(json.dumps({"error": "offset_contradiction", "detail": str(exc)},
+                             indent=1))
+            return 4
+        offset_evidence = offset_evidence or res
+        bands[k] = {"path": "/vsicurl/" + asset["href"], "href": asset["href"],
+                    "scale": rb["scale"], "offset": res["used"],
                     "declared_offset": rb["offset"], "nodata": rb.get("nodata")}
     w, s, e, n = (float(x) for x in a.bbox.split(","))
-    p = item["properties"]
     scene = {"id": item["id"], "datetime": p["datetime"], "cloud_cover": p.get("eo:cloud_cover"),
              "processing_baseline": p.get("s2:processing_baseline"), "platform": p.get("platform"),
              "item_url": a.item_url,
+             "offset_evidence": offset_evidence,
              "offset_override_reason": None if a.assume_offset is None else
-             "declared offset contradicts pixel statistics (see RESULTS_M9 section 13)"}
+             "analyst override; consistent with item offset evidence "
+             f"({offset_evidence['evidence']} → {offset_evidence['expected']}) "
+             "(see RESULTS_M9 section 13)"}
     conn = connect()
     eng = build_engine(conn)
     asset_key = f"{a.key}/v1"

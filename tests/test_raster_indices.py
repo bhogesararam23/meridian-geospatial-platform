@@ -133,6 +133,23 @@ class IndexTest(unittest.TestCase):
         self.assertEqual(info["masked"]["scl_unusable"], 8)
         self.assertTrue((arr[0:2, 0:2] == ix.NODATA).all())
 
+    def test_scl_layer_with_mismatched_crs_is_refused(self):
+        # review #195 / I2-1: the SCL window is computed in the SCL dataset's
+        # own CRS — a different CRS would silently mis-sample.
+        scl = np.full((H // 2, W // 2), 4, "uint8")
+        scl_path = self.d / "scl4326.tif"
+        with rasterio.open(scl_path, "w", driver="GTiff", width=W // 2,
+                           height=H // 2, count=1, dtype="uint8",
+                           crs="EPSG:4326", nodata=0,
+                           transform=from_origin(8.0, 47.6, 0.001, 0.001)) as d:
+            d.write(scl, 1)
+        out = self.d / "o.tif"
+        with self.assertRaises(ValueError) as cm:
+            ix.compute_index_cog("ndvi", self.bands, self.bounds, str(out),
+                                 scl={"path": str(scl_path)})
+        self.assertIn("SCL layer CRS", str(cm.exception))
+        self.assertFalse(out.exists())
+
     def test_block_size_does_not_change_the_result(self):
         rng = np.random.default_rng(3)
         write(self.d / "red.tif", rng.integers(1100, 4000, (H, W)))

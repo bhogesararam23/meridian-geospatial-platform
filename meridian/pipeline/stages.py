@@ -184,10 +184,20 @@ def extract(ctx) -> dict:
                      inp["dataset_id"])
     card_domain = card.get("licence_domain")
     if inp.get("unit_key"):
-        from ..admission.units import current_admission
+        # Mirror admitted_unit_card's eligibility checks: a replayed extract
+        # must not run on an admission that is stale, expired, or flagged for
+        # re-evaluation (review #195 / I1-1).
+        from ..admission.units import current_admission, is_admission_stale
         adm = current_admission(ctx.conn, inp["dataset_id"], inp["unit_key"])
         if adm is None or adm["decision"] != "admitted":
             raise PermanentError(f"unit {inp['unit_key']!r} is not admitted")
+        if adm.get("requires_re_evaluation"):
+            raise PermanentError(
+                f"unit {inp['unit_key']!r}: admission flagged for re-evaluation")
+        if is_admission_stale(adm):
+            raise PermanentError(
+                f"unit {inp['unit_key']!r}: admission evidence expired at "
+                f"{adm.get('expires_at')}")
         card_domain = adm["licence_domain"]
     if inp["licence_domain"] != card_domain:
         raise PermanentError(
