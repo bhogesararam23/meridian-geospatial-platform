@@ -224,6 +224,12 @@ class NginxDeployHardeningTest(unittest.TestCase):
         self.assertGreaterEqual(int(valid.group(1)), 200)
         self.assertIsNotNone(budget)
         self.assertLessEqual(int(budget.group(1)), 2000)
+        concurrency = re.search(r"const VALID_CONCURRENCY = (\d+);", script)
+        self.assertIsNotNone(concurrency)
+        self.assertLess(int(concurrency.group(1)), 64, "must stay under limit_conn 64")
+        self.assertIn("issuedAt", script)
+        self.assertIn("issueElapsed", script)
+        self.assertIn("COMPLETION_BUDGET_MS", script)
         self.assertIn("E2E_WEB", script)
         self.assertIn("/v1/tiles/", script)
 

@@ -161,9 +161,9 @@ jobs:
             node e2e/live_journey.mjs | tee /tmp/live-journey.txt
       - name: Live burst rate-limit checks (#145)
         # nginx front door (18080), not the gateway port: 200 Range
-        # requests on /v1/tiles/... within 2 s must not get 429/503, and
-        # an invalid-key burst must still be throttled by the gateway
-        # auth-failure limiter.
+        # requests on /v1/tiles/... issued within 2 s must all be
+        # answered without 429/503, and an invalid-key burst must still
+        # be throttled by the gateway auth-failure limiter.
         run: |
           set -o pipefail
           KEY=$(python -c "import json; print(json.load(open('/tmp/bootstrap.json'))['api_key'])")

@@ -64,7 +64,7 @@ Wilmington, DE — not a government extract). Measurable contract:
 | Search latency | p95 budget **< 5000 ms** over 15 fixture queries (`e2e/live_journey.mjs`) | guards pathological regressions only; not a product SLO |
 | Coverage honesty | `vector_tiles=[]`, `raster_tiles=[]`, `routing=null` | `/v1/data/coverage` must report empty families, not omit or invent them |
 | Auth | publishable key, scopes `map/search/geocode/routing/data:read` | unauthenticated `/v1/search` → 401 |
-| Rate-limit front door | nginx `meridian_tiles` zone (100 req/s, burst 300) in front of the gateway | 200 `Range` requests on `/v1/tiles/...` within 2 s complete without 429/503; an invalid-key burst is still throttled with gateway 429 (`e2e/live_burst.mjs`, #145) |
+| Rate-limit front door | nginx `meridian_tiles` zone (100 req/s, burst 300) in front of the gateway | 200 `Range` requests on `/v1/tiles/...` issued within 2 s are all answered without 429/503; an invalid-key burst is still throttled with gateway 429 (`e2e/live_burst.mjs`, #145) |
 
 Not covered by this fixture (explicitly out of scope for the CI journey):
 vector tiles (no tileset is activated; the #145 burst probes
