@@ -123,6 +123,15 @@ values in `deploy/nginx.conf`, then recreating the `web` container.
 Clients that share one public IP (NAT, campus, carrier) share these
 per-IP buckets.
 
+The live-stack CI job validates these limits through the nginx front
+door with `e2e/live_burst.mjs` (#145): 200 `Range` requests on
+`/v1/tiles/...` issued within 2 s from one client must all be answered
+without 429/503 (the integration fixture has no activated tileset, so the
+honest tile-service response is 404), and a burst of invalid-key
+requests must still be throttled with the gateway's 429 JSON envelope
+(`too many failed authentication attempts`). `nginx -t` runs in the
+`deployment-config` CI job.
+
 `webdist` copies the image's built web assets into the `webroot` volume,
 then generates `config.js` with `scripts/render_browser_config.py`
 (JSON-encoded env values). The runtime file is written last so it wins.

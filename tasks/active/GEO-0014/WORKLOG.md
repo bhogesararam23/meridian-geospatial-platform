@@ -42,3 +42,22 @@
 - Fixture GeoJSON ingest into canonical tables (bootstrap currently migrate + API key only).
 
 **Tracking:** GitHub #85.
+
+## 2026-12-25 — #145 live-stack nginx burst verification (PR #200)
+
+**Delivered**
+- `e2e/live_burst.mjs`: 200 Range requests on `/v1/tiles/integration-fixture/archive.pmtiles` through nginx `:18080`, all issued within 2 s (no 429/503, all `x-meridian-family: tiles`; honest 404 expected with no activated tileset), then 130 invalid-key requests (401s then gateway auth 429s, no nginx-zone 429s).
+- `.github/workflows/integration-stack.yml`: live-stack starts `webdist web`, waits for `/healthz`, runs the burst, uploads `/tmp/live-burst.txt` on failure.
+- `docker-compose.integration.yml`: integration `webdist` runs `user: "0:0"` with copy-then-render one-shot into the webroot volume (matches `docker-compose.deploy.yml`); fixes `PermissionError: '/webroot/config.js'` found by the first CI run.
+- Docs/guards: `deploy/SELF_HOSTED.md` burst contract, `MVP_REGION.md` v1.2.0, guard tests in `tests/test_nginx_deploy_hardening.py`.
+
+**Commits**
+- `83dbe71` test(#145): live-stack nginx tile burst verification
+- `e76b34a` fix(#145): make integration webdist write its webroot like deploy
+- `62f7f58` docs(#145): record live-stack burst evidence
+- `86fd1af` fix(#145): assert burst issue window rather than completion time (200 requests at concurrency 52 issued in 1279 ms; first run completed in 1776 ms, second run 2319 ms, so the assertion was moved from completion to issuance per acceptance, with a separate 10 s completion cap)
+
+**Validation**
+- Local offline: `node --check e2e/live_burst.mjs`; `python -m pytest -q tests/test_nginx_deploy_hardening.py tests/test_integration_bootstrap_guard.py tests/test_integration_load_fixture_guard.py` -> 20 passed, 1 skipped (docker daemon absent); `ruff check tests/test_nginx_deploy_hardening.py`; `python scripts/check_docs.py` -> 0 errors, 15 pre-existing warnings.
+- CI (PR #200 head `86fd1af`): all checks green; `integration-stack` run `51804680215` live-stack job passed — live journey 7/7 (search p95 90 ms) and burst 9/9 (200 Range requests all issued in 1279 ms, completed in 1639 ms, max latency 535 ms, statuses `{"404":200}`, no 429/503; invalid-key `{"401":60,"429":70}` all gateway auth 429s).
+- NOT RUN locally: Docker compose live stack (no Docker daemon on this host); proven in GitHub Actions above.

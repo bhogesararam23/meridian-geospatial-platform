@@ -202,6 +202,62 @@ class NginxDeployHardeningTest(unittest.TestCase):
         self.assertIn("rate_limited", docs)
         self.assertRegex(docs, r"6000")
 
+    def test_live_stack_ci_runs_tile_burst_through_nginx(self):
+        """#145: the live-stack job must start nginx and run the burst
+        script through it, not only the direct gateway journey."""
+        workflow = (
+            ROOT / ".github" / "workflows" / "integration-stack.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("webdist web", workflow)
+        self.assertIn("http://127.0.0.1:18080/healthz", workflow)
+        self.assertIn("node e2e/live_burst.mjs", workflow)
+        self.assertIn("E2E_WEB=http://127.0.0.1:18080", workflow)
+        self.assertIn("/tmp/live-burst.txt", workflow)
+
+        script = (ROOT / "e2e" / "live_burst.mjs").read_text(encoding="utf-8")
+        self.assertIn("const TILE_PATH = \"/v1/tiles/", script)
+        self.assertIn('const RANGE = "bytes=', script)
+        self.assertIn("Range: RANGE", script)
+        valid = re.search(r"const VALID_REQUESTS = (\d+);", script)
+        budget = re.search(r"const VALID_BUDGET_MS = (\d+);", script)
+        self.assertIsNotNone(valid)
+        self.assertGreaterEqual(int(valid.group(1)), 200)
+        self.assertIsNotNone(budget)
+        self.assertLessEqual(int(budget.group(1)), 2000)
+        concurrency = re.search(r"const VALID_CONCURRENCY = (\d+);", script)
+        self.assertIsNotNone(concurrency)
+        self.assertLess(int(concurrency.group(1)), 64, "must stay under limit_conn 64")
+        self.assertIn("issuedAt", script)
+        self.assertIn("issueElapsed", script)
+        self.assertIn("COMPLETION_BUDGET_MS", script)
+        self.assertIn("E2E_WEB", script)
+        self.assertIn("/v1/tiles/", script)
+
+    def test_integration_webdist_matches_deploy_root_copy_render(self):
+        """#145 live-stack needs a working nginx webroot: webdist runs as
+        root, copies built assets before rendering config.js, and web serves
+        the volume (no host renderer/dist bind that does not exist in CI)."""
+        text = (ROOT / "docker-compose.integration.yml").read_text(encoding="utf-8")
+        start = text.index("\n  webdist:")
+        end = text.index("\n  web:", start)
+        block = text[start:end]
+        self.assertIn('user: "0:0"', block)
+        self.assertIn("entrypoint: [\"sh\", \"-c\"]", block)
+        copy_at = block.find("cp -r /app/web/. /out/")
+        render_at = block.find("python /app/scripts/render_browser_config.py")
+        self.assertNotEqual(copy_at, -1)
+        self.assertNotEqual(render_at, -1)
+        self.assertLess(copy_at, render_at)
+        web_block = text[end:text.index("\nnetworks:", end)]
+        self.assertIn("webroot_integration:/usr/share/nginx/html:ro", web_block)
+        self.assertNotIn("renderer/dist", web_block)
+
+    def test_self_hosted_docs_describe_live_burst_evidence(self):
+        docs = SELF_HOSTED.read_text(encoding="utf-8")
+        self.assertIn("e2e/live_burst.mjs", docs)
+        self.assertIn("Range", docs)
+        self.assertIn("404", docs)
+
 
 if __name__ == "__main__":
     unittest.main()
