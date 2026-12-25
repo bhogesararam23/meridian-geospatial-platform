@@ -1,7 +1,7 @@
 # MVP region definition
 
-**Version:** 1.1.0  
-**Decision date:** 2026-12-14 (v1.0.0); v1.1.0 adds the CI fixture contract (#62)  
+**Version:** 1.2.0  
+**Decision date:** 2026-12-14 (v1.0.0); v1.1.0 adds the CI fixture contract (#62); v1.2.0 adds the live nginx burst contract (#145)  
 **Commit baseline:** `74180af`
 
 ## Decision
@@ -64,9 +64,12 @@ Wilmington, DE — not a government extract). Measurable contract:
 | Search latency | p95 budget **< 5000 ms** over 15 fixture queries (`e2e/live_journey.mjs`) | guards pathological regressions only; not a product SLO |
 | Coverage honesty | `vector_tiles=[]`, `raster_tiles=[]`, `routing=null` | `/v1/data/coverage` must report empty families, not omit or invent them |
 | Auth | publishable key, scopes `map/search/geocode/routing/data:read` | unauthenticated `/v1/search` → 401 |
+| Rate-limit front door | nginx `meridian_tiles` zone (100 req/s, burst 300) in front of the gateway | 200 `Range` requests on `/v1/tiles/...` within 2 s complete without 429/503; an invalid-key burst is still throttled with gateway 429 (`e2e/live_burst.mjs`, #145) |
 
 Not covered by this fixture (explicitly out of scope for the CI journey):
-vector tiles, raster/DEM, an active routing graph, turn restrictions,
+vector tiles (no tileset is activated; the #145 burst probes
+`/v1/tiles/...` only for rate-limit behaviour and expects the honest
+404), raster/DEM, an active routing graph, turn restrictions,
 direction-of-travel data, and the browser journey `e2e/run.mjs` (still
 requires the pilot-scale stack). The Delaware MVP product region above
 remains the *product* claim; the fixture is a *test* harness and must

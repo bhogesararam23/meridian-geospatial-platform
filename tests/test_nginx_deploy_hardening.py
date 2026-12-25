@@ -202,6 +202,37 @@ class NginxDeployHardeningTest(unittest.TestCase):
         self.assertIn("rate_limited", docs)
         self.assertRegex(docs, r"6000")
 
+    def test_live_stack_ci_runs_tile_burst_through_nginx(self):
+        """#145: the live-stack job must start nginx and run the burst
+        script through it, not only the direct gateway journey."""
+        workflow = (
+            ROOT / ".github" / "workflows" / "integration-stack.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("webdist web", workflow)
+        self.assertIn("http://127.0.0.1:18080/healthz", workflow)
+        self.assertIn("node e2e/live_burst.mjs", workflow)
+        self.assertIn("E2E_WEB=http://127.0.0.1:18080", workflow)
+        self.assertIn("/tmp/live-burst.txt", workflow)
+
+        script = (ROOT / "e2e" / "live_burst.mjs").read_text(encoding="utf-8")
+        self.assertIn("const TILE_PATH = \"/v1/tiles/", script)
+        self.assertIn('const RANGE = "bytes=', script)
+        self.assertIn("Range: RANGE", script)
+        valid = re.search(r"const VALID_REQUESTS = (\d+);", script)
+        budget = re.search(r"const VALID_BUDGET_MS = (\d+);", script)
+        self.assertIsNotNone(valid)
+        self.assertGreaterEqual(int(valid.group(1)), 200)
+        self.assertIsNotNone(budget)
+        self.assertLessEqual(int(budget.group(1)), 2000)
+        self.assertIn("E2E_WEB", script)
+        self.assertIn("/v1/tiles/", script)
+
+    def test_self_hosted_docs_describe_live_burst_evidence(self):
+        docs = SELF_HOSTED.read_text(encoding="utf-8")
+        self.assertIn("e2e/live_burst.mjs", docs)
+        self.assertIn("Range", docs)
+        self.assertIn("404", docs)
+
 
 if __name__ == "__main__":
     unittest.main()

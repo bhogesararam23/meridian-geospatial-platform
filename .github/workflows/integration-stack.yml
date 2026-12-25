@@ -88,12 +88,20 @@ jobs:
       - name: Build and start
         run: |
           docker compose -f docker-compose.integration.yml --env-file .env.integration \
-            up -d --build postgis migrate tile search routing raster gateway
+            up -d --build postgis migrate tile search routing raster gateway webdist web
       - name: Wait for gateway
         run: |
           for i in $(seq 1 60); do
             if curl -sf http://127.0.0.1:18800/health; then exit 0; fi
             sleep 5
+          done
+          docker compose -f docker-compose.integration.yml --env-file .env.integration logs --no-color | tail -n 200
+          exit 1
+      - name: Wait for nginx front door
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:18080/healthz; then exit 0; fi
+            sleep 2
           done
           docker compose -f docker-compose.integration.yml --env-file .env.integration logs --no-color | tail -n 200
           exit 1
@@ -151,6 +159,16 @@ jobs:
           KEY=$(python -c "import json; print(json.load(open('/tmp/bootstrap.json'))['api_key'])")
           E2E_API=http://127.0.0.1:18800 MERIDIAN_API_KEY="$KEY" \
             node e2e/live_journey.mjs | tee /tmp/live-journey.txt
+      - name: Live burst rate-limit checks (#145)
+        # nginx front door (18080), not the gateway port: 200 Range
+        # requests on /v1/tiles/... within 2 s must not get 429/503, and
+        # an invalid-key burst must still be throttled by the gateway
+        # auth-failure limiter.
+        run: |
+          set -o pipefail
+          KEY=$(python -c "import json; print(json.load(open('/tmp/bootstrap.json'))['api_key'])")
+          E2E_WEB=http://127.0.0.1:18080 MERIDIAN_API_KEY="$KEY" \
+            node e2e/live_burst.mjs | tee /tmp/live-burst.txt
       - name: Collect logs on failure
         if: failure()
         run: docker compose -f docker-compose.integration.yml --env-file .env.integration logs --no-color > /tmp/integration-logs.txt
@@ -161,6 +179,7 @@ jobs:
           path: |
             /tmp/integration-logs.txt
             /tmp/live-journey.txt
+            /tmp/live-burst.txt
             /tmp/fixture.json
       - name: Tear down
         if: always()
