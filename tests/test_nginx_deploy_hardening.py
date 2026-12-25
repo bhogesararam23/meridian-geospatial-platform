@@ -227,6 +227,25 @@ class NginxDeployHardeningTest(unittest.TestCase):
         self.assertIn("E2E_WEB", script)
         self.assertIn("/v1/tiles/", script)
 
+    def test_integration_webdist_matches_deploy_root_copy_render(self):
+        """#145 live-stack needs a working nginx webroot: webdist runs as
+        root, copies built assets before rendering config.js, and web serves
+        the volume (no host renderer/dist bind that does not exist in CI)."""
+        text = (ROOT / "docker-compose.integration.yml").read_text(encoding="utf-8")
+        start = text.index("\n  webdist:")
+        end = text.index("\n  web:", start)
+        block = text[start:end]
+        self.assertIn('user: "0:0"', block)
+        self.assertIn("entrypoint: [\"sh\", \"-c\"]", block)
+        copy_at = block.find("cp -r /app/web/. /out/")
+        render_at = block.find("python /app/scripts/render_browser_config.py")
+        self.assertNotEqual(copy_at, -1)
+        self.assertNotEqual(render_at, -1)
+        self.assertLess(copy_at, render_at)
+        web_block = text[end:text.index("\nnetworks:", end)]
+        self.assertIn("webroot_integration:/usr/share/nginx/html:ro", web_block)
+        self.assertNotIn("renderer/dist", web_block)
+
     def test_self_hosted_docs_describe_live_burst_evidence(self):
         docs = SELF_HOSTED.read_text(encoding="utf-8")
         self.assertIn("e2e/live_burst.mjs", docs)
