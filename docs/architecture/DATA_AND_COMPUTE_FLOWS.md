@@ -21,9 +21,13 @@ pinned release GeoJSON artifact
   → tile_plan → partition children (MERPT1 parts in object store)
   → optional TileSpool NDJSON (memory bound)
   → MVT encode (BUILD_VERSION 1.3 canonical property key order)
-  → tile_assemble → PMTiles in object store
+  → tile_assemble → PMTiles in object store (decoded MVT layer ids
+                    recorded in archive metadata and tileset manifest)
   → tileset activate
-  → tile service Range/ETag
+  → tile service Range/ETag; TileJSON vector_layers come from the
+    manifest, or from archive discovery when the stored layer list is empty
+    (legacy assembled tilesets). A synthetic `feature` layer is advertised
+    only when neither source yields a layer id.
 ```
 
 TARGET: partition encode workers may move to Rust (dual-run structural

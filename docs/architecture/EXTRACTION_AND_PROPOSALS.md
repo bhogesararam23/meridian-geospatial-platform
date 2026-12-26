@@ -37,6 +37,12 @@ geometry boundary, mapping warnings and rejected fields. Mapping results
 are reproducible and never bypass the proposal system — mapped records
 become `entity_create` proposals carrying inline geometry + external IDs.
 
+Optional `constants` fill canonical attributes that a national register
+does not publish on each feature (for PDOK BRK, `country_code=NL`). A
+mapped source field always wins; constants never overwrite it. Nested
+constant values are rejected. Mapping specs for this path live under
+`mappings/pdok-brk-*.mapping.json`.
+
 ## 2. Proposal pipeline
 
 ```

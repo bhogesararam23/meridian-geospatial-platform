@@ -79,12 +79,20 @@ Enforcement: declared `Content-Length` > cap rejected up front; actual bytes > c
 python -m meridian eligibility [--dataset-id ID]   # policy dry-run over registry
 python -m meridian acquire <dataset-id> [--root DIR] [--allow-http]
                                  [--opener file] [--url URL]
+python -m meridian acquire-ogc <dataset-id> <collection-id> [--root DIR]
+                                 [--limit N] [--timeout SEC] [--allow-http]
 python -m meridian profile <file>...
 python -m meridian archive put <file> [--root DIR]
 python -m meridian archive verify [--root DIR]
 ```
 
 `--opener file` enables `file://` URLs (via `--url` override or card entries) for fully offline development; the default transport performs real pinned-IP fetches.
+
+`acquire-ogc` and `ingest_dataset` with `ogc_collection` paginate an OGC
+API Features collection declared on the dataset card. The collection id,
+endpoint binding, policy gate, SSRF checks, and immutable archive snapshot
+are the same fail-closed path as `meridian.acquire.ogc_features`. A
+collection that is not declared on the card is refused before network.
 
 ## Tests & benchmarks
 
