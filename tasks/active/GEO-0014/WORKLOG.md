@@ -60,4 +60,5 @@
 **Validation**
 - Local offline: `node --check e2e/live_burst.mjs`; `python -m pytest -q tests/test_nginx_deploy_hardening.py tests/test_integration_bootstrap_guard.py tests/test_integration_load_fixture_guard.py` -> 20 passed, 1 skipped (docker daemon absent); `ruff check tests/test_nginx_deploy_hardening.py`; `python scripts/check_docs.py` -> 0 errors, 15 pre-existing warnings.
 - CI (PR #200 head `86fd1af`): all checks green; `integration-stack` run `51804680215` live-stack job passed — live journey 7/7 (search p95 90 ms) and burst 9/9 (200 Range requests all issued in 1279 ms, completed in 1639 ms, max latency 535 ms, statuses `{"404":200}`, no 429/503; invalid-key `{"401":60,"429":70}` all gateway auth 429s).
+- Final head `513a58a` (docs-only commit): CI run `51805110968` green; live-stack passed — journey 7/7 (search p95 86 ms), burst 9/9 (issued in 1124 ms, completed 1441 ms, max latency 481 ms, `{"404":200}`, invalid-key `{"401":60,"429":70}` all auth 429s). PR #200 squash-merged as `5f25bf2`; issue #145 closed with RESULT comment.
 - NOT RUN locally: Docker compose live stack (no Docker daemon on this host); proven in GitHub Actions above.
