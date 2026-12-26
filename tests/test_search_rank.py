@@ -1,4 +1,9 @@
-"""GEO-0011 M9-G: ranking feature prior (ranking 1.1). Pure unit tests."""
+"""GEO-0011 M9-G: ranking feature prior (ranking 1.1). Pure unit tests.
+
+GEO-0015 ranking 1.2: multi-token queries must not treat a shared short
+token as a match. These tests use official Dutch municipality name
+strings as ranker fixtures; they do not attach invented aliases.
+"""
 import unittest
 
 from meridian.search import rank
@@ -110,3 +115,86 @@ class NearbyBoxesTest(unittest.TestCase):
         from meridian.search.geocode import _nearby_boxes
         self.assertEqual(_nearby_boxes(10, 89.99, 100_000)[0][:3:2],
                          (-180.0, 180.0))
+
+
+def _nl_cand(name, ftype="region", kind="primary"):
+    from meridian.search import normalize as nz
+    return {"doc": {"entity_id": name, "public_id": "p:" + name,
+                    "display_name": name, "feature_type": ftype,
+                    "population": None, "point": None, "bbox": None,
+                    "country_code": "NLD"},
+            "names": [{"name": name, "norm": nz.normalize_text(name),
+                       "fold": nz.fold_text(name), "roman": None,
+                       "kind": kind, "lang": "und", "script": "latn"}]}
+
+
+class MultiTokenShortOverlapTest(unittest.TestCase):
+    """Shared short tokens such as 'den' must not match a longer query."""
+
+    incidental = (
+        "Alphen aan den Rijn",
+        "Capelle aan den IJssel",
+        "Krimpen aan den IJssel",
+        "Nieuwerkerk aan den IJssel",
+    )
+
+    def _cands(self, *names):
+        return {str(i): _nl_cand(n) for i, n in enumerate(names)}
+
+    def test_den_haag_does_not_return_incidental_den_token_names(self):
+        cands = self._cands("'s-Gravenhage", "Den Helder", *self.incidental)
+        ranked = rank.rank_candidates(cands, "Den Haag", country="NLD")
+        names = [r["doc"]["display_name"] for r in ranked]
+        self.assertEqual(names, [])
+
+    def test_the_hague_does_not_match_dutch_official_names(self):
+        cands = self._cands("'s-Gravenhage", "Den Helder", *self.incidental)
+        ranked = rank.rank_candidates(cands, "The Hague", country="NLD")
+        self.assertEqual(ranked, [])
+
+    def test_s_gravenhage_exact_still_ranks_first(self):
+        cands = self._cands("'s-Gravenhage", "Den Helder", *self.incidental)
+        ranked = rank.rank_candidates(cands, "'s-Gravenhage")
+        self.assertEqual(ranked[0]["doc"]["display_name"], "'s-Gravenhage")
+        self.assertIn("exact_name", ranked[0]["signals"])
+        self.assertGreaterEqual(ranked[0]["score"], rank.CONFIDENT_SCORE)
+
+    def test_exact_den_helder_stays_ahead_and_drops_den_only_overlap(self):
+        cands = self._cands("Den Helder", *self.incidental)
+        ranked = rank.rank_candidates(cands, "Den Helder")
+        names = [r["doc"]["display_name"] for r in ranked]
+        self.assertEqual(names[0], "Den Helder")
+        self.assertEqual(names, ["Den Helder"])
+
+    def test_incomplete_prefix_still_matches_den_helder(self):
+        cands = self._cands("Den Helder", *self.incidental)
+        ranked = rank.rank_candidates(cands, "Den Hel")
+        self.assertEqual(ranked[0]["doc"]["display_name"], "Den Helder")
+        self.assertIn("prefix_match", ranked[0]["signals"])
+
+    def test_single_token_den_still_matches_names_containing_den(self):
+        cands = self._cands("Den Helder", "Alphen aan den Rijn")
+        ranked = rank.rank_candidates(cands, "den")
+        names = {r["doc"]["display_name"] for r in ranked}
+        self.assertEqual(names, {"Den Helder", "Alphen aan den Rijn"})
+
+    def test_full_token_coverage_outranks_partial_distinctive_overlap(self):
+        cands = {
+            "full": _nl_cand("New York", ftype="locality"),
+            "partial": _nl_cand("York", ftype="locality"),
+        }
+        ranked = rank.rank_candidates(cands, "New York City")
+        self.assertEqual(ranked[0]["doc"]["display_name"], "New York")
+        self.assertTrue(any(r["doc"]["display_name"] == "York"
+                            for r in ranked))
+
+    def test_country_context_cannot_rescue_short_token_overlap(self):
+        cands = self._cands("Alphen aan den Rijn")
+        ranked = rank.rank_candidates(
+            cands, "Den Haag", country="NLD")
+        self.assertEqual(ranked, [])
+
+    def test_distinctive_token_helper(self):
+        self.assertEqual(rank.distinctive_tokens({"den", "haag"}), {"haag"})
+        self.assertEqual(rank.distinctive_tokens({"den", "aan"}),
+                         {"den", "aan"})

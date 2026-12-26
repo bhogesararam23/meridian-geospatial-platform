@@ -15,6 +15,25 @@ from __future__ import annotations
 from . import normalize as nz
 
 MAX_CANDIDATES = 1000
+
+
+def escape_like(s: str) -> str:
+    """Escape LIKE wildcards in user text (default escape char is \\)."""
+    return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def name_matches_query_prefix(norm: str, q: str) -> bool:
+    """True when q is a prefix of the full name or of a later token.
+
+    Same rule autocomplete already applies after the 3-char index key.
+    """
+    if not norm or not q:
+        return False
+    if norm.startswith(q):
+        return True
+    return f" {q}" in f" {norm}"
+
+
 # The prefix path used to return EVERY name sharing the query's first 3
 # characters (thousands in a populous region), all of which were then
 # loaded and ranked in Python. Bounded by prominence (GEO-0011 M9 load
@@ -121,6 +140,13 @@ def retrieve(conn, query: str, *, generation_id: str | None = None,
                              " AND d.miny <= %s AND d.maxy >= %s)")
                 params += [b[2], b[0], b[3], b[1]]
             extra += " AND (" + " OR ".join(parts) + ")"
+        # Multi-token queries must not stop at the 3-char key. "den haag"
+        # otherwise retrieves every name whose token starts with "den".
+        # Apply the full-query prefix before the prominence LIMIT.
+        if len(qtoks) >= 2:
+            like = escape_like(q)
+            extra += " AND (n.norm LIKE %s OR n.norm LIKE %s)"
+            params += [like + "%", "% " + like + "%"]
         params.append(PREFIX_CANDIDATE_LIMIT)
         rows = conn.execute(
             "SELECT n.name_id, n.doc_id FROM"  # nosec B608 — dynamic clauses are internal literals; values bound via %s
