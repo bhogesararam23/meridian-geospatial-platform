@@ -8,7 +8,10 @@ Authoritative ledger of sources investigated, admitted, quarantined, or rejected
 |---|---|---|---|---|---|---|---|
 | `pdok-bestuurlijke-gebieden` | Kadaster (PDOK) | `NL` | `CC-BY-4.0` | Yes (with attribution) | OGC API Features (`CRS84` GeoJSON) | **accepted_with_restrictions** | Live `rel=license` checked 2026-12-21; EU HVD (`landgebied`, `provinciegebied`, `gemeentegebied`) |
 | `pdok-bgt` | Kadaster (PDOK) | `NL` | `CC0-1.0` | Yes | OGC API Features (`api_endpoint` added) | **accepted** | Live `rel=license` CC0 1.0 checked 2026-12-21 (`https://api.pdok.nl/kadaster/bgt/ogc/v1`) |
-| `usdot-nad` | USDOT BTS | `US` (`DE`, `MD`, participating states) | US Public Domain (`17 U.S.C. § 105` / `CC0-1.0`) | Yes (non-mailing-list notice) | Portal bulk CSV/TXT | **accepted_with_restrictions** | Verified via `catalog.data.gov`; partial state participation; mailing-list restriction recorded |
+| `usdot-nad` | USDOT BTS | `US` (`DE`, `MD`, participating states) | Card SPDX `CC0-1.0`; 2026-12-27 licence pages conflicting / unverified | Not admitted | Portal bulk CSV/TXT | **candidate** | Rights remain unverified; no ingest. See `docs/research/MARYLAND_WAVE2_GEO0015.md` §9. |
+| `geonames` | GeoNames | `NL` country dump + admin code tables | `CC-BY-4.0` | Yes (attribution) | Direct dump | **accepted** | Live `NL.zip` plus `admin1CodesASCII.txt` / `admin2Codes.txt` acquired 2026-12-27; dumps not stored in Git |
+| `usgs-gnis` | USGS | `US-MD` Wave 2 | Card public domain; verification `unverified` | Not admitted | Direct download declared | **candidate** | Origin licence GET WAF 202 empty; no ingest |
+| `census-tiger-line` | US Census | `US-MD` Wave 2 | Card CC0-equivalent; verification `unverified` | Not admitted | Direct download declared | **candidate** | Copyright URL 404 / bot-blocked; no ingest |
 | `os-opendata-boundary-line` | Ordnance Survey | `GB` | `OGL-UK-3.0` | Yes (with attribution) | Bulk download | Existing (`accepted_with_restrictions`) | Deferred to Tier 1B wave after `NL` |
 | `geoscape-g-naf` | Geoscape Australia | `AU` | G-NAF EULA | Conditional (L5) | Bulk download | Existing (`accepted_with_restrictions`) | Deferred pending L5 mail-generation carve-out review |
 | `ibge-malhas-territoriais` | IBGE | `BR` | Unconfirmed (L7) | Unknown | Bulk download | Existing (`quarantined`) | Remains quarantined pending L7 |

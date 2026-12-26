@@ -54,3 +54,60 @@ Validation actually run:
 | 2026-12-27 | `0fafa9d` | MD-evidence | Research note + hashed card evidence; admission unchanged | `registry_check.py` 0 errors | not pushed |
 | 2026-12-27 | `15b277a` | MD-evidence | Tests refuse Maryland ingest while cards stay ineligible | 6 Maryland tests OK | not pushed |
 | 2026-12-27 | `263a4c3` | MD-evidence | `docs/licensing/DATASETS.md` GNIS/TIGER/NAD rows corrected to candidate | `check_docs.py` 0 errors | not pushed |
+
+## 2026-12-27 — NL live pipeline, ranking, static quality, admin names
+
+**Branch:** `main`  
+**Operator DB:** `meridian_nl_e2e` on `127.0.0.1:55435`. Pilot `meridian` on `55432` was not touched. Pytest used `meridian_test` only.
+
+### Live Netherlands publication
+
+PDOK BRK admin ingest plus GeoNames `NL.zip` (CC BY 4.0) produced:
+
+- entities: country 1, first_order_admin 12, boundary 342, place 22986 (total 23341)
+- release `rel-nl-admin-places-20261226T230547Z`, manifest sha256 `cac288f8cbc522721c7a0df4002d7a0a6aea734e9bca96208032aabd48b27ab3`
+- tileset `rel-nl-admin-places-20261226T230547Z-webmerc`, z0–6, 19 tiles, pmtiles sha256 `c8b43249bc3b38db7819a65912e1ad0da8e1a8d05a467bae5b6fedbf223ee9b1`
+- live TileJSON layers `boundary`, `country`, `first_order_admin`, `place`
+- search generation after admin-name rebuild: `01a2b4ab-63a0-7855-96b4-9a05a67b9e30`, 23341 docs, scope `nl`, ranking_version `1.3`
+- region `nl` release version 3, package sha256 `f05e01aa60b8256ad23f690caf97b5de134b95d96052133b1ba8f7ac618e71d0`, 7217998 bytes, deep verify ok, schema 2.0 subset true
+
+Live `/v1/geocode/forward`: `The Hague` hit@1 place; `Den Haag` hit@1 `The Hague`; `'s-Gravenhage` hit@1 BRK boundary. Independent eval v1 on this NL-only index: NL 11/11 matched, 10/11 hit@1 (`nl-fryslan-ascii-fold` rank 2); overall hit@1 0.5 because DE/MD are absent; negative FP 0.0. Eval v2 has no NL cases, so live recall 0.0 is an expected miss, not a global accuracy claim.
+
+Browser journey `data/local/geo0015-nl/nl_browser_journey.mjs` (gitignored local evidence): all checks PASS. Coverage text: search active for 23,341 indexed places (nl); addresses unavailable.
+
+GeoNames `NL.zip` includes 23 places outside European bbox (3.31, 50.75, 7.23, 53.56), including Zeelandia and North Sea features. Those coordinates are source records, not invented.
+
+### GeoNames admin display names (`441c655`)
+
+Acquired through the GeoNames card:
+
+- `admin1CodesASCII.txt` sha256 `f8f097f17c62ce2d751a235be3cae5ca5d099c5794d8eab3afb0385f08f05813`, 149456 bytes, 3803 rows, 12 NL codes
+- `admin2Codes.txt` sha256 `0540a6919d03dab1578f5ae0678a6187667076eb7d9d1044b8ca45e074db1810`, 2373498 bytes, 47804 rows, 342 NL codes
+
+Search rebuild filled blank names only. Places: admin1 named 22782 / blank 204; admin2 named 17289. The 204 blanks are admin1 code `00` (197) or null (7). GeoNames readme: `'00'` means no specific adm1. PDOK names were not overwritten (`Amsterdam` boundary remains `Noord-Holland`; GeoNames place shows `North Holland`).
+
+Validation actually run:
+
+- `python -m unittest tests.test_geonames_admin tests.test_search_documents_admin -q` → 9 OK
+- `python -m pytest tests/test_search_db.py tests/test_search_documents_admin.py tests/test_geonames_admin.py -q` on `meridian_test` → 25 passed
+- `python scripts/registry_check.py` → 23 providers, 26 datasets, 12 eligible, 0 errors
+
+### Static quality (`4955fea`)
+
+CI `python-static-quality` failed on `d0b581b` (run 52023605203): ruff S608/S110/S112, bandit B608-class SQL interpolation, mypy baseline +8. Coverage SQL now binds class lists with `ANY(%s)`. Local CI-pinned checks: ruff clean; mypy 1.19.1 baseline new 0 / unresolved 164; `tests.test_coverage_intelligence` 11 OK.
+
+### Ranking and matcher
+
+- `d071594`: match spatial candidates filtered by entity class before geography distance
+- `07d9f1a` / `a7b39f4`: ranking 1.2 short-token overlap guard
+- `d0b581b`: ranking 1.3 drops partial distinctive-token hits (`Atlantis Prime`)
+
+Maryland GNIS/TIGER/NAD remain `candidate` / `unverified`. No Maryland ingest. BGT/BAG not ingested. Owner legal L1–L12 remain gated.
+
+| Date | SHA | Unit | Scope | Validation | Push |
+|---|---|---|---|---|---|
+| 2026-12-27 | `d071594` | match class filter | Spatial candidates respect entity_class before distance | match DB regression | pushed, remote SHA verified |
+| 2026-12-27 | `07d9f1a` | ranking 1.2 | Short-token overlap guard | rank/retrieve tests | pushed, remote SHA verified |
+| 2026-12-27 | `d0b581b` | ranking 1.3 | Drop partial distinctive-token hits | rank tests; live negative FP 0.0 | pushed, remote SHA verified |
+| 2026-12-27 | `4955fea` | static quality | Coverage SQL bind + tile decode logging + mypy narrowing | ruff; mypy baseline new 0 | pushed, remote SHA verified |
+| 2026-12-27 | `441c655` | admin names | Fill blank search admin names from GeoNames code tables | 9 unit + 25 pytest on `meridian_test`; live Amsterdam admin1 `North Holland` | pushed, remote SHA verified |

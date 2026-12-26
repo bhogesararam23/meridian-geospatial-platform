@@ -18,4 +18,11 @@ Status: `queued` | `active` | `done` | `blocked`.
 | C05-12 | Workstream I + M | Renderer coverage/limitation UI (`describeCoverage`) + TypeScript SDK `DatasetInfo` transparency types | done | `469e801` |
 | C05-13 | Workstream J | Freshness snapshot feature-level diff (`diff_geojson_snapshots`) + cadence staleness warnings (`evaluate_staleness`) | done | `69d44ac` |
 | C05-14 | Workstream K | Repeatable multi-region benchmark harness (`benchmarks/bench_geo0015.py`) with CPU & peak heap measurements | done | `69d44ac` |
-| C05-15 | Phase 7 / N | Adversarial technical & rights review (`REVIEWS.md`), ledger/handoff/status update, and CI verification | active | *(this commit)* |
+| C05-15 | Phase 7 / N | Adversarial technical & rights review (`REVIEWS.md`), ledger/handoff/status update, and CI verification | active | packet updated 2026-12-27; campaign not closed |
+| C05-16 | NL pipeline | Live PDOK+GeoNames NL ingest, release, tiles, search, `.mrregion`, API and browser journey on `meridian_nl_e2e` | done | live evidence 2026-12-27; see `WORKLOG.md` |
+| C05-17 | Match | Filter spatial candidates by entity class before geography distance | done | `d071594` |
+| C05-18 | Search rank | Ranking 1.2 / 1.3 multi-token distinctive coverage | done | `07d9f1a`, `d0b581b` |
+| C05-19 | Maryland Wave 2 | Licence-page re-fetch; keep GNIS/TIGER/NAD candidate | done | `7beaf8d`; no ingest |
+| C05-20 | Static quality | Repair ruff/bandit/mypy failures on coverage SQL and tile layer discovery | done | `4955fea` |
+| C05-21 | Admin names | Fill blank search admin names from GeoNames code tables | done | `441c655` |
+| C05-22 | NL zooms / BGT / BAG / Maryland ingest | Higher zooms optional; BGT/BAG after CRS+licence; Maryland only after hashed admission | queued | blocked on evidence / owner admission |

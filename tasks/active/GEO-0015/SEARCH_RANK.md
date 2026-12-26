@@ -39,8 +39,8 @@ Reproduction without a database (`rank_candidates` on constructed candidates): `
 
 ## Ranking version
 
-`RANKING_VERSION` is `1.3` after the all-distinctive coverage rule. The live NL generation was built at `1.2`; ranking is applied at query time. Weights are otherwise unchanged.
+`RANKING_VERSION` is `1.3` after the all-distinctive coverage rule. Ranking is applied at query time. After the 2026-12-27 admin-name rebuild, the live NL generation `01a2b4ab-63a0-7855-96b4-9a05a67b9e30` records ranking_version `1.3`. Weights are otherwise unchanged.
 
 ## Verification
 
-Unit tests over `rank` / retrieve prefix helpers. No live e2e DB. `"The Hague"` remains unmatched until a real alternate-name source is indexed.
+Unit tests over `rank` / retrieve prefix helpers. Live NL e2e after GeoNames ingest: `"The Hague"` hit@1 via GeoNames alternate names; `"Den Haag"` hit@1 `The Hague`. `"Atlantis Prime"` returns no hits under ranking 1.3.

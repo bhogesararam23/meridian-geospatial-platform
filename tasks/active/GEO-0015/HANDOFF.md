@@ -1,22 +1,38 @@
 # GEO-0015 Handoff
 
-**Updated:** 2026-12-21  
-**Branch:** `main`  
+**Updated:** 2026-12-27  
+**Branch:** `main` @ `441c655f3efadcbf83f2cc34cdbe175cd329cab5`  
 **Tracking issue:** [#144](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/144)  
 **Worktree:** `D:\meridian-geospatial-platform`
 
-## Completed Deliverables
+GEO-0015 is **in progress**. This handoff does not close the campaign or any GitHub issue.
 
-- **C04 Baseline Fix (`774c312`):** `.dockerignore` now allows `scripts/render_browser_config.py` copied by `Dockerfile:28`, with regression test.
-- **Workstream E / #56 (`69954b4`):** Migration `0025_unit_admissions_evidence.sql`, `dataset-card.schema.json` `rule_admitted` support, observation vs decision timestamps, `rule_version`, staleness/expiry fail-closed checks in `meridian/admission/units.py` and `meridian/acquire/policy.py`. Closes `#56`.
-- **Workstream A (`f0c56f5`):** 9-region primary-verified expansion report (`docs/research/REGIONAL_EXPANSION_GEO0015.md`) selecting **Netherlands (`NL`)** primary and **Maryland (`US-MD`)** Wave 2, preserving Delaware (`US-DE`) baseline, and documenting rejected/deferred regions.
-- **Workstream B (`ac7acb2`, `9c7df23`):** Registered `pdok-bestuurlijke-gebieden` (`CC-BY-4.0`) and `usdot-nad` (US PD + notice); built reusable streaming paginated OGC API Features adapter (`meridian/acquire/ogc_features.py`); fixed `_fetch_bytes_pinned` 3-tuple unpacking bug; verified live acquisition of all 12 Dutch provinces (`snapshot_sha256 = 4dbb0c3e...`).
-- **Workstream C & D / #52 (`14b1d2d`, `b5d85f3`, `5e38478`):** Canonical completeness audit (`docs/data/CANONICAL_COMPLETENESS_GEO0015.md`), 6-tier ER classification (`classify_match_tier`), and independent non-circular 24-query evaluation set + harness (`fixtures/eval/independent_places_v1.json`, `meridian/search/independent_eval.py`). Closes `#52`.
-- **Workstream F, G, L, I, M (`f1e0574`, `b417a06`, `469e801`):** Enriched `.mrregion` manifests + safe zip-slip/bomb extraction (`extract_package_safe`); 6-state multi-dimensional coverage intelligence (`classify_coverage_dimensions`); public `/v1/data/datasets` transparency; renderer `describeCoverage` & TS SDK `DatasetInfo` updates.
-- **Workstream J, K, N (`69d44ac`):** Feature-level snapshot diff (`diff_geojson_snapshots`), cadence staleness warnings (`evaluate_staleness`), repeatable benchmark (`benchmarks/bench_geo0015.py`), and adversarial review (`REVIEWS.md`).
+## Completed since the 2026-12-21 packet
+
+- Live NL operator stack on throwaway PostGIS `127.0.0.1:55435` / `meridian_nl_e2e`: PDOK BRK + GeoNames NL ingest, governed promotion, release, z0–6 tiles, search, `.mrregion` v3, live API and browser journey.
+- Matcher spatial blocking now filters entity class before geography distance (`d071594`).
+- Ranking 1.2 / 1.3 (`07d9f1a`, `d0b581b`).
+- SDK contracts for live geocode/coverage fields (`7867858`).
+- Maryland licence-page evidence recorded; cards remain candidate (`7beaf8d`).
+- `python-static-quality` repairs (`4955fea`).
+- Blank GeoNames admin display names filled from acquired `admin1CodesASCII.txt` / `admin2Codes.txt` (`441c655`).
+
+## Live NL evidence (2026-12-27)
+
+- 23341 active entities; search 23341 docs, scope `nl`.
+- Active tileset `rel-nl-admin-places-20261226T230547Z-webmerc`, 19 tiles, layers include `place`.
+- Region package sha256 `f05e01aa60b8256ad23f690caf97b5de134b95d96052133b1ba8f7ac618e71d0`, deep verify ok.
+- Addresses unavailable. Routing graph absent. Tiles only z0–6.
+- `independently_verified_datasets` = 0.
+- Independent eval is not global accuracy: v1 NL 11/11 matched; DE/MD absent; v2 has no NL cases.
 
 ## Remaining / Next Executable Actions
 
-1. On a host with Docker/PostGIS running, execute end-to-end Netherlands (`NL`) canonical ingest → release build → `.mrregion` build → live-stack browser E2E (`docker-compose.integration.yml`).
-2. Complete owner-gated independent human & legal review ([#51](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/51), [#47](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/47), L1–L12).
-3. Expand `fixtures/eval/independent_places_v1.json` with non-Latin scripts in v2.
+1. Optional higher NL zooms, still measured, not claimed until built.
+2. GeoNames places with admin1 `00` or null stay blank; do not invent province names.
+3. Maryland ingest only after hashed dataset-scoped licence evidence and explicit owner admission. NAD stays quarantined.
+4. BGT/BAG only after CRS (`EPSG:28992`) and licence verification.
+5. Independent human/legal review (#51, #47, L1–L12) remains owner-gated.
+6. Keep independent eval separate from training and circular regression fixtures.
+
+Do not touch pilot DB `meridian` on port `55432`. Do not pytest against `meridian_nl_e2e`.
