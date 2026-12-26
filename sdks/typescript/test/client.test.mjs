@@ -394,6 +394,75 @@ test("mapMatchSummary counts transition breaks", () => {
   );
 });
 
+test("geocode hits preserve entity_class and admin names", async () => {
+  const hit = {
+    entity_id: "e1", public_id: "mer:entity/e1", name: "Utrecht",
+    entity_class: "boundary", admin1: "Utrecht", admin2: "Utrecht",
+    feature_type: "region", country_code: "NL",
+  };
+  const f = makeFetch(() => jsonResponse(200, { results: [hit] }));
+  const r = await client(f).geocodeForward("Utrecht", { country: "NL" });
+  assert.equal(r.results[0].entity_class, "boundary");
+  assert.equal(r.results[0].admin1, "Utrecht");
+  assert.equal(r.results[0].admin2, "Utrecht");
+});
+
+test("autocomplete suggestions preserve entity_class and admin1", async () => {
+  const f = makeFetch(() => jsonResponse(200, {
+    suggestions: [{
+      name: "Utrecht", entity_class: "first_order_admin",
+      admin1: "Utrecht", country_code: "NL",
+    }],
+  }));
+  const r = await client(f).autocomplete("Utr", { country: "NL",
+                                                  proximity: "5.1,52.1" });
+  assert.equal(r.suggestions[0].entity_class, "first_order_admin");
+  assert.equal(r.suggestions[0].admin1, "Utrecht");
+  assert.equal(Object.hasOwn(r.suggestions[0], "admin2"), false);
+  assert.ok(String(f.calls[0].url).includes("proximity=5.1%2C52.1"));
+});
+
+test("datasets keep independently_verified false when licence is verified", async () => {
+  const f = makeFetch(() => jsonResponse(200, {
+    datasets: [{
+      dataset_id: "pdok-bestuurlijke-gebieden",
+      licence: { verification: { status: "verified" } },
+      independently_verified: false,
+      known_limitations: ["NOT independently reviewed"],
+    }],
+  }));
+  const ds = (await client(f).datasets()).datasets[0];
+  assert.equal(ds.licence?.verification?.status, "verified");
+  assert.equal(ds.independently_verified, false);
+});
+
+test("coverage preserves search scope and dimension states", async () => {
+  const f = makeFetch(() => jsonResponse(200, {
+    search: { status: "active", documents: 20, scope: "nl", scopes: ["nl"] },
+    dimensions: {
+      administrative: { state: "api_available", entity_count: 342 },
+      streets_and_addresses: { state: "unavailable", address_count: 0 },
+      provenance: { state: "incomplete", independently_verified_datasets: 0 },
+    },
+    known_gaps: ["No street-address points published in this stack."],
+  }));
+  const cov = await client(f).coverage();
+  assert.equal(cov.search?.scope, "nl");
+  assert.equal(cov.dimensions?.administrative?.state, "api_available");
+  assert.equal(cov.dimensions?.streets_and_addresses?.state, "unavailable");
+  assert.equal(cov.dimensions?.provenance?.state, "incomplete");
+});
+
+test("public types declare live geocode, dataset, and coverage fields", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const src = await readFile(new URL("../src/index.ts", import.meta.url), "utf8");
+  for (const field of ["entity_class", "admin1", "admin2",
+                       "independently_verified", "dimensions",
+                       "streets_and_addresses", "AutocompleteResponse"]) {
+    assert.ok(src.includes(field), field);
+  }
+});
+
 test("api version negotiate helpers", () => {
   const h = acceptHeaders(1);
   assert.equal(h["Accept-Version"], "1");

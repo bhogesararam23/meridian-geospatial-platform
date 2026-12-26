@@ -53,17 +53,97 @@ export interface MeridianErrorBody {
   error: { code: string; message: string; request_id?: string };
 }
 
+export interface GeocodeCoordinate {
+  lon: number;
+  lat: number;
+}
+
+export interface GeocodeBBox {
+  min_lon: number;
+  min_lat: number;
+  max_lon: number;
+  max_lat: number;
+}
+
+/** One search/geocode hit as shaped by the search service. */
 export interface SearchResult {
   entity_id: string;
   public_id: string;
   name: string;
+  matched_name?: string | null;
+  feature_type?: string;
+  /** Canonical class (for example ``boundary``). Distinguishes same-name admins. */
+  entity_class?: string | null;
+  /** Admin-1 name (province/state), not the admin code. */
+  admin1?: string | null;
+  /** Admin-2 name (municipality/county), not the admin code. */
+  admin2?: string | null;
+  precision?: string;
+  confidence?: string;
+  coordinate?: GeocodeCoordinate | null;
+  bbox?: GeocodeBBox | null;
+  address?: string | null;
+  hierarchy?: Record<string, unknown>;
+  category?: string | null;
+  categories?: string[];
+  population?: number | null;
+  country_code?: string | null;
+  attribution?: Record<string, unknown>;
+  licence_domains?: string[];
+  score?: number;
+  /** Reverse-geocode extras when present. */
+  distance_m?: number;
+  contained?: boolean;
+  generation_id?: string;
   [k: string]: unknown;
 }
 
 export interface SearchResponse {
-  generation_id?: string;
-  query?: string;
+  generation_id?: string | null;
+  query?: string | null;
   results: SearchResult[];
+  warnings?: string[];
+  fields?: Record<string, unknown>;
+  conflicts?: unknown[];
+  lat?: number;
+  lon?: number;
+  generation_ids?: string[];
+  failed_generation_ids?: string[];
+  [k: string]: unknown;
+}
+
+/** One ``/v1/autocomplete`` suggestion.
+ *  Live autocomplete currently includes ``entity_class`` and ``admin1``.
+ *  ``admin2`` is optional because this stack's autocomplete query does
+ *  not select ``admin2_name``. */
+export interface AutocompleteSuggestion {
+  doc_id?: string;
+  entity_id?: string;
+  public_id?: string;
+  name: string;
+  display_name?: string;
+  feature_type?: string;
+  country_code?: string | null;
+  locality?: string | null;
+  admin1?: string | null;
+  admin2?: string | null;
+  entity_class?: string | null;
+  population?: number | null;
+  matched_on?: string;
+  lang?: string | null;
+  script?: string | null;
+  coordinate?: GeocodeCoordinate | null;
+  generation_id?: string;
+  [k: string]: unknown;
+}
+
+export interface AutocompleteResponse {
+  generation_id?: string | null;
+  query?: string | null;
+  suggestions: AutocompleteSuggestion[];
+  warnings?: string[];
+  generation_ids?: string[];
+  failed_generation_ids?: string[];
   [k: string]: unknown;
 }
 
@@ -200,6 +280,54 @@ export interface RasterTilesetInfo {
   [k: string]: unknown;
 }
 
+export interface CoverageSearchScope {
+  status?: string;
+  documents?: number;
+  /** Single active generation scope, or ``federated`` when several are active. */
+  scope?: string;
+  scopes?: string[];
+  [k: string]: unknown;
+}
+
+export interface CoverageDimension {
+  state?: string;
+  entity_count?: number;
+  search_doc_count?: number;
+  staged_count?: number;
+  documents?: number;
+  address_count?: number;
+  edge_count?: number;
+  tileset_count?: number;
+  tile_count?: number;
+  published_datasets?: number;
+  independently_verified_datasets?: number;
+  [k: string]: unknown;
+}
+
+export interface CoverageDimensions {
+  administrative?: CoverageDimension;
+  search?: CoverageDimension;
+  streets_and_addresses?: CoverageDimension;
+  roads_and_routing?: CoverageDimension;
+  vector_tiles?: CoverageDimension;
+  raster?: CoverageDimension;
+  provenance?: CoverageDimension;
+  [k: string]: unknown;
+}
+
+/** ``GET /v1/data/coverage`` including measured dimensions. */
+export interface CoverageReport {
+  vector_tiles?: Array<Record<string, unknown>>;
+  raster_tiles?: Array<Record<string, unknown>>;
+  routing?: Record<string, unknown> | null;
+  search?: CoverageSearchScope | null;
+  states_vocabulary?: string[];
+  dimensions?: CoverageDimensions;
+  known_gaps?: string[];
+  freshness?: Record<string, unknown>;
+  [k: string]: unknown;
+}
+
 export interface DatasetInfo {
   dataset_id: string;
   provider_id?: string;
@@ -247,6 +375,9 @@ export interface DatasetInfo {
     };
   };
   active_releases?: number;
+  coverage?: unknown;
+  quality?: unknown;
+  provider?: string | null;
   [k: string]: unknown;
 }
 
@@ -641,7 +772,8 @@ export class MeridianClient {
 
   autocomplete(q: string, params: {
     lang?: string; limit?: number; country?: string; region?: string;
-  } = {}, signal?: AbortSignal): Promise<SearchResponse> {
+    proximity?: string;
+  } = {}, signal?: AbortSignal): Promise<AutocompleteResponse> {
     return this.get("/v1/autocomplete", { q, ...params }, signal);
   }
 
@@ -863,8 +995,9 @@ export class MeridianClient {
     return `/v1/data/regions/${encodeURIComponent(regionId)}/package`;
   }
 
-  /** Family-level coverage summary (tiles, raster, routing, search). */
-  coverage(signal?: AbortSignal): Promise<Record<string, unknown>> {
+  /** Family-level coverage summary (tiles, raster, routing, search)
+   *  plus measured dimensions and known gaps. */
+  coverage(signal?: AbortSignal): Promise<CoverageReport> {
     return this.get("/v1/data/coverage", undefined, signal);
   }
 

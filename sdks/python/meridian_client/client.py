@@ -23,6 +23,12 @@ import urllib.request
 from typing import Any, Callable, Iterable, Optional
 
 from .errors import MeridianChecksumError, MeridianError, MeridianTimeoutError
+from .types import (
+    AutocompleteResponse,
+    CoverageReport,
+    DatasetCatalogue,
+    SearchResponse,
+)
 
 IDEMPOTENT = {"GET", "HEAD"}
 RETRY_STATUS = {429, 503}
@@ -288,21 +294,28 @@ class MeridianClient:
     # ------------------------------------------------------ search / geocode
 
     def search(self, q: str, *, lang=None, country=None, type=None, category=None,
-               limit=None, bbox=None, proximity=None, viewbox=None, region=None) -> dict:
+               limit=None, bbox=None, proximity=None, viewbox=None, region=None
+               ) -> SearchResponse:
+        """``GET /v1/search``. Hits include ``entity_class``, ``admin1``,
+        and ``admin2`` when the search service supplies them. The client
+        does not invent missing admin names."""
         return self._get("/v1/search", dict(q=q, lang=lang, country=country, type=type,
                          category=category, limit=limit, bbox=bbox, proximity=proximity,
                          viewbox=viewbox, region=region))
 
-    def autocomplete(self, q: str, **params) -> dict:
+    def autocomplete(self, q: str, **params) -> AutocompleteResponse:
+        """``GET /v1/autocomplete``. Suggestions currently include
+        ``entity_class`` and ``admin1``; ``admin2`` is passed through
+        only when present."""
         return self._get("/v1/autocomplete", dict(q=q, **params))
 
-    def geocode_forward(self, q: str, **params) -> dict:
+    def geocode_forward(self, q: str, **params) -> SearchResponse:
         return self._get("/v1/geocode/forward", dict(q=q, **params))
 
-    def geocode_structured(self, **fields) -> dict:
+    def geocode_structured(self, **fields) -> SearchResponse:
         return self._get("/v1/geocode/structured", fields)
 
-    def geocode_reverse(self, lat: float, lon: float, **params) -> dict:
+    def geocode_reverse(self, lat: float, lon: float, **params) -> SearchResponse:
         return self._get("/v1/geocode/reverse", dict(lat=lat, lon=lon, **params))
 
     # --------------------------------------------------------------- routing
@@ -376,7 +389,13 @@ class MeridianClient:
             f"/v1/data/regions/{_seg(region_id)}/package",
             dest, info.get("package_sha256"))
 
-    def coverage(self) -> dict:
+    def coverage(self) -> CoverageReport:
+        """``GET /v1/data/coverage``.
+
+        Current gateways report search ``scope``/``scopes``, measured
+        ``dimensions`` (administrative, streets/addresses, provenance),
+        and ``known_gaps``. The client does not fill missing dimensions.
+        """
         return self._get("/v1/data/coverage")
 
     def coverage_cells(self, zoom=None, bbox=None) -> dict:
@@ -398,14 +417,16 @@ class MeridianClient:
     def freshness(self) -> dict:
         return self._get("/v1/data/freshness")
 
-    def datasets(self) -> dict:
+    def datasets(self) -> DatasetCatalogue:
         """Public dataset catalogue (``GET /v1/data/datasets``).
 
         Returns ``{"datasets": [...]}``. Each item follows
         :class:`meridian_client.types.DatasetInfo` when the gateway
         supplies transparency fields (licence, SPDX, attribution,
-        verification, known limitations, dates, staleness). The client
-        does not invent missing fields.
+        verification, known limitations, dates, staleness).
+        ``independently_verified`` is false when the card is not
+        independently reviewed, even if ``licence.verification.status``
+        is ``verified``. The client does not invent missing fields.
         """
         return self._get("/v1/data/datasets")
 
