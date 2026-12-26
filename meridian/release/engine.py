@@ -156,7 +156,7 @@ class ReleaseService:
             where += " AND e.entity_class=%s"
             params.append(eclass)
         rows = self.conn.execute(
-            f"SELECT e.entity_id, e.entity_class, e.licence_domains, e.public_id"  # noqa: S608 — where clause is internal literals; values bound via %s
+            f"SELECT e.entity_id, e.entity_class, e.licence_domains, e.public_id"  # nosec B608  # noqa: S608 — where clause is internal literals; values bound via %s
             f" FROM entities e WHERE {where} ORDER BY e.entity_id",
             params).fetchall()
         return [{"entity_id": str(r[0]), "entity_class": r[1],
@@ -476,12 +476,14 @@ class ReleaseService:
                     "sha256": ref.sha256, "size_bytes": ref.size_bytes,
                     "record_count": feature_count})
             elif fmt == "geoparquet":
+                assert features is not None
                 data = self._export_parquet(features)
                 artifacts.append(self._write_artifact(
                     store, rkey, "geoparquet", "parquet", data,
                     len(features)))
                 feature_count = len(features)
             elif fmt == "gpkg":
+                assert features is not None
                 data = self._export_gpkg(features)
                 artifacts.append(self._write_artifact(
                     store, rkey, "gpkg", "gpkg", data, len(features)))
@@ -542,7 +544,7 @@ class ReleaseService:
 
         # verify artifact checksums independently (store read-back)
         for a in artifacts:
-            if _sha(read_ref(a["locator"])) != a["sha256"]:
+            if _sha(read_ref(str(a["locator"]))) != a["sha256"]:
                 raise ReleaseError(
                     f"artifact checksum mismatch for {a['locator']}")
 
@@ -559,7 +561,6 @@ class ReleaseService:
                 "what one jsonb row can hold; partition the release by "
                 "scope/region")
         rid = str(ids.uuid7())
-        rkey = manifest["release_key"]
         version = self._next_version()
         self.conn.execute(
             "INSERT INTO releases (release_id, release_key, version, status,"
@@ -721,7 +722,7 @@ class ReleaseService:
                          manifest_bytes, content_type="application/json")
         mlocator = str(mref)
         for a in artifacts:
-            if _sha(read_ref(a["locator"])) != a["sha256"]:
+            if _sha(read_ref(str(a["locator"]))) != a["sha256"]:
                 raise ReleaseError(
                     f"artifact checksum mismatch for {a['locator']}")
         rid = str(ids.uuid7())

@@ -193,7 +193,7 @@ def exploratory_assumptions(
     (or this path) uses unknown-direction edges, adds the exploratory
     both-ways assumption and optional length share.
     """
-    assumptions = [
+    assumptions: list[dict[str, object]] = [
         {"code": "estimated_speeds",
          "detail": "speeds are road-class estimates, not measurements"},
         {"code": "incomplete_access",
@@ -214,7 +214,7 @@ def exploratory_assumptions(
                       "assumption, not verified two-way travel",
             "unknown_direction_share": share,
         })
-    out = {
+    out: dict[str, object] = {
         "assumptions": assumptions,
         "routing_quality": "exploratory",
     }
@@ -396,9 +396,9 @@ class RoutingService:
         dshorts = [g_short.dijkstra_seeded(g_short.snap_seeds(ei, f))
                    for ei, f in src_snaps]
 
-        cells = []
+        cells: list[list[dict[str, object]]] = []
         for i, (sei, sf) in enumerate(src_snaps):
-            row = []
+            row: list[dict[str, object]] = []
             dd, ds = durs[i], dshorts[i]
             for tei, tf in tgt_snaps:
                 if sei == tei and abs(sf - tf) < 1e-9:

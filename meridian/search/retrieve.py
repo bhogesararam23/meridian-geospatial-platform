@@ -123,7 +123,7 @@ def retrieve(conn, query: str, *, generation_id: str | None = None,
             extra += " AND (" + " OR ".join(parts) + ")"
         params.append(PREFIX_CANDIDATE_LIMIT)
         rows = conn.execute(
-            "SELECT n.name_id, n.doc_id FROM"
+            "SELECT n.name_id, n.doc_id FROM"  # nosec B608 — dynamic clauses are internal literals; values bound via %s
             " search_name_prefixes p JOIN search_names n"
             "  ON n.name_id=p.name_id AND n.generation_id=p.generation_id"
             " JOIN search_documents d ON d.doc_id=n.doc_id"

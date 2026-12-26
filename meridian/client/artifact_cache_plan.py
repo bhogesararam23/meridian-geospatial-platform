@@ -6,6 +6,7 @@ a byte budget. Does not download artifacts and does not activate tilesets.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from typing import Any
 
 
 def plan_cache_residency(
@@ -20,7 +21,7 @@ def plan_cache_residency(
     """
     if max_bytes < 0:
         raise ValueError("max_bytes must be >= 0")
-    rows = []
+    rows: list[dict[str, Any]] = []
     skipped = 0
     for a in artifacts:
         if not isinstance(a, Mapping):
