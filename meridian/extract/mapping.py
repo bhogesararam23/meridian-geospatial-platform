@@ -49,6 +49,16 @@ def load_mapping(spec: dict | str) -> dict:
                 raise ValueError(f"attribute {k!r}: unknown type {t!r}")
             if "field" not in v:
                 raise ValueError(f"attribute {k!r}: dict form requires 'field'")
+    constants = m.get("constants")
+    if constants is not None:
+        if not isinstance(constants, dict):
+            raise ValueError("constants must be an object of attribute values")
+        for k, v in constants.items():
+            if not isinstance(k, str) or not k:
+                raise ValueError("constants keys must be non-empty strings")
+            if isinstance(v, (dict, list)):
+                raise ValueError(
+                    f"constant {k!r}: nested values are not supported")
     return m
 
 
@@ -117,6 +127,14 @@ def apply_mapping(record: dict, mapping: dict) -> dict:
             rejected[target] = warn
             continue
         out_attrs[target] = val
+
+    # Operator-declared constants (e.g. ISO country for a national
+    # register). Source attributes win; constants never overwrite a
+    # mapped source field.
+    for key, value in (mapping.get("constants") or {}).items():
+        if key in out_attrs or value in (None, ""):
+            continue
+        out_attrs[key] = value
 
     # --- geometry ---
     geom = record.get("geometry")

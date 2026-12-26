@@ -413,6 +413,18 @@ class MappingTest(unittest.TestCase):
         k2 = proposals_for_record(rec, mapped, m)[0]["idempotency_key"]
         self.assertEqual(k1, k2)
 
+    def test_constants_fill_missing_attributes_only(self):
+        spec = {**self._mapping(),
+                "constants": {"country_code": "NL", "name": "Invented"}}
+        m = load_mapping(spec)
+        out = apply_mapping(self._record(), m)
+        self.assertEqual(out["attributes"]["country_code"], "NL")
+        self.assertEqual(out["attributes"]["name"], "Foo")
+
+    def test_constants_must_be_object(self):
+        with self.assertRaises(ValueError):
+            load_mapping({**self._mapping(), "constants": ["NL"]})
+
 
 if __name__ == "__main__":
     unittest.main()
