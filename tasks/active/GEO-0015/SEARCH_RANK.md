@@ -33,12 +33,13 @@ Reproduction without a database (`rank_candidates` on constructed candidates): `
 
 - Query tokens of length ≥ 4 are distinctive.
 - If any distinctive token exists, a non-exact candidate must share at least one of them (`"New York City"` can still match `"New York"` via `york`).
+- If **every** query token is distinctive, a non-exact candidate must cover **all** of them. Live NL eval after GeoNames ingest returned a POI named `Atlantis` for the negative query `Atlantis Prime`; that partial overlap is now dropped.
 - If every query token is shorter than 4, the candidate must cover **all** query tokens, unless the name is an exact, phrase, or full-query prefix match (`"Den Haa"` can still prefix-match `"Den Haag"`).
 - Single-token queries are unchanged.
 
 ## Ranking version
 
-`RANKING_VERSION` becomes `1.2`. Weights are otherwise unchanged.
+`RANKING_VERSION` is `1.3` after the all-distinctive coverage rule. The live NL generation was built at `1.2`; ranking is applied at query time. Weights are otherwise unchanged.
 
 ## Verification
 

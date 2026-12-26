@@ -198,3 +198,14 @@ class MultiTokenShortOverlapTest(unittest.TestCase):
         self.assertEqual(rank.distinctive_tokens({"den", "haag"}), {"haag"})
         self.assertEqual(rank.distinctive_tokens({"den", "aan"}),
                          {"den", "aan"})
+
+    def test_all_distinctive_query_drops_partial_name_overlap(self):
+        """Live NL eval: 'Atlantis Prime' returned a POI named Atlantis."""
+        cands = {
+            "poi": _nl_cand("Atlantis", ftype="poi"),
+            "full": _nl_cand("Atlantis Prime", ftype="poi"),
+        }
+        ranked = rank.rank_candidates(cands, "Atlantis Prime")
+        names = [r["doc"]["display_name"] for r in ranked]
+        self.assertEqual(names, ["Atlantis Prime"])
+        self.assertNotIn("Atlantis", names)

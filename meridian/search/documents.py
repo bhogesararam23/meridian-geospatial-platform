@@ -22,7 +22,7 @@ from __future__ import annotations
 
 
 SEARCH_SCHEMA_VERSION = "1.0"
-RANKING_VERSION = "1.2"
+RANKING_VERSION = "1.3"
 
 # assertion predicates treated as name claims
 _NAME_PRIMARY = {"name"}

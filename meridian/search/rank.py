@@ -11,9 +11,10 @@ Design rules (from the task):
 - name-only fuzzy matches never become 'strong' without corroboration
 - no unsupported popularity scores; population/importance only when
   the source supplied them
-- ranking 1.2: a multi-token query must not treat a shared short token
-  such as "den" as a match; exact, phrase, and full-query prefix hits
-  stay ahead of incidental overlap
+- ranking 1.2/1.3: a multi-token query must not treat a shared short
+  token such as "den" as a match; exact, phrase, and full-query prefix
+  hits stay ahead of incidental overlap. Ranking 1.3 also requires full
+  distinctive-token coverage when every query token is distinctive.
 """
 from __future__ import annotations
 
@@ -105,11 +106,21 @@ def multi_token_candidate_relevant(
         return True
     name_toks = _name_tokens(names)
     distinctive = distinctive_tokens(qtoks)
+    fold_toks = set(qfold.split()) if qfold else set()
+    folded_distinctive = distinctive_tokens(fold_toks)
+    # When every query token is distinctive, a non-exact candidate must
+    # cover all of them. Otherwise "Atlantis Prime" would keep a POI
+    # named only "Atlantis". Queries that contain a short token keep
+    # the weaker "share one distinctive token" rule so "New York City"
+    # can still retrieve "York".
+    if qtoks and all(len(t) >= DISTINCTIVE_TOKEN_MIN_LEN for t in qtoks):
+        if distinctive <= name_toks:
+            return True
+        return bool(folded_distinctive) and folded_distinctive <= name_toks
     if any(len(t) >= DISTINCTIVE_TOKEN_MIN_LEN for t in qtoks):
         if distinctive & name_toks:
             return True
-        fold_toks = set(qfold.split()) if qfold else set()
-        return bool(distinctive_tokens(fold_toks) & name_toks)
+        return bool(folded_distinctive & name_toks)
     if qtoks <= name_toks:
         return True
     fold_toks = set(qfold.split()) if qfold else set()
@@ -201,11 +212,15 @@ def rank_candidates(candidates: dict, query: str, *,
             signals["token_coverage"] = WEIGHTS["token_coverage"] * cov
         if phrase:
             signals["phrase_match"] = WEIGHTS["phrase_match"]
-        # prefix: name starts with query or vice versa (short names)
+        # prefix: name starts with the query. The reverse case (query
+        # starts with a shorter name) is kept only for single-token
+        # queries. Otherwise "Atlantis Prime" would treat a POI named
+        # "Atlantis" as a prefix hit.
         for nm in c["names"]:
             nn = nm["norm"]
-            if nn.startswith(q) or (len(nn) <= len(q) and
-                                    q.startswith(nn)):
+            if nn.startswith(q) or (
+                    len(qtoks) == 1 and len(nn) <= len(q)
+                    and q.startswith(nn)):
                 signals["prefix_match"] = WEIGHTS["prefix_match"]
                 break
         # fuzzy similarity (already retrieved via trgm)
