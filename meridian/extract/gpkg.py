@@ -148,7 +148,7 @@ def extract_gpkg(data: bytes, *, layers: list[str] | None = None,
             srs_label = _srs_label(gc["srs_id"], conn, table)
             select_cols = ", ".join(_qident(c) for c in cols)
             rows = conn.execute(
-                f"SELECT rowid AS __rid, {select_cols} FROM {_qident(table)}")  # noqa: S608 — identifiers quote-escaped via _qident
+                f"SELECT rowid AS __rid, {select_cols} FROM {_qident(table)}")  # nosec B608  # noqa: S608 — identifiers quote-escaped via _qident
             colnames = [d[0] for d in rows.description]
             for i, row in enumerate(rows):
                 rec = dict(zip(colnames, row, strict=False))

@@ -145,7 +145,7 @@ def stream_md5_from_dump(dump: Path, table: str) -> tuple[str, int]:
 
 def stream_md5_from_db(db: str, table: str, cols: str) -> tuple[str, int]:
     p = subprocess.Popen(
-        ["psql", "-At", "-c", f"COPY (SELECT {cols} FROM {table}) TO STDOUT"],  # noqa: S608 — table/cols are validated identifiers or DB catalog names
+        ["psql", "-At", "-c", f"COPY (SELECT {cols} FROM {table}) TO STDOUT"],  # nosec B608  # noqa: S608 — table/cols are validated identifiers or DB catalog names
         stdout=subprocess.PIPE, env=env_for(db))
     # Content fingerprint only — not used for security decisions.
     h, n = hashlib.md5(usedforsecurity=False), 0
@@ -175,7 +175,7 @@ def main() -> int:
             sys.exit(f"refusing: unsafe database name {nm!r}")
     if a.dst == a.src:
         sys.exit("refusing: dst == src")
-    exists = psql("postgres", f"SELECT 1 FROM pg_database WHERE"  # noqa: S608 — a.dst regex-validated as identifier above
+    exists = psql("postgres", f"SELECT 1 FROM pg_database WHERE"  # nosec B608  # noqa: S608 — a.dst regex-validated as identifier above
                               f" datname='{a.dst}'")
     if exists:
         sys.exit(f"refusing: database {a.dst} already exists")
@@ -265,12 +265,12 @@ def main() -> int:
 
     res["excluded_table_dump_check"] = {}
     for t in skip:
-        cols = psql(a.src, "SELECT string_agg(column_name, ',' ORDER BY"  # noqa: S608 — t validated as identifier below
+        cols = psql(a.src, "SELECT string_agg(column_name, ',' ORDER BY"  # nosec B608  # noqa: S608 — t validated as identifier below
                            " ordinal_position) FROM information_schema."
                            f"columns WHERE table_name='{t}' AND"
                            " table_schema='public'")
         d_md5, d_n = stream_md5_from_dump(dump, t)
-        s_md5, s_n = stream_md5_from_db(a.src, f"public.{t}", cols)  # noqa: S608 — t validated as identifier above
+        s_md5, s_n = stream_md5_from_db(a.src, f"public.{t}", cols)  # nosec B608  # noqa: S608 — t validated as identifier above
         res["excluded_table_dump_check"][t] = {
             "rows_in_dump": d_n, "rows_in_source": s_n,
             "md5_dump": d_md5, "md5_source": s_md5,
