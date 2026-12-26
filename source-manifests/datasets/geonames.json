@@ -135,6 +135,12 @@
         "url": "https://download.geonames.org/export/dump/MV.zip",
         "format": "tab-delimited text (zip)",
         "access": "direct"
+      },
+      {
+        "url": "https://download.geonames.org/export/dump/NL.zip",
+        "format": "tab-delimited text (zip)",
+        "access": "direct",
+        "notes": "GeoNames Netherlands country dump. HTTP HEAD 200 on 2026-12-27; Content-Length 728606; Last-Modified Sat, 26 Dec 2026 02:48:30 GMT. ZIP body not stored in Git."
       }
     ],
     "api_endpoint": "https://api.geonames.org/",
@@ -224,6 +230,16 @@
       "result": "ok",
       "sha256": "51184d12e66fee459bd7bab458a469200b1a6ebac1f4aba85c1e1a7e8bfb3da0",
       "notes": "NOT independently reviewed. Licence-page bytes hashed on 2026-12-22; page body is not stored in Git."
+    },
+    {
+      "url": "https://download.geonames.org/export/dump/NL.zip",
+      "supports": [
+        "access",
+        "coverage"
+      ],
+      "checked_at": "2026-12-27",
+      "result": "ok",
+      "notes": "HTTP HEAD 200; Content-Length 728606; Last-Modified Sat, 26 Dec 2026 02:48:30 GMT. ZIP not stored in Git."
     }
   ]
 }
