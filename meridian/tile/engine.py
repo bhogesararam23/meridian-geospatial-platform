@@ -465,7 +465,7 @@ class TileBuildService:
                     continue
                 prepared.append(pf)
 
-            all_tiles: dict[tuple[int, int, int], dict] = {}
+            all_tiles: dict[tuple[int, int, int], list[dict]] = {}
             entity_classes = set()
             stats = {"features_prepared": len(prepared),
                      "excluded": len(excluded), "tiles": 0,

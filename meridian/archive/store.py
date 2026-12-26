@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 import time
 from pathlib import Path
 from typing import BinaryIO
@@ -118,24 +119,25 @@ class ArchiveStore:
             f.write(b"\0")
             f.flush()
         f.seek(0)
-        try:
+        if sys.platform == "win32":
             import msvcrt
             msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
-        except ImportError:
+        else:
             import fcntl
             fcntl.flock(f.fileno(), fcntl.LOCK_EX)
 
     @staticmethod
     def _unlock_file(f) -> None:
-        try:
+        if sys.platform == "win32":
             import msvcrt
             f.seek(0)
-            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
-        except ImportError:
+            try:
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+            except OSError:
+                pass
+        else:
             import fcntl
             fcntl.flock(f.fileno(), fcntl.LOCK_UN)
-        except OSError:
-            pass
 
     def ledger_entries(self) -> Iterator[dict]:
         with open(self.ledger_path, encoding="utf-8") as f:
@@ -787,22 +789,22 @@ class ArchiveStore:
                 continue
             n_entries += 1
             try:
-                e = json.loads(line)
+                entry = json.loads(line)
             except json.JSONDecodeError as ex:
                 errors.append(f"ledger line {lineno} is not valid JSON: {ex}")
                 continue
-            if not isinstance(e, dict):
+            if not isinstance(entry, dict):
                 errors.append(f"ledger line {lineno} is not an object")
                 continue
-            if e.get("prev_hash") != prev:
+            if entry.get("prev_hash") != prev:
                 errors.append(f"ledger chain break at entry {lineno}")
-            body = {k: v for k, v in e.items() if k != "entry_hash"}
+            body = {k: v for k, v in entry.items() if k != "entry_hash"}
             canonical = json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
-            if hashlib.sha256(canonical).hexdigest() != e.get("entry_hash"):
+            if hashlib.sha256(canonical).hexdigest() != entry.get("entry_hash"):
                 errors.append(f"ledger entry {lineno} hash mismatch")
-            prev = e.get("entry_hash", prev)
-            if e.get("op") in ("put", "acquire") and e.get("sha256"):
-                seen_blobs.setdefault(e["sha256"], e.get("size_bytes"))
+            prev = entry.get("entry_hash", prev)
+            if entry.get("op") in ("put", "acquire") and entry.get("sha256"):
+                seen_blobs.setdefault(entry["sha256"], entry.get("size_bytes"))
         n_blobs = 0
         for sha in seen_blobs:
             p = self.blob_path(sha)

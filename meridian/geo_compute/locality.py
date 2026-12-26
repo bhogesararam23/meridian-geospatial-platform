@@ -7,6 +7,7 @@ NATS/gRPC and no automatic data movement.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from typing import Any
 
 from .region_plan import lonlat_to_tile, tile_bounds_deg
 
@@ -46,7 +47,7 @@ def plan_locality_assignments(
     place with round-robin or remote replicas — this planner never
     invents workers.
     """
-    live_workers = []
+    live_workers: list[dict[str, Any]] = []
     for w in workers:
         if not isinstance(w, Mapping):
             continue
@@ -66,14 +67,14 @@ def plan_locality_assignments(
             "load": 0,
         })
 
-    assignments = []
+    assignments: list[dict[str, Any]] = []
     unassigned = []
     for rid in region_ids:
         rid_s = str(rid).strip()
         if not rid_s:
             continue
         center = _region_center(rid_s)
-        scored = []
+        scored: list[tuple[int, int, str, dict[str, Any]]] = []
         for w in live_workers:
             score = 0
             if prefer_declared_regions and rid_s in w["home_regions"]:

@@ -55,7 +55,8 @@ class PreparedFeature:
 _tl = threading.local()
 
 
-def _transformer(src_crs: str, dst_crs: str):
+def _transformer(src_crs: str | pyproj.CRS,
+                 dst_crs: str | pyproj.CRS):
     """Cached Transformer (always_xy), one per thread per CRS pair.
 
     GEO-0011 M9-E: this used to be constructed inside _to_projected, i.e.

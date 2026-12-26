@@ -18,6 +18,7 @@ import threading
 import time
 from datetime import datetime, UTC
 from collections.abc import Mapping
+from typing import Any
 
 from psycopg.types.json import Jsonb  # noqa: F401  (kept for symmetry)
 
@@ -251,7 +252,7 @@ def fairness_from_usage(summary: dict | None, *,
         summary = {}
     keys = list(summary.get("by_key") or [])
     total = 0
-    rows = []
+    rows: list[dict[str, Any]] = []
     for k in keys:
         if not isinstance(k, Mapping):
             continue
@@ -270,7 +271,7 @@ def fairness_from_usage(summary: dict | None, *,
             "errors": err,
         })
     rows.sort(key=lambda r: int(r["requests"] or 0), reverse=True)
-    shares = []
+    shares: list[dict[str, Any]] = []
     for r in rows:
         share = (r["requests"] / total) if total else 0.0
         shares.append({
