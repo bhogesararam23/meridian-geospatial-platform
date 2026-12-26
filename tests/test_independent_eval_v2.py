@@ -153,10 +153,22 @@ class IndependentEvalV2Test(unittest.TestCase):
             with self.assertRaises(ValueError):
                 evaluate_search(_corpus_search, path)
 
+    def test_in_test_corpus_is_not_loaded_from_the_v2_fixture(self):
+        ds = load_independent_dataset(DATASET_V2_PATH)
+        fixture_blob = DATASET_V2_PATH.read_text(encoding="utf-8")
+        self.assertNotIn('"_CORPUS"', fixture_blob)
+        # The corpus is a harness stub. It must not be produced by dumping
+        # fixture cases into search hits, and scores from it are not live
+        # Meridian index accuracy.
+        self.assertTrue(all("query" not in row for row in _CORPUS))
+        self.assertEqual(len(ds["cases"]), len({c["id"] for c in ds["cases"]}))
+
     def test_harness_against_in_test_corpus(self):
         report = evaluate_search(_corpus_search, DATASET_V2_PATH)
         self.assertEqual(report["dataset_kind"], "independent")
         self.assertEqual(report["dataset_id"], "meridian-independent-places-v2")
+        # These floors exercise the harness against a stub corpus only.
+        # They are not a live-index or product-accuracy claim.
         self.assertGreaterEqual(report["hit_at_1"], 0.90)
         self.assertGreaterEqual(report["mrr"], 0.90)
         self.assertEqual(report["negative_false_positive_rate"], 0.0)
@@ -173,6 +185,18 @@ class IndependentEvalV2Test(unittest.TestCase):
             DATASET_V2_PATH,
         )
         self.assertEqual(noisy["negative_false_positive_rate"], 1.0)
+
+        empty = evaluate_search(lambda q, cc: [], DATASET_V2_PATH)
+        self.assertEqual(empty["recall"], 0.0)
+        self.assertEqual(empty["hit_at_1"], 0.0)
+
+        original = list(_CORPUS)
+        try:
+            _CORPUS[:] = [row for row in original if row["name"] != "東京"]
+            missing = evaluate_search(_corpus_search, DATASET_V2_PATH)
+        finally:
+            _CORPUS[:] = original
+        self.assertLess(missing["recall"], report["recall"])
 
 
 if __name__ == "__main__":
