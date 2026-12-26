@@ -108,6 +108,15 @@ class ScratchGuardTest(unittest.TestCase):
         self.assertEqual(assert_scratch_db(_FakeConn("meridian_test")),
                          "meridian_test")
 
+    def test_refuses_operator_e2e_name(self):
+        """Operator live-stack databases must not be truncatable by pytest."""
+        conn = _FakeConn("meridian_nl_e2e")
+        with self.assertRaises(RuntimeError):
+            assert_scratch_db(conn)
+        with self.assertRaises(RuntimeError):
+            truncate_canonical(conn)
+        self.assertFalse(any("TRUNCATE" in q for q in conn.executed))
+
     def test_allows_explicit_override(self):
         os.environ["MERIDIAN_SCRATCH_OK"] = "1"
         try:
