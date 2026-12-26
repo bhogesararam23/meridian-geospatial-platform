@@ -2,7 +2,12 @@
 
 Strictly separates independent ground-truth evaluation from legacy source-derived
 regression fixtures. Computes precision, recall, MRR, hit@1, hit@5, hit@10, and
-negative false-positive rate, with per-region and per-category breakdowns.
+negative false-positive rate, with per-region, per-category, and per-script
+breakdowns.
+
+The default dataset path remains the v1 Latin-script fixture so existing callers
+and tests keep the same entry point. v2 (non-Latin / multilingual) is opt-in via
+``DATASET_V2_PATH``.
 """
 from __future__ import annotations
 
@@ -11,11 +16,15 @@ import math
 from pathlib import Path
 from collections.abc import Callable
 
-from .normalize import fold_text
+from .normalize import fold_text, script_of
 
 DEFAULT_DATASET_PATH = (
     Path(__file__).resolve().parents[2]
     / "fixtures" / "eval" / "independent_places_v1.json"
+)
+DATASET_V2_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "fixtures" / "eval" / "independent_places_v2.json"
 )
 
 
@@ -44,6 +53,17 @@ def load_independent_dataset(path: str | Path = DEFAULT_DATASET_PATH) -> dict:
     if not isinstance(data.get("cases"), list) or not data["cases"]:
         raise ValueError(f"{p}: cases must be a non-empty list")
     return data
+
+
+def _empty_breakdown() -> dict:
+    return {"cases": 0, "hit_at_1": 0, "matched": 0, "false_positives": 0}
+
+
+def _case_script(case: dict) -> str:
+    explicit = case.get("script")
+    if explicit:
+        return str(explicit)
+    return script_of(case.get("query") or "")
 
 
 def _result_matches_case(hit: dict, case: dict) -> bool:
@@ -94,15 +114,19 @@ def evaluate_search(
     neg_fp = 0
     by_region: dict[str, dict] = {}
     by_category: dict[str, dict] = {}
+    by_script: dict[str, dict] = {}
     details: list[dict] = []
 
     for case in ds["cases"]:
         region = case.get("region") or "UNKNOWN"
         cat = case.get("category") or "unknown"
-        by_region.setdefault(region, {"cases": 0, "hit_at_1": 0, "matched": 0, "false_positives": 0})
-        by_category.setdefault(cat, {"cases": 0, "hit_at_1": 0, "matched": 0, "false_positives": 0})
+        script = _case_script(case)
+        by_region.setdefault(region, _empty_breakdown())
+        by_category.setdefault(cat, _empty_breakdown())
+        by_script.setdefault(script, _empty_breakdown())
         by_region[region]["cases"] += 1
         by_category[cat]["cases"] += 1
+        by_script[script]["cases"] += 1
 
         raw_hits = list(search_fn(case["query"], case.get("country_filter")) or [])
         hits = [h for h in raw_hits if float(h.get("score", 1.0)) >= min_score]
@@ -121,16 +145,19 @@ def evaluate_search(
                     hit1 += 1
                     by_region[region]["hit_at_1"] += 1
                     by_category[cat]["hit_at_1"] += 1
+                    by_script[script]["hit_at_1"] += 1
                 if rank <= 5:
                     hit5 += 1
                 if rank <= 10:
                     hit10 += 1
                 by_region[region]["matched"] += 1
                 by_category[cat]["matched"] += 1
+                by_script[script]["matched"] += 1
             elif hits:
                 fp_queries += 1
                 by_region[region]["false_positives"] += 1
                 by_category[cat]["false_positives"] += 1
+                by_script[script]["false_positives"] += 1
             details.append({"id": case["id"], "expected_positive": True, "rank": rank, "returned": len(hits)})
         else:
             negatives += 1
@@ -139,6 +166,7 @@ def evaluate_search(
                 fp_queries += 1
                 by_region[region]["false_positives"] += 1
                 by_category[cat]["false_positives"] += 1
+                by_script[script]["false_positives"] += 1
             details.append({"id": case["id"], "expected_positive": False, "false_positive": bool(hits), "returned": len(hits)})
 
     recall = round(tp_queries / positives, 4) if positives else 0.0
@@ -158,5 +186,6 @@ def evaluate_search(
         "negative_false_positive_rate": round(neg_fp / negatives, 4) if negatives else 0.0,
         "by_region": by_region,
         "by_category": by_category,
+        "by_script": by_script,
         "details": details,
     }
