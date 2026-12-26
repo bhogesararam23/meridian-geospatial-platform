@@ -9,9 +9,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from meridian.coverage import COVERAGE_STATES, classify_coverage_dimensions  # noqa: E402
+from meridian.coverage import (  # noqa: E402
+    ADMIN_ENTITY_CLASSES, COVERAGE_STATES, classify_coverage_dimensions)
 from meridian.freshness import dataset_cadence_staleness  # noqa: E402
-from meridian.gateway.catalogue import coverage, list_datasets  # noqa: E402
+from meridian.gateway.catalogue import (  # noqa: E402
+    card_independently_verified, coverage, list_datasets)
 
 
 class _FakeCursor:
@@ -103,6 +105,12 @@ class CoverageIntelligenceTest(unittest.TestCase):
         self.assertEqual(
             search_only["dimensions"]["administrative"]["state"],
             "api_available")
+        self.assertIn("boundary", ADMIN_ENTITY_CLASSES)
+        pdok = json.loads(
+            (ROOT / "source-manifests/datasets/pdok-bestuurlijke-gebieden.json")
+            .read_text(encoding="utf-8"))
+        self.assertEqual(pdok["licence"]["verification"]["status"], "verified")
+        self.assertFalse(card_independently_verified(pdok))
 
 
 class PublicTransparencyCatalogueTest(unittest.TestCase):
@@ -125,7 +133,8 @@ class PublicTransparencyCatalogueTest(unittest.TestCase):
         self.assertEqual(ds["dataset_id"], "pdok-bestuurlijke-gebieden")
         self.assertEqual(ds["licence"]["spdx_id"], "CC-BY-4.0")
         self.assertTrue(ds["redistributable"])
-        self.assertTrue(ds["independently_verified"])
+        self.assertFalse(ds["independently_verified"])
+        self.assertIn("NOT independently reviewed", " ".join(ds["known_limitations"]))
         self.assertTrue(ds["known_limitations"])
         self.assertEqual(ds["version"], "2026-01-28")
         self.assertNotIn("locator", ds)
@@ -181,9 +190,11 @@ class _FakeCoverageConn:
         self.search_rows = list(search_rows or [])
         self.datasets = list(datasets or [])
         self.snapshot_rows = list(snapshot_rows or [])
+        self.sqls: list[str] = []
 
     def execute(self, sql, params=()):
         text = " ".join(sql.split())
+        self.sqls.append(text)
         if "FROM tile_tilesets" in text:
             return _FakeCoverageCursor([])
         if "FROM raster_tilesets" in text:
@@ -239,6 +250,30 @@ class MeasuredCoverageEndpointTest(unittest.TestCase):
             cov["dimensions"]["streets_and_addresses"]["state"], "unavailable")
         self.assertEqual(
             cov["dimensions"]["streets_and_addresses"]["address_count"], 0)
+
+    def test_admin_sql_includes_boundary_entity_class(self):
+        conn = _FakeCoverageConn(admin_entities=342, admin_docs=342)
+        coverage(conn)
+        admin_sql = [s for s in conn.sqls if "FROM entities" in s
+                     and "address_point" not in s]
+        self.assertTrue(admin_sql)
+        self.assertIn("'boundary'", admin_sql[0])
+        search_sql = [s for s in conn.sqls if "FROM search_documents" in s
+                      and "address_point" not in s]
+        self.assertTrue(search_sql)
+        self.assertIn("'boundary'", search_sql[0])
+
+    def test_published_unreviewed_datasets_are_not_provenance_verified(self):
+        pdok = json.loads(
+            (ROOT / "source-manifests/datasets/pdok-bestuurlijke-gebieden.json")
+            .read_text(encoding="utf-8"))
+        cov = coverage(_FakeCoverageConn(
+            datasets=[("pdok-bestuurlijke-gebieden", "kadaster", pdok)],
+        ))
+        self.assertEqual(cov["dimensions"]["provenance"]["state"], "incomplete")
+        self.assertEqual(
+            cov["dimensions"]["provenance"]["independently_verified_datasets"],
+            0)
 
     def test_dataset_cadence_staleness_unknown_without_timestamp(self):
         report = dataset_cadence_staleness({"dates": {}, "access": {}})

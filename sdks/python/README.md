@@ -17,7 +17,9 @@ catalog = mc.datasets()  # DatasetInfo items: licence, verification, limitations
 `meridian_client.DatasetInfo` (TypedDict), matching the TypeScript SDK.
 Transparency fields — SPDX, attribution, verification status/timestamps,
 known limitations, and cadence staleness — are passed through when present
-and are not filled in by the client.
+and are not filled in by the client. `independently_verified` is true only
+when the card records an independent review; registry licence status
+`verified` is not that claim.
 
 Behaviour you can rely on (all covered by `tests/test_python_sdk.py`):
 

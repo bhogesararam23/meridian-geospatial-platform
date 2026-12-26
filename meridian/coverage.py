@@ -42,6 +42,7 @@ ADMIN_ENTITY_CLASSES = (
     "administrative",
     "admin",
     "admin_boundary",
+    "boundary",
     "first_order_admin",
     "admin_boundary_level_0",
     "admin_boundary_level_1",

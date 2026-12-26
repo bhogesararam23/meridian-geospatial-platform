@@ -208,6 +208,7 @@ export interface DatasetInfo {
   version?: string | null;
   admission_status?: string;
   licence_domain?: string;
+  /** True only when a card records independent review. Registry licence status `verified` is not this claim. */
   independently_verified?: boolean;
   redistributable?: boolean;
   known_limitations?: string[];

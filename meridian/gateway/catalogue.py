@@ -62,6 +62,28 @@ def _iter_store_range(store, locator: str, start: int, end: int):
         pos = last + 1
 
 
+def card_independently_verified(rec: dict) -> bool:
+    """Independent review is a different claim from registry ``verified``.
+
+    Dataset cards currently allow licence.verification.status values
+    ``verified``, ``rule_admitted``, ``unverified``, ``conflicting``, and
+    ``unknown``. None of those values means an independent human or legal
+    reviewer signed off. Cards that say they were not independently
+    reviewed stay False. Until a card records an explicit independent
+    review that the schema can represent, public datasets report False.
+    """
+    qual = rec.get("quality") or {}
+    limitations = " ".join(str(x) for x in (qual.get("known_limitations") or []))
+    if "not independently reviewed" in limitations.lower():
+        return False
+    ver = ((rec.get("licence") or {}).get("verification") or {})
+    return str(ver.get("status") or "") == "independently_verified"
+
+
+def _sql_in_list(values: tuple[str, ...]) -> str:
+    return ",".join("'" + v.replace("'", "") + "'" for v in values)
+
+
 def list_datasets(conn) -> list[dict]:
     """Datasets eligible for distribution — admission_status accepted or
     accepted_with_restrictions only (quarantined/rejected/candidate
@@ -113,7 +135,7 @@ def list_datasets(conn) -> list[dict]:
                     "rule_version": ver.get("rule_version"),
                 },
             },
-            "independently_verified": ver.get("status") == "verified",
+            "independently_verified": card_independently_verified(rec),
             "redistributable": perms.get("redistribution") == "yes",
             "dates": {
                 "published": dates.get("published"),
@@ -152,25 +174,26 @@ def measure_coverage_inputs(conn) -> dict:
     source records, and the public dataset catalogue. Missing tables or
     empty stacks yield zeros — never invented coverage.
 
-    Entity-class IN lists must stay aligned with
+    Entity-class IN lists are taken from
     ``meridian.coverage.ADMIN_ENTITY_CLASSES`` /
     ``ADDRESS_ENTITY_CLASSES``.
     """
+    from ..coverage import ADDRESS_ENTITY_CLASSES, ADMIN_ENTITY_CLASSES
+
+    admin_in = _sql_in_list(ADMIN_ENTITY_CLASSES)
+    address_in = _sql_in_list(ADDRESS_ENTITY_CLASSES)
     admin_entity_count = _scalar_count(
         conn,
         "SELECT count(*) FROM entities"
         " WHERE lifecycle_status='active' AND ("
-        " lower(entity_class) IN ('country','region','administrative',"
-        " 'admin','admin_boundary','first_order_admin',"
-        " 'admin_boundary_level_0','admin_boundary_level_1',"
-        " 'admin_boundary_level_2')"
+        f" lower(entity_class) IN ({admin_in})"
         " OR lower(entity_class) LIKE %s)",
         ("%admin%",))
     address_count = _scalar_count(
         conn,
         "SELECT count(*) FROM entities"
         " WHERE lifecycle_status='active'"
-        " AND lower(entity_class) IN ('address','address_point')")
+        f" AND lower(entity_class) IN ({address_in})")
     staged_only_count = _scalar_count(
         conn, "SELECT count(*) FROM source_records")
     staged_admin_count = _scalar_count(
@@ -193,10 +216,7 @@ def measure_coverage_inputs(conn) -> dict:
         "   ON g.generation_id = d.generation_id"
         " WHERE g.status='active' AND ("
         "  d.feature_type IN ('country','region')"
-        "  OR lower(d.entity_class) IN ('country','region','administrative',"
-        " 'admin','admin_boundary','first_order_admin',"
-        " 'admin_boundary_level_0','admin_boundary_level_1',"
-        " 'admin_boundary_level_2')"
+        f"  OR lower(d.entity_class) IN ({admin_in})"
         "  OR lower(d.entity_class) LIKE %s)",
         ("%admin%",))
     address_search_doc_count = _scalar_count(
@@ -206,7 +226,7 @@ def measure_coverage_inputs(conn) -> dict:
         "   ON g.generation_id = d.generation_id"
         " WHERE g.status='active' AND ("
         "  d.feature_type IN ('address')"
-        "  OR lower(d.entity_class) IN ('address','address_point'))")
+        f"  OR lower(d.entity_class) IN ({address_in}))")
 
     published = list_datasets(conn)
     verified = sum(1 for d in published if d.get("independently_verified"))
