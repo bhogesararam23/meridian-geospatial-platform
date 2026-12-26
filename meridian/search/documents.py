@@ -172,8 +172,15 @@ def doc_from_entity(entity: dict, assertions: list[dict],
         "country_code": str(country).upper()[:3] if country else None,
         "admin1_code": str(admin1) if admin1 else None,
         "admin2_code": str(admin2) if admin2 else None,
-        "admin1_name": _scalar(attrs, "admin1_name", "state"),
-        "admin2_name": _scalar(attrs, "admin2_name", "county"),
+        "admin1_name": (
+            _scalar(attrs, "admin1_name", "state")
+            or (display if entity["entity_class"] == "first_order_admin"
+                else None)
+        ),
+        "admin2_name": (
+            _scalar(attrs, "admin2_name", "county")
+            or (display if entity["entity_class"] == "boundary" else None)
+        ),
         "locality_name": _scalar(attrs, "locality", "city",
                                  "municipality"),
         "neighbourhood": _scalar(attrs, "neighbourhood", "suburb",

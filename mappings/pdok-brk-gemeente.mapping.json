@@ -3,6 +3,7 @@
   "entity_class": "boundary",
   "attributes": {
     "name": "naam",
+    "admin2_name": "naam",
     "admin2_code": "code",
     "identificatie": "identificatie",
     "admin1_code": "ligt_in_provincie_code",

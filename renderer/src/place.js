@@ -16,8 +16,11 @@ export function formatPlace(hit) {
 
 export function formatSearchHit(hit) {
   const facts = [];
-  pushFact(facts, "Kind", humanType(hit?.feature_type));
-  pushFact(facts, "Region", hit?.admin1);
+  pushFact(facts, "Kind", firstText(humanType(hit?.entity_class),
+                                    humanType(hit?.feature_type)));
+  pushFact(facts, "Region", firstText(hit?.admin1, hit?.hierarchy?.admin1_name));
+  pushFact(facts, "Municipality", firstText(hit?.admin2,
+                                            hit?.hierarchy?.admin2_name));
   pushFact(facts, "Country", hit?.country_code);
   const pop = asCount(hit?.population);
   if (pop != null) pushFact(facts, "Population", pop.toLocaleString("en-US"));
@@ -36,7 +39,10 @@ export function formatSearchHit(hit) {
 
 export function suggestionText(s) {
   const title = firstText(s?.display_name, s?.name) || "";
-  const detail = [humanType(s?.feature_type), s?.admin1, s?.country_code]
+  const kind = firstText(humanType(s?.entity_class), humanType(s?.feature_type));
+  const region = firstText(s?.admin1, s?.hierarchy?.admin1_name, s?.admin2,
+                           s?.hierarchy?.admin2_name);
+  const detail = [kind, region, s?.country_code]
     .filter(v => typeof v === "string" && v.trim()).join(" · ");
   return { title, detail };
 }

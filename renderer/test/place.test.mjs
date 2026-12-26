@@ -36,6 +36,12 @@ test("suggestion text joins only present context", () => {
   assert.deepEqual(
     suggestionText({ name: "Osaka", feature_type: "locality", country_code: "JP" }),
     { title: "Osaka", detail: "locality · JP" });
+  assert.deepEqual(
+    suggestionText({
+      name: "Utrecht", entity_class: "boundary", feature_type: "region",
+      admin1: "Utrecht", country_code: "NL",
+    }),
+    { title: "Utrecht", detail: "boundary · Utrecht · NL" });
   assert.deepEqual(suggestionText({ display_name: "東京" }),
     { title: "東京", detail: "" });
 });

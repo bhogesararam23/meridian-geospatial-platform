@@ -45,6 +45,7 @@ class PdokMappingTest(unittest.TestCase):
         self.assertEqual(mapped["entity_class"], "first_order_admin")
         self.assertEqual(mapped["attributes"]["name"], "Flevoland")
         self.assertEqual(mapped["attributes"]["country_code"], "NL")
+        self.assertEqual(mapped["attributes"]["admin1_name"], "Flevoland")
         self.assertEqual(mapped["external_ids"][0]["external_id"], "PV24")
 
     def test_municipality_keeps_province_parent_fields(self):
@@ -56,6 +57,7 @@ class PdokMappingTest(unittest.TestCase):
         }), _load("pdok-brk-gemeente.mapping.json"))
         self.assertEqual(mapped["entity_class"], "boundary")
         self.assertEqual(mapped["attributes"]["admin1_name"], "Gelderland")
+        self.assertEqual(mapped["attributes"]["admin2_name"], "Maasdriel")
         self.assertEqual(mapped["attributes"]["country_code"], "NL")
 
     def test_land_maps_as_country(self):

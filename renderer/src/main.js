@@ -482,7 +482,11 @@ async function init() {
         const row = document.createElement("div");
         const label = suggestionText({
           name: h.name, feature_type: h.feature_type,
-          admin1: h.admin1, country_code: h.country_code,
+          entity_class: h.entity_class,
+          admin1: h.admin1 || h.hierarchy?.admin1_name,
+          admin2: h.admin2 || h.hierarchy?.admin2_name,
+          hierarchy: h.hierarchy,
+          country_code: h.country_code,
         });
         row.textContent = label.detail ? `${label.title} — ${label.detail}` : label.title;
         row.onclick = () => useHit(h);
