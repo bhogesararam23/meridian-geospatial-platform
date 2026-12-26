@@ -46,6 +46,12 @@
         "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_CA_Text.zip",
         "format": "pipe-delimited text (zip)",
         "access": "direct"
+      },
+      {
+        "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_MD_Text.zip",
+        "format": "pipe-delimited text (zip)",
+        "access": "direct",
+        "notes": "GNIS Domestic Names, Maryland (MD). HTTP HEAD 200 on 2026-12-27; Content-Length 639366; Date Sat, 26 Dec 2026 21:36:36 GMT; Last-Modified Mon, 02 Nov 2026 21:06:37 GMT. ZIP body not stored in Git. Declaring the URL does not change admission_status."
       }
     ],
     "formats": [
@@ -124,6 +130,16 @@
       ],
       "checked_at": "2026-12-02",
       "result": "ok"
+    },
+    {
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_MD_Text.zip",
+      "supports": [
+        "access",
+        "coverage"
+      ],
+      "checked_at": "2026-12-27",
+      "result": "ok",
+      "notes": "HTTP HEAD 200; Content-Length 639366; Last-Modified Mon, 02 Nov 2026 21:06:37 GMT. Access check only; licence verification remains unverified."
     }
   ]
 }
