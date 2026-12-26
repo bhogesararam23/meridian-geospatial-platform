@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-27 (GEO-0015 continuation).
 
-**Branch:** `main` @ `441c655f3efadcbf83f2cc34cdbe175cd329cab5` (matches `origin/main` at admin-name checkpoint; later docs commits may follow).
+**Branch:** `main` @ `13c5e81592388d2fb2eda0a04cdcb172ed42357d` (tile zoom-set rebuild fix). Later docs commits may follow.
 
-**CI at HEAD:** re-check after each push. `d0b581b` had `canonical-quality` success and `python-static-quality` failure; that static failure was repaired in `4955fea`.
+**CI at HEAD:** `13c5e81` `python-static-quality` and `canonical-quality` succeeded. Re-check after each later push.
 
 **Working tree:** operator evidence under gitignored `data/local/geo0015-nl/`. Do not commit dumps, packages, or API keys.
 
@@ -83,7 +83,7 @@
 
 ## Active next (Campaign 05)
 
-1. Keep GEO-0015 open: higher NL zooms only after a measured rebuild; BGT/BAG only after CRS and licence verification; Maryland ingest only after hashed admission.
+1. Keep GEO-0015 open: NL tiles z0–8 are measured on `meridian_nl_e2e`; BGT/BAG only after CRS and licence verification; Maryland ingest only after hashed admission.
 2. Do not invent admin names for GeoNames `admin1=00` or missing codes.
 3. Independent eval stays separate from training and circular regression fixtures.
 4. Owner legal L1–L12 and independent review remain gated.

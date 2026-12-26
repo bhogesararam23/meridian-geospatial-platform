@@ -48,7 +48,7 @@ A statewide alternative-route latency of about two seconds was discussed in GEO-
 
 `BUILD_VERSION` is `1.3` in `meridian/tile/engine.py` (canonical MVT property key order). Oversized lines and polygons are clipped or rejected. They are not replaced with centroid points.
 
-Spatial units (`meridian/tile/spatial.py`): zooms below the index zoom (3) are one unit. Higher zooms are one unit per occupied parent cell. Partition idempotency keys include `ENCODE_EPOCH` (`disk-spool-1`) so a spool change does not replay pre-spool parts.
+Spatial units (`meridian/tile/spatial.py`): zooms below the index zoom (3) are one unit. Higher zooms are one unit per occupied parent cell. Partition idempotency keys include `ENCODE_EPOCH` (`disk-spool-1`) and the parent `build_key` so a spool change or a later zoom-set rebuild does not replay an earlier partition whose input differs. If the default `{release_key}-{matrix}` tileset already exists with a different zoom range, the planner publishes under `{release_key}-z{min}-{max}` instead of overwriting the earlier archive.
 
 ### Local archives
 

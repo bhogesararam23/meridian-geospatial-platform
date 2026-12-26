@@ -25,4 +25,5 @@ Status: `queued` | `active` | `done` | `blocked`.
 | C05-19 | Maryland Wave 2 | Licence-page re-fetch; keep GNIS/TIGER/NAD candidate | done | `7beaf8d`; no ingest |
 | C05-20 | Static quality | Repair ruff/bandit/mypy failures on coverage SQL and tile layer discovery | done | `4955fea` |
 | C05-21 | Admin names | Fill blank search admin names from GeoNames code tables | done | `441c655` |
-| C05-22 | NL zooms / BGT / BAG / Maryland ingest | Higher zooms optional; BGT/BAG after CRS+licence; Maryland only after hashed admission | queued | blocked on evidence / owner admission |
+| C05-22 | NL zooms | Rebuild NL tiles through z0–8 after same-release zoom-set collision fix | done | `13c5e81`; live 44 tiles, `.mrregion` v4 |
+| C05-23 | BGT / BAG / Maryland ingest | BGT/BAG after CRS+licence; Maryland only after hashed admission | queued | blocked on evidence / owner admission |

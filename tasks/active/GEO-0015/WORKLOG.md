@@ -111,3 +111,23 @@ Maryland GNIS/TIGER/NAD remain `candidate` / `unverified`. No Maryland ingest. B
 | 2026-12-27 | `d0b581b` | ranking 1.3 | Drop partial distinctive-token hits | rank tests; live negative FP 0.0 | pushed, remote SHA verified |
 | 2026-12-27 | `4955fea` | static quality | Coverage SQL bind + tile decode logging + mypy narrowing | ruff; mypy baseline new 0 | pushed, remote SHA verified |
 | 2026-12-27 | `441c655` | admin names | Fill blank search admin names from GeoNames code tables | 9 unit + 25 pytest on `meridian_test`; live Amsterdam admin1 `North Holland` | pushed, remote SHA verified |
+| 2026-12-27 | `13c5e81` | tile rebuild | Same-release zoom-set rebuild no longer collides on partition idempotency or tileset_key | `tests/test_tile_jobs_db.py` 22 passed with assemble tests; CI static+canonical green | pushed, remote SHA verified |
+
+## 2026-12-27 — NL tiles rebuilt through zoom 8
+
+Same-release z0–8 rebuild on `meridian_nl_e2e` first failed because partition idempotency keys omitted the parent `build_key`, then because registration refused a different archive under `{release}-webmerc`. Fix `13c5e81` includes `build_key` in the partition key and publishes a distinct `{release}-z{min}-{max}` base key when the default tileset already exists with another zoom range.
+
+Measured rebuild:
+
+- workflow `6d23949a-8ed7-40c4-af80-aa13c554dbf8` completed in 161.863 s
+- active tileset `rel-nl-admin-places-20261226T230547Z-z0-8-webmerc`, 44 tiles, z0–8, pmtiles sha256 `cc17f06fdbe5c15da3b83b26da6a4f2597a1b7ed1c9dac9f0ab7d6327015689b`
+- prior z0–6 tileset retired, sha256 unchanged `c8b43249bc3b38db7819a65912e1ad0da8e1a8d05a467bae5b6fedbf223ee9b1`
+- region `nl` v4 release `17385d2a-0057-4ba3-895b-43bd7b8fc4c6`, package sha256 `07a4e6be80d34e7c6438098efe160a46d813b772bbdc34d5174bec007f734cb9`, 9470920 bytes, deep verify ok, schema 2.0 subset
+- live TileJSON maxzoom 8; layers `boundary`, `country`, `first_order_admin`, `place`
+- live geocode Amsterdam still returns place `North Holland` and boundary `Noord-Holland`
+- browser journey all PASS; coverage text names the z0–8 tileset and 44 tiles; map zoom recorded 8
+- coverage bbox in the renderer includes GeoNames NL features outside the European mainland; those coordinates remain source records
+
+`tests/test_tile_jobs_db.py` + `tests/test_tile_assemble.py` on `meridian_test`: 22 passed. `13c5e81` CI: python-static-quality, canonical-quality, documentation-quality succeeded.
+
+Maryland iMAP county layers were re-opened. Socrata `gp5q-bbdc` records `license.name=Public Domain` and additional terms requiring metadata preservation and Maryland attribution; content dates are 2016. Current political county view `y8c4-8fr3` JSON has no licence field. Rights stay quarantined. No Maryland ingest.

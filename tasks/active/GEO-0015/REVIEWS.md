@@ -36,3 +36,4 @@
 3. **Independent evaluation v2:** `fixtures/eval/independent_places_v2.json` exists and is kept separate from training/regression fixtures. Live NL-only scoring of v2 is recall 0.0 because the set has no NL cases.
 4. **Maryland ingest:** still blocked on hashed dataset-scoped licence evidence and owner admission.
 5. **Admin names:** GeoNames code tables fill blank search display names only. Code `00` stays blank.
+6. **Tile zoom-set rebuild:** a later build of the same NL release with z0–8 first collided on partition idempotency, then would have failed tileset registration. Fixed in `13c5e81` with a regression test. Live rebuild measured 44 tiles.

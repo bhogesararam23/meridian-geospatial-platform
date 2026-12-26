@@ -1,7 +1,7 @@
 # GEO-0015 Handoff
 
 **Updated:** 2026-12-27  
-**Branch:** `main` @ `441c655f3efadcbf83f2cc34cdbe175cd329cab5`  
+**Branch:** `main` @ `13c5e81592388d2fb2eda0a04cdcb172ed42357d`  
 **Tracking issue:** [#144](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/144)  
 **Worktree:** `D:\meridian-geospatial-platform`
 
@@ -9,7 +9,8 @@ GEO-0015 is **in progress**. This handoff does not close the campaign or any Git
 
 ## Completed since the 2026-12-21 packet
 
-- Live NL operator stack on throwaway PostGIS `127.0.0.1:55435` / `meridian_nl_e2e`: PDOK BRK + GeoNames NL ingest, governed promotion, release, z0–6 tiles, search, `.mrregion` v3, live API and browser journey.
+- Live NL operator stack on throwaway PostGIS `127.0.0.1:55435` / `meridian_nl_e2e`: PDOK BRK + GeoNames NL ingest, governed promotion, release, z0–8 tiles, search, `.mrregion` v4, live API and browser journey.
+- Same-release tile rebuilds with a different zoom set no longer collide (`13c5e81`).
 - Matcher spatial blocking now filters entity class before geography distance (`d071594`).
 - Ranking 1.2 / 1.3 (`07d9f1a`, `d0b581b`).
 - SDK contracts for live geocode/coverage fields (`7867858`).
@@ -20,18 +21,17 @@ GEO-0015 is **in progress**. This handoff does not close the campaign or any Git
 ## Live NL evidence (2026-12-27)
 
 - 23341 active entities; search 23341 docs, scope `nl`.
-- Active tileset `rel-nl-admin-places-20261226T230547Z-webmerc`, 19 tiles, layers include `place`.
-- Region package sha256 `f05e01aa60b8256ad23f690caf97b5de134b95d96052133b1ba8f7ac618e71d0`, deep verify ok.
-- Addresses unavailable. Routing graph absent. Tiles only z0–6.
+- Active tileset `rel-nl-admin-places-20261226T230547Z-z0-8-webmerc`, 44 tiles, z0–8, layers include `place`. Prior z0–6 tileset is retired.
+- Region package v4 sha256 `07a4e6be80d34e7c6438098efe160a46d813b772bbdc34d5174bec007f734cb9`, deep verify ok.
+- Addresses unavailable. Routing graph absent.
 - `independently_verified_datasets` = 0.
 - Independent eval is not global accuracy: v1 NL 11/11 matched; DE/MD absent; v2 has no NL cases.
 
 ## Remaining / Next Executable Actions
 
-1. Optional higher NL zooms, still measured, not claimed until built.
-2. GeoNames places with admin1 `00` or null stay blank; do not invent province names.
-3. Maryland ingest only after hashed dataset-scoped licence evidence and explicit owner admission. NAD stays quarantined.
-4. BGT/BAG only after CRS (`EPSG:28992`) and licence verification.
+1. GeoNames places with admin1 `00` or null stay blank; do not invent province names.
+2. Maryland ingest only after hashed dataset-scoped licence evidence and explicit owner admission. NAD and Maryland iMAP stay quarantined.
+3. BGT/BAG only after CRS and licence verification. Live BGT default items previously returned CRS84; card CRS notes still need a current probe.
 5. Independent human/legal review (#51, #47, L1–L12) remains owner-gated.
 6. Keep independent eval separate from training and circular regression fixtures.
 
