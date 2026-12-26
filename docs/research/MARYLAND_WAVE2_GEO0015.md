@@ -274,5 +274,18 @@ Hashed evidence notes were appended where the schema already allows `sha256`, `o
 - Census copyright URL `.../quality/copyright.html` is TinyFish `bot_blocked` and HTTP `404`.
 - TIGER `licence_url` is still a code-list page.
 - NAD disclaimer GET was `403`; catalog rights remain conflicting; mixed state/local provenance remains.
-- Maryland iMAP / MDOT SHA layers were not re-opened in this pass; prior empty fetches still leave rights unknown.
+- Maryland iMAP / MDOT SHA layers were re-opened in §10 and remain quarantined.
 - Owner legal decisions are out of scope.
+
+## 10. Maryland iMAP county-layer re-fetch (2026-12-26 UTC / 2026-12-27 local)
+
+This pass does **not** admit Maryland iMAP data.
+
+| URL | HTTP GET | Origin bytes | Origin SHA-256 | Observed rights text |
+| --- | --- | --- | --- | --- |
+| `https://opendata.maryland.gov/api/views/gp5q-bbdc.json` | `200`, Date `Sat, 26 Dec 2026 23:41:10 GMT` | 5555 | `8c3825af1e9a6e9a6f58d5a43ae85d3aad9931f079d94fdac92aef01a3ee5ca8` | `license.name` = `Public Domain`. Description also says the data can be freely distributed only if metadata is not modified or deleted, and derived data must acknowledge Maryland. Content dates 2016-02-09 / 2016-06-11. Lineage: political county boundaries plus NHD. |
+| `https://opendata.maryland.gov/Boundaries/MD-iMAP-Maryland-Physical-Boundaries-County-Bounda/gp5q-bbdc` | `200` | 551665 | `e2ae1f4360314bd29b7df7c3faf0d864de389648155108060492d58d97ecd314` | TinyFish text shows the same additional licence terms and a `License: Public Domain` field. |
+| `https://opendata.maryland.gov/api/views/y8c4-8fr3.json` | `200`, Date `Sat, 26 Dec 2026 23:41:11 GMT` | 16511 | `d7854c1568b45a7c5f683b29c0d671c1f3a45c4819e4b0a4bbe952a00217e31f` | Current political county view. JSON has no `license` / `licenseId` field. Description says county boundaries were developed from USGS topo quads, county submissions, monument points, and Maryland Archive records; listed as 2015 data with a 2024 content date in metadata. |
+| `https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits` | `202`, empty body | 0 | empty-body hash `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` is not licence evidence | USGS origin GET remains a WAF challenge. |
+
+Quarantine reasons: conflicting or missing dataset-scoped licence fields, additional distribution conditions, mixed state/federal/local lineage, and stale published vintages. No card was created. No ingest.
