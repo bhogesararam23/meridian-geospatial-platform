@@ -1,14 +1,14 @@
 # Engineering state
 
-**Updated:** 2026-12-14 (Campaign 04 start).
+**Updated:** 2026-12-27 (GEO-0015 continuation).
 
-**Branch:** `main` @ `74180af98e1441572ada1120e3212d1bc719bff0` (matches `origin/main`).
+**Branch:** `main` @ `441c655f3efadcbf83f2cc34cdbe175cd329cab5` (matches `origin/main` at admin-name checkpoint; later docs commits may follow).
 
-**CI at HEAD:** `canonical-quality`, `provider-quality`, `registry-quality`, `documentation-quality` all **success** on `74180af` (runs starting 2026-12-13T20:18:30Z).
+**CI at HEAD:** re-check after each push. `d0b581b` had `canonical-quality` success and `python-static-quality` failure; that static failure was repaired in `4955fea`.
 
-**Working tree:** clean at Campaign 04 start (no uncommitted product work). Local leftover branches `fix/10-*`…`fix/59-*` exist from LANE_A; remotes for those were deleted. Stale remotes remain: `fix/5`, `fix/27`, `fix/41`, `fix/65`, `fix/68`, task/docs branches (CLEANUP / later hygiene).
+**Working tree:** operator evidence under gitignored `data/local/geo0015-nl/`. Do not commit dumps, packages, or API keys.
 
-**Active campaign:** **GEO-0014 / Campaign 04** — productization, consolidation, real-stack validation. Packet: `tasks/active/GEO-0014/`.
+**Active campaign:** **GEO-0015 / Campaign 05** — regional expansion, coverage maturity, trustworthy distribution. Packet: `tasks/active/GEO-0015/`. Campaign is **not** complete.
 
 **Open high-priority residuals from Campaign 03 / QA:**
 - #10 gateway pool / off-loop DB (PR #84 closed after 2 CI attempts; not on main).
@@ -81,17 +81,10 @@
 - `meridian/*.py` inventory at start of C04: **356** modules, **~52.6k** LOC (recount for #61; not “dead code”).
 - Docs `docs/current/README.md` last verified against older commit `1528af6` — treat as stale relative to `74180af`.
 
-## Active next (Campaign 04)
+## Active next (Campaign 05)
 
-1. GEO-0014 Phase 01 product specs (capability matrix, MVP region, journey, acceptance).
-2. Real-stack integration compose + tiny fixture + CI (Phase 02) — highest product priority.
-3. Recalculate reachability (#61) before mass deletion.
-4. Finish gateway pool (#10) with non-mock pool unit stub.
-5. Independent search eval (#52) — separate from circular golden.
-6. Native promote/sunset ADR (#63).
-7. Packaging wheel smoke (#17) + container hardening (#18–#20).
-8. Tile rejection aggregation (#55).
-9. Admission evidence timestamps (#56) + SSRF index fetch (#57).
-10. PITR + TLS live drills (evidence files, not plans).
-11. Release manifest + verify CLI.
-12. Keep discovering integration gaps from the running journey — not new plan stubs.
+1. Keep GEO-0015 open: higher NL zooms only after a measured rebuild; BGT/BAG only after CRS and licence verification; Maryland ingest only after hashed admission.
+2. Do not invent admin names for GeoNames `admin1=00` or missing codes.
+3. Independent eval stays separate from training and circular regression fixtures.
+4. Owner legal L1–L12 and independent review remain gated.
+5. Never touch pilot DB `meridian` on port **55432**; NL operator work uses `55435` / `meridian_nl_e2e`; pytest uses `meridian_test`.

@@ -29,6 +29,7 @@ Do not merge these figures.
 | --- | --- | --- |
 | Local pilot | Postgres database `meridian` on `127.0.0.1:55432`, container `meridian-geospatial-platform-postgis-1` | `SELECT count(*) FROM entities` returned 51246 on 2026-12-13. Active tileset `rel-m5-pilot-01-adr0016-webmerc`, 459 tiles, sha256 `370230ba02d8013b1c094d9b652d0f1ed5915cce7cc8b4340804fc583d0527d9`. |
 | Earlier regional load | Described in `benchmarks/RESULTS_M9.md` | 114,631 entities and a GeoNames staging load of about 13.5 million features. That is not the local pilot. |
+| NL operator e2e | Postgres database `meridian_nl_e2e` on `127.0.0.1:55435`, container `meridian-nl-test-pg` | 23341 entities on 2026-12-27. Active tileset `rel-nl-admin-places-20261226T230547Z-webmerc`, 19 tiles, z0–6. This is not the local pilot. |
 
 ## Verification status
 
