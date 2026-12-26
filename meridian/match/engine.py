@@ -208,27 +208,59 @@ class MatchEngine:
         return None
 
     def _spatial_candidates(self, wkb_hex: str, cfg: dict) -> dict:
-        """entity_id -> {distance_m, intersects} via PostGIS."""
+        """entity_id -> {distance_m, intersects} via PostGIS.
+
+        When ``entity_class`` is configured, candidates are restricted
+        before distance/intersects. Geography distance against unrelated
+        high-vertex polygons (for example PDOK municipalities while
+        matching GeoNames places) is otherwise paid for every source
+        record and then discarded.
+        """
         size = float(cfg["grid_deg"])
+        want = cfg.get("entity_class")
         # expand search by one cell in each direction (covers boundary cases)
-        rows = self.conn.execute(
-            """
-            WITH src AS (
-              SELECT ST_SetSRID(ST_GeomFromWKB(decode(%s,'hex')),4326) AS g
-            ),
-            bb AS (
-              SELECT ST_Expand(ST_Envelope(g), %s) AS env FROM src
-            )
-            SELECT DISTINCT gv.entity_id,
-                   ST_Distance(gv.geom::geography,
-                               (SELECT g FROM src)::geography) AS dist_m,
-                   ST_Intersects(gv.geom, (SELECT g FROM src)) AS intersects
-            FROM geometry_versions gv, bb
-            WHERE gv.superseded_at IS NULL
-              AND gv.geom && bb.env
-            """,
-            (wkb_hex, size),
-        ).fetchall()
+        if want:
+            rows = self.conn.execute(
+                """
+                WITH src AS (
+                  SELECT ST_SetSRID(ST_GeomFromWKB(decode(%s,'hex')),4326) AS g
+                ),
+                bb AS (
+                  SELECT ST_Expand(ST_Envelope(g), %s) AS env FROM src
+                )
+                SELECT DISTINCT gv.entity_id,
+                       ST_Distance(gv.geom::geography,
+                                   (SELECT g FROM src)::geography) AS dist_m,
+                       ST_Intersects(gv.geom, (SELECT g FROM src)) AS intersects
+                FROM geometry_versions gv
+                JOIN entities e ON e.entity_id = gv.entity_id
+                CROSS JOIN bb
+                WHERE gv.superseded_at IS NULL
+                  AND gv.geom && bb.env
+                  AND e.entity_class = %s
+                """,
+                (wkb_hex, size, want),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                """
+                WITH src AS (
+                  SELECT ST_SetSRID(ST_GeomFromWKB(decode(%s,'hex')),4326) AS g
+                ),
+                bb AS (
+                  SELECT ST_Expand(ST_Envelope(g), %s) AS env FROM src
+                )
+                SELECT DISTINCT gv.entity_id,
+                       ST_Distance(gv.geom::geography,
+                                   (SELECT g FROM src)::geography) AS dist_m,
+                       ST_Intersects(gv.geom, (SELECT g FROM src)) AS intersects
+                FROM geometry_versions gv
+                CROSS JOIN bb
+                WHERE gv.superseded_at IS NULL
+                  AND gv.geom && bb.env
+                """,
+                (wkb_hex, size),
+            ).fetchall()
         return {str(r[0]): {"distance_m": float(r[1]), "intersects": bool(r[2])}
                 for r in rows}
 

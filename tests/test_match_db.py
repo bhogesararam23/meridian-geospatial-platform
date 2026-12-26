@@ -117,6 +117,38 @@ class MatchEngineDbTest(unittest.TestCase):
         self.assertEqual(self._candidates(srid), [])
         self.assertGreaterEqual(stats["no_match"], 1)
 
+    def test_spatial_candidates_respect_entity_class_before_distance(self):
+        """Place matching must not geography-distance nearby other classes.
+
+        GEO-0015: GeoNames NL points were compared against high-vertex
+        PDOK municipality polygons because class filtering happened after
+        spatial blocking. Candidates for a configured class are now
+        selected in SQL; a nearby boundary/country remains visible only
+        when no class is configured.
+        """
+        from meridian.canonical.geometry import geojson_to_wkb
+        from meridian.match.engine import MatchEngine, DEFAULT_CONFIG
+        boundary = self._entity(
+            eclass="boundary", name="Amsterdam", point=(4.90, 52.37))
+        place = self._entity(
+            eclass="place", name="Amsterdam", point=(4.90, 52.37))
+        eng = MatchEngine(self.conn, actor="t")
+        wkb_hex = geojson_to_wkb(
+            {"type": "Point", "coordinates": [4.90, 52.37]}).hex()
+        cfg = dict(DEFAULT_CONFIG)
+        cfg["entity_class"] = "place"
+        classed = eng._spatial_candidates(wkb_hex, cfg)
+        self.assertEqual(set(classed), {place})
+        self.assertNotIn(boundary, classed)
+        unfiltered = eng._spatial_candidates(wkb_hex, dict(DEFAULT_CONFIG))
+        self.assertEqual(set(unfiltered), {place, boundary})
+        srid = self._source(
+            "r-place", {"name": "Amsterdam"}, point=(4.90, 52.37))
+        MatchEngine(self.conn).match_run(
+            self.run_id, {"entity_class": "place"})
+        cands = self._candidates(srid)
+        self.assertEqual({str(c[0]) for c in cands}, {place})
+
     def test_undeclared_crs_gets_no_geometry_signal(self):
         from meridian.match.engine import MatchEngine
         self._entity(name="Nowhere", point=(10.0, 10.0))
