@@ -17,8 +17,8 @@
     "countries": [
       "NL"
     ],
-    "crs": "EPSG:28992 (Amersfoort / RD New)",
-    "crs_axis_order": "projected_xy"
+    "crs": "OGC:CRS84 (OGC API Features default GeoJSON); native storageCrs EPSG:28992",
+    "crs_axis_order": "lon_lat"
   },
   "dates": {
     "discovered": "2026-12-02",
@@ -86,11 +86,12 @@
     },
     "known_limitations": [
       "NL only",
-      "EPSG:28992 projected CRS",
+      "Native BGT storageCrs is EPSG:28992 (Amersfoort / RD New). Live PDOK OGC API Features `pand` items on 2026-12-27 defaulted to Content-Crs OGC:CRS84 lon/lat; requesting crs=EPSG:28992 returned RD metres with no GeoJSON crs member.",
+      "OGC `crs` query values must be full URIs (short token CRS84 was HTTP 400). Advertised crs: CRS84, EPSG:28992, EPSG:3857, EPSG:4258.",
       "Object model (IMX/BGT) requires mapping to Meridian classes",
       "NOT independently reviewed. Licence-page bytes hashed on 2026-12-22; page body is not stored in Git."
     ],
-    "last_verified": "2026-12-22"
+    "last_verified": "2026-12-27"
   },
   "evidence": [
     {
@@ -101,8 +102,9 @@
         "access",
         "coverage"
       ],
-      "checked_at": "2026-12-02",
-      "result": "ok"
+      "checked_at": "2026-12-27",
+      "result": "failed",
+      "notes": "HTTP 404 on 2026-12-27. Not used as current licence or coverage evidence."
     },
     {
       "url": "https://api.pdok.nl/",
@@ -120,7 +122,29 @@
       "checked_at": "2026-12-22",
       "result": "ok",
       "sha256": "4b4d86b412bb3ce57a35cc025ed999a2c6ee03f6ad9abdb46326cabd1e9a3295",
-      "notes": "NOT independently reviewed. Licence-page bytes hashed on 2026-12-22; page body is not stored in Git."
+      "notes": "NOT independently reviewed. Licence-page bytes hashed on 2026-12-22; page body is not stored in Git. Re-fetched 2026-12-27: SHA-256 unchanged."
+    },
+    {
+      "url": "https://api.pdok.nl/kadaster/bgt/ogc/v1?f=json",
+      "supports": [
+        "licence",
+        "access"
+      ],
+      "checked_at": "2026-12-27",
+      "result": "ok",
+      "sha256": "8e9e03c5d9c4bc179ab932b179905ab23718d493f6748fe919584e28908f2f5d",
+      "notes": "Live rel=license title CC0 1.0 href http://creativecommons.org/publicdomain/zero/1.0/deed.nl. HTTP Date Sat, 26 Dec 2026 23:37:46 GMT."
+    },
+    {
+      "url": "https://api.pdok.nl/kadaster/bgt/ogc/v1/collections/pand?f=json",
+      "supports": [
+        "coverage",
+        "access"
+      ],
+      "checked_at": "2026-12-27",
+      "result": "ok",
+      "sha256": "4b4e483f319462620933be63c7787fce575bb9def309f7d2e7dd1e1be32a4d3e",
+      "notes": "storageCrs http://www.opengis.net/def/crs/EPSG/0/28992; collection crs includes OGC:CRS84. Default items?limit=1 returned lon/lat ~5.42,51.30 with Content-Crs CRS84. Sample not stored in Git."
     }
   ]
 }

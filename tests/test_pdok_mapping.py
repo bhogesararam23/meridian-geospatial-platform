@@ -71,3 +71,32 @@ class PdokMappingTest(unittest.TestCase):
         self.assertEqual(_feature_type("first_order_admin", {}), "region")
         self.assertEqual(_feature_type("boundary", {}), "region")
         self.assertEqual(_feature_type("country", {}), "country")
+
+    def test_bgt_pand_draft_mapping_uses_live_sample_fields(self):
+        mapped = apply_mapping({
+            "source_record_id": "11111111-1111-1111-1111-111111111111",
+            "dataset_id": "pdok-bgt",
+            "source_native_id": "G0858.0000b367299f47c9b4b5235d3dd44937",
+            "attributes": {
+                "lokaal_id": "G0858.0000b367299f47c9b4b5235d3dd44937",
+                "bag_pnd": "0858100000004395",
+                "status": "bestaand",
+                "bronhouder": "G0858",
+                "relatieve_hoogteligging": 0,
+            },
+            "licence_domain": "open",
+            "geometry": {
+                "payload": {"type": "MultiPolygon",
+                            "coordinates": [[[[5.42, 51.30], [5.43, 51.30],
+                                              [5.43, 51.31], [5.42, 51.30]]]]},
+                "payload_format": "geojson",
+                "source_crs": "OGC:CRS84",
+                "axis_order": "lon_lat",
+            },
+        }, _load("pdok-bgt-pand.mapping.json"))
+        self.assertEqual(mapped["entity_class"], "building")
+        self.assertEqual(mapped["attributes"]["source_local_id"],
+                         "G0858.0000b367299f47c9b4b5235d3dd44937")
+        self.assertEqual(mapped["attributes"]["bag_pand_id"], "0858100000004395")
+        self.assertEqual(mapped["attributes"]["country_code"], "NL")
+        self.assertEqual(mapped["external_ids"][0]["namespace"], "bgt")

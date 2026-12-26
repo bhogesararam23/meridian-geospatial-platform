@@ -11,6 +11,8 @@ OGC API Features endpoint (e.g. Kadaster PDOK, BKG, IGN, USGS, OGC portals):
   in RAM) and commits an immutable, SHA-256 content-addressed snapshot + manifest
   into `ArchiveStore`.
 - Supports bounded retries on transient errors and cursor/checkpoint resume.
+- Requests canonical OGC:CRS84 unless the caller overrides `crs`, and fails
+  closed if returned coordinates look projected rather than lon/lat.
 """
 from __future__ import annotations
 
@@ -38,6 +40,10 @@ DEFAULT_MAX_PAGES = 200
 DEFAULT_MAX_FEATURES = 100_000
 DEFAULT_PAGE_LIMIT = 100
 DEFAULT_RETRIES = 2
+# OGC API Features Part 2 / PDOK advertise this URI; the short token "CRS84"
+# is rejected by PDOK BGT with HTTP 400.
+CANONICAL_OGC_CRS_URI = "http://www.opengis.net/def/crs/OGC/1.3/CRS84"
+_LONLAT_ABS_LIMITS = (180.0, 90.0)
 
 
 class OgcAcquisitionError(AcquisitionError):
@@ -143,6 +149,7 @@ def _build_collection_items_url(
     limit: int = DEFAULT_PAGE_LIMIT,
     bbox: tuple[float, float, float, float] | None = None,
     extra_params: dict[str, str] | None = None,
+    crs: str | None = CANONICAL_OGC_CRS_URI,
 ) -> str:
     base = api_endpoint.rstrip("/")
     col = urllib.parse.quote(collection_id.strip(), safe="")
@@ -152,10 +159,71 @@ def _build_collection_items_url(
     if bbox is not None:
         w, s, e, n = bbox
         params["bbox"] = f"{w},{s},{e},{n}"
+    if crs:
+        params["crs"] = str(crs)
     if extra_params:
         for k, v in extra_params.items():
             params[str(k)] = str(v)
     return f"{base}/collections/{col}/items?{urllib.parse.urlencode(params)}"
+
+
+def _ensure_query_param(url: str, key: str, value: str) -> str:
+    """Return `url` with `key=value` set when the query does not already have `key`."""
+    parts = urllib.parse.urlsplit(url)
+    query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+    if any(k == key for k, _ in query):
+        return url
+    query.append((key, value))
+    return urllib.parse.urlunsplit((
+        parts.scheme, parts.netloc, parts.path,
+        urllib.parse.urlencode(query), parts.fragment,
+    ))
+
+
+def _iter_xy_positions(coords):
+    """Yield (x, y) pairs from a GeoJSON coordinates value."""
+    if not isinstance(coords, (list, tuple)) or not coords:
+        return
+    first = coords[0]
+    if isinstance(first, (int, float)) and not isinstance(first, bool):
+        if len(coords) >= 2 and isinstance(coords[1], (int, float)) and not isinstance(coords[1], bool):
+            yield float(coords[0]), float(coords[1])
+        return
+    for child in coords:
+        yield from _iter_xy_positions(child)
+
+
+def _projected_coordinate_reason(features: list) -> str | None:
+    """Return a reason if any coordinate is outside geographic lon/lat ranges.
+
+    GeoJSON extractors default missing CRS to OGC:CRS84. PDOK BGT/BAG/BRK can
+    emit EPSG:28992 metre coordinates when `crs` is set to the storage CRS, and
+    those payloads omit a GeoJSON `crs` member. Silently labelling RD metres as
+    lon/lat would corrupt canonical geometry, so acquisition fails closed.
+    """
+    lon_lim, lat_lim = _LONLAT_ABS_LIMITS
+    for feat in features:
+        if not isinstance(feat, dict):
+            continue
+        geom = feat.get("geometry")
+        if not isinstance(geom, dict):
+            continue
+        geoms = [geom]
+        if geom.get("type") == "GeometryCollection":
+            geoms = [g for g in (geom.get("geometries") or []) if isinstance(g, dict)]
+        for part in geoms:
+            for x, y in _iter_xy_positions(part.get("coordinates")):
+                if not (x == x and y == y):  # NaN
+                    return f"non-finite coordinate ({x}, {y})"
+                if abs(x) > lon_lim or abs(y) > lat_lim:
+                    hint = ""
+                    if 0.0 <= x <= 300_000.0 and 280_000.0 <= y <= 650_000.0:
+                        hint = "; values are in Dutch RD (EPSG:28992) metre ranges"
+                    return (
+                        f"coordinate ({x}, {y}) is outside lon/lat bounds"
+                        f"{hint}"
+                    )
+    return None
 
 
 def acquire_ogc_collection(
@@ -182,6 +250,7 @@ def acquire_ogc_collection(
     allow_unbound_endpoint: bool = False,
     checkpoint_path: str | Path | None = None,
     sleep_fn: Callable[[float], None] = time.sleep,
+    crs: str | None = None,
 ) -> dict:
     """Acquire an OGC API Features collection into `archive` as a GeoJSON snapshot.
 
@@ -197,9 +266,16 @@ def acquire_ogc_collection(
             f"{dataset_id}: no access.api_endpoint or start_url provided"
         )
 
-    first_url: str = start_url or _build_collection_items_url(
-        str(endpoint), collection_id, limit=limit, bbox=bbox
-    )
+    requested_crs = CANONICAL_OGC_CRS_URI if crs is None else str(crs).strip()
+    if start_url:
+        first_url = str(start_url)
+        if requested_crs:
+            first_url = _ensure_query_param(first_url, "crs", requested_crs)
+    else:
+        first_url = _build_collection_items_url(
+            str(endpoint), collection_id, limit=limit, bbox=bbox,
+            crs=requested_crs or None,
+        )
     # The snapshot inherits the card's licence identity, so the fetched URL
     # must be bound to the card's access block — same discipline as
     # admission_url_matches for unit downloads (review #195 / I4-1).
@@ -294,6 +370,16 @@ def acquire_ogc_collection(
                         f"{dataset_id}/{collection_id}: missing features list on page {pages_fetched + 1}"
                     )
 
+                projected_reason = _projected_coordinate_reason(features)
+                if projected_reason:
+                    raise OgcAcquisitionError(
+                        f"{dataset_id}/{collection_id}: refusing to archive "
+                        f"non-lon/lat coordinates on page {pages_fetched + 1}: "
+                        f"{projected_reason}. Request crs="
+                        f"{CANONICAL_OGC_CRS_URI} and re-acquire; do not ingest "
+                        "projected GeoJSON as OGC:CRS84"
+                    )
+
                 for feat in features:
                     if feature_count >= max_features:
                         raise OgcAcquisitionError(
@@ -318,6 +404,9 @@ def acquire_ogc_collection(
                 if candidate_next:
                     # Resolve relative next links against the current page URL
                     next_url = urllib.parse.urljoin(next_url, candidate_next)
+                    if requested_crs:
+                        next_url = _ensure_query_param(
+                            next_url, "crs", requested_crs)
                 else:
                     next_url = None
 
@@ -348,6 +437,7 @@ def acquire_ogc_collection(
             "acquired_at": started_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "duration_s": round(time.time() - started_ts, 3),
             "source_url": first_url,
+            "requested_crs": requested_crs or None,
             "bbox": list(bbox) if bbox is not None else None,
             "pages_fetched": pages_fetched,
             "feature_count": feature_count,

@@ -1,0 +1,20 @@
+{
+  "mapping_version": "1.0",
+  "entity_class": "building",
+  "attributes": {
+    "source_local_id": "lokaal_id",
+    "bag_pand_id": "bag_pnd",
+    "status": "status",
+    "bronhouder": "bronhouder",
+    "relative_height": {"field": "relatieve_hoogteligging", "type": "integer"}
+  },
+  "constants": {
+    "country_code": "NL"
+  },
+  "geometry": {"required": true},
+  "external_ids": [
+    {"namespace": "bgt", "field": "lokaal_id"},
+    {"namespace": "bag", "field": "bag_pnd"}
+  ],
+  "licence_domain": "open"
+}

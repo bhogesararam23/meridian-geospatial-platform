@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 import urllib.error
+import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -13,7 +14,9 @@ sys.path.insert(0, str(ROOT))
 
 from meridian.acquire.downloader import DownloadTooLarge  # noqa: E402
 from meridian.acquire.ogc_features import (  # noqa: E402
+    CANONICAL_OGC_CRS_URI,
     OgcAcquisitionError,
+    _build_collection_items_url,
     acquire_ogc_collection,
 )
 from meridian.acquire.policy import PolicyDenied  # noqa: E402
@@ -53,14 +56,10 @@ class OgcFeaturesAcquireTest(unittest.TestCase):
         )
 
     def test_paginated_acquisition_archives_snapshot_and_extracts(self):
-        p1_url = (
-            "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1/"
-            "collections/provinciegebied/items?f=json&limit=2"
-        )
-        p2_url = (
-            "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1/"
-            "collections/provinciegebied/items?f=json&limit=2&cursor=page2"
-        )
+        endpoint = "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1"
+        p1_url = _build_collection_items_url(
+            endpoint, "provinciegebied", limit=2)
+        p2_url = p1_url + "&cursor=page2"
         page1 = {
             "type": "FeatureCollection",
             "features": [
@@ -126,6 +125,8 @@ class OgcFeaturesAcquireTest(unittest.TestCase):
             self.assertEqual(manifest["licence_spdx"], "CC-BY-4.0")
             self.assertEqual(manifest["endpoint_binding"],
                              "card_declared_download_url")
+            self.assertEqual(manifest["requested_crs"], CANONICAL_OGC_CRS_URI)
+            self.assertIn("crs=", manifest["source_url"])
             self.assertEqual(len(manifest["page_hashes"]), 2)
             self.assertTrue(ckpt.exists())
             self.assertEqual(json.loads(ckpt.read_text(encoding="utf-8"))["next_url"], None)
@@ -357,6 +358,108 @@ class OgcFeaturesAcquireTest(unittest.TestCase):
         self.assertEqual(out["feature_count"], 3)
         self.assertEqual(out["archive_path"], str(store.blob_path(sha)))
         self.assertEqual(out["ogc_collection"], "provinciegebied")
+
+    def test_acquire_requests_explicit_crs84(self):
+        seen = []
+        body = json.dumps({
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature",
+                "id": "PV20",
+                "properties": {"naam": "Groningen"},
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[6.4, 53.1], [6.9, 53.1], [6.9, 53.4],
+                                     [6.4, 53.4], [6.4, 53.1]]],
+                },
+            }],
+            "links": [],
+        }).encode()
+
+        def opener(url, timeout):
+            seen.append(url)
+            return _BytesStream(body), {"Content-Type": "application/geo+json"}
+
+        with tempfile.TemporaryDirectory() as td:
+            acquire_ogc_collection(
+                "pdok-bestuurlijke-gebieden", "provinciegebied",
+                ArchiveStore(td), card=self.pdok_card, limit=1,
+                opener=opener, resolver=PUBLIC_RESOLVER,
+            )
+        self.assertEqual(len(seen), 1)
+        qs = urllib.parse.parse_qs(urllib.parse.urlsplit(seen[0]).query)
+        self.assertEqual(qs.get("crs"), [CANONICAL_OGC_CRS_URI])
+
+    def test_projected_rd_coordinates_are_refused(self):
+        # Live PDOK BGT `pand` sample requested with EPSG:28992 returned
+        # RD metres near (157485.357, 368392.382) and no GeoJSON crs member.
+        body = json.dumps({
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature",
+                "id": "896f9972-4800-5c64-a356-40fd5ff5807c",
+                "properties": {"lokaal_id": "G0858.0000b367299f47c9b4b5235d3dd44937"},
+                "geometry": {
+                    "type": "MultiPolygon",
+                    "coordinates": [[[[157485.357, 368392.382],
+                                      [157485.5, 368390.959],
+                                      [157483.143, 368390.722],
+                                      [157485.357, 368392.382]]]],
+                },
+            }],
+            "links": [],
+        }).encode()
+
+        def opener(url, timeout):
+            return _BytesStream(body), {"Content-Type": "application/geo+json"}
+
+        with tempfile.TemporaryDirectory() as td:
+            store = ArchiveStore(td)
+            with self.assertRaises(OgcAcquisitionError) as cm:
+                acquire_ogc_collection(
+                    "pdok-bestuurlijke-gebieden", "provinciegebied",
+                    store, card=self.pdok_card, limit=1,
+                    opener=opener, resolver=PUBLIC_RESOLVER,
+                )
+            self.assertIn("non-lon/lat", str(cm.exception))
+            self.assertIn("EPSG:28992", str(cm.exception))
+            sha_root = Path(td) / "blobs" / "sha256"
+            stored = [p for p in sha_root.rglob("*") if p.is_file()]
+            self.assertEqual(stored, [])
+
+    def test_next_link_without_crs_is_pinned_to_crs84(self):
+        endpoint = "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1"
+        p1_url = _build_collection_items_url(
+            endpoint, "provinciegebied", limit=1)
+        bare_next = (
+            "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1/"
+            "collections/provinciegebied/items?f=json&limit=1&cursor=page2"
+        )
+        page1 = {
+            "type": "FeatureCollection",
+            "features": [],
+            "links": [{"rel": "next", "href": bare_next}],
+        }
+        page2 = {"type": "FeatureCollection", "features": [], "links": []}
+        seen = []
+
+        def opener(url, timeout):
+            seen.append(url)
+            payload = page1 if "cursor=page2" not in url else page2
+            return _BytesStream(json.dumps(payload).encode()), {
+                "Content-Type": "application/json"}
+
+        with tempfile.TemporaryDirectory() as td:
+            manifest = acquire_ogc_collection(
+                "pdok-bestuurlijke-gebieden", "provinciegebied",
+                ArchiveStore(td), card=self.pdok_card, limit=1,
+                opener=opener, resolver=PUBLIC_RESOLVER,
+            )
+        self.assertEqual(manifest["pages_fetched"], 2)
+        self.assertEqual(seen[0], p1_url)
+        qs = urllib.parse.parse_qs(urllib.parse.urlsplit(seen[1]).query)
+        self.assertEqual(qs.get("crs"), [CANONICAL_OGC_CRS_URI])
+        self.assertEqual(qs.get("cursor"), ["page2"])
 
 
 if __name__ == "__main__":
