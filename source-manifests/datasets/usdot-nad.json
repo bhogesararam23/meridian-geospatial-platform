@@ -33,7 +33,7 @@
     "published": "2026-09-30",
     "last_updated": "2026-09-30",
     "discovered": "2026-12-21",
-    "licence_evaluated": "2026-12-22"
+    "licence_evaluated": "2026-12-27"
   },
   "access": {
     "landing_page": "https://catalog.data.gov/dataset/national-address-database-nad",
@@ -74,9 +74,9 @@
     ],
     "verification": {
       "status": "unverified",
-      "method": "USA.gov copyright page and NAD catalog pages fetched on 2026-12-22 did not state a public-domain licence for this dataset.",
-      "evaluated_at": "2026-12-22",
-      "reviewed_by": "meridian-geo0015-agent"
+      "method": "2026-12-27 re-fetch: NAD disclaimer TinyFish text mixes 17 U.S.C. § 105 with mailing-list/state-statute limits; scripted GET of that page returned HTTP 403. Catalog record still shows accessLevel non-public and rights otherRestrictions alongside a CC0 license URL. USA.gov page is generic and excludes state/local works. Verification stays unverified.",
+      "evaluated_at": "2026-12-27",
+      "reviewed_by": "meridian-geo0015-md-evidence"
     }
   },
   "licence_domain": "open",
@@ -98,7 +98,7 @@
     "known_limitations": [
       "Not all US states/counties participate; absence of an address does not prove non-existence.",
       "Mailing-list usage restriction must be preserved in publication manifests.",
-      "NOT independently reviewed. USA.gov copyright page and NAD catalog pages fetched on 2026-12-22 did not state a public-domain licence for this dataset."
+      "NOT independently reviewed. 2026-12-27 NAD disclaimer GET was HTTP 403; catalog rights remain conflicting; mixed state/local provenance is unresolved."
     ],
     "last_verified": "2026-12-22"
   },
@@ -115,6 +115,40 @@
       "checked_at": "2026-12-21",
       "result": "ok",
       "notes": "Verified USDOT NAD compilation metadata and public-domain posture with mailing-list notice."
+    },
+    {
+      "url": "https://www.transportation.gov/mission/open/gis/national-address-database/national-address-database-nad-disclaimer",
+      "supports": [
+        "licence"
+      ],
+      "checked_at": "2026-12-27",
+      "observed_at": "2026-12-26T22:29:37Z",
+      "sha256": "c8dad1201db53464b74a9f5960585c17eaa7689bbe0b0ec28cf6bd3916c77300",
+      "result": "unclear",
+      "notes": "TinyFish retrieved disclaimer text mixing § 105, mailing-list/state-statute limits, and unrestricted re-use. Hash is of stored TinyFish markdown. Independent HTTP GET returned 403 Access Denied. Origin disclaimer bytes were not retrieved."
+    },
+    {
+      "url": "https://catalog.data.gov/dataset/national-address-database-nad",
+      "supports": [
+        "licence",
+        "identity"
+      ],
+      "checked_at": "2026-12-27",
+      "observed_at": "2026-12-26T22:29:39Z",
+      "sha256": "dcc9bd5e55d0d814e7de58aa009a682ea04961840943ce552e3fae0fb866844c",
+      "result": "unclear",
+      "notes": "HTTP 200 origin HTML hashed. Catalog still shows license CC0 URL together with rights otherRestrictions and accessLevel non-public. Conflicting rights keep the card unverified."
+    },
+    {
+      "url": "https://www.usa.gov/government-copyright",
+      "supports": [
+        "licence"
+      ],
+      "checked_at": "2026-12-27",
+      "observed_at": "2026-12-26T22:29:46Z",
+      "sha256": "13d69e17818df88c75ac89dde637444b4f5110d57880ac61de01167a15a3fbbd",
+      "result": "unclear",
+      "notes": "HTTP 200. Generic federal-work copyright page; states that U.S. government-work status does not apply to state and local works. Not NAD-scoped."
     }
   ]
 }
