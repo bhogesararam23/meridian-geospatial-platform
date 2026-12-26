@@ -319,6 +319,61 @@ class RealHttp(unittest.TestCase):
             MeridianClient(f"http://127.0.0.1:{srv.server_port}", KEY, timeout=0.2, retries=0).freshness()
 
 
+class DatasetCatalogueContract(unittest.TestCase):
+    def test_datasets_method_preserves_transparency_fields(self):
+        from meridian_client import DatasetInfo, transparency_view
+
+        payload = {
+            "datasets": [{
+                "dataset_id": "example-boundaries",
+                "licence": {
+                    "name": "Example Attribution Licence",
+                    "spdx_id": "CC-BY-4.0",
+                    "attribution": "Example Publisher",
+                    "verification": {
+                        "status": "verified",
+                        "evaluated_at": "2026-12-21",
+                        "observed_at": None,
+                    },
+                },
+                "independently_verified": True,
+                "known_limitations": ["European coverage only."],
+                "dates": {
+                    "published": "2026-01-28",
+                    "last_updated": "2026-01-28",
+                    "licence_evaluated": "2026-12-22",
+                },
+                "staleness": {
+                    "status": "unknown",
+                    "probe": "not_performed",
+                },
+            }],
+        }
+        f = Fake((200, {}, payload))
+        c = client(f)
+        self.assertTrue(callable(getattr(c, "datasets", None)))
+        out = c.datasets()
+        self.assertEqual(f.calls[0]["url"],
+                         "https://api.example.test/v1/data/datasets")
+        ds = out["datasets"][0]
+        self.assertEqual(ds["licence"]["spdx_id"], "CC-BY-4.0")
+        self.assertEqual(ds["licence"]["attribution"], "Example Publisher")
+        self.assertEqual(ds["licence"]["verification"]["status"], "verified")
+        self.assertEqual(ds["known_limitations"], ["European coverage only."])
+        self.assertEqual(ds["staleness"]["probe"], "not_performed")
+        view = transparency_view(ds)
+        self.assertEqual(view["licence"]["spdx_id"], "CC-BY-4.0")
+        self.assertEqual(view["known_limitations"], ["European coverage only."])
+        # TypedDict is a documentation contract; required key is dataset_id.
+        typed: DatasetInfo = ds
+        self.assertEqual(typed["dataset_id"], "example-boundaries")
+
+    def test_transparency_view_does_not_invent_missing_fields(self):
+        from meridian_client import transparency_view
+        self.assertEqual(transparency_view({"dataset_id": "x"}),
+                         {"dataset_id": "x"})
+
+
 class Parity(unittest.TestCase):
     PY = (ROOT / "sdks/python/meridian_client/client.py").read_text()
 

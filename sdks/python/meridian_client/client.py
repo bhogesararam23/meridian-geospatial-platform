@@ -399,6 +399,14 @@ class MeridianClient:
         return self._get("/v1/data/freshness")
 
     def datasets(self) -> dict:
+        """Public dataset catalogue (``GET /v1/data/datasets``).
+
+        Returns ``{"datasets": [...]}``. Each item follows
+        :class:`meridian_client.types.DatasetInfo` when the gateway
+        supplies transparency fields (licence, SPDX, attribution,
+        verification, known limitations, dates, staleness). The client
+        does not invent missing fields.
+        """
         return self._get("/v1/data/datasets")
 
     def releases(self, dataset_id: Optional[str] = None) -> dict:

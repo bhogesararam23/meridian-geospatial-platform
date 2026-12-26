@@ -10,7 +10,14 @@ mc = MeridianClient("https://maps.example.com", "mrk_...")
 mc.search("Zürich", country="CH", region="ch")
 mc.route([(8.54, 47.37), (9.37, 47.42)], profile="car", alternatives=2)
 mc.download_region_package("ch", "ch.mrregion")      # SHA-256 verified
+catalog = mc.datasets()  # DatasetInfo items: licence, verification, limitations
 ```
+
+`datasets()` returns the gateway JSON unchanged. Each item is documented as
+`meridian_client.DatasetInfo` (TypedDict), matching the TypeScript SDK.
+Transparency fields — SPDX, attribution, verification status/timestamps,
+known limitations, and cadence staleness — are passed through when present
+and are not filled in by the client.
 
 Behaviour you can rely on (all covered by `tests/test_python_sdk.py`):
 
