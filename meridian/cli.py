@@ -12,6 +12,7 @@ Usage:
     python -m meridian archive put <file> [--root DIR]
     python -m meridian acquire <dataset-id> [--root DIR] [--allow-http]
                                  [--max-bytes N] [--opener urllib|file]
+    python -m meridian acquire-ogc <dataset-id> <collection-id> [--root DIR]
     python -m meridian eligibility [--dataset-id ID]
 
 `acquire` performs a real network fetch unless --opener file is used with a
@@ -468,6 +469,26 @@ def cmd_acquire(args) -> int:
         print(json.dumps({"error": str(e)}, indent=2))
         return 1
     print(json.dumps(result["manifest"], indent=2, sort_keys=True))
+    return 0
+
+
+def cmd_acquire_ogc(args) -> int:
+    from .acquire.ogc_features import OgcAcquisitionError, acquire_ogc_collection
+    store = _store(args.root)
+    try:
+        manifest = acquire_ogc_collection(
+            args.dataset_id, args.collection_id, store,
+            limit=args.limit, timeout=args.timeout,
+            allow_http=args.allow_http)
+    except PolicyDenied as e:
+        print(json.dumps({"denied": True, "dataset_id": e.dataset_id,
+                          "reasons": e.reasons}, indent=2))
+        return 2
+    except (OgcAcquisitionError, AcquisitionError, ArchiveError, UrlSafetyError,
+            DownloadError, DownloadTooLarge, OSError, ValueError) as e:
+        print(json.dumps({"error": str(e)}, indent=2))
+        return 1
+    print(json.dumps(manifest, indent=2, sort_keys=True, default=str))
     return 0
 
 
@@ -1581,6 +1602,18 @@ def main(argv=None) -> int:
     p.add_argument("--url", default=None,
                    help="override download URL (required for file:// unless card lists one)")
     p.set_defaults(fn=cmd_acquire)
+
+    p = sub.add_parser(
+        "acquire-ogc",
+        help="acquire a paginated OGC API Features collection into the archive",
+    )
+    p.add_argument("dataset_id")
+    p.add_argument("collection_id")
+    p.add_argument("--root", default=str(DEFAULT_ROOT))
+    p.add_argument("--limit", type=int, default=100)
+    p.add_argument("--timeout", type=float, default=60.0)
+    p.add_argument("--allow-http", action="store_true")
+    p.set_defaults(fn=cmd_acquire_ogc)
 
     p = sub.add_parser(
         "acquire-schedule",

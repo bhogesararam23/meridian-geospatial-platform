@@ -86,9 +86,12 @@ def _scan_archive_for_sha(root: str | Path, sha: str) -> Path | None:
 def acquire(ctx) -> dict:
     """Acquire the dataset snapshot into the immutable archive.
 
-    Input: {dataset_id, archive_root?, url?, allow_http?, max_bytes?}
+    Input: {dataset_id, archive_root?, url?, allow_http?, max_bytes?,
+            ogc_collection?}
     Idempotent: archive is content-addressed; re-acquire of same bytes is a
-    no-op put. Uses the M1 acquisition engine (policy-gated)."""
+    no-op put. Uses the M1 acquisition engine (policy-gated). When
+    ``ogc_collection`` is set, paginated OGC API Features acquisition is
+    used instead of a single-file download."""
     _require(ctx, "dataset_id")
     from ..acquire.engine import acquire as do_acquire, load_card
     from ..archive.store import ArchiveStore
@@ -102,6 +105,8 @@ def acquire(ctx) -> dict:
     svc.upsert_dataset(inp["dataset_id"], card.get("provider_id", "unknown"),
                        card)
     ctx.engine.conn.commit()
+    if inp.get("ogc_collection"):
+        return _acquire_ogc(ctx, store, card)
     url_override = inp.get("url")
     unit_card = None
     if inp.get("unit_key"):
@@ -163,6 +168,47 @@ def acquire(ctx) -> dict:
             "snapshot_sha256": sha,
             "size_bytes": manifest.get("size_bytes"),
             "archive_path": result.get("path") or result.get("blob_path"),
+            "manifest": manifest}
+
+
+def _acquire_ogc(ctx, store, card) -> dict:
+    """Paginated OGC API Features acquire for ingest_dataset."""
+    from ..acquire.ogc_features import OgcAcquisitionError, acquire_ogc_collection
+    from ..acquire.policy import PolicyDenied
+    from ..acquire.urlsafety import UrlSafetyError
+    inp = ctx.input
+    collection = str(inp["ogc_collection"]).strip()
+    if not collection:
+        raise PermanentError("ogc_collection must be non-empty")
+    bbox = inp.get("bbox")
+    if bbox is not None:
+        bbox = tuple(float(x) for x in bbox)
+        if len(bbox) != 4:
+            raise PermanentError("bbox must be west,south,east,north")
+    try:
+        manifest = acquire_ogc_collection(
+            inp["dataset_id"], collection, store,
+            datasets_dir=inp.get("datasets_dir", "source-manifests/datasets"),
+            card=card,
+            bbox=bbox,
+            limit=int(inp.get("ogc_limit", 100)),
+            timeout=float(inp.get("timeout", 60.0)),
+            allow_http=bool(inp.get("allow_http", False)),
+        )
+    except (PolicyDenied, UrlSafetyError, OgcAcquisitionError) as exc:
+        raise PermanentError(f"acquisition denied: {exc}") from exc
+    except Exception as exc:
+        raise RetryableError(f"acquisition failed: {exc}") from exc
+    blob = manifest.get("blob") or {}
+    sha = blob.get("sha256")
+    if not sha:
+        raise PermanentError("OGC acquisition returned no snapshot sha256")
+    return {"dataset_id": inp["dataset_id"],
+            "snapshot_sha256": sha,
+            "size_bytes": blob.get("size_bytes"),
+            "archive_path": str(store.blob_path(sha)),
+            "ogc_collection": collection,
+            "feature_count": manifest.get("feature_count"),
             "manifest": manifest}
 
 

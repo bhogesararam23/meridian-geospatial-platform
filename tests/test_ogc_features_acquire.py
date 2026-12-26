@@ -314,6 +314,50 @@ class OgcFeaturesAcquireTest(unittest.TestCase):
         self.assertEqual(data, b'{"ok":true}')
         self.assertTrue(fake_conn.closed)
 
+    def test_landgebied_url_is_declared_on_the_card(self):
+        from meridian.acquire.ogc_features import endpoint_binding_status
+        url = (
+            "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1/"
+            "collections/landgebied/items?f=json&limit=100"
+        )
+        self.assertEqual(
+            endpoint_binding_status(self.pdok_card, url),
+            "card_declared_download_url",
+        )
+
+    def test_cli_exposes_acquire_ogc(self):
+        from meridian.cli import main
+        with self.assertRaises(SystemExit) as raised:
+            main(["acquire-ogc", "--help"])
+        self.assertEqual(raised.exception.code, 0)
+
+    def test_pipeline_ogc_acquire_returns_extract_stage_shape(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from meridian.pipeline.stages import _acquire_ogc
+
+        sha = "a" * 64
+        manifest = {
+            "blob": {"sha256": sha, "size_bytes": 12},
+            "feature_count": 3,
+            "collection_id": "provinciegebied",
+        }
+        ctx = SimpleNamespace(input={
+            "dataset_id": "pdok-bestuurlijke-gebieden",
+            "ogc_collection": "provinciegebied",
+        })
+        with tempfile.TemporaryDirectory() as td:
+            store = ArchiveStore(td)
+            with patch(
+                "meridian.acquire.ogc_features.acquire_ogc_collection",
+                return_value=manifest,
+            ):
+                out = _acquire_ogc(ctx, store, self.pdok_card)
+        self.assertEqual(out["snapshot_sha256"], sha)
+        self.assertEqual(out["feature_count"], 3)
+        self.assertEqual(out["archive_path"], str(store.blob_path(sha)))
+        self.assertEqual(out["ogc_collection"], "provinciegebied")
+
 
 if __name__ == "__main__":
     unittest.main()

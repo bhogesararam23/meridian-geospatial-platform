@@ -48,6 +48,12 @@
     "api_endpoint": "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1",
     "download_urls": [
       {
+        "url": "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1/collections/landgebied/items?f=json&limit=100",
+        "format": "GeoJSON",
+        "access": "direct",
+        "notes": "Netherlands ADM0 national territory (landgebied) in CRS84 GeoJSON."
+      },
+      {
         "url": "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1/collections/provinciegebied/items?f=json&limit=100",
         "format": "GeoJSON",
         "access": "direct",
