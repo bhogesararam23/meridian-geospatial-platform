@@ -145,6 +145,24 @@ def tile_plan(ctx) -> dict:
                 f"{matrix.min_zoom}..{matrix.max_zoom}")
         zoom_map[m] = sorted(set(zs))
 
+    # Registration refuses a different archive sha under an existing
+    # tileset_key. A later build of the same release with a different
+    # zoom range therefore needs a distinct base key unless the caller
+    # already supplied one.
+    tileset_key = inp.get("tileset_key")
+    if not tileset_key:
+        for m in matrix_ids:
+            default_key = f"{rel['release_key']}-{m}"
+            existing = ctx.conn.execute(
+                "SELECT min_zoom, max_zoom FROM tile_tilesets"
+                " WHERE tileset_key=%s", (default_key,)).fetchone()
+            if not existing:
+                continue
+            zmin, zmax = zoom_map[m][0], zoom_map[m][-1]
+            if (existing[0], existing[1]) != (zmin, zmax):
+                tileset_key = f"{rel['release_key']}-z{zmin}-{zmax}"
+                break
+
     from .spatial import (INDEX_ZOOM, SPATIAL_SCHEME, SpatialIndexError,
                           index_features, iter_geojson_features, units_for)
     from ..storage import _local_path, read_ref, sha256_file
@@ -193,8 +211,11 @@ def tile_plan(ctx) -> dict:
                 cell=cell)
             cell_tag = "all" if cell is None else f"{cell[0]}_{cell[1]}"
             zoom_tag = "-".join(str(z) for z in unit["zooms"])
+            # Include the parent build_key so a later rebuild of the same
+            # release with a different zoom set cannot collide with an
+            # earlier partition whose input.build_key differs.
             idem = (f"tilepart:{release_id}:{m}:{zoom_tag}:{cell_tag}:"
-                    f"{ph[:24]}:{ENCODE_EPOCH}")
+                    f"{ph[:24]}:{ENCODE_EPOCH}:{build_key[:16]}")
             res = ctx.engine.submit(
                 "tile_partition",
                 {"release_id": release_id,
@@ -225,7 +246,7 @@ def tile_plan(ctx) -> dict:
             # optional base key override — a corrected/re-built archive
             # for the same release needs a distinct tileset_key because
             # registration refuses a different sha under an existing key
-            "tileset_key": inp.get("tileset_key"),
+            "tileset_key": tileset_key,
             "features": indexed["features_seen"],
             "bins": len(indexed["bins"]),
             "spatial_scheme": SPATIAL_SCHEME,

@@ -210,6 +210,38 @@ class TileJobsTest(unittest.TestCase):
         act = [r for r in rows if r[1] == "active"]
         self.assertEqual(len(act), 1)
 
+    def test_rebuild_with_extra_zooms_does_not_collide(self):
+        """A later build of the same release with more zooms must not
+        reuse an earlier partition idempotency key whose input.build_key
+        was computed from a smaller zoom set."""
+        e1, e2 = self._engines(2)
+        store_spec = f"local://{Path(self.tmp.name)/'store'}"
+        first = {"release_key": self.rel["release_key"],
+                 "matrix_ids": ["webmerc"], "zooms": [0, 1],
+                 "store_spec": store_spec}
+        s1 = e1.submit("tile_build", first, idempotency_key="tb-z-1")
+        e1.conn.commit()
+        self._run_workers([e1, e2], seconds=90)
+        self.assertEqual(self._workflow_status(s1["workflow_id"]),
+                         "completed")
+        second = {**first, "zooms": [0, 1, 2]}
+        s2 = e1.submit("tile_build", second, idempotency_key="tb-z-2")
+        e1.conn.commit()
+        self._run_workers([e1, e2], seconds=90)
+        self.assertEqual(self._workflow_status(s2["workflow_id"]),
+                         "completed")
+        mz = self.conn.execute(
+            "SELECT tileset_key, min_zoom, max_zoom, status FROM tile_tilesets"
+            " WHERE status='active'").fetchone()
+        self.assertEqual(tuple(mz[1:]), (0, 2, "active"))
+        self.assertEqual(
+            mz[0], f"{self.rel['release_key']}-z0-2-webmerc")
+        prior = self.conn.execute(
+            "SELECT tileset_key, status FROM tile_tilesets"
+            " WHERE min_zoom=0 AND max_zoom=1").fetchone()
+        self.assertEqual(prior[0], f"{self.rel['release_key']}-webmerc")
+        self.assertEqual(prior[1], "retired")
+
 
 if __name__ == "__main__":
     unittest.main()
