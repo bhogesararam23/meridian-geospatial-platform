@@ -1,0 +1,16 @@
+{
+  "mapping_version": "1.0",
+  "entity_class": "first_order_admin",
+  "attributes": {
+    "name": "naam",
+    "admin1_code": "code",
+    "identificatie": "identificatie",
+    "country_name": "ligt_in_land_naam"
+  },
+  "constants": {
+    "country_code": "NL"
+  },
+  "geometry": {"required": true},
+  "external_ids": [{"namespace": "brk", "field": "identificatie"}],
+  "licence_domain": "open"
+}

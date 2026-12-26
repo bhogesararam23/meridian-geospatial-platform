@@ -1,0 +1,15 @@
+{
+  "mapping_version": "1.0",
+  "entity_class": "country",
+  "attributes": {
+    "name": "naam",
+    "admin_code": "code",
+    "identificatie": "identificatie"
+  },
+  "constants": {
+    "country_code": "NL"
+  },
+  "geometry": {"required": true},
+  "external_ids": [{"namespace": "brk", "field": "identificatie"}],
+  "licence_domain": "open"
+}

@@ -43,6 +43,7 @@ _FCLASS_MAP = {
     "neighbourhood": "neighbourhood", "suburb": "neighbourhood",
     "poi": "poi", "natural": "natural", "water": "water",
     "administrative": "region", "address": "address",
+    "first_order_admin": "region", "boundary": "region",
 }
 
 

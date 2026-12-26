@@ -1,0 +1,17 @@
+{
+  "mapping_version": "1.0",
+  "entity_class": "boundary",
+  "attributes": {
+    "name": "naam",
+    "admin2_code": "code",
+    "identificatie": "identificatie",
+    "admin1_code": "ligt_in_provincie_code",
+    "admin1_name": "ligt_in_provincie_naam"
+  },
+  "constants": {
+    "country_code": "NL"
+  },
+  "geometry": {"required": true},
+  "external_ids": [{"namespace": "brk", "field": "identificatie"}],
+  "licence_domain": "open"
+}
