@@ -11,6 +11,8 @@ mc.search("Zürich", country="CH", region="ch")
 mc.route([(8.54, 47.37), (9.37, 47.42)], profile="car", alternatives=2)
 mc.download_region_package("ch", "ch.mrregion")      # SHA-256 verified
 catalog = mc.datasets()  # DatasetInfo items: licence, verification, limitations
+hit = mc.geocode_forward("Utrecht", country="NL")["results"][0]
+# hit["entity_class"], hit["admin1"], hit["admin2"] when the search service supplies them
 ```
 
 `datasets()` returns the gateway JSON unchanged. Each item is documented as
@@ -20,6 +22,12 @@ known limitations, and cadence staleness — are passed through when present
 and are not filled in by the client. `independently_verified` is true only
 when the card records an independent review; registry licence status
 `verified` is not that claim.
+
+Search/geocode hits are documented as `GeocodeHit` (`entity_class`,
+`admin1`, `admin2` names). Autocomplete suggestions currently include
+`entity_class` and `admin1`; `admin2` is typed optionally and is not
+invented when absent. `coverage()` is documented as `CoverageReport`,
+including search `scope` and measured `dimensions`.
 
 Behaviour you can rely on (all covered by `tests/test_python_sdk.py`):
 

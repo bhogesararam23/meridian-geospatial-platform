@@ -3,7 +3,16 @@ from .auth import apply_auth_headers, auth_mode_inventory, bearer_header
 from .client import MeridianClient
 from .rate_limit import inventory_client_budgets, plan_sdk_rate_limits
 from .errors import MeridianChecksumError, MeridianError, MeridianTimeoutError
-from .types import DatasetCatalogue, DatasetInfo, transparency_view
+from .types import (
+    AutocompleteResponse,
+    AutocompleteSuggestion,
+    CoverageReport,
+    DatasetCatalogue,
+    DatasetInfo,
+    GeocodeHit,
+    SearchResponse,
+    transparency_view,
+)
 from .fixtures import (
     autocomplete_case,
     reverse_case,
@@ -18,6 +27,11 @@ __all__ = [
     "MeridianChecksumError",
     "DatasetInfo",
     "DatasetCatalogue",
+    "GeocodeHit",
+    "SearchResponse",
+    "AutocompleteSuggestion",
+    "AutocompleteResponse",
+    "CoverageReport",
     "transparency_view",
     "search_relevance_case",
     "autocomplete_case",

@@ -1,11 +1,11 @@
-"""Typed contracts for Meridian Python SDK catalogue responses.
+"""Typed contracts for Meridian Python SDK catalogue and search responses.
 
-These TypedDicts document the public ``GET /v1/data/datasets`` payload
-and match the TypeScript ``DatasetInfo`` fields. Runtime responses remain
-plain dicts decoded from JSON; extra keys are preserved rather than
-stripped, so transparency fields stay visible to callers.
+These TypedDicts document public gateway payloads and match the TypeScript
+SDK field names. Runtime responses remain plain dicts decoded from JSON;
+extra keys are preserved rather than stripped, so transparency fields stay
+visible to callers.
 
-This module does not invent live API results.
+This module does not invent live API results. Missing keys stay missing.
 """
 from __future__ import annotations
 
@@ -56,7 +56,11 @@ class DatasetStaleness(TypedDict, total=False):
 
 class DatasetInfo(TypedDict, total=False):
     """One public catalogue dataset. ``dataset_id`` is always present on
-    gateway responses; other fields may be omitted by older stacks."""
+    gateway responses; other fields may be omitted by older stacks.
+
+    ``independently_verified`` is true only when a card records independent
+    review. Registry licence status ``verified`` is not that claim.
+    """
     dataset_id: str
     provider_id: str
     title: str
@@ -87,6 +91,187 @@ TRANSPARENCY_FIELDS = (
     "dates",
     "staleness",
 )
+
+# Keys emitted by meridian.search.geocode._shape_result (search/geocode hits).
+GEOCODE_HIT_FIELDS = (
+    "entity_id",
+    "public_id",
+    "name",
+    "matched_name",
+    "feature_type",
+    "entity_class",
+    "admin1",
+    "admin2",
+    "precision",
+    "confidence",
+    "coordinate",
+    "bbox",
+    "address",
+    "hierarchy",
+    "category",
+    "categories",
+    "population",
+    "country_code",
+    "attribution",
+    "licence_domains",
+    "score",
+)
+
+# Keys currently emitted by meridian.search.geocode.autocomplete suggestions.
+# ``admin2`` is omitted by that query today; the TypedDict keeps it optional
+# so callers can read the field if a later stack includes it.
+AUTOCOMPLETE_SUGGESTION_FIELDS = (
+    "doc_id",
+    "entity_id",
+    "public_id",
+    "name",
+    "display_name",
+    "feature_type",
+    "country_code",
+    "locality",
+    "admin1",
+    "entity_class",
+    "population",
+    "matched_on",
+    "lang",
+    "script",
+    "coordinate",
+)
+
+
+class GeocodeCoordinate(TypedDict, total=False):
+    lon: float
+    lat: float
+
+
+class GeocodeBBox(TypedDict, total=False):
+    min_lon: float
+    min_lat: float
+    max_lon: float
+    max_lat: float
+
+
+class GeocodeHit(TypedDict, total=False):
+    """One search/geocode hit as shaped by ``_shape_result``.
+
+    ``admin1`` / ``admin2`` are admin names, not codes. Codes live on
+    ``hierarchy`` when present.
+    """
+    entity_id: str
+    public_id: str
+    name: str
+    matched_name: str | None
+    feature_type: str
+    entity_class: str | None
+    admin1: str | None
+    admin2: str | None
+    precision: str
+    confidence: str
+    coordinate: GeocodeCoordinate | None
+    bbox: GeocodeBBox | None
+    address: str | None
+    hierarchy: dict[str, Any]
+    category: str | None
+    categories: list[str]
+    population: int | None
+    country_code: str | None
+    attribution: dict[str, Any]
+    licence_domains: list[str]
+    score: float
+    distance_m: float
+    contained: bool
+    generation_id: str
+
+
+class SearchResponse(TypedDict, total=False):
+    generation_id: str | None
+    query: str | None
+    results: list[GeocodeHit]
+    warnings: list[str]
+    fields: dict[str, Any]
+    conflicts: list[Any]
+    lat: float
+    lon: float
+    generation_ids: list[str]
+    failed_generation_ids: list[str]
+
+
+class AutocompleteSuggestion(TypedDict, total=False):
+    """One ``/v1/autocomplete`` suggestion.
+
+    Live autocomplete currently includes ``entity_class`` and ``admin1``.
+    ``admin2`` is typed optionally; this stack's autocomplete query does
+    not select ``admin2_name``.
+    """
+    doc_id: str
+    entity_id: str
+    public_id: str
+    name: str
+    display_name: str
+    feature_type: str
+    country_code: str | None
+    locality: str | None
+    admin1: str | None
+    admin2: str | None
+    entity_class: str | None
+    population: int | None
+    matched_on: str
+    lang: str | None
+    script: str | None
+    coordinate: GeocodeCoordinate | None
+    generation_id: str
+
+
+class AutocompleteResponse(TypedDict, total=False):
+    generation_id: str | None
+    query: str | None
+    suggestions: list[AutocompleteSuggestion]
+    warnings: list[str]
+    generation_ids: list[str]
+    failed_generation_ids: list[str]
+
+
+class CoverageSearchScope(TypedDict, total=False):
+    status: str
+    documents: int
+    scope: str
+    scopes: list[str]
+
+
+class CoverageDimensionCounts(TypedDict, total=False):
+    state: str
+    entity_count: int
+    search_doc_count: int
+    staged_count: int
+    documents: int
+    address_count: int
+    edge_count: int
+    tileset_count: int
+    tile_count: int
+    published_datasets: int
+    independently_verified_datasets: int
+
+
+class CoverageDimensions(TypedDict, total=False):
+    administrative: CoverageDimensionCounts
+    search: CoverageDimensionCounts
+    streets_and_addresses: CoverageDimensionCounts
+    roads_and_routing: CoverageDimensionCounts
+    vector_tiles: CoverageDimensionCounts
+    raster: CoverageDimensionCounts
+    provenance: CoverageDimensionCounts
+
+
+class CoverageReport(TypedDict, total=False):
+    """``GET /v1/data/coverage`` payload, including measured dimensions."""
+    vector_tiles: list[dict[str, Any]]
+    raster_tiles: list[dict[str, Any]]
+    routing: dict[str, Any] | None
+    search: CoverageSearchScope | None
+    states_vocabulary: list[str]
+    dimensions: CoverageDimensions
+    known_gaps: list[str]
+    freshness: dict[str, Any]
 
 
 def transparency_view(dataset: dict) -> dict:

@@ -26,6 +26,7 @@ const mc = new MeridianClient({
 await mc.systemCapabilities();
 const { results } = await mc.search("bern", { limit: 5 });
 const fwd = await mc.geocodeForward("Bern", { country: "CH" });
+// fwd.results[0].entity_class / admin1 / admin2 when the search service supplies them
 const rev = await mc.geocodeReverse(46.95, 7.45);
 const route = await mc.route({
   coordinates: [[7.44, 46.95], [7.45, 46.96]],

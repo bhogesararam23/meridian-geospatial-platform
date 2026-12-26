@@ -373,6 +373,143 @@ class DatasetCatalogueContract(unittest.TestCase):
         self.assertEqual(transparency_view({"dataset_id": "x"}),
                          {"dataset_id": "x"})
 
+    def test_verified_licence_does_not_imply_independent_review(self):
+        payload = {
+            "datasets": [{
+                "dataset_id": "pdok-bestuurlijke-gebieden",
+                "licence": {
+                    "verification": {"status": "verified"},
+                },
+                "independently_verified": False,
+                "known_limitations": [
+                    "NOT independently reviewed — rule admitted.",
+                ],
+            }],
+        }
+        ds = client(Fake((200, {}, payload))).datasets()["datasets"][0]
+        self.assertEqual(ds["licence"]["verification"]["status"], "verified")
+        self.assertIs(ds["independently_verified"], False)
+        from meridian_client import transparency_view
+        self.assertIs(transparency_view(ds)["independently_verified"], False)
+
+
+class SearchAndCoverageContract(unittest.TestCase):
+    def test_geocode_hits_preserve_entity_class_and_admin_names(self):
+        from meridian_client import GeocodeHit
+
+        hit = {
+            "entity_id": "e1",
+            "public_id": "mer:entity/e1",
+            "name": "Utrecht",
+            "feature_type": "region",
+            "entity_class": "boundary",
+            "admin1": "Utrecht",
+            "admin2": "Utrecht",
+            "country_code": "NL",
+        }
+        payload = {"generation_id": "g1", "query": "Utrecht", "results": [hit]}
+        f = Fake((200, {}, payload))
+        out = client(f).geocode_forward("Utrecht", country="NL")
+        self.assertTrue(f.calls[0]["url"].startswith(
+            "https://api.example.test/v1/geocode/forward?"))
+        got = out["results"][0]
+        self.assertEqual(got["entity_class"], "boundary")
+        self.assertEqual(got["admin1"], "Utrecht")
+        self.assertEqual(got["admin2"], "Utrecht")
+        typed: GeocodeHit = got
+        self.assertEqual(typed["name"], "Utrecht")
+
+    def test_autocomplete_preserves_entity_class_and_admin1(self):
+        from meridian_client import AutocompleteSuggestion
+
+        payload = {
+            "generation_id": "g1",
+            "query": "Utr",
+            "suggestions": [{
+                "entity_id": "e1",
+                "public_id": "mer:entity/e1",
+                "name": "Utrecht",
+                "display_name": "Utrecht",
+                "feature_type": "region",
+                "entity_class": "first_order_admin",
+                "admin1": "Utrecht",
+                "country_code": "NL",
+            }],
+        }
+        f = Fake((200, {}, payload))
+        out = client(f).autocomplete("Utr", country="NL")
+        self.assertIn("/v1/autocomplete?", f.calls[0]["url"])
+        sugg = out["suggestions"][0]
+        self.assertEqual(sugg["entity_class"], "first_order_admin")
+        self.assertEqual(sugg["admin1"], "Utrecht")
+        self.assertNotIn("admin2", sugg)
+        typed: AutocompleteSuggestion = sugg
+        self.assertEqual(typed["name"], "Utrecht")
+
+    def test_coverage_preserves_scope_and_dimension_states(self):
+        from meridian_client import CoverageReport
+
+        payload = {
+            "search": {
+                "status": "active",
+                "documents": 20,
+                "scope": "nl",
+                "scopes": ["nl"],
+            },
+            "dimensions": {
+                "administrative": {
+                    "state": "api_available",
+                    "entity_count": 342,
+                    "search_doc_count": 342,
+                    "staged_count": 0,
+                },
+                "streets_and_addresses": {
+                    "state": "unavailable",
+                    "address_count": 0,
+                    "search_doc_count": 0,
+                },
+                "provenance": {
+                    "state": "incomplete",
+                    "published_datasets": 1,
+                    "independently_verified_datasets": 0,
+                },
+            },
+            "known_gaps": ["No street-address points published in this stack."],
+        }
+        f = Fake((200, {}, payload))
+        out = client(f).coverage()
+        self.assertEqual(f.calls[0]["url"],
+                         "https://api.example.test/v1/data/coverage")
+        self.assertEqual(out["search"]["scope"], "nl")
+        self.assertEqual(out["dimensions"]["administrative"]["state"],
+                         "api_available")
+        self.assertEqual(
+            out["dimensions"]["streets_and_addresses"]["state"], "unavailable")
+        self.assertEqual(out["dimensions"]["provenance"]["state"], "incomplete")
+        typed: CoverageReport = out
+        self.assertEqual(typed["search"]["scopes"], ["nl"])
+
+    def test_sdk_types_cover_live_geocode_and_autocomplete_keys(self):
+        from meridian_client.types import (
+            AUTOCOMPLETE_SUGGESTION_FIELDS, GEOCODE_HIT_FIELDS,
+            AutocompleteSuggestion, GeocodeHit,
+        )
+        geocode_src = (ROOT / "meridian/search/geocode.py").read_text(
+            encoding="utf-8")
+        shape = geocode_src.split("def _shape_result", 1)[1].split(
+            "\ndef ", 1)[0]
+        for key in GEOCODE_HIT_FIELDS:
+            self.assertIn(f'"{key}"', shape, key)
+            self.assertIn(key, GeocodeHit.__annotations__, key)
+        auto = geocode_src.split("def autocomplete", 1)[1]
+        for key in AUTOCOMPLETE_SUGGESTION_FIELDS:
+            self.assertIn(f'"{key}"', auto, key)
+            self.assertIn(key, AutocompleteSuggestion.__annotations__, key)
+        self.assertIn("entity_class", GeocodeHit.__annotations__)
+        self.assertIn("admin1", GeocodeHit.__annotations__)
+        self.assertIn("admin2", GeocodeHit.__annotations__)
+        self.assertIn("admin2", AutocompleteSuggestion.__annotations__)
+
 
 class Parity(unittest.TestCase):
     PY = (ROOT / "sdks/python/meridian_client/client.py").read_text()
