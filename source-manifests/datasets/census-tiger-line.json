@@ -35,7 +35,7 @@
   },
   "dates": {
     "discovered": "2026-12-02",
-    "licence_evaluated": "2026-12-22"
+    "licence_evaluated": "2026-12-27"
   },
   "access": {
     "landing_page": "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
@@ -92,9 +92,9 @@
     ],
     "verification": {
       "status": "unverified",
-      "method": "Declared licence_url is a code-list page, and Census copyright/terms pages did not reproduce a licence statement on 2026-12-22.",
-      "evaluated_at": "2026-12-22",
-      "reviewed_by": "devin-swe2"
+      "method": "2026-12-27 re-fetch: declared licence_url remains a code-list page with no licence statement. Copyright URL was TinyFish bot_blocked and HTTP 404. TIGER 2026 technical documentation PDF hashed and contains a 17 U.S.C. § 105 reproduction statement, but mixed state/local boundary provenance and the unread copyright page keep verification unverified.",
+      "evaluated_at": "2026-12-27",
+      "reviewed_by": "meridian-geo0015-md-evidence"
     }
   },
   "licence_domain": "open",
@@ -116,7 +116,7 @@
     "known_limitations": [
       "Generalized geometry",
       "Legal boundary disputes deferred to authoritative state sources",
-      "NOT independently reviewed. Declared licence_url is a code-list page, and Census copyright/terms pages did not reproduce a licence statement on 2026-12-22."
+      "NOT independently reviewed. 2026-12-27: licence_url is still a code-list page; copyright.html was bot-blocked/HTTP 404; TIGER 2026 tech-doc PDF contains a § 105 statement but verification remains unverified."
     ],
     "last_verified": "2026-12-22"
   },
@@ -141,6 +141,50 @@
       "checked_at": "2026-12-02",
       "result": "ok",
       "notes": "TIGER/Line Shapefile technical documentation."
+    },
+    {
+      "url": "https://www.census.gov/about/policies/quality/copyright.html",
+      "supports": [
+        "licence"
+      ],
+      "checked_at": "2026-12-27",
+      "observed_at": "2026-12-26T22:29:21Z",
+      "result": "failed",
+      "notes": "TinyFish fetch_content returned bot_blocked. Independent HTTP GET returned 404 Page not found. Error-body SHA-256 ab7d5a38775a093f42d634bce85708fa839f80ed229230cb1afb66274e88b214 is not licence evidence."
+    },
+    {
+      "url": "https://www.census.gov/library/reference/code-lists.html",
+      "supports": [
+        "licence"
+      ],
+      "checked_at": "2026-12-27",
+      "observed_at": "2026-12-26T22:29:30Z",
+      "sha256": "1e5cd2e29753646585e19b8260769dc19ba42091a233cf8ed2e962c78ecbc766",
+      "result": "unclear",
+      "notes": "HTTP 200 origin HTML hashed. Body is a code-list index and does not contain a public-domain or TIGER licence statement. Page body not stored in Git."
+    },
+    {
+      "url": "https://www.census.gov/about/policies/open-gov.html",
+      "supports": [
+        "licence"
+      ],
+      "checked_at": "2026-12-27",
+      "observed_at": "2026-12-26T22:29:23Z",
+      "sha256": "77fffaca1f92767e24da97d8dbf3267050237403eefc6ef3ee4fb89145fbb829",
+      "result": "unclear",
+      "notes": "HTTP 200. Page says Census publishes data as open data freely available for use and re-use. Not a TIGER/Line copyright instrument."
+    },
+    {
+      "url": "https://www2.census.gov/geo/pdfs/maps-data/data/tiger/tgrshp2026/TGRSHP2026_TechDoc.pdf",
+      "supports": [
+        "licence",
+        "quality"
+      ],
+      "checked_at": "2026-12-27",
+      "observed_at": "2026-12-26T22:29:34Z",
+      "sha256": "78860d3a65531eebbc01294966b9a05754a9245ffb54c76c983d161ff1299e86",
+      "result": "ok",
+      "notes": "HTTP 200 application/pdf, 4406328 bytes. Local PDF text extract contains the § 1.2 statement that copyright protection is not available for U.S. Government works under 17 U.S.C. § 105. PDF not stored in Git. Verification remains unverified because licence_url is still a code-list page, copyright.html was unread, and some TIGER boundaries are derived from state/local sources."
     }
   ]
 }

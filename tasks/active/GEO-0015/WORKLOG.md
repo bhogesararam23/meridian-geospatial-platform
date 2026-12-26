@@ -34,3 +34,23 @@
 | 2026-12-21 | `b417a06` | C05-10/11 | Multi-dimensional coverage intelligence + `/v1/data/datasets` public transparency | `pytest` 4 passed | pushed & verified |
 | 2026-12-21 | `469e801` | C05-12 | Renderer `describeCoverage` dimensions/gaps + TS SDK `DatasetInfo` transparency types | `node --test renderer/test/place.test.mjs` 7 passed | pushed & verified |
 | 2026-12-21 | `69d44ac` | C05-13/14 | Freshness snapshot diff + staleness evaluator + `benchmarks/bench_geo0015.py` | `pytest` 2 passed + benchmark measured | pushed & verified |
+
+## 2026-12-27 — Maryland Wave 2 licence-page evidence re-fetch
+
+**Branch:** `task/GEO-0015-md-evidence`  
+**Base:** `d071594`  
+**Push:** not performed (task instruction).
+
+Re-fetched USGS, Census TIGER, and USDOT NAD licence/copyright pages. Cards remain `candidate` / `under_evaluation` / `unverified`. No Maryland ingest. Snapshots stored only under gitignored `data/local/geo0015-licence-evidence/`.
+
+Validation actually run:
+
+- `python scripts/registry_check.py` → 23 providers, 26 datasets, 12 acquisition-eligible, 0 errors, 0 warnings
+- `python -m unittest tests.test_maryland_wave2_geo0015 -v` → 6 tests OK
+- `python scripts/check_docs.py` → 0 errors, 15 pre-existing warnings
+
+| Date | SHA | Unit | Scope | Validation | Push |
+|---|---|---|---|---|---|
+| 2026-12-27 | `0fafa9d` | MD-evidence | Research note + hashed card evidence; admission unchanged | `registry_check.py` 0 errors | not pushed |
+| 2026-12-27 | `15b277a` | MD-evidence | Tests refuse Maryland ingest while cards stay ineligible | 6 Maryland tests OK | not pushed |
+| 2026-12-27 | `263a4c3` | MD-evidence | `docs/licensing/DATASETS.md` GNIS/TIGER/NAD rows corrected to candidate | `check_docs.py` 0 errors | not pushed |

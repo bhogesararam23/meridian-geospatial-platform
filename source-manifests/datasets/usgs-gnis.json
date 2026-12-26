@@ -22,7 +22,7 @@
   },
   "dates": {
     "discovered": "2026-12-02",
-    "licence_evaluated": "2026-12-22"
+    "licence_evaluated": "2026-12-27"
   },
   "access": {
     "landing_page": "https://www.usgs.gov/tools/geographic-names-information-system-gnis",
@@ -84,9 +84,9 @@
     "restrictions": [],
     "verification": {
       "status": "unverified",
-      "method": "Declared licence URL returned an empty body on 2026-12-22.",
-      "evaluated_at": "2026-12-22",
-      "reviewed_by": "devin-swe2"
+      "method": "2026-12-27 re-fetch: declared licence URL returned HTTP 202 empty WAF challenge to scripted GET. TinyFish extracted a USGS public-domain statement, but origin HTML was not retrieved and GNIS download/landing pages contained no dataset-scoped licence. Mixed federal/state/local compilation remains unresolved. Verification stays unverified.",
+      "evaluated_at": "2026-12-27",
+      "reviewed_by": "meridian-geo0015-md-evidence"
     }
   },
   "licence_domain": "open",
@@ -108,7 +108,7 @@
     "known_limitations": [
       "US-only coverage",
       "Name authority, not survey-grade positions for all classes",
-      "NOT independently reviewed. Declared licence URL returned an empty body on 2026-12-22."
+      "NOT independently reviewed. 2026-12-27 scripted GET of the declared licence URL returned HTTP 202 with an empty WAF-challenge body. TinyFish text is not origin HTML."
     ],
     "last_verified": "2026-12-22"
   },
@@ -140,6 +140,27 @@
       "checked_at": "2026-12-27",
       "result": "ok",
       "notes": "HTTP HEAD 200; Content-Length 639366; Last-Modified Mon, 02 Nov 2026 21:06:37 GMT. Access check only; licence verification remains unverified."
+    },
+    {
+      "url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "supports": [
+        "licence"
+      ],
+      "checked_at": "2026-12-27",
+      "observed_at": "2026-12-26T22:29:21Z",
+      "result": "unclear",
+      "notes": "Scripted HTTP GET returned 202 Accepted, Content-Length 0, x-amzn-waf-action challenge. Empty body is not licence evidence. TinyFish fetch_content retrieved text stating USGS-authored or produced data are U.S. Public Domain; SHA-256 of stored TinyFish markdown 4fc31866941bc8baf484f7bfd92e1b4258d77a489bcf0435a317899056a5fd84. That hash is of extracted text, not origin HTML. Snapshots kept under gitignored data/local/. Card remains unverified."
+    },
+    {
+      "url": "https://www.usgs.gov/data-management/data-licensing",
+      "supports": [
+        "licence"
+      ],
+      "checked_at": "2026-12-27",
+      "observed_at": "2026-12-26T22:29:21Z",
+      "sha256": "c9476af38b1bad3a0c4b5a45fa08c0c157b7c3777bc105c40d4f638a957fec6a",
+      "result": "unclear",
+      "notes": "TinyFish text describes USGS public-domain/CC0 guidance and says non-federal collaborator data may need a more restrictive licence. Scripted GET was HTTP 202 empty WAF challenge. Hash is of stored TinyFish markdown, not origin HTML. Not GNIS-scoped."
     }
   ]
 }
