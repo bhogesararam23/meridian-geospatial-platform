@@ -1,0 +1,45 @@
+# GEO-0015 — Search ranking for multi-token queries
+
+**Status:** implementation note for `task/GEO-0015-search-rank`  
+**Base:** `d071594`
+
+## Problem observed
+
+On a PDOK BRK admin-polygon index with Dutch official names only:
+
+- `"Den Haag"` returned unrelated municipalities whose names contain the token `den`.
+- `"The Hague"` returned 0 because those English/exonym strings are not BRK names.
+- `"'s-Gravenhage"` hit@1.
+
+This change does **not** invent aliases on PDOK entities.
+
+## Evidence in code
+
+- `retrieve.retrieve` prefix path keys on the first 3 characters of the normalized query. For `"den haag"` that key is `den`, and `token_prefixes` stores every name token’s first 3 characters. Names such as `alphen aan den rijn` therefore enter the candidate set.
+- Autocomplete already requires the **full** query as a name or later-token prefix. Search retrieval did not.
+- `rank.rank_candidates` awards `token_coverage = 30 * |Q ∩ N| / |Q|`. Matching only `den` yields 15 points. `rank_candidates` returns every retrieved candidate, so those rows occupy the result list when no exact name exists.
+- Token/`tsvector` retrieval already ANDs all query terms, so it is not the source of the `den`-only hits.
+
+Reproduction without a database (`rank_candidates` on constructed candidates): `"Den Haag"` scored `Alphen aan den Rijn` / `Capelle aan den IJssel` / `Den Helder` at 20.685 with `token_coverage: 15.0`. `"'s-Gravenhage"` scored 175.685 on the official-name query.
+
+## Alternatives considered
+
+1. **Invent `Den Haag` / `The Hague` aliases on PDOK rows.** Rejected: names must come from a real source.
+2. **Dutch stopword list (`den`, `aan`, …).** Rejected: language-specific, and `"Den Helder"` is a real official name that must still match as a phrase.
+3. **Ranking-only score tweak, still returning weak rows.** Rejected: with no exact `"Den Haag"` document, low-scoring `den` overlaps would still fill `limit`.
+4. **Chosen:** keep exact / phrase / full-query prefix matches; drop multi-token candidates that cover no distinctive query token; tighten multi-token prefix retrieval to the same full-query prefix rule as autocomplete.
+
+## Distinctive-token rule
+
+- Query tokens of length ≥ 4 are distinctive.
+- If any distinctive token exists, a non-exact candidate must share at least one of them (`"New York City"` can still match `"New York"` via `york`).
+- If every query token is shorter than 4, the candidate must cover **all** query tokens, unless the name is an exact, phrase, or full-query prefix match (`"Den Haa"` can still prefix-match `"Den Haag"`).
+- Single-token queries are unchanged.
+
+## Ranking version
+
+`RANKING_VERSION` becomes `1.2`. Weights are otherwise unchanged.
+
+## Verification
+
+Unit tests over `rank` / retrieve prefix helpers. No live e2e DB. `"The Hague"` remains unmatched until a real alternate-name source is indexed.

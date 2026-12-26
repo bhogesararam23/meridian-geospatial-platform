@@ -11,6 +11,9 @@ Design rules (from the task):
 - name-only fuzzy matches never become 'strong' without corroboration
 - no unsupported popularity scores; population/importance only when
   the source supplied them
+- ranking 1.2: a multi-token query must not treat a shared short token
+  such as "den" as a match; exact, phrase, and full-query prefix hits
+  stay ahead of incidental overlap
 """
 from __future__ import annotations
 
@@ -59,6 +62,58 @@ _PLACE_PRIOR_TYPES = frozenset({"locality", "neighbourhood", "country"})
 CONFIDENT_SCORE = 55.0
 # fuzzy-only candidates capped below this unless corroborated
 FUZZY_CAP = 45.0
+# ranking 1.2 — tokens this long (or longer) carry the query identity
+DISTINCTIVE_TOKEN_MIN_LEN = 4
+
+
+def distinctive_tokens(tokens: set[str] | list[str]) -> set[str]:
+    """Identity-bearing query tokens for a multi-token match.
+
+    Tokens of length >= DISTINCTIVE_TOKEN_MIN_LEN win. If every token is
+    shorter, the whole set is distinctive and must be covered in full.
+    """
+    toks = {t for t in tokens if t}
+    long = {t for t in toks if len(t) >= DISTINCTIVE_TOKEN_MIN_LEN}
+    return long if long else toks
+
+
+def _name_tokens(names: list[dict]) -> set[str]:
+    out: set[str] = set()
+    for nm in names:
+        out.update((nm.get("norm") or "").split())
+        fold = nm.get("fold") or ""
+        if fold:
+            out.update(fold.split())
+        roman = nm.get("roman")
+        if roman:
+            out.update(nz.normalize_text(roman).split())
+    return out
+
+
+def multi_token_candidate_relevant(
+        q: str, qfold: str, names: list[dict], signals: dict) -> bool:
+    """Keep exact/phrase/prefix hits; reject short-token-only overlap.
+
+    Single-token queries keep the previous behaviour. Country or
+    proximity context cannot rescue a name that does not match.
+    """
+    qtoks = set(q.split()) if q else set()
+    if len(qtoks) < 2:
+        return True
+    if any(k in signals for k in
+           ("exact_name", "phrase_match", "prefix_match")):
+        return True
+    name_toks = _name_tokens(names)
+    distinctive = distinctive_tokens(qtoks)
+    if any(len(t) >= DISTINCTIVE_TOKEN_MIN_LEN for t in qtoks):
+        if distinctive & name_toks:
+            return True
+        fold_toks = set(qfold.split()) if qfold else set()
+        return bool(distinctive_tokens(fold_toks) & name_toks)
+    if qtoks <= name_toks:
+        return True
+    fold_toks = set(qfold.split()) if qfold else set()
+    return bool(fold_toks) and fold_toks <= name_toks
 
 
 def _sim(a: str, b: str) -> float:
@@ -215,6 +270,12 @@ def rank_candidates(candidates: dict, query: str, *,
         if "exact_name" in signals and \
                 doc.get("feature_type") in _PLACE_PRIOR_TYPES:
             signals["feature_prior"] = WEIGHTS["feature_prior"]
+
+        # ranking 1.2: drop incidental multi-token overlap (e.g. query
+        # "den haag" vs a name that only contains the token "den")
+        if not multi_token_candidate_relevant(
+                q, qfold, c["names"], signals):
+            continue
 
         total = sum(signals.values())
         # fuzzy-only results capped — a name-only fuzzy hit is not a
