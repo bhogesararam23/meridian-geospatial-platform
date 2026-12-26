@@ -74,6 +74,11 @@ def _case_script(case: dict) -> str:
 def _result_matches_case(hit: dict, case: dict) -> bool:
     accepted = {fold_text(n) for n in (case.get("accepted_names") or []) if n}
     hit_names = {fold_text(hit.get("name") or "")}
+    matched = hit.get("matched_name")
+    if isinstance(matched, dict) and matched.get("name"):
+        hit_names.add(fold_text(str(matched["name"])))
+    elif isinstance(matched, str) and matched:
+        hit_names.add(fold_text(matched))
     for alt in hit.get("alt_names") or []:
         if alt:
             hit_names.add(fold_text(str(alt)))

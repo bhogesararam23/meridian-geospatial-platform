@@ -234,6 +234,14 @@ class SearchLifecycleTest(unittest.TestCase):
         r2 = self.search.search("lyon", country="USA", limit=5)
         self.assertFalse(r2["results"])
 
+    def test_forward_comma_admin_context(self):
+        self._active()
+        r = self.search.search("Lyon, Auvergne-Rhone-Alpes", limit=5)
+        self.assertTrue(r["results"])
+        self.assertEqual(r["results"][0]["name"], "Lyon")
+        miss = self.search.search("Lyon, Zeeland", limit=5)
+        self.assertEqual(miss["results"], [])
+
     def test_forward_no_match_warns(self):
         self._active()
         r = self.search.search("zzzzqqq", limit=5)

@@ -73,6 +73,37 @@ class IndependentEvalTest(unittest.TestCase):
         self.assertEqual(report["negative_false_positive_rate"], 0.0)
         self.assertEqual(report["precision"], 1.0)
 
+    def test_matched_name_counts_when_display_name_differs(self):
+        def search(query, country):
+            return [{
+                "name": "Gemeente Smallingerland",
+                "matched_name": {"name": "Smellingerlân"},
+                "country_code": "NL",
+                "lon": 6.1,
+                "lat": 53.1,
+                "score": 1.0,
+            }]
+        ds = {
+            "dataset_kind": "independent",
+            "dataset_id": "matched-name-fixture",
+            "provenance": {
+                "authored_by": "test",
+                "source_independence": "unit",
+                "licence": "test",
+            },
+            "cases": [{
+                "id": "smellingerlan",
+                "query": "Smellingerlân",
+                "expected_positive": True,
+                "accepted_names": ["Smallingerland", "Smellingerlân"],
+                "expected_country": "NL",
+                "ref_point": [6.1, 53.1],
+                "max_distance_km": 25.0,
+            }],
+        }
+        report = evaluate_search(search, ds)
+        self.assertEqual(report["hit_at_1"], 1.0)
+
         # A broken search that always returns a hit must be penalized on negatives
         noisy = evaluate_search(
             lambda q, cc: [{"name": "Amsterdam", "country_code": "NL", "lon": 4.9, "lat": 52.36, "score": 0.9}]

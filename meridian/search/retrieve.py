@@ -13,6 +13,11 @@ Paths:
 from __future__ import annotations
 
 from . import normalize as nz
+from .context import (
+    filter_candidates_by_context,
+    resolve_admin_context,
+    split_place_context,
+)
 
 MAX_CANDIDATES = 1000
 
@@ -95,11 +100,13 @@ def retrieve(conn, query: str, *, generation_id: str | None = None,
     gid = _gen(conn, generation_id)
     if gid is None:
         return {"generation_id": None, "candidates": {}}
-    q = nz.normalize_text(query)
+    place_query, context = split_place_context(query)
+    lookup = place_query if context else query
+    q = nz.normalize_text(lookup)
     if not q:
         return {"generation_id": gid, "candidates": {}}
-    qfold = nz.fold_text(query)
-    qroman = nz.romanize(query)
+    qfold = nz.fold_text(lookup)
+    qroman = nz.romanize(lookup)
     qtoks = q.split()
 
     cand: dict[str, dict] = {}
@@ -278,5 +285,8 @@ def retrieve(conn, query: str, *, generation_id: str | None = None,
                    if n in name_info]
         out[did] = {"doc": docs[did], "paths": sorted(c["paths"]),
                     "names": matched}
+    if context:
+        resolved = resolve_admin_context(conn, gid, context)
+        out = filter_candidates_by_context(out, context, resolved)
     # deterministic order before ranking
     return {"generation_id": gid, "candidates": out}

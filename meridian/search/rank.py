@@ -15,6 +15,9 @@ Design rules (from the task):
   token such as "den" as a match; exact, phrase, and full-query prefix
   hits stay ahead of incidental overlap. Ranking 1.3 also requires full
   distinctive-token coverage when every query token is distinctive.
+- ranking 1.4: a comma-separated qualifier is administrative context,
+  not extra name tokens. Candidates that do not match that context
+  are dropped.
 """
 from __future__ import annotations
 
@@ -22,6 +25,7 @@ import math
 
 from ..observability import get_logger, incr
 from . import normalize as nz
+from .context import admin_fields_match_context, split_place_context
 
 _log = get_logger(__name__)
 _proximity_score_warned = False
@@ -168,10 +172,12 @@ def rank_candidates(candidates: dict, query: str, *,
                     explain: bool = False) -> list[dict]:
     """Score + sort candidates. Returns result dicts with optional
     'explain' signal breakdown."""
-    q = nz.normalize_text(query)
-    qfold = nz.fold_text(query)
+    place_query, context = split_place_context(query)
+    name_query = place_query if context else query
+    q = nz.normalize_text(name_query)
+    qfold = nz.fold_text(name_query)
     qtoks = set(q.split())
-    qscript = nz.script_of(query)
+    qscript = nz.script_of(name_query)
     lang or nz._SCRIPT_LANG.get(qscript, "und")
 
     scored = []
@@ -291,6 +297,24 @@ def rank_candidates(candidates: dict, query: str, *,
         if not multi_token_candidate_relevant(
                 q, qfold, c["names"], signals):
             continue
+        # Prefix retrieval keys on the first 3 characters, so "Bergen"
+        # can load "Beverwijk". Country or admin context must not keep
+        # a candidate that has no name evidence for the place text.
+        if not any(k in signals for k in (
+                "exact_name", "prefix_match", "phrase_match",
+                "token_coverage", "fuzzy_similarity")):
+            continue
+
+        # ranking 1.4: comma context is a filter, not a name token.
+        if context:
+            if not (c.get("context_match")
+                    or admin_fields_match_context(doc, context)):
+                continue
+            if doc.get("admin2_name") and nz.fold_text(
+                    doc.get("admin2_name")) == nz.fold_text(context):
+                signals["admin2_match"] = WEIGHTS["admin2_match"]
+            else:
+                signals["admin1_match"] = WEIGHTS["admin1_match"]
 
         total = sum(signals.values())
         # fuzzy-only results capped — a name-only fuzzy hit is not a

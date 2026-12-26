@@ -209,3 +209,63 @@ class MultiTokenShortOverlapTest(unittest.TestCase):
         names = [r["doc"]["display_name"] for r in ranked]
         self.assertEqual(names, ["Atlantis Prime"])
         self.assertNotIn("Atlantis", names)
+
+
+def _nl_place(name, admin1, admin2=None, admin1_code=None, admin2_code=None):
+    cand = _nl_cand(name, ftype="locality")
+    cand["doc"]["admin1_name"] = admin1
+    cand["doc"]["admin2_name"] = admin2
+    cand["doc"]["admin1_code"] = admin1_code
+    cand["doc"]["admin2_code"] = admin2_code
+    cand["doc"]["country_code"] = "NL"
+    return cand
+
+
+class CommaAdminContextTest(unittest.TestCase):
+    """Ranking 1.4: comma qualifiers disambiguate homonyms."""
+
+    def test_comma_context_keeps_matching_province_only(self):
+        cands = {
+            "nh": _nl_place("Bergen", "North Holland", "Gemeente Bergen",
+                            "07", "0373"),
+            "li": _nl_place("Bergen", "Limburg", "Gemeente Bergen",
+                            "05", "0893"),
+        }
+        cands["nh"]["context_match"] = True
+        ranked = rank.rank_candidates(
+            cands, "Bergen, Noord-Holland", country="NL")
+        names = [(r["doc"]["admin1_name"], r["doc"]["display_name"])
+                 for r in ranked]
+        self.assertEqual(names, [("North Holland", "Bergen")])
+        self.assertIn("admin1_match", ranked[0]["signals"])
+
+    def test_comma_context_without_match_returns_empty(self):
+        cands = {
+            "li": _nl_place("Bergen", "Limburg", "Gemeente Bergen",
+                            "05", "0893"),
+        }
+        ranked = rank.rank_candidates(
+            cands, "Bergen, Noord-Holland", country="NL")
+        self.assertEqual(ranked, [])
+
+    def test_unqualified_homonym_query_still_returns_both(self):
+        cands = {
+            "nh": _nl_place("Bergen", "North Holland"),
+            "li": _nl_place("Bergen", "Limburg"),
+        }
+        ranked = rank.rank_candidates(cands, "Bergen", country="NL")
+        self.assertEqual(len(ranked), 2)
+
+    def test_admin_context_does_not_keep_unrelated_prefix_neighbours(self):
+        cands = {
+            "hit": _nl_place("Bergen", "North Holland", "Gemeente Bergen",
+                             "07", "0373"),
+            "neighbour": _nl_place("Beverwijk", "North Holland",
+                                   "Gemeente Beverwijk", "07", "0375"),
+        }
+        cands["hit"]["context_match"] = True
+        cands["neighbour"]["context_match"] = True
+        ranked = rank.rank_candidates(
+            cands, "Bergen, Noord-Holland", country="NL")
+        names = [r["doc"]["display_name"] for r in ranked]
+        self.assertEqual(names, ["Bergen"])
