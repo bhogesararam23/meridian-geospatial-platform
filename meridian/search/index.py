@@ -258,6 +258,10 @@ def _insert_names(conn, generation_id: str, doc_id: str, doc: dict):
 def build_generation(conn, generation_id: str, actor: str) -> dict:
     """Populate a 'building' generation. Idempotent/resumable."""
     from .documents import doc_from_entity
+    from .geonames_admin import (
+        apply_geonames_admin_names, load_lookups_from_env)
+    lookups, lookup_evidence = load_lookups_from_env()
+    admin_names_filled = 0
     gen = conn.execute(
         "SELECT status, release_id, scope_countries"
         " FROM search_index_generations"
@@ -282,6 +286,10 @@ def build_generation(conn, generation_id: str, actor: str) -> dict:
         if doc is None:
             skipped += 1
             continue
+        before_admin = (doc.get("admin1_name"), doc.get("admin2_name"))
+        apply_geonames_admin_names(doc, lookups)
+        if (doc.get("admin1_name"), doc.get("admin2_name")) != before_admin:
+            admin_names_filled += 1
         doc["wkt"] = geom["wkt"] if geom else None
         doc_id = _insert_doc(conn, generation_id, doc)
         if doc_id is None:
@@ -306,7 +314,10 @@ def build_generation(conn, generation_id: str, actor: str) -> dict:
         (docs, names, prefixes,
          json.dumps({"skipped_no_name_or_geom": skipped,
                      "release_key": rkey,
-                     "build_complete": True}), generation_id))
+                     "build_complete": True,
+                     "geonames_admin_lookup": lookup_evidence,
+                     "admin_names_filled": admin_names_filled}),
+         generation_id))
     conn.commit()
     return {"generation_id": generation_id, "docs": docs,
             "names": names, "prefixes": prefixes, "skipped": skipped}

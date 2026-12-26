@@ -141,6 +141,18 @@
         "format": "tab-delimited text (zip)",
         "access": "direct",
         "notes": "GeoNames Netherlands country dump. HTTP HEAD 200 on 2026-12-27; Content-Length 728606; Last-Modified Sat, 26 Dec 2026 02:48:30 GMT. ZIP body not stored in Git."
+      },
+      {
+        "url": "https://download.geonames.org/export/dump/admin1CodesASCII.txt",
+        "format": "tab-delimited text",
+        "access": "direct",
+        "notes": "GeoNames admin1 display names. Same dump licence as the country files (CC BY 4.0 per download.geonames.org/export/dump/readme.txt)."
+      },
+      {
+        "url": "https://download.geonames.org/export/dump/admin2Codes.txt",
+        "format": "tab-delimited text",
+        "access": "direct",
+        "notes": "GeoNames admin2 display names. Same dump licence as the country files (CC BY 4.0 per download.geonames.org/export/dump/readme.txt)."
       }
     ],
     "api_endpoint": "https://api.geonames.org/",
