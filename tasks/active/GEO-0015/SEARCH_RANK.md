@@ -39,7 +39,18 @@ Reproduction without a database (`rank_candidates` on constructed candidates): `
 
 ## Ranking version
 
-`RANKING_VERSION` is `1.3` after the all-distinctive coverage rule. Ranking is applied at query time. After the 2026-12-27 admin-name rebuild, the live NL generation `01a2b4ab-63a0-7855-96b4-9a05a67b9e30` records ranking_version `1.3`. Weights are otherwise unchanged.
+`RANKING_VERSION` is `1.4`. Ranking is applied at query time. After the 2026-12-27 admin-name rebuild, the live NL generation `01a2b4ab-63a0-7855-96b4-9a05a67b9e30` still records ranking_version `1.3` because that generation was not rebuilt. Query-time ranking 1.4 is what the live search process runs. Weights are otherwise unchanged.
+
+## Ranking 1.4 — comma context
+
+Live independent NL eval returned no hits for `Bergen, Noord-Holland` and other comma-qualified homonyms. Retrieval required the full string as a name, and ranking 1.3 required every distinctive token to appear in the name.
+
+Chosen behaviour:
+
+- Split on the first comma. Retrieve and score the left-hand place text.
+- Keep a candidate only when the qualifier matches stored admin fields, a resolved admin/locality name in the same generation, or a shared municipality `admin2_code`.
+- Do not invent `Friesland` as an alias of PDOK `Fryslân`.
+- Drop prefix-neighbour names that have no name evidence for the place text.
 
 ## Verification
 

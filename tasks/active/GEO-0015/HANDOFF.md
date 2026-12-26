@@ -1,7 +1,7 @@
 # GEO-0015 Handoff
 
 **Updated:** 2026-12-27  
-**Branch:** `main` @ `13c5e81592388d2fb2eda0a04cdcb172ed42357d`  
+**Branch:** `main` @ `1093f6c0b3d2cf0a3a901849f0533fe84d4306e9`  
 **Tracking issue:** [#144](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/144)  
 **Worktree:** `D:\meridian-geospatial-platform`
 
@@ -17,6 +17,8 @@ GEO-0015 is **in progress**. This handoff does not close the campaign or any Git
 - Maryland licence-page evidence recorded; cards remain candidate (`7beaf8d`).
 - `python-static-quality` repairs (`4955fea`).
 - Blank GeoNames admin display names filled from acquired `admin1CodesASCII.txt` / `admin2Codes.txt` (`441c655`).
+- Independent NL evaluation fixture, OGC CRS84 acquire pin, and coverage SDK/renderer contracts merged (`8be1f85`, `f251491`, `1e7de27`).
+- Ranking 1.4 treats comma qualifiers as admin/locality context (`1093f6c`).
 
 ## Live NL evidence (2026-12-27)
 
@@ -25,13 +27,15 @@ GEO-0015 is **in progress**. This handoff does not close the campaign or any Git
 - Region package v4 sha256 `07a4e6be80d34e7c6438098efe160a46d813b772bbdc34d5174bec007f734cb9`, deep verify ok.
 - Addresses unavailable. Routing graph absent.
 - `independently_verified_datasets` = 0.
-- Independent eval is not global accuracy: v1 NL 11/11 matched; DE/MD absent; v2 has no NL cases.
+- Independent eval is not global accuracy: v1 NL 11/11 hit@1; independent NL fixture recall 1.0 / hit@1 0.9692; DE/MD absent; v2 has no NL cases.
+- Live coverage copy: provenance incomplete, 0 of 2 independently verified; snapshot freshness unknown.
+- Live PDOK province acquire pinned CRS84 and returned 12 features. BGT was not ingested.
 
 ## Remaining / Next Executable Actions
 
 1. GeoNames places with admin1 `00` or null stay blank; do not invent province names.
 2. Maryland ingest only after hashed dataset-scoped licence evidence and explicit owner admission. NAD and Maryland iMAP stay quarantined.
-3. BGT/BAG only after CRS and licence verification. Live BGT default items previously returned CRS84; card CRS notes still need a current probe.
+3. BGT ingest only after a mapping/volume decision. Live BRK acquire now pins CRS84. BAG stays quarantined (Public Domain Mark 1.0 plus unresolved address/privacy questions).
 5. Independent human/legal review (#51, #47, L1–L12) remains owner-gated.
 6. Keep independent eval separate from training and circular regression fixtures.
 

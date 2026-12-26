@@ -37,3 +37,5 @@
 4. **Maryland ingest:** still blocked on hashed dataset-scoped licence evidence and owner admission.
 5. **Admin names:** GeoNames code tables fill blank search display names only. Code `00` stays blank.
 6. **Tile zoom-set rebuild:** a later build of the same NL release with z0–8 first collided on partition idempotency, then would have failed tileset registration. Fixed in `13c5e81` with a regression test. Live rebuild measured 44 tiles.
+7. **Comma-qualified geocoding:** live `Bergen, Noord-Holland` returned no hits under ranking 1.3. Ranking 1.4 (`1093f6c`) treats the qualifier as context. `Friesland` is still not an alias of PDOK `Fryslân`.
+8. **Independent eval fixture hashes:** `1e7de27` CI hashed LF bytes while the test froze CRLF digests. Fixed in `dbfbfe4`.

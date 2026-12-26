@@ -23,10 +23,10 @@ Statuses combine the 2026-12-21 packet with live NL operator evidence on 2026-12
 | Publication | Source lineage & licence info available | **PASS** | `licence_summary`, `release_keys`, `dataset_inventory` in `.mrregion` + `/v1/data/datasets` transparency (`b417a06`) |
 | Publication | Coverage measured (multi-dimensional) | **PASS** | `classify_coverage_dimensions` distinguishing all 6 states (`tests/test_coverage_intelligence.py`, 4/4) |
 | **Product integration** | Region/dataset discoverable through API | **PASS** | `/v1/data/datasets` & `/v1/data/coverage` enriched (`b417a06`) |
-| Product integration | Renderer displays coverage & limitations honestly | **PASS** | `renderer/src/place.js:describeCoverage` (`node --test renderer/test/place.test.mjs`, 7/7) |
+| Product integration | Renderer displays coverage & limitations honestly | **PASS** | Live browser coverage: provenance incomplete, `0 of 2 published datasets independently verified`; snapshot freshness unknown. `node --test renderer/test/place.test.mjs` 9/9 |
 | Product integration | SDK contracts updated | **PASS** | `sdks/typescript/src/index.ts:DatasetInfo` updated (`469e801`); live geocode/coverage fields (`7867858`) |
 | Product integration | Live NL API and browser journey | **PASS** | Gateway `:8800` geocode/coverage; browser journey all PASS after z0–8 tiles; map coverage text names `...-z0-8-webmerc`, zoom 0–8, 44 tiles |
-| **Quality & ops** | Independent evaluation distinguished from regression fixtures (#52) | **PASS** | `fixtures/eval/independent_places_v1.json` + `meridian/search/independent_eval.py` (`tests/test_independent_eval.py`, 3/3) |
+| **Quality & ops** | Independent evaluation distinguished from regression fixtures (#52) | **PASS** | v1/v2 unchanged; NL companion `fixtures/eval/independent_places_nl.json`. Live NL-only score: recall 1.0, hit@1 0.9692, negative FP 0.0. Not a global accuracy claim. |
 | Quality & ops | Performance & memory measurements recorded | **PASS** | `benchmarks/bench_geo0015.py` executed (`69d44ac`) |
 | Quality & ops | Security & data-governance checks pass | **PASS** | SSRF, zip-slip, decompression bomb, policy gate, `registry_check.py`, `check_docs.py` |
 | Quality & ops | Independent review completed | **PARTIAL** | Adversarial self-review in `REVIEWS.md`; independent human/legal review (#51, L1–L12) remains owner-gated |

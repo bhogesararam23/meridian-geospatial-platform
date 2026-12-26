@@ -112,6 +112,9 @@ Maryland GNIS/TIGER/NAD remain `candidate` / `unverified`. No Maryland ingest. B
 | 2026-12-27 | `4955fea` | static quality | Coverage SQL bind + tile decode logging + mypy narrowing | ruff; mypy baseline new 0 | pushed, remote SHA verified |
 | 2026-12-27 | `441c655` | admin names | Fill blank search admin names from GeoNames code tables | 9 unit + 25 pytest on `meridian_test`; live Amsterdam admin1 `North Holland` | pushed, remote SHA verified |
 | 2026-12-27 | `13c5e81` | tile rebuild | Same-release zoom-set rebuild no longer collides on partition idempotency or tileset_key | `tests/test_tile_jobs_db.py` 22 passed with assemble tests; CI static+canonical green | pushed, remote SHA verified |
+| 2026-12-27 | `8be1f85` / `f251491` / `1e7de27` | integrate workstreams | NL eval fixture, CRS84 acquire pin, coverage SDK/renderer | worktree tests; `1e7de27` canonical-quality failed on CRLF hashes | pushed, remote SHA verified |
+| 2026-12-27 | `dbfbfe4` | eval hashes | Hash independent fixtures independently of CRLF | local unittest NL eval OK | pushed, remote SHA verified |
+| 2026-12-27 | `1093f6c` | ranking 1.4 | Comma qualifiers as admin/locality context | rank/context unit tests; search DB 17 passed; live NL eval recall 1.0 | pushed, remote SHA verified |
 
 ## 2026-12-27 — NL tiles rebuilt through zoom 8
 
@@ -131,3 +134,24 @@ Measured rebuild:
 `tests/test_tile_jobs_db.py` + `tests/test_tile_assemble.py` on `meridian_test`: 22 passed. `13c5e81` CI: python-static-quality, canonical-quality, documentation-quality succeeded.
 
 Maryland iMAP county layers were re-opened. Socrata `gp5q-bbdc` records `license.name=Public Domain` and additional terms requiring metadata preservation and Maryland attribution; content dates are 2016. Current political county view `y8c4-8fr3` JSON has no licence field. Rights stay quarantined. No Maryland ingest.
+
+## 2026-12-27 — Independent NL eval, ranking 1.4, CRS84 acquire
+
+Integrated previously reviewed workstream commits onto `main`: `8be1f85` independent NL fixture, `f251491` OGC CRS84 pin and BGT/BAG rights gate, `1e7de27` coverage SDK/renderer contracts. Remote SHA after that push: `1e7de273b9dc5a936acee98676497e21b5f59e27`.
+
+`1e7de27` `canonical-quality` failed because `tests/test_independent_eval_nl.py` froze Windows CRLF hashes of the unchanged v1/v2 fixtures. CI hashed LF bytes. Fix `dbfbfe4` hashes newline-normalized content against the LF digests.
+
+Live NL geocode misses on the independent fixture were reproduced: comma queries such as `Bergen, Noord-Holland` returned no hits because retrieval and ranking treated the province as name tokens. Ranking 1.4 (`1093f6c`) retrieves the place text, resolves the qualifier against indexed admin and locality names, and drops hits with no name evidence. Cross-source province codes `07` and `27` are not assumed equal; shared municipality `admin2_code` values already on the documents keep both. `Den Haag` resolves through the indexed locality alias to municipality `0518`.
+
+Measured after restarting search on `meridian_nl_e2e`:
+
+- `python -m unittest tests.test_search_context tests.test_search_rank tests.test_search_retrieve tests.test_independent_eval tests.test_independent_eval_nl` →  OK
+- `python -m pytest tests/test_search_db.py tests/test_search_server.py` on `meridian_test` → 31 passed
+- live `Bergen, Noord-Holland` → Bergen, North Holland
+- live `Vredespaleis, Den Haag` → Vredespaleis, Gemeente Den Haag
+- independent NL fixture, 65 positives / 9 negatives: precision 1.0, recall 1.0, MRR 0.9846, hit@1 0.9692, hit@5 1.0, negative FP 0.0. Rank 2 remains for `Den Bosch` (homonym in Gelderland) and `Friesland` (hamlet in Gelderland ranks above Provincie Friesland). PDOK `Fryslân` still has no `Friesland` alias; none was invented.
+- v1 NL 11/11 hit@1; DE/MD absent; v2 recall 0.0 because the set has no NL cases. These are not global accuracy claims.
+- live CRS84 acquire of PDOK `provinciegebied` with `limit=1`: requested CRS `http://www.opengis.net/def/crs/OGC/1.3/CRS84`, 12 features, 12 pages. Throwaway archive; not ingested as BGT.
+- browser journey all PASS after rebuilding `renderer/dist`. Coverage text: provenance `incomplete`, `0 of 2 published datasets independently verified`; snapshot freshness `unknown`.
+
+The live search generation still records ranking_version `1.3` because ranking is applied at query time and the generation was not rebuilt. BGT/BAG/Maryland ingest remain blocked.
