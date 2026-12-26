@@ -63,13 +63,19 @@ test("coverage copy refuses to claim a world map", () => {
     vector_tiles: [], routing: null, search: { documents: 12, scope: "nl" },
     raster_tiles: [],
     dimensions: {
+      administrative: { state: "exists", entity_count: 0 },
+      search: { state: "exists", documents: 0 },
       streets_and_addresses: { state: "unavailable", address_count: 0 },
       provenance: { state: "verified" },
     },
     known_gaps: ["No street-address points published in this stack."],
+    freshness: { cadence: { status: "unknown" } },
   });
   assert.match(multi.lines.join(" "), /Street-address points are unavailable/);
+  assert.match(multi.lines.join(" "), /Administrative source records exist but are not published/);
+  assert.match(multi.lines.join(" "), /Search source records exist but are not published/);
   assert.match(multi.lines.join(" "), /Dataset provenance status: verified/);
+  assert.match(multi.lines.join(" "), /Dataset cadence status: unknown/);
   assert.match(multi.lines.join(" "), /Limitation: No street-address points/);
 });
 

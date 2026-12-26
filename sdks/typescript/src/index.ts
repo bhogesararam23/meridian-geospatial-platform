@@ -216,6 +216,17 @@ export interface DatasetInfo {
     last_updated?: string | null;
     licence_evaluated?: string | null;
   };
+  /** Cadence classification from registered dates; probe is not a live check. */
+  staleness?: {
+    status?: string;
+    age_days?: number | null;
+    threshold_days?: number | null;
+    warning?: string | null;
+    observed_at?: string | null;
+    cadence?: string | null;
+    probe?: string;
+    note?: string;
+  };
   licence?: {
     name?: string | null;
     spdx_id?: string | null;

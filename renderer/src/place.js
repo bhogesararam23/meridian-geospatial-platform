@@ -85,6 +85,24 @@ export function describeCoverage(cov) {
   }
   const dims = cov.dimensions && typeof cov.dimensions === "object" ? cov.dimensions : null;
   if (dims) {
+    const admin = dims.administrative?.state;
+    if (admin === "unavailable") {
+      lines.push("Administrative boundaries are unavailable in this stack.");
+    } else if (admin === "exists") {
+      lines.push("Administrative source records exist but are not published.");
+    } else if (admin === "published") {
+      lines.push("Administrative boundaries are published but not confirmed as API-served.");
+    } else if (admin) {
+      lines.push(`Administrative coverage: ${admin}.`);
+    }
+    const searchDim = dims.search?.state;
+    if (searchDim === "unavailable") {
+      lines.push("Search coverage is unavailable.");
+    } else if (searchDim === "exists") {
+      lines.push("Search source records exist but are not published to an active generation.");
+    } else if (searchDim && searchDim !== "api_available") {
+      lines.push(`Search coverage: ${searchDim}.`);
+    }
     const addr = dims.streets_and_addresses?.state;
     if (addr === "unavailable") {
       lines.push("Street-address points are unavailable in this stack.");
@@ -95,6 +113,11 @@ export function describeCoverage(cov) {
     if (prov) {
       lines.push(`Dataset provenance status: ${prov}.`);
     }
+  }
+  const freshness = cov.freshness && typeof cov.freshness === "object" ? cov.freshness : null;
+  const cadence = freshness?.cadence;
+  if (cadence && typeof cadence.status === "string" && cadence.status) {
+    lines.push(`Dataset cadence status: ${cadence.status} (not a live probe).`);
   }
   const gaps = Array.isArray(cov.known_gaps) ? cov.known_gaps : [];
   for (const gap of gaps.slice(0, 3)) {

@@ -33,6 +33,28 @@ COVERAGE_STATES = (
 )
 
 
+# Entity / search classes treated as administrative or address evidence.
+# Counts use these allowlists so a gazetteer "place" is not assumed to be
+# an address, and an unadmitted address source cannot inflate coverage.
+ADMIN_ENTITY_CLASSES = (
+    "country",
+    "region",
+    "administrative",
+    "admin",
+    "admin_boundary",
+    "first_order_admin",
+    "admin_boundary_level_0",
+    "admin_boundary_level_1",
+    "admin_boundary_level_2",
+)
+ADDRESS_ENTITY_CLASSES = (
+    "address",
+    "address_point",
+)
+ADMIN_SEARCH_FEATURE_TYPES = ("country", "region")
+ADDRESS_SEARCH_FEATURE_TYPES = ("address",)
+
+
 def classify_coverage_dimensions(
     *,
     vector_tilesets: list[dict] | None = None,
@@ -40,17 +62,30 @@ def classify_coverage_dimensions(
     routing: dict | None = None,
     search: dict | None = None,
     address_count: int = 0,
+    address_search_doc_count: int = 0,
     admin_entity_count: int = 0,
+    admin_search_doc_count: int = 0,
     staged_only_count: int = 0,
+    staged_admin_count: int | None = None,
     published_dataset_count: int = 0,
     independently_verified_datasets: int = 0,
     known_gaps: list[str] | None = None,
 ) -> dict:
     """Build a multi-dimensional coverage report distinguishing
-    exists / published / api_available / verified / incomplete / unavailable."""
+    exists / published / api_available / verified / incomplete / unavailable.
+
+    Address coverage stays ``unavailable`` unless ``address_count`` > 0.
+    Staged or unadmitted address sources must not be reported as published.
+    Administrative coverage distinguishes staged (exists), canonical
+    (published), and search-served (api_available).
+    """
     vt = list(vector_tilesets or [])
     rt = list(raster_tilesets or [])
     gaps = list(known_gaps or [])
+    admin_staged = (
+        int(staged_only_count) if staged_admin_count is None
+        else int(staged_admin_count)
+    )
 
     if vt:
         tile_total = sum(int(t.get("tile_count") or 0) for t in vt)
@@ -78,18 +113,32 @@ def classify_coverage_dimensions(
         routing_state = "unavailable"
         gaps.append("No active road routing generation.")
 
-    if address_count > 0:
-        addr_state = "published"
+    # Address coverage is unavailable unless published address entities exist.
+    # Search-served address docs alone cannot upgrade a zero entity count
+    # (unadmitted sources such as NAD must not be claimed as covered).
+    if int(address_count) > 0:
+        if int(address_search_doc_count) > 0:
+            addr_state = "api_available"
+        else:
+            addr_state = "published"
     else:
         addr_state = "unavailable"
         gaps.append("No street-address points published in this stack.")
 
-    if admin_entity_count > 0:
+    if int(admin_search_doc_count) > 0:
+        admin_state = "api_available"
+    elif int(admin_entity_count) > 0:
         admin_state = "published"
-    elif staged_only_count > 0:
+        gaps.append(
+            "Administrative entities are published but not present in an "
+            "active search generation.")
+    elif admin_staged > 0:
         admin_state = "exists"
+        gaps.append(
+            "Administrative source records exist but are not published.")
     else:
         admin_state = "unavailable"
+        gaps.append("No administrative boundaries published in this stack.")
 
     if published_dataset_count > 0 and independently_verified_datasets >= published_dataset_count:
         prov_state = "verified"
@@ -101,12 +150,21 @@ def classify_coverage_dimensions(
     return {
         "states_vocabulary": list(COVERAGE_STATES),
         "dimensions": {
-            "administrative": {"state": admin_state, "entity_count": int(admin_entity_count)},
+            "administrative": {
+                "state": admin_state,
+                "entity_count": int(admin_entity_count),
+                "search_doc_count": int(admin_search_doc_count),
+                "staged_count": int(admin_staged),
+            },
             "search": {
                 "state": search_state,
                 "documents": int((search or {}).get("documents") or 0),
             },
-            "streets_and_addresses": {"state": addr_state, "address_count": int(address_count)},
+            "streets_and_addresses": {
+                "state": addr_state,
+                "address_count": int(address_count),
+                "search_doc_count": int(address_search_doc_count),
+            },
             "roads_and_routing": {
                 "state": routing_state,
                 "edge_count": int((routing or {}).get("edge_count") or 0),

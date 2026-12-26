@@ -125,8 +125,176 @@ def list_datasets(conn) -> list[dict]:
             "quality": rec.get("quality"),
             "provider": (rec.get("provenance") or {})
                         .get("original_publisher"),
+            "staleness": _dataset_staleness(rec),
             "active_releases": rel_count})
     return out
+
+
+def _dataset_staleness(rec: dict) -> dict:
+    from ..freshness import dataset_cadence_staleness
+    return dataset_cadence_staleness(rec)
+
+
+def _scalar_count(conn, sql: str, params=()) -> int:
+    row = conn.execute(sql, params).fetchone()
+    if not row:
+        return 0
+    try:
+        return int(row[0] or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def measure_coverage_inputs(conn) -> dict:
+    """Measured inputs for ``classify_coverage_dimensions``.
+
+    Counts come from canonical entities, active search documents, staged
+    source records, and the public dataset catalogue. Missing tables or
+    empty stacks yield zeros — never invented coverage.
+
+    Entity-class IN lists must stay aligned with
+    ``meridian.coverage.ADMIN_ENTITY_CLASSES`` /
+    ``ADDRESS_ENTITY_CLASSES``.
+    """
+    admin_entity_count = _scalar_count(
+        conn,
+        "SELECT count(*) FROM entities"
+        " WHERE lifecycle_status='active' AND ("
+        " lower(entity_class) IN ('country','region','administrative',"
+        " 'admin','admin_boundary','first_order_admin',"
+        " 'admin_boundary_level_0','admin_boundary_level_1',"
+        " 'admin_boundary_level_2')"
+        " OR lower(entity_class) LIKE %s)",
+        ("%admin%",))
+    address_count = _scalar_count(
+        conn,
+        "SELECT count(*) FROM entities"
+        " WHERE lifecycle_status='active'"
+        " AND lower(entity_class) IN ('address','address_point')")
+    staged_only_count = _scalar_count(
+        conn, "SELECT count(*) FROM source_records")
+    staged_admin_count = _scalar_count(
+        conn,
+        "SELECT count(*) FROM source_records sr"
+        " JOIN datasets d ON d.dataset_id = sr.dataset_id"
+        " WHERE COALESCE(d.record->>'admission_status','') IN"
+        " ('accepted','accepted_with_restrictions')"
+        " AND ("
+        "  COALESCE(d.record->>'category','') = 'boundaries'"
+        "  OR COALESCE(d.record->'feature_classes','[]'::jsonb)"
+        "     ?| ARRAY['admin_boundary','country',"
+        "              'admin_boundary_level_0','admin_boundary_level_1',"
+        "              'admin_boundary_level_2']"
+        " )")
+    admin_search_doc_count = _scalar_count(
+        conn,
+        "SELECT count(*) FROM search_documents d"
+        " JOIN search_index_generations g"
+        "   ON g.generation_id = d.generation_id"
+        " WHERE g.status='active' AND ("
+        "  d.feature_type IN ('country','region')"
+        "  OR lower(d.entity_class) IN ('country','region','administrative',"
+        " 'admin','admin_boundary','first_order_admin',"
+        " 'admin_boundary_level_0','admin_boundary_level_1',"
+        " 'admin_boundary_level_2')"
+        "  OR lower(d.entity_class) LIKE %s)",
+        ("%admin%",))
+    address_search_doc_count = _scalar_count(
+        conn,
+        "SELECT count(*) FROM search_documents d"
+        " JOIN search_index_generations g"
+        "   ON g.generation_id = d.generation_id"
+        " WHERE g.status='active' AND ("
+        "  d.feature_type IN ('address')"
+        "  OR lower(d.entity_class) IN ('address','address_point'))")
+
+    published = list_datasets(conn)
+    verified = sum(1 for d in published if d.get("independently_verified"))
+    return {
+        "admin_entity_count": admin_entity_count,
+        "address_count": address_count,
+        "staged_only_count": staged_only_count,
+        "staged_admin_count": staged_admin_count,
+        "admin_search_doc_count": admin_search_doc_count,
+        "address_search_doc_count": address_search_doc_count,
+        "published_dataset_count": len(published),
+        "independently_verified_datasets": verified,
+        "published_datasets": published,
+    }
+
+
+def snapshot_freshness_summary(conn) -> dict:
+    """Latest snapshot-check status per dataset. Empty means unknown.
+
+    Does not probe upstream and does not treat missing checks as current.
+    Internal URLs are omitted from the public summary.
+    """
+    rows = conn.execute(
+        "SELECT DISTINCT ON (dataset_id) dataset_id, status, checked_at"
+        " FROM snapshot_checks ORDER BY dataset_id, checked_at DESC"
+    ).fetchall()
+    datasets = []
+    summary: dict[str, int] = {}
+    for dataset_id, status, checked_at in rows:
+        state = status if status in ("current", "changed", "unavailable") \
+            else "unknown"
+        summary[state] = summary.get(state, 0) + 1
+        datasets.append({
+            "dataset_id": dataset_id,
+            "state": state,
+            "last_check": checked_at.isoformat() if checked_at else None,
+        })
+    if not datasets:
+        return {
+            "status": "unknown",
+            "datasets": [],
+            "summary": {},
+            "note": (
+                "No snapshot checks recorded; missing probes are unknown, "
+                "not current."
+            ),
+        }
+    return {
+        "status": "recorded",
+        "datasets": datasets,
+        "summary": summary,
+        "note": "Latest recorded snapshot check per dataset; not a new probe.",
+    }
+
+
+def cadence_freshness_summary(published: list[dict]) -> dict:
+    """Aggregate catalogue cadence staleness. Never fabricates probe success."""
+    summary = {"fresh": 0, "aging": 0, "stale": 0, "unknown": 0}
+    datasets = []
+    for ds in published:
+        stale = ds.get("staleness") if isinstance(ds.get("staleness"), dict) else {}
+        status = stale.get("status") if stale.get("status") in summary else "unknown"
+        summary[status] = summary.get(status, 0) + 1
+        datasets.append({
+            "dataset_id": ds.get("dataset_id"),
+            "status": status,
+            "observed_at": stale.get("observed_at"),
+            "cadence": stale.get("cadence"),
+            "probe": "not_performed",
+        })
+    overall = "unknown"
+    if summary["stale"]:
+        overall = "stale"
+    elif summary["aging"]:
+        overall = "aging"
+    elif summary["fresh"] and not summary["unknown"]:
+        overall = "fresh"
+    elif summary["fresh"]:
+        overall = "incomplete"
+    return {
+        "status": overall,
+        "summary": summary,
+        "datasets": datasets,
+        "note": (
+            "Cadence staleness from registered dataset dates; "
+            "probe was not performed."
+        ),
+    }
 
 
 def list_releases(conn, dataset_id: str | None = None) -> list[dict]:
@@ -302,10 +470,10 @@ def coverage(conn) -> dict:
         "SELECT status, node_count, edge_count, minx, miny, maxx, maxy"
         " FROM routing_graph_generations WHERE status='active'"
         " ORDER BY created_at DESC LIMIT 1").fetchone()
-    search = conn.execute(
-        "SELECT status, doc_count FROM search_index_generations"
-        " WHERE status='active' ORDER BY created_at DESC LIMIT 1"
-        ).fetchone()
+    search_rows = conn.execute(
+        "SELECT status, doc_count, scope FROM search_index_generations"
+        " WHERE status='active' ORDER BY scope"
+        ).fetchall()
     vt_list = [{
         "tileset_key": t[0], "matrix": t[1],
         "min_zoom": t[2], "max_zoom": t[3], "tile_count": t[4],
@@ -321,16 +489,33 @@ def coverage(conn) -> dict:
         "bounds": {"west": route[3], "south": route[4],
                    "east": route[5], "north": route[6]}}
         if route else None)
-    search_obj = ({
-        "status": search[0], "documents": search[1],
-        "scope": "global"} if search else None)
+    if search_rows:
+        scopes = [r[2] for r in search_rows]
+        search_obj = {
+            "status": "active",
+            "documents": sum(int(r[1] or 0) for r in search_rows),
+            "scope": scopes[0] if len(scopes) == 1 else "federated",
+            "scopes": scopes,
+        }
+    else:
+        search_obj = None
 
+    measured = measure_coverage_inputs(conn)
     from ..coverage import classify_coverage_dimensions
     intel = classify_coverage_dimensions(
         vector_tilesets=vt_list,
         raster_tilesets=rt_list,
         routing=route_obj,
         search=search_obj,
+        address_count=measured["address_count"],
+        address_search_doc_count=measured["address_search_doc_count"],
+        admin_entity_count=measured["admin_entity_count"],
+        admin_search_doc_count=measured["admin_search_doc_count"],
+        staged_only_count=measured["staged_only_count"],
+        staged_admin_count=measured["staged_admin_count"],
+        published_dataset_count=measured["published_dataset_count"],
+        independently_verified_datasets=measured[
+            "independently_verified_datasets"],
     )
     return {
         "vector_tiles": vt_list,
@@ -340,6 +525,11 @@ def coverage(conn) -> dict:
         "states_vocabulary": intel["states_vocabulary"],
         "dimensions": intel["dimensions"],
         "known_gaps": intel["known_gaps"],
+        "freshness": {
+            "cadence": cadence_freshness_summary(
+                measured["published_datasets"]),
+            "snapshots": snapshot_freshness_summary(conn),
+        },
     }
 
 

@@ -11,7 +11,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from meridian.freshness import diff_geojson_snapshots, evaluate_staleness  # noqa: E402
+from meridian.freshness import (  # noqa: E402
+    dataset_cadence_staleness,
+    diff_geojson_snapshots,
+    evaluate_staleness,
+)
 
 
 class FreshnessDiffAndStalenessTest(unittest.TestCase):
@@ -22,6 +26,19 @@ class FreshnessDiffAndStalenessTest(unittest.TestCase):
         self.assertEqual(evaluate_staleness("2025-01-01T00:00:00Z", "annual", now=now)["status"], "stale")
         self.assertEqual(evaluate_staleness(None, "daily", now=now)["status"], "unknown")
         self.assertEqual(evaluate_staleness("2026-12-20T12:00:00Z", "irregular", now=now)["status"], "unknown")
+
+    def test_dataset_cadence_staleness_does_not_invent_probe_success(self):
+        now = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
+        missing = dataset_cadence_staleness({}, now=now)
+        self.assertEqual(missing["status"], "unknown")
+        self.assertEqual(missing["probe"], "not_performed")
+        aging = dataset_cadence_staleness({
+            "dates": {"last_updated": "2026-01-28"},
+            "access": {"update_cadence": "annual"},
+        }, now=now)
+        self.assertEqual(aging["probe"], "not_performed")
+        self.assertIn(aging["status"], ("fresh", "aging", "stale"))
+        self.assertEqual(aging["observed_at"], "2026-01-28")
 
     def test_diff_geojson_snapshots_detects_added_removed_modified(self):
         fc1 = {

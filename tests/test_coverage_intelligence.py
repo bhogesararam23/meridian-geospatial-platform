@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from meridian.coverage import COVERAGE_STATES, classify_coverage_dimensions  # noqa: E402
-from meridian.gateway.catalogue import list_datasets  # noqa: E402
+from meridian.freshness import dataset_cadence_staleness  # noqa: E402
+from meridian.gateway.catalogue import coverage, list_datasets  # noqa: E402
 
 
 class _FakeCursor:
@@ -66,6 +67,43 @@ class CoverageIntelligenceTest(unittest.TestCase):
                     "roads_and_routing", "vector_tiles", "raster", "provenance"):
             self.assertEqual(rep["dimensions"][dim]["state"], "unavailable", dim)
 
+    def test_address_stays_unavailable_unless_published_count_positive(self):
+        staged_only = classify_coverage_dimensions(
+            staged_only_count=5000, address_count=0,
+            address_search_doc_count=12)
+        self.assertEqual(
+            staged_only["dimensions"]["streets_and_addresses"]["state"],
+            "unavailable")
+        self.assertEqual(
+            staged_only["dimensions"]["streets_and_addresses"]["address_count"],
+            0)
+        published = classify_coverage_dimensions(address_count=3)
+        self.assertEqual(
+            published["dimensions"]["streets_and_addresses"]["state"],
+            "published")
+        served = classify_coverage_dimensions(
+            address_count=3, address_search_doc_count=3)
+        self.assertEqual(
+            served["dimensions"]["streets_and_addresses"]["state"],
+            "api_available")
+
+    def test_admin_distinguishes_exists_published_and_api_available(self):
+        staged = classify_coverage_dimensions(staged_admin_count=12)
+        self.assertEqual(staged["dimensions"]["administrative"]["state"], "exists")
+        published = classify_coverage_dimensions(admin_entity_count=12)
+        self.assertEqual(
+            published["dimensions"]["administrative"]["state"], "published")
+        served = classify_coverage_dimensions(
+            admin_entity_count=12, admin_search_doc_count=12)
+        self.assertEqual(
+            served["dimensions"]["administrative"]["state"], "api_available")
+        # GeoNames-style search regions can be API-available even when the
+        # canonical entity_class allowlist count is still zero.
+        search_only = classify_coverage_dimensions(admin_search_doc_count=4)
+        self.assertEqual(
+            search_only["dimensions"]["administrative"]["state"],
+            "api_available")
+
 
 class PublicTransparencyCatalogueTest(unittest.TestCase):
     def test_list_datasets_exposes_transparency_without_quarantined_or_internals(self):
@@ -91,6 +129,121 @@ class PublicTransparencyCatalogueTest(unittest.TestCase):
         self.assertTrue(ds["known_limitations"])
         self.assertEqual(ds["version"], "2026-01-28")
         self.assertNotIn("locator", ds)
+        self.assertEqual(ds["licence"]["attribution"], pdok["licence"]["attribution"])
+        self.assertEqual(ds["licence"]["verification"]["status"], "verified")
+        self.assertEqual(
+            ds["licence"]["verification"]["evaluated_at"],
+            pdok["licence"]["verification"]["evaluated_at"])
+        self.assertEqual(ds["dates"]["licence_evaluated"], "2026-12-22")
+        self.assertEqual(ds["staleness"]["probe"], "not_performed")
+        self.assertIn(ds["staleness"]["status"],
+                      ("fresh", "aging", "stale", "unknown"))
+        dumped = json.dumps(ds)
+        self.assertNotIn("locator", dumped)
+        self.assertNotIn("C:\\", dumped)
+
+    def test_unadmitted_nad_is_omitted_from_public_catalogue(self):
+        nad = json.loads(
+            (ROOT / "source-manifests/datasets/usdot-nad.json")
+            .read_text(encoding="utf-8")
+        )
+        self.assertEqual(nad["admission_status"], "candidate")
+        conn = _FakeCatalogueConn([
+            ("usdot-nad", "usdot-bts", nad),
+        ])
+        out = list_datasets(conn)
+        self.assertEqual(out, [])
+
+
+class _FakeCoverageCursor:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def fetchall(self):
+        return self._rows
+
+    def fetchone(self):
+        return self._rows[0] if self._rows else None
+
+
+class _FakeCoverageConn:
+    """Minimal catalogue.coverage() connection: empty published stack."""
+
+    def __init__(self, *, admin_entities=0, address_entities=0,
+                 staged=0, staged_admin=0, admin_docs=0, address_docs=0,
+                 search_rows=None, datasets=None, snapshot_rows=None):
+        self.admin_entities = admin_entities
+        self.address_entities = address_entities
+        self.staged = staged
+        self.staged_admin = staged_admin
+        self.admin_docs = admin_docs
+        self.address_docs = address_docs
+        self.search_rows = list(search_rows or [])
+        self.datasets = list(datasets or [])
+        self.snapshot_rows = list(snapshot_rows or [])
+
+    def execute(self, sql, params=()):
+        text = " ".join(sql.split())
+        if "FROM tile_tilesets" in text:
+            return _FakeCoverageCursor([])
+        if "FROM raster_tilesets" in text:
+            return _FakeCoverageCursor([])
+        if "FROM routing_graph_generations" in text:
+            return _FakeCoverageCursor([])
+        if "FROM search_index_generations" in text and "search_documents" not in text:
+            return _FakeCoverageCursor(self.search_rows)
+        if "FROM snapshot_checks" in text:
+            return _FakeCoverageCursor(self.snapshot_rows)
+        if "FROM datasets d ORDER BY" in text or (
+                "FROM datasets" in text and "source_records" not in text):
+            return _FakeCoverageCursor(self.datasets)
+        if "FROM dataset_releases" in text:
+            return _FakeCoverageCursor([(0,)])
+        if "FROM entities" in text:
+            if "address_point" in text:
+                return _FakeCoverageCursor([(self.address_entities,)])
+            return _FakeCoverageCursor([(self.admin_entities,)])
+        if "FROM source_records sr" in text:
+            return _FakeCoverageCursor([(self.staged_admin,)])
+        if "FROM source_records" in text:
+            return _FakeCoverageCursor([(self.staged,)])
+        if "FROM search_documents" in text:
+            if "address_point" in text:
+                return _FakeCoverageCursor([(self.address_docs,)])
+            return _FakeCoverageCursor([(self.admin_docs,)])
+        return _FakeCoverageCursor([])
+
+
+class MeasuredCoverageEndpointTest(unittest.TestCase):
+    def test_empty_coverage_keeps_address_unavailable_and_unknown_freshness(self):
+        cov = coverage(_FakeCoverageConn())
+        self.assertEqual(
+            cov["dimensions"]["streets_and_addresses"]["state"], "unavailable")
+        self.assertEqual(
+            cov["dimensions"]["administrative"]["state"], "unavailable")
+        self.assertEqual(cov["freshness"]["snapshots"]["status"], "unknown")
+        self.assertEqual(cov["freshness"]["cadence"]["status"], "unknown")
+        self.assertIn("probe was not performed",
+                      cov["freshness"]["cadence"]["note"])
+
+    def test_measured_admin_and_address_counts_drive_states(self):
+        cov = coverage(_FakeCoverageConn(
+            admin_entities=8, address_entities=0, staged_admin=8,
+            admin_docs=8,
+            search_rows=[("active", 20, "nl")],
+        ))
+        self.assertEqual(cov["search"]["scope"], "nl")
+        self.assertEqual(
+            cov["dimensions"]["administrative"]["state"], "api_available")
+        self.assertEqual(
+            cov["dimensions"]["streets_and_addresses"]["state"], "unavailable")
+        self.assertEqual(
+            cov["dimensions"]["streets_and_addresses"]["address_count"], 0)
+
+    def test_dataset_cadence_staleness_unknown_without_timestamp(self):
+        report = dataset_cadence_staleness({"dates": {}, "access": {}})
+        self.assertEqual(report["status"], "unknown")
+        self.assertEqual(report["probe"], "not_performed")
 
 
 if __name__ == "__main__":
