@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-27 (GEO-0015 continuation).
 
-**Branch:** `main` @ `13c5e81592388d2fb2eda0a04cdcb172ed42357d` (tile zoom-set rebuild fix). Later docs commits may follow.
+**Branch:** `main` @ `1093f6c0b3d2cf0a3a901849f0533fe84d4306e9` (ranking 1.4 comma admin context). Later docs commits may follow.
 
-**CI at HEAD:** `13c5e81` `python-static-quality` and `canonical-quality` succeeded. Re-check after each later push.
+**CI at HEAD:** `1e7de27` `canonical-quality` failed on CRLF fixture hashes; fix `dbfbfe4`. Re-check `1093f6c` after this docs push.
 
 **Working tree:** operator evidence under gitignored `data/local/geo0015-nl/`. Do not commit dumps, packages, or API keys.
 
