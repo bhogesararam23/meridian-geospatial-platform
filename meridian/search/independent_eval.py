@@ -7,7 +7,8 @@ breakdowns.
 
 The default dataset path remains the v1 Latin-script fixture so existing callers
 and tests keep the same entry point. v2 (non-Latin / multilingual) is opt-in via
-``DATASET_V2_PATH``.
+``DATASET_V2_PATH``. The Netherlands companion set is opt-in via
+``DATASET_NL_PATH`` and does not replace v1 or v2.
 """
 from __future__ import annotations
 
@@ -25,6 +26,10 @@ DEFAULT_DATASET_PATH = (
 DATASET_V2_PATH = (
     Path(__file__).resolve().parents[2]
     / "fixtures" / "eval" / "independent_places_v2.json"
+)
+DATASET_NL_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "fixtures" / "eval" / "independent_places_nl.json"
 )
 
 
