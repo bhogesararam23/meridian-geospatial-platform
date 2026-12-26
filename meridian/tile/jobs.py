@@ -622,9 +622,17 @@ def _tile_assemble(ctx, tmp_paths: list) -> dict:
         # tile_tilesets.manifest.bounds for /v1/data/coverage.
         acc_by_z: dict[int, list[float]] = {}
         webmerc = matrix.matrix_id == "webmerc"
+        import mapbox_vector_tile as mvt
+        layer_ids: set[str] = set()
         for tid, mvt_bytes in _kway_merge_parts(
                 _verified_part_datas(ordered)):
             w.write_tile(tid, gzip.compress(mvt_bytes, mtime=0))
+            try:
+                layer_ids.update(mvt.decode(mvt_bytes).keys())
+            except Exception:
+                # A corrupt tile is caught later by checksum/activation;
+                # layer discovery must not invent names.
+                pass
             z2, x2, y2 = tileid_to_zxy(tid)
             zooms_seen.add(z2)
             total += 1
@@ -675,6 +683,7 @@ def _tile_assemble(ctx, tmp_paths: list) -> dict:
                 "build_version": BUILD_VERSION,
                 "geom_prep_version": tgeom.GEOM_PREP_VERSION,
                 "licence_domains": domains,
+                "layers": sorted(layer_ids),
                 "attribution": licence.get("attribution", ""),
                 "tile_count": total,
                 # NOTE: no workflow/build ids here — the archive must be
@@ -696,6 +705,7 @@ def _tile_assemble(ctx, tmp_paths: list) -> dict:
         results[mid] = {"matrix": mid, "locator": str(ref),
                         "sha256": ref.sha256, "tile_count": total,
                         "zooms": zs, "bounds": bounds,
+                        "layers": sorted(layer_ids),
                         **accounting}
 
     build_result = {"release_id": release_id, "release_key": rkey,

@@ -126,6 +126,10 @@ class TileJobsTest(unittest.TestCase):
         from pmtiles import reader as pmr
         tiles = list(pmr.all_tiles(MemorySource(data)))
         self.assertGreater(len(tiles), 0)
+        man = self.conn.execute(
+            "SELECT manifest FROM tile_tilesets WHERE tileset_key=%s",
+            (tkey,)).fetchone()[0]
+        self.assertTrue(man.get("layers"), man)
 
     def test_multizoom_archive_contains_every_zoom(self):
         """GEO-0011/A regression: the assemble stage must merge ALL

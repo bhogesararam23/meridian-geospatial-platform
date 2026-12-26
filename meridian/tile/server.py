@@ -108,7 +108,7 @@ def tilejson(tileset_key: str):
         "attribution": (man or {}).get("licence_domains") and
         "Meridian — see tileset manifest for licence domains" or "Meridian",
         "scheme": "xyz",
-        "vector_layers": _vector_layers(man),
+        "vector_layers": _vector_layers(man, loc),
     }
 
 
@@ -122,11 +122,61 @@ def _matrix_lonlat_bounds(matrix) -> list[float]:
     return [-180.0, -90.0, 180.0, -60.0]
 
 
-def _vector_layers(man: dict) -> list[dict]:
+def _discover_archive_layers(locator: str) -> list[str]:
+    """Read MVT layer ids from a published PMTiles archive.
+
+    Workflow-assembled tilesets historically stored an empty ``layers``
+    list. Serving then advertised a synthetic ``feature`` layer that the
+    renderer could not match, so polygons never drew. Discovery uses
+    actual tile bytes and never invents class names.
+    """
+    import gzip
+    import mapbox_vector_tile as mvt
+    from pmtiles.reader import Reader, all_tiles
+
+    from ..region.subset import open_pmtiles_bytes
+    from ..storage import _local_path
+
+    found: set[str] = set()
+    fh = None
+    try:
+        if locator.startswith("s3://"):
+            from pmtiles.reader import MemorySource
+            get_bytes = MemorySource(read_ref(locator))
+            Reader(get_bytes)
+            tile_iter = all_tiles(get_bytes)
+        else:
+            path = _local_path(locator)
+            fh = open(path, "rb")
+            with open_pmtiles_bytes(fh) as get_bytes:
+                Reader(get_bytes)
+                tile_iter = list(all_tiles(get_bytes))
+        for _zxy, payload in tile_iter:
+            raw = payload
+            if raw[:2] == b"\x1f\x8b":
+                raw = gzip.decompress(raw)
+            try:
+                found.update(mvt.decode(raw).keys())
+            except Exception:
+                continue
+            if found:
+                break
+    except Exception:
+        return []
+    finally:
+        if fh is not None:
+            fh.close()
+    return sorted(found)
+
+
+def _vector_layers(man: dict, locator: str | None = None) -> list[dict]:
     """Layer ids recorded at build time (sanitized entity classes)."""
     import re
+    classes = list((man or {}).get("layers") or [])
+    if not classes and locator:
+        classes = _discover_archive_layers(locator)
     out = []
-    for cls in (man or {}).get("layers") or []:
+    for cls in classes:
         n = re.sub(r"[^A-Za-z0-9_-]", "_", cls)[:64] or "feature"
         out.append({"id": n, "fields": {"name": "string",
                                        "public_id": "string"}})
