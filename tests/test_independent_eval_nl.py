@@ -21,10 +21,10 @@ from meridian.search.independent_eval import (  # noqa: E402
 )
 from meridian.search.normalize import fold_text  # noqa: E402
 
-# Frozen hashes of the unchanged v1/v2 fixtures as observed on origin/main
-# 13c5e81592388d2fb2eda0a04cdcb172ed42357d.
-_V1_SHA256 = "4318b8a666820e6099061511dab64721ee7c8ef81443cd6e2868370b36fa14cb"
-_V2_SHA256 = "408f530555be4e2f4a0f5b5c3ebb0398b3820e4ae299e1a90258a2bf0a5a0b49"
+# Frozen LF hashes of the unchanged v1/v2 fixtures. Windows checkouts may
+# store CRLF; hash the newline-normalized bytes so CI and local agree.
+_V1_SHA256 = "86961f7628aa830ae7b73ea79c4323eb2a85c02161397ba383e97522c9e17d56"
+_V2_SHA256 = "f3e1e1ae1be30fc739c38b3d67a36be9d1e9d8b236415b1823a6552d69011b74"
 
 _REQUIRED_CATEGORIES = {
     "exact",
@@ -267,7 +267,8 @@ def _corpus_search(query: str, country_filter: str | None) -> list[dict]:
 
 
 def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    data = path.read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 class IndependentEvalNlTest(unittest.TestCase):
