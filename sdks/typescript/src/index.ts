@@ -315,6 +315,46 @@ export interface CoverageDimensions {
   [k: string]: unknown;
 }
 
+export interface CoverageCadenceDataset {
+  dataset_id?: string;
+  status?: string;
+  observed_at?: string | null;
+  cadence?: string | null;
+  /** ``not_performed`` when the gateway classified registered dates only. */
+  probe?: string;
+  [k: string]: unknown;
+}
+
+export interface CoverageCadenceFreshness {
+  status?: string;
+  summary?: Record<string, number>;
+  datasets?: CoverageCadenceDataset[];
+  note?: string;
+  [k: string]: unknown;
+}
+
+export interface CoverageSnapshotDataset {
+  dataset_id?: string;
+  state?: string;
+  last_check?: string | null;
+  [k: string]: unknown;
+}
+
+export interface CoverageSnapshotFreshness {
+  /** ``unknown`` when no snapshot checks are recorded. */
+  status?: string;
+  datasets?: CoverageSnapshotDataset[];
+  summary?: Record<string, number>;
+  note?: string;
+  [k: string]: unknown;
+}
+
+export interface CoverageFreshness {
+  cadence?: CoverageCadenceFreshness;
+  snapshots?: CoverageSnapshotFreshness;
+  [k: string]: unknown;
+}
+
 /** ``GET /v1/data/coverage`` including measured dimensions. */
 export interface CoverageReport {
   vector_tiles?: Array<Record<string, unknown>>;
@@ -324,7 +364,7 @@ export interface CoverageReport {
   states_vocabulary?: string[];
   dimensions?: CoverageDimensions;
   known_gaps?: string[];
-  freshness?: Record<string, unknown>;
+  freshness?: CoverageFreshness;
   [k: string]: unknown;
 }
 
@@ -996,7 +1036,8 @@ export class MeridianClient {
   }
 
   /** Family-level coverage summary (tiles, raster, routing, search)
-   *  plus measured dimensions and known gaps. */
+   *  plus measured dimensions, known gaps, and cadence/snapshot freshness.
+   *  ``independently_verified_datasets`` is not implied by licence verified. */
   coverage(signal?: AbortSignal): Promise<CoverageReport> {
     return this.get("/v1/data/coverage", undefined, signal);
   }

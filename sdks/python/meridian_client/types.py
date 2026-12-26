@@ -262,6 +262,41 @@ class CoverageDimensions(TypedDict, total=False):
     provenance: CoverageDimensionCounts
 
 
+class CoverageCadenceDataset(TypedDict, total=False):
+    dataset_id: str
+    status: str
+    observed_at: str | None
+    cadence: str | None
+    probe: str
+
+
+class CoverageCadenceFreshness(TypedDict, total=False):
+    """Cadence classification from registered dates. ``probe`` is not a live check."""
+    status: str
+    summary: dict[str, int]
+    datasets: list[CoverageCadenceDataset]
+    note: str
+
+
+class CoverageSnapshotDataset(TypedDict, total=False):
+    dataset_id: str
+    state: str
+    last_check: str | None
+
+
+class CoverageSnapshotFreshness(TypedDict, total=False):
+    """Latest recorded snapshot checks. Missing probes stay unknown, not current."""
+    status: str
+    datasets: list[CoverageSnapshotDataset]
+    summary: dict[str, int]
+    note: str
+
+
+class CoverageFreshness(TypedDict, total=False):
+    cadence: CoverageCadenceFreshness
+    snapshots: CoverageSnapshotFreshness
+
+
 class CoverageReport(TypedDict, total=False):
     """``GET /v1/data/coverage`` payload, including measured dimensions."""
     vector_tiles: list[dict[str, Any]]
@@ -271,7 +306,7 @@ class CoverageReport(TypedDict, total=False):
     states_vocabulary: list[str]
     dimensions: CoverageDimensions
     known_gaps: list[str]
-    freshness: dict[str, Any]
+    freshness: CoverageFreshness
 
 
 def transparency_view(dataset: dict) -> dict:

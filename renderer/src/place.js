@@ -115,15 +115,19 @@ export function describeCoverage(cov) {
     } else if (addr) {
       lines.push(`Street-address coverage: ${addr}.`);
     }
-    const prov = dims.provenance?.state;
-    if (prov) {
-      lines.push(`Dataset provenance status: ${prov}.`);
-    }
+    const provenanceLine = describeProvenance(dims.provenance);
+    if (provenanceLine) lines.push(provenanceLine);
   }
   const freshness = cov.freshness && typeof cov.freshness === "object" ? cov.freshness : null;
   const cadence = freshness?.cadence;
   if (cadence && typeof cadence.status === "string" && cadence.status) {
     lines.push(`Dataset cadence status: ${cadence.status} (not a live probe).`);
+  }
+  const snapshots = freshness?.snapshots;
+  if (snapshots && typeof snapshots.status === "string" && snapshots.status) {
+    lines.push(
+      `Snapshot freshness status: ${snapshots.status}` +
+      " (missing probes are unknown, not current).");
   }
   const gaps = Array.isArray(cov.known_gaps) ? cov.known_gaps : [];
   for (const gap of gaps.slice(0, 3)) {
@@ -183,6 +187,28 @@ function ringFromCell(z, x, y) {
     [b.west, b.north], [b.west, b.south],
   ];
 }
+function describeProvenance(prov) {
+  if (!prov || typeof prov !== "object") return "";
+  const published = asCount(prov.published_datasets);
+  const verified = asCount(prov.independently_verified_datasets);
+  let state = typeof prov.state === "string" ? prov.state.trim() : "";
+  // Coverage "verified" is an independent-review claim. A zero or short
+  // independently_verified_datasets count cannot support that label.
+  if (state === "verified" && verified != null &&
+      (verified === 0 || (published != null && verified < published))) {
+    state = "incomplete";
+  }
+  if (!state && published == null && verified == null) return "";
+  if (published != null && verified != null) {
+    const status = state || "unknown";
+    return `Dataset provenance status: ${status}. ` +
+      `${verified.toLocaleString("en-US")} of ` +
+      `${published.toLocaleString("en-US")} published datasets independently verified.`;
+  }
+  if (state) return `Dataset provenance status: ${state}.`;
+  return "";
+}
+
 function tileLine(t) {
   const zoom = (t.min_zoom != null && t.max_zoom != null)
     ? `zoom ${t.min_zoom}–${t.max_zoom}` : "zoom range not recorded";

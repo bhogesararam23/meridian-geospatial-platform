@@ -442,15 +442,26 @@ test("coverage preserves search scope and dimension states", async () => {
     dimensions: {
       administrative: { state: "api_available", entity_count: 342 },
       streets_and_addresses: { state: "unavailable", address_count: 0 },
-      provenance: { state: "incomplete", independently_verified_datasets: 0 },
+      provenance: {
+        state: "incomplete",
+        published_datasets: 2,
+        independently_verified_datasets: 0,
+      },
     },
     known_gaps: ["No street-address points published in this stack."],
+    freshness: {
+      cadence: { status: "aging", datasets: [{ probe: "not_performed" }] },
+      snapshots: { status: "unknown", datasets: [] },
+    },
   }));
   const cov = await client(f).coverage();
   assert.equal(cov.search?.scope, "nl");
   assert.equal(cov.dimensions?.administrative?.state, "api_available");
   assert.equal(cov.dimensions?.streets_and_addresses?.state, "unavailable");
   assert.equal(cov.dimensions?.provenance?.state, "incomplete");
+  assert.equal(cov.dimensions?.provenance?.independently_verified_datasets, 0);
+  assert.equal(cov.freshness?.cadence?.status, "aging");
+  assert.equal(cov.freshness?.snapshots?.status, "unknown");
 });
 
 test("public types declare live geocode, dataset, and coverage fields", async () => {
@@ -458,7 +469,9 @@ test("public types declare live geocode, dataset, and coverage fields", async ()
   const src = await readFile(new URL("../src/index.ts", import.meta.url), "utf8");
   for (const field of ["entity_class", "admin1", "admin2",
                        "independently_verified", "dimensions",
-                       "streets_and_addresses", "AutocompleteResponse"]) {
+                       "streets_and_addresses", "AutocompleteResponse",
+                       "CoverageFreshness", "independently_verified_datasets",
+                       "snapshots"]) {
     assert.ok(src.includes(field), field);
   }
 });

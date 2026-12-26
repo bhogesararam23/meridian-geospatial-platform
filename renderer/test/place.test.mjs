@@ -75,14 +75,72 @@ test("coverage copy refuses to claim a world map", () => {
       provenance: { state: "verified" },
     },
     known_gaps: ["No street-address points published in this stack."],
-    freshness: { cadence: { status: "unknown" } },
+    freshness: {
+      cadence: { status: "unknown" },
+      snapshots: { status: "unknown" },
+    },
   });
   assert.match(multi.lines.join(" "), /Street-address points are unavailable/);
   assert.match(multi.lines.join(" "), /Administrative source records exist but are not published/);
   assert.match(multi.lines.join(" "), /Search source records exist but are not published/);
   assert.match(multi.lines.join(" "), /Dataset provenance status: verified/);
   assert.match(multi.lines.join(" "), /Dataset cadence status: unknown/);
+  assert.match(multi.lines.join(" "), /Snapshot freshness status: unknown/);
   assert.match(multi.lines.join(" "), /Limitation: No street-address points/);
+});
+
+test("coverage copy keeps independent review distinct from licence verified", () => {
+  const view = describeCoverage({
+    vector_tiles: [{ tileset_key: "nl", min_zoom: 0, max_zoom: 6, tile_count: 19 }],
+    routing: null,
+    search: { documents: 20, scope: "nl" },
+    raster_tiles: [],
+    dimensions: {
+      provenance: {
+        state: "incomplete",
+        published_datasets: 2,
+        independently_verified_datasets: 0,
+      },
+    },
+    freshness: {
+      cadence: { status: "aging" },
+      snapshots: { status: "unknown" },
+    },
+  });
+  const text = view.lines.join(" ");
+  assert.match(text, /0 of 2 published datasets independently verified/);
+  assert.match(text, /Dataset provenance status: incomplete/);
+  assert.doesNotMatch(text, /independently verified: yes/i);
+  assert.match(text, /Snapshot freshness status: unknown \(missing probes are unknown, not current\)/);
+
+  const dishonest = describeCoverage({
+    vector_tiles: [],
+    routing: null,
+    search: null,
+    raster_tiles: [],
+    dimensions: {
+      provenance: {
+        state: "verified",
+        published_datasets: 2,
+        independently_verified_datasets: 0,
+      },
+    },
+  });
+  const dishonestText = dishonest.lines.join(" ");
+  assert.match(dishonestText, /Dataset provenance status: incomplete/);
+  assert.match(dishonestText, /0 of 2 published datasets independently verified/);
+  assert.doesNotMatch(dishonestText, /Dataset provenance status: verified/);
+});
+
+test("missing freshness fields are omitted rather than invented", () => {
+  const view = describeCoverage({
+    vector_tiles: [], routing: null, search: null, raster_tiles: [],
+    dimensions: { provenance: { state: "unavailable" } },
+  });
+  const text = view.lines.join(" ");
+  assert.match(text, /Dataset provenance status: unavailable/);
+  assert.doesNotMatch(text, /Snapshot freshness status/);
+  assert.doesNotMatch(text, /independently verified/);
 });
 
 test("measured cells become rings and stay bounded", () => {

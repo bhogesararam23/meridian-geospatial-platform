@@ -394,7 +394,10 @@ class MeridianClient:
 
         Current gateways report search ``scope``/``scopes``, measured
         ``dimensions`` (administrative, streets/addresses, provenance),
-        and ``known_gaps``. The client does not fill missing dimensions.
+        ``known_gaps``, and ``freshness`` cadence/snapshot summaries.
+        ``dimensions.provenance.independently_verified_datasets`` is not
+        implied by licence ``verified``. The client does not fill missing
+        dimensions or freshness fields.
         """
         return self._get("/v1/data/coverage")
 

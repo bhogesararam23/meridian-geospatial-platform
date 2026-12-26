@@ -75,6 +75,9 @@ const gaps  = await mc.coverageAttribution({ zoom: 6, limit: 20 });
 
 // Source freshness per dataset.
 const fresh = await mc.freshness();
+const cov = await mc.coverage();
+// cov.freshness.cadence / cov.freshness.snapshots; missing snapshot probes stay unknown
+// cov.dimensions.provenance.independently_verified_datasets is not licence verified
 ```
 
 `coverageCells` / `coverageAttribution` need the `data:read` scope.

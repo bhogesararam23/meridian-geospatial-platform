@@ -475,6 +475,24 @@ class SearchAndCoverageContract(unittest.TestCase):
                 },
             },
             "known_gaps": ["No street-address points published in this stack."],
+            "freshness": {
+                "cadence": {
+                    "status": "aging",
+                    "summary": {"fresh": 0, "aging": 1, "stale": 0, "unknown": 1},
+                    "datasets": [{
+                        "dataset_id": "pdok-bestuurlijke-gebieden",
+                        "status": "aging",
+                        "probe": "not_performed",
+                    }],
+                    "note": "Cadence staleness from registered dataset dates; probe was not performed.",
+                },
+                "snapshots": {
+                    "status": "unknown",
+                    "datasets": [],
+                    "summary": {},
+                    "note": "No snapshot checks recorded; missing probes are unknown, not current.",
+                },
+            },
         }
         f = Fake((200, {}, payload))
         out = client(f).coverage()
@@ -486,8 +504,32 @@ class SearchAndCoverageContract(unittest.TestCase):
         self.assertEqual(
             out["dimensions"]["streets_and_addresses"]["state"], "unavailable")
         self.assertEqual(out["dimensions"]["provenance"]["state"], "incomplete")
+        self.assertEqual(
+            out["dimensions"]["provenance"]["independently_verified_datasets"], 0)
+        self.assertEqual(out["freshness"]["cadence"]["status"], "aging")
+        self.assertEqual(out["freshness"]["cadence"]["datasets"][0]["probe"],
+                         "not_performed")
+        self.assertEqual(out["freshness"]["snapshots"]["status"], "unknown")
         typed: CoverageReport = out
         self.assertEqual(typed["search"]["scopes"], ["nl"])
+        self.assertEqual(typed["freshness"]["snapshots"]["status"], "unknown")
+
+    def test_coverage_types_declare_freshness_and_independent_counts(self):
+        from meridian_client.types import (
+            CoverageDimensionCounts, CoverageFreshness, CoverageReport,
+        )
+        self.assertIn("independently_verified_datasets",
+                      CoverageDimensionCounts.__annotations__)
+        self.assertIn("published_datasets",
+                      CoverageDimensionCounts.__annotations__)
+        self.assertIn("cadence", CoverageFreshness.__annotations__)
+        self.assertIn("snapshots", CoverageFreshness.__annotations__)
+        self.assertIn("freshness", CoverageReport.__annotations__)
+        catalogue_src = (ROOT / "meridian/gateway/catalogue.py").read_text(
+            encoding="utf-8")
+        self.assertIn('"freshness"', catalogue_src)
+        self.assertIn("snapshot_freshness_summary", catalogue_src)
+        self.assertIn("independently_verified_datasets", catalogue_src)
 
     def test_sdk_types_cover_live_geocode_and_autocomplete_keys(self):
         from meridian_client.types import (

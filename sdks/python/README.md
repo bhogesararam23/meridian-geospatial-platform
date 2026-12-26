@@ -27,7 +27,9 @@ Search/geocode hits are documented as `GeocodeHit` (`entity_class`,
 `admin1`, `admin2` names). Autocomplete suggestions currently include
 `entity_class` and `admin1`; `admin2` is typed optionally and is not
 invented when absent. `coverage()` is documented as `CoverageReport`,
-including search `scope` and measured `dimensions`.
+including search `scope`, measured `dimensions`, and `freshness`
+cadence/snapshot summaries. Provenance `independently_verified_datasets`
+is not implied by licence status `verified`.
 
 Behaviour you can rely on (all covered by `tests/test_python_sdk.py`):
 
