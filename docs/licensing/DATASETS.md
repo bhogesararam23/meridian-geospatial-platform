@@ -2,7 +2,7 @@
 
 **Purpose:** Point at the machine-readable source cards and state the rules the code enforces. This is not a new legal opinion.
 
-**Last verified:** 2026-12-13.
+**Last verified:** 2026-12-13. GNIS, TIGER, and NAD admission rows corrected 2026-12-27 to match the cards; those datasets were not re-admitted.
 
 **Source of truth:** `source-manifests/datasets/*.json`. If this table and a card disagree, the card wins until the card is corrected.
 
@@ -20,7 +20,7 @@ Admission status on a card is the registry decision. It is not permission to cop
 | --- | --- | --- | --- | --- |
 | `geonames` | open | accepted | CC BY 4.0 | CC-BY-4.0 |
 | `natural-earth-10m-cultural` | open | accepted | Public Domain | CC0-1.0 |
-| `usgs-gnis` | open | accepted | Public Domain (US federal work) | CC0-1.0 |
+| `usgs-gnis` | open | candidate | Public Domain (US federal work) | CC0-1.0 |
 | `os-opendata-boundary-line` | open | accepted | Open Government Licence v3.0 | OGL-UK-3.0 |
 | `pdok-bgt` | open | accepted | CC0 1.0 | CC0-1.0 |
 | `bkg-basemap-de` | open | accepted | dl-de/by-2.0 | none |
@@ -28,7 +28,7 @@ Admission status on a card is the registry decision. It is not permission to cop
 | `sentinel-2-cogs` | open | accepted | Copernicus Sentinel legal notice | none |
 | `worldpop-global2` | open | accepted | CC BY 4.0 | CC-BY-4.0 |
 | `cop-dem-glo-30` | open | accepted | Copernicus DEM licence | none |
-| `census-tiger-line` | open | accepted_with_restrictions | Card says public domain, CC0-equivalent | CC0-1.0 |
+| `census-tiger-line` | open | candidate | Card says public domain, CC0-equivalent | CC0-1.0 |
 | `whosonfirst-places` | open | accepted_with_restrictions | CC0 1.0 | CC0-1.0 |
 | `nasadem` | open | accepted_with_restrictions | NASA/USGS LP DAAC terms | none |
 | `gsi-japan-demtile` | open | accepted_with_restrictions | PDL 1.0 | none |
@@ -37,6 +37,7 @@ Admission status on a card is the registry decision. It is not permission to cop
 | `geoscape-g-naf` | open | accepted_with_restrictions | G-NAF EULA, CC BY 4.0 baseline | CC-BY-4.0 |
 | `geoboundaries` | unclassified | candidate | Varies per unit | none |
 | `ibge-malhas-territoriais` | unclassified | candidate | Card says terms not yet located | none |
+| `usdot-nad` | open | candidate | U.S. Federal Public Domain (17 U.S.C. § 105) with publisher usage notice | CC0-1.0 |
 | `hdx-cod-ab-global` | unclassified | candidate | CC BY 3.0 IGO as stated by HDX | CC-BY-3.0-IGO |
 | `osm-planet` | osm | quarantined | ODbL 1.0 | ODbL-1.0 |
 | `overture-buildings` | osm | quarantined | ODbL, contains OSM-derived data | ODbL-1.0 |
@@ -45,7 +46,8 @@ Admission status on a card is the registry decision. It is not permission to cop
 
 ## Notes that are not new permissions
 
-- `census-tiger-line` sets `spdx_id` to `CC0-1.0` and `licence_url` to `https://www.census.gov/library/reference/code-lists.html`. That URL is a code-list page, not the Census copyright FAQ. The card's verification block says the copyright FAQ was read on 2026-12-02. Treat the SPDX id as the registry's label. This audit did not re-read the FAQ.
+- 2026-12-27 correction: `usgs-gnis`, `census-tiger-line`, and `usdot-nad` cards are `candidate` with `licence.verification.status` `unverified`. Older rows that listed GNIS as `accepted` and TIGER as `accepted_with_restrictions` did not match the cards. Cards win. This correction does not admit those datasets.
+- `census-tiger-line` sets `spdx_id` to `CC0-1.0` and `licence_url` to `https://www.census.gov/library/reference/code-lists.html`. That URL is a code-list page, not a Census copyright instrument. A 2026-12-27 re-fetch found the previously cited copyright URL `https://www.census.gov/about/policies/quality/copyright.html` TinyFish `bot_blocked` and HTTP `404`. Treat the SPDX id as the registry's label.
 - `ibge-malhas-territoriais` says the terms were not located. It stays `candidate` and `unclassified`. Do not publish it.
 - `gadm-boundaries` and `bhuvan-portal-data` are `rejected`. Do not ingest them to fill coverage.
 - `osm-planet` attribution on the card is `© OpenStreetMap contributors`. Quarantine means it is not mixed into an open-domain release.
