@@ -343,11 +343,14 @@ class GatewayHardeningTests(unittest.TestCase):
         cov = catalogue.coverage(self.conn)
         self.assertEqual(set(cov), {
             "vector_tiles", "raster_tiles", "routing", "search",
-            "states_vocabulary", "dimensions", "known_gaps",
+            "states_vocabulary", "dimensions", "known_gaps", "freshness",
         })
         self.assertEqual(cov["vector_tiles"], [])
         self.assertIsNone(cov["routing"])
         self.assertIsNone(cov["search"])
+        self.assertEqual(
+            cov["dimensions"]["streets_and_addresses"]["state"], "unavailable")
+        self.assertEqual(cov["freshness"]["snapshots"]["status"], "unknown")
 
     def test_coverage_cells_and_attribution_endpoints(self):
         """GEO-0011 M9-D: measured coverage endpoints — scope, shape and

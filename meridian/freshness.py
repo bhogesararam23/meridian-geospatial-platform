@@ -355,6 +355,42 @@ _CADENCE_DAYS: dict[str, int] = {
 }
 
 
+def dataset_cadence_staleness(record: dict | None, *, now=None) -> dict:
+    """Read-only cadence staleness from a registered dataset card.
+
+    Uses ``dates.last_updated`` or ``dates.published`` as the observation
+    timestamp and ``access.update_cadence`` (or ``dates.update_cadence``).
+    Missing timestamps or unknown cadences stay ``unknown``. This helper
+    never probes the network and never treats a missing check as current.
+    """
+    rec = record if isinstance(record, dict) else {}
+    dates = rec.get("dates") if isinstance(rec.get("dates"), dict) else {}
+    access = rec.get("access") if isinstance(rec.get("access"), dict) else {}
+    observed = dates.get("last_updated") or dates.get("published")
+    cadence = access.get("update_cadence") or dates.get("update_cadence")
+    cadence_s = cadence.strip().lower() if isinstance(cadence, str) else None
+    # Cards sometimes store phrases such as "annual municipal..."; take the
+    # first token only when it is a known cadence word.
+    if cadence_s and cadence_s not in _CADENCE_DAYS:
+        token = cadence_s.split()[0] if cadence_s.split() else ""
+        cadence_s = token if token in _CADENCE_DAYS else cadence_s
+    result = evaluate_staleness(
+        str(observed) if observed else None, cadence_s, now=now)
+    return {
+        "status": result.get("status") or "unknown",
+        "age_days": result.get("age_days"),
+        "threshold_days": result.get("threshold_days"),
+        "warning": result.get("warning"),
+        "observed_at": observed or None,
+        "cadence": cadence if isinstance(cadence, str) else None,
+        "probe": "not_performed",
+        "note": (
+            "Cadence classification from registered dates only; "
+            "not a live upstream probe."
+        ),
+    }
+
+
 def evaluate_staleness(
     observed_at: str | None,
     cadence: str | None,
