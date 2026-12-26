@@ -340,10 +340,9 @@ def _deep_check(zf, c: dict, bounds: dict | None, errors: list) -> None:
             for chunk in iter(lambda: src.read(1 << 20), b""):
                 dst.write(chunk)
         if c["kind"] == "vector_tiles":
-            from pmtiles.reader import Reader, MmapSource, all_tiles
+            from pmtiles.reader import Reader, all_tiles
             n = 0
-            with open(p, "rb") as f:
-                gb = MmapSource(f)
+            with open(p, "rb") as f, sub.open_pmtiles_bytes(f) as gb:
                 hdr = Reader(gb).header()
                 for (z, x, y), _ in all_tiles(gb):
                     n += 1

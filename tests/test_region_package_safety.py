@@ -128,6 +128,38 @@ class RegionPackageSafetyTest(unittest.TestCase):
             with self.assertRaises(PackageSecurityError):
                 extract_package_safe(pkg, Path(td) / "out", max_total_bytes=32 * 1024)
 
+    def test_deep_verify_closes_pmtiles_mmap_before_temp_cleanup(self):
+        """Windows cannot delete a still-mapped PMTiles extract (WinError 32)."""
+        src = ROOT / "renderer" / "fixtures" / "sample.pmtiles"
+        payload = src.read_bytes()
+        sha = hashlib.sha256(payload).hexdigest()
+        manifest = {
+            "schema_version": "2.0",
+            "subset": True,
+            "bounds": {"west": -180, "south": -85, "east": 180, "north": 85},
+            "contents": [{
+                "kind": "vector_tiles",
+                "id": "sample",
+                "arcname": "vector/sample.pmtiles",
+                "sha256": sha,
+                "size_bytes": len(payload),
+                "subset": True,
+                "tile_count": 5,
+                "min_zoom": 0,
+                "max_zoom": 1,
+            }],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            pkg = Path(td) / "sample.mrregion"
+            _make_pkg(pkg, {"vector/sample.pmtiles": payload}, manifest)
+            v = verify_package(pkg, deep=True)
+            self.assertTrue(v["ok"], v["errors"])
+            # If the mmap is still open, Windows refuses to remove the
+            # extracted member when this TemporaryDirectory exits.
+            leftover = Path(td) / "after-verify.txt"
+            leftover.write_text("ok", encoding="utf-8")
+            self.assertTrue(leftover.is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

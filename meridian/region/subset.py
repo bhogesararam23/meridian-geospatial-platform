@@ -13,9 +13,29 @@ from __future__ import annotations
 import gzip  # noqa: F401  (tiles stay compressed; kept for clarity)
 import hashlib
 import math
+import mmap
 import os
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+
+
+@contextmanager
+def open_pmtiles_bytes(fileobj) -> Iterator:
+    """Yield a PMTiles get_bytes callable and always close the mmap.
+
+    ``pmtiles.reader.MmapSource`` never closes its mapping. On Windows
+    that leaves the file locked, so TemporaryDirectory cleanup fails
+    with WinError 32 during deep `.mrregion` verification.
+    """
+    mapping = mmap.mmap(fileobj.fileno(), 0, access=mmap.ACCESS_READ)
+    try:
+        def get_bytes(offset, length):
+            return mapping[offset:offset + length]
+        yield get_bytes
+    finally:
+        mapping.close()
 
 WEBMERC_MAX_LAT = 85.0511287798066
 
@@ -63,7 +83,7 @@ def subset_pmtiles(src: str | Path, bounds, out: str | Path) -> dict:
     """Write a PMTiles archive holding only tiles that intersect
     `bounds`. Returns facts about the subset (tile counts per zoom,
     source/destination sha256). Web-Mercator archives only."""
-    from pmtiles.reader import Reader, MmapSource, all_tiles
+    from pmtiles.reader import Reader, all_tiles
     from pmtiles.tile import zxy_to_tileid, Compression, TileType  # noqa
     from pmtiles.writer import Writer
 
@@ -73,23 +93,23 @@ def subset_pmtiles(src: str | Path, bounds, out: str | Path) -> dict:
     kept: dict[int, int] = {}
     total_src = 0
     with open(src, "rb") as f_in, open(out, "wb") as f_out:
-        get_bytes = MmapSource(f_in)
-        rd = Reader(get_bytes)
-        header, meta = rd.header(), dict(rd.metadata())
-        m = (meta.get("meridian") or {})
-        if m.get("matrix") not in (None, "webmerc"):
-            raise ValueError(
-                f"spatial subsetting supports webmerc archives only "
-                f"(matrix={m.get('matrix')!r})")
-        w = Writer(f_out)
-        for (z, x, y), data in all_tiles(get_bytes):
-            total_src += 1
-            if not _intersects(tile_bounds_deg(z, x, y), b):
-                continue
-            w.write_tile(zxy_to_tileid(z, x, y), data)
-            kept[z] = kept.get(z, 0) + 1
-        if not kept:
-            raise ValueError("no tiles intersect the region bounds")
+        with open_pmtiles_bytes(f_in) as get_bytes:
+            rd = Reader(get_bytes)
+            header, meta = rd.header(), dict(rd.metadata())
+            m = (meta.get("meridian") or {})
+            if m.get("matrix") not in (None, "webmerc"):
+                raise ValueError(
+                    f"spatial subsetting supports webmerc archives only "
+                    f"(matrix={m.get('matrix')!r})")
+            w = Writer(f_out)
+            for (z, x, y), data in all_tiles(get_bytes):
+                total_src += 1
+                if not _intersects(tile_bounds_deg(z, x, y), b):
+                    continue
+                w.write_tile(zxy_to_tileid(z, x, y), data)
+                kept[z] = kept.get(z, 0) + 1
+            if not kept:
+                raise ValueError("no tiles intersect the region bounds")
         zs = sorted(kept)
         clip = {"west": max(b["west"], -180.0),
                 "east": min(b["east"], 180.0),
