@@ -80,10 +80,6 @@ def card_independently_verified(rec: dict) -> bool:
     return str(ver.get("status") or "") == "independently_verified"
 
 
-def _sql_in_list(values: tuple[str, ...]) -> str:
-    return ",".join("'" + v.replace("'", "") + "'" for v in values)
-
-
 def list_datasets(conn) -> list[dict]:
     """Datasets eligible for distribution — admission_status accepted or
     accepted_with_restrictions only (quarantined/rejected/candidate
@@ -174,26 +170,27 @@ def measure_coverage_inputs(conn) -> dict:
     source records, and the public dataset catalogue. Missing tables or
     empty stacks yield zeros — never invented coverage.
 
-    Entity-class IN lists are taken from
+    Entity-class filters are bound as parameters from
     ``meridian.coverage.ADMIN_ENTITY_CLASSES`` /
     ``ADDRESS_ENTITY_CLASSES``.
     """
     from ..coverage import ADDRESS_ENTITY_CLASSES, ADMIN_ENTITY_CLASSES
 
-    admin_in = _sql_in_list(ADMIN_ENTITY_CLASSES)
-    address_in = _sql_in_list(ADDRESS_ENTITY_CLASSES)
+    admin_classes = [c.lower() for c in ADMIN_ENTITY_CLASSES]
+    address_classes = [c.lower() for c in ADDRESS_ENTITY_CLASSES]
     admin_entity_count = _scalar_count(
         conn,
         "SELECT count(*) FROM entities"
         " WHERE lifecycle_status='active' AND ("
-        f" lower(entity_class) IN ({admin_in})"
+        " lower(entity_class) = ANY(%s)"
         " OR lower(entity_class) LIKE %s)",
-        ("%admin%",))
+        (admin_classes, "%admin%"))
     address_count = _scalar_count(
         conn,
         "SELECT count(*) FROM entities"
         " WHERE lifecycle_status='active'"
-        f" AND lower(entity_class) IN ({address_in})")
+        " AND lower(entity_class) = ANY(%s)",
+        (address_classes,))
     staged_only_count = _scalar_count(
         conn, "SELECT count(*) FROM source_records")
     staged_admin_count = _scalar_count(
@@ -216,9 +213,9 @@ def measure_coverage_inputs(conn) -> dict:
         "   ON g.generation_id = d.generation_id"
         " WHERE g.status='active' AND ("
         "  d.feature_type IN ('country','region')"
-        f"  OR lower(d.entity_class) IN ({admin_in})"
+        "  OR lower(d.entity_class) = ANY(%s)"
         "  OR lower(d.entity_class) LIKE %s)",
-        ("%admin%",))
+        (admin_classes, "%admin%"))
     address_search_doc_count = _scalar_count(
         conn,
         "SELECT count(*) FROM search_documents d"
@@ -226,7 +223,8 @@ def measure_coverage_inputs(conn) -> dict:
         "   ON g.generation_id = d.generation_id"
         " WHERE g.status='active' AND ("
         "  d.feature_type IN ('address')"
-        f"  OR lower(d.entity_class) IN ({address_in}))")
+        "  OR lower(d.entity_class) = ANY(%s))",
+        (address_classes,))
 
     published = list_datasets(conn)
     verified = sum(1 for d in published if d.get("independently_verified"))
@@ -287,8 +285,10 @@ def cadence_freshness_summary(published: list[dict]) -> dict:
     summary = {"fresh": 0, "aging": 0, "stale": 0, "unknown": 0}
     datasets = []
     for ds in published:
-        stale = ds.get("staleness") if isinstance(ds.get("staleness"), dict) else {}
-        status = stale.get("status") if stale.get("status") in summary else "unknown"
+        stale_raw = ds.get("staleness")
+        stale = stale_raw if isinstance(stale_raw, dict) else {}
+        status_raw = stale.get("status")
+        status = status_raw if isinstance(status_raw, str) and status_raw in summary else "unknown"
         summary[status] = summary.get(status, 0) + 1
         datasets.append({
             "dataset_id": ds.get("dataset_id"),

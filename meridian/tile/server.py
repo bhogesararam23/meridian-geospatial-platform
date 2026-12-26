@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from datetime import date
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -24,6 +25,8 @@ from fastapi.responses import Response, FileResponse
 from ..db import connect
 from ..storage import open_store_from_locator, read_ref
 from .matrix import MATRICES
+
+_log = logging.getLogger(__name__)
 
 app = FastAPI(title="Meridian Tile Server", version="0.1.0")
 app.add_middleware(
@@ -155,10 +158,15 @@ def _discover_archive_layers(locator: str) -> list[str]:
             raw = payload
             if raw[:2] == b"\x1f\x8b":
                 raw = gzip.decompress(raw)
+            decoded_layers = None
             try:
-                found.update(mvt.decode(raw).keys())
-            except Exception:
-                continue
+                decoded_layers = mvt.decode(raw)
+            except Exception as exc:
+                _log.warning(
+                    "MVT layer discovery skipped an undecodable tile: %s",
+                    exc)
+            if decoded_layers:
+                found.update(decoded_layers.keys())
             if found:
                 break
     except Exception:

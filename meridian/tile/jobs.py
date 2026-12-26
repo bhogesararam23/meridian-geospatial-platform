@@ -31,6 +31,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import logging
 import os
 import struct
 import tempfile
@@ -38,6 +39,8 @@ import time
 
 from ..workflow.engine import StageDef
 from ..workflow.errors import PermanentError, RetryableError
+
+_log = logging.getLogger(__name__)
 
 PART_MAGIC = b"MERPT1\x00"
 PART_VERSION = 1
@@ -627,12 +630,16 @@ def _tile_assemble(ctx, tmp_paths: list) -> dict:
         for tid, mvt_bytes in _kway_merge_parts(
                 _verified_part_datas(ordered)):
             w.write_tile(tid, gzip.compress(mvt_bytes, mtime=0))
+            decoded_layers = None
             try:
-                layer_ids.update(mvt.decode(mvt_bytes).keys())
-            except Exception:
+                decoded_layers = mvt.decode(mvt_bytes)
+            except Exception as exc:
                 # A corrupt tile is caught later by checksum/activation;
                 # layer discovery must not invent names.
-                pass
+                _log.warning(
+                    "MVT layer discovery skipped tile %s: %s", tid, exc)
+            if decoded_layers is not None:
+                layer_ids.update(decoded_layers.keys())
             z2, x2, y2 = tileid_to_zxy(tid)
             zooms_seen.add(z2)
             total += 1

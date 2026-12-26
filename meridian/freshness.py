@@ -364,8 +364,10 @@ def dataset_cadence_staleness(record: dict | None, *, now=None) -> dict:
     never probes the network and never treats a missing check as current.
     """
     rec = record if isinstance(record, dict) else {}
-    dates = rec.get("dates") if isinstance(rec.get("dates"), dict) else {}
-    access = rec.get("access") if isinstance(rec.get("access"), dict) else {}
+    dates_raw = rec.get("dates")
+    access_raw = rec.get("access")
+    dates = dates_raw if isinstance(dates_raw, dict) else {}
+    access = access_raw if isinstance(access_raw, dict) else {}
     observed = dates.get("last_updated") or dates.get("published")
     cadence = access.get("update_cadence") or dates.get("update_cadence")
     cadence_s = cadence.strip().lower() if isinstance(cadence, str) else None

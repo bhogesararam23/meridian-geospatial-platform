@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from meridian.coverage import (  # noqa: E402
-    ADMIN_ENTITY_CLASSES, COVERAGE_STATES, classify_coverage_dimensions)
+    ADDRESS_ENTITY_CLASSES, ADMIN_ENTITY_CLASSES, COVERAGE_STATES,
+    classify_coverage_dimensions)
 from meridian.freshness import dataset_cadence_staleness  # noqa: E402
 from meridian.gateway.catalogue import (  # noqa: E402
     card_independently_verified, coverage, list_datasets)
@@ -191,10 +192,12 @@ class _FakeCoverageConn:
         self.datasets = list(datasets or [])
         self.snapshot_rows = list(snapshot_rows or [])
         self.sqls: list[str] = []
+        self.params: list[tuple] = []
 
     def execute(self, sql, params=()):
         text = " ".join(sql.split())
         self.sqls.append(text)
+        self.params.append(tuple(params) if params else ())
         if "FROM tile_tilesets" in text:
             return _FakeCoverageCursor([])
         if "FROM raster_tilesets" in text:
@@ -211,7 +214,7 @@ class _FakeCoverageConn:
         if "FROM dataset_releases" in text:
             return _FakeCoverageCursor([(0,)])
         if "FROM entities" in text:
-            if "address_point" in text:
+            if _bound_address_classes(params):
                 return _FakeCoverageCursor([(self.address_entities,)])
             return _FakeCoverageCursor([(self.admin_entities,)])
         if "FROM source_records sr" in text:
@@ -219,10 +222,19 @@ class _FakeCoverageConn:
         if "FROM source_records" in text:
             return _FakeCoverageCursor([(self.staged,)])
         if "FROM search_documents" in text:
-            if "address_point" in text:
+            if _bound_address_classes(params):
                 return _FakeCoverageCursor([(self.address_docs,)])
             return _FakeCoverageCursor([(self.admin_docs,)])
         return _FakeCoverageCursor([])
+
+
+def _bound_address_classes(params) -> bool:
+    if not params:
+        return False
+    classes = params[0]
+    if not isinstance(classes, (list, tuple)):
+        return False
+    return bool(set(classes) & set(ADDRESS_ENTITY_CLASSES))
 
 
 class MeasuredCoverageEndpointTest(unittest.TestCase):
@@ -254,14 +266,21 @@ class MeasuredCoverageEndpointTest(unittest.TestCase):
     def test_admin_sql_includes_boundary_entity_class(self):
         conn = _FakeCoverageConn(admin_entities=342, admin_docs=342)
         coverage(conn)
-        admin_sql = [s for s in conn.sqls if "FROM entities" in s
-                     and "address_point" not in s]
-        self.assertTrue(admin_sql)
-        self.assertIn("'boundary'", admin_sql[0])
-        search_sql = [s for s in conn.sqls if "FROM search_documents" in s
-                      and "address_point" not in s]
-        self.assertTrue(search_sql)
-        self.assertIn("'boundary'", search_sql[0])
+        admin_calls = [
+            (sql, params) for sql, params in zip(
+                conn.sqls, conn.params, strict=True)
+            if "FROM entities" in sql and not _bound_address_classes(params)
+        ]
+        self.assertTrue(admin_calls)
+        self.assertIn("boundary", admin_calls[0][1][0])
+        search_calls = [
+            (sql, params) for sql, params in zip(
+                conn.sqls, conn.params, strict=True)
+            if "FROM search_documents" in sql
+            and not _bound_address_classes(params)
+        ]
+        self.assertTrue(search_calls)
+        self.assertIn("boundary", search_calls[0][1][0])
 
     def test_published_unreviewed_datasets_are_not_provenance_verified(self):
         pdok = json.loads(
