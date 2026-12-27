@@ -52,6 +52,9 @@ ADDRESS_ENTITY_CLASSES = (
     "address",
     "address_point",
 )
+BUILDING_ENTITY_CLASSES = (
+    "building",
+)
 ADMIN_SEARCH_FEATURE_TYPES = ("country", "region")
 ADDRESS_SEARCH_FEATURE_TYPES = ("address",)
 
@@ -66,6 +69,9 @@ def classify_coverage_dimensions(
     address_search_doc_count: int = 0,
     admin_entity_count: int = 0,
     admin_search_doc_count: int = 0,
+    building_count: int = 0,
+    building_search_doc_count: int = 0,
+    staged_building_count: int = 0,
     staged_only_count: int = 0,
     staged_admin_count: int | None = None,
     published_dataset_count: int = 0,
@@ -126,6 +132,20 @@ def classify_coverage_dimensions(
         addr_state = "unavailable"
         gaps.append("No street-address points published in this stack.")
 
+    if int(building_search_doc_count) > 0:
+        building_state = "api_available"
+    elif int(building_count) > 0:
+        building_state = "published"
+        gaps.append(
+            "Building footprints are published but unnamed, so they are "
+            "not searchable.")
+    elif int(staged_building_count) > 0:
+        building_state = "exists"
+        gaps.append(
+            "Building source records exist but are not published.")
+    else:
+        building_state = "unavailable"
+
     if int(admin_search_doc_count) > 0:
         admin_state = "api_available"
     elif int(admin_entity_count) > 0:
@@ -165,6 +185,12 @@ def classify_coverage_dimensions(
                 "state": addr_state,
                 "address_count": int(address_count),
                 "search_doc_count": int(address_search_doc_count),
+            },
+            "buildings": {
+                "state": building_state,
+                "entity_count": int(building_count),
+                "search_doc_count": int(building_search_doc_count),
+                "staged_count": int(staged_building_count),
             },
             "roads_and_routing": {
                 "state": routing_state,

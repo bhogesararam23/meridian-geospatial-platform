@@ -89,6 +89,21 @@ test("coverage copy refuses to claim a world map", () => {
   assert.match(multi.lines.join(" "), /Limitation: No street-address points/);
 });
 
+test("coverage copy reports unnamed published buildings honestly", () => {
+  const view = describeCoverage({
+    vector_tiles: [{ tileset_key: "nl", min_zoom: 0, max_zoom: 8, tile_count: 44 }],
+    routing: null,
+    search: { documents: 20, scope: "nl" },
+    raster_tiles: [],
+    dimensions: {
+      buildings: { state: "published", entity_count: 80, search_doc_count: 0 },
+    },
+  });
+  const text = view.lines.join(" ");
+  assert.match(text, /Building footprints are published \(80\) but unnamed, so they are not searchable/);
+  assert.doesNotMatch(text, /Building coverage: api_available/);
+});
+
 test("coverage copy keeps independent review distinct from licence verified", () => {
   const view = describeCoverage({
     vector_tiles: [{ tileset_key: "nl", min_zoom: 0, max_zoom: 6, tile_count: 19 }],

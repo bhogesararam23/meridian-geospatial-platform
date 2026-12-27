@@ -308,6 +308,7 @@ export interface CoverageDimensions {
   administrative?: CoverageDimension;
   search?: CoverageDimension;
   streets_and_addresses?: CoverageDimension;
+  buildings?: CoverageDimension;
   roads_and_routing?: CoverageDimension;
   vector_tiles?: CoverageDimension;
   raster?: CoverageDimension;

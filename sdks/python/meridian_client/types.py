@@ -256,6 +256,7 @@ class CoverageDimensions(TypedDict, total=False):
     administrative: CoverageDimensionCounts
     search: CoverageDimensionCounts
     streets_and_addresses: CoverageDimensionCounts
+    buildings: CoverageDimensionCounts
     roads_and_routing: CoverageDimensionCounts
     vector_tiles: CoverageDimensionCounts
     raster: CoverageDimensionCounts

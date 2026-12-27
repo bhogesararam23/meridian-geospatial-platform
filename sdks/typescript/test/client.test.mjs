@@ -469,7 +469,7 @@ test("public types declare live geocode, dataset, and coverage fields", async ()
   const src = await readFile(new URL("../src/index.ts", import.meta.url), "utf8");
   for (const field of ["entity_class", "admin1", "admin2",
                        "independently_verified", "dimensions",
-                       "streets_and_addresses", "AutocompleteResponse",
+                       "streets_and_addresses", "buildings", "AutocompleteResponse",
                        "CoverageFreshness", "independently_verified_datasets",
                        "snapshots"]) {
     assert.ok(src.includes(field), field);

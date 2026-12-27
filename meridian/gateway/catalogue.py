@@ -174,10 +174,12 @@ def measure_coverage_inputs(conn) -> dict:
     ``meridian.coverage.ADMIN_ENTITY_CLASSES`` /
     ``ADDRESS_ENTITY_CLASSES``.
     """
-    from ..coverage import ADDRESS_ENTITY_CLASSES, ADMIN_ENTITY_CLASSES
+    from ..coverage import (
+        ADDRESS_ENTITY_CLASSES, ADMIN_ENTITY_CLASSES, BUILDING_ENTITY_CLASSES)
 
     admin_classes = [c.lower() for c in ADMIN_ENTITY_CLASSES]
     address_classes = [c.lower() for c in ADDRESS_ENTITY_CLASSES]
+    building_classes = [c.lower() for c in BUILDING_ENTITY_CLASSES]
     admin_entity_count = _scalar_count(
         conn,
         "SELECT count(*) FROM entities"
@@ -191,6 +193,12 @@ def measure_coverage_inputs(conn) -> dict:
         " WHERE lifecycle_status='active'"
         " AND lower(entity_class) = ANY(%s)",
         (address_classes,))
+    building_count = _scalar_count(
+        conn,
+        "SELECT count(*) FROM entities"
+        " WHERE lifecycle_status='active'"
+        " AND lower(entity_class) = ANY(%s)",
+        (building_classes,))
     staged_only_count = _scalar_count(
         conn, "SELECT count(*) FROM source_records")
     staged_admin_count = _scalar_count(
@@ -206,6 +214,13 @@ def measure_coverage_inputs(conn) -> dict:
         "              'admin_boundary_level_0','admin_boundary_level_1',"
         "              'admin_boundary_level_2']"
         " )")
+    staged_building_count = _scalar_count(
+        conn,
+        "SELECT count(*) FROM source_records sr"
+        " JOIN datasets d ON d.dataset_id = sr.dataset_id"
+        " WHERE COALESCE(d.record->>'admission_status','') IN"
+        " ('accepted','accepted_with_restrictions')"
+        " AND COALESCE(d.record->'feature_classes','[]'::jsonb) ? 'building'")
     admin_search_doc_count = _scalar_count(
         conn,
         "SELECT count(*) FROM search_documents d"
@@ -225,16 +240,27 @@ def measure_coverage_inputs(conn) -> dict:
         "  d.feature_type IN ('address')"
         "  OR lower(d.entity_class) = ANY(%s))",
         (address_classes,))
+    building_search_doc_count = _scalar_count(
+        conn,
+        "SELECT count(*) FROM search_documents d"
+        " JOIN search_index_generations g"
+        "   ON g.generation_id = d.generation_id"
+        " WHERE g.status='active'"
+        " AND lower(d.entity_class) = ANY(%s)",
+        (building_classes,))
 
     published = list_datasets(conn)
     verified = sum(1 for d in published if d.get("independently_verified"))
     return {
         "admin_entity_count": admin_entity_count,
         "address_count": address_count,
+        "building_count": building_count,
         "staged_only_count": staged_only_count,
         "staged_admin_count": staged_admin_count,
+        "staged_building_count": staged_building_count,
         "admin_search_doc_count": admin_search_doc_count,
         "address_search_doc_count": address_search_doc_count,
+        "building_search_doc_count": building_search_doc_count,
         "published_dataset_count": len(published),
         "independently_verified_datasets": verified,
         "published_datasets": published,
@@ -531,6 +557,9 @@ def coverage(conn) -> dict:
         address_search_doc_count=measured["address_search_doc_count"],
         admin_entity_count=measured["admin_entity_count"],
         admin_search_doc_count=measured["admin_search_doc_count"],
+        building_count=measured["building_count"],
+        building_search_doc_count=measured["building_search_doc_count"],
+        staged_building_count=measured["staged_building_count"],
         staged_only_count=measured["staged_only_count"],
         staged_admin_count=measured["staged_admin_count"],
         published_dataset_count=measured["published_dataset_count"],

@@ -115,6 +115,23 @@ export function describeCoverage(cov) {
     } else if (addr) {
       lines.push(`Street-address coverage: ${addr}.`);
     }
+    const buildings = dims.buildings;
+    if (buildings && typeof buildings === "object") {
+      const bState = buildings.state;
+      const bCount = buildings.entity_count;
+      if (bState === "unavailable") {
+        lines.push("Building footprints are unavailable in this stack.");
+      } else if (bState === "published") {
+        lines.push(
+          "Building footprints are published" +
+          (Number.isFinite(bCount) ? ` (${bCount.toLocaleString("en-US")})` : "") +
+          " but unnamed, so they are not searchable.");
+      } else if (bState === "exists") {
+        lines.push("Building source records exist but are not published.");
+      } else if (bState) {
+        lines.push(`Building coverage: ${bState}.`);
+      }
+    }
     const provenanceLine = describeProvenance(dims.provenance);
     if (provenanceLine) lines.push(provenanceLine);
   }

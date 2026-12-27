@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from meridian.coverage import (  # noqa: E402
-    ADDRESS_ENTITY_CLASSES, ADMIN_ENTITY_CLASSES, COVERAGE_STATES,
-    classify_coverage_dimensions)
+    ADDRESS_ENTITY_CLASSES, ADMIN_ENTITY_CLASSES, BUILDING_ENTITY_CLASSES,
+    COVERAGE_STATES, classify_coverage_dimensions)
 from meridian.freshness import dataset_cadence_staleness  # noqa: E402
 from meridian.gateway.catalogue import (  # noqa: E402
     card_independently_verified, coverage, list_datasets)
@@ -67,8 +67,21 @@ class CoverageIntelligenceTest(unittest.TestCase):
     def test_empty_stack_reports_unavailable_honestly(self):
         rep = classify_coverage_dimensions()
         for dim in ("administrative", "search", "streets_and_addresses",
-                    "roads_and_routing", "vector_tiles", "raster", "provenance"):
+                    "buildings", "roads_and_routing", "vector_tiles", "raster",
+                    "provenance"):
             self.assertEqual(rep["dimensions"][dim]["state"], "unavailable", dim)
+
+    def test_unnamed_buildings_are_published_not_searchable(self):
+        published = classify_coverage_dimensions(building_count=80)
+        self.assertEqual(published["dimensions"]["buildings"]["state"], "published")
+        self.assertEqual(published["dimensions"]["buildings"]["entity_count"], 80)
+        self.assertTrue(any("unnamed" in gap for gap in published["known_gaps"]))
+        served = classify_coverage_dimensions(
+            building_count=80, building_search_doc_count=80)
+        self.assertEqual(
+            served["dimensions"]["buildings"]["state"], "api_available")
+        staged = classify_coverage_dimensions(staged_building_count=80)
+        self.assertEqual(staged["dimensions"]["buildings"]["state"], "exists")
 
     def test_address_stays_unavailable_unless_published_count_positive(self):
         staged_only = classify_coverage_dimensions(
@@ -180,14 +193,19 @@ class _FakeCoverageConn:
     """Minimal catalogue.coverage() connection: empty published stack."""
 
     def __init__(self, *, admin_entities=0, address_entities=0,
-                 staged=0, staged_admin=0, admin_docs=0, address_docs=0,
-                 search_rows=None, datasets=None, snapshot_rows=None):
+                 building_entities=0, staged=0, staged_admin=0,
+                 staged_building=0, admin_docs=0, address_docs=0,
+                 building_docs=0, search_rows=None, datasets=None,
+                 snapshot_rows=None):
         self.admin_entities = admin_entities
         self.address_entities = address_entities
+        self.building_entities = building_entities
         self.staged = staged
         self.staged_admin = staged_admin
+        self.staged_building = staged_building
         self.admin_docs = admin_docs
         self.address_docs = address_docs
+        self.building_docs = building_docs
         self.search_rows = list(search_rows or [])
         self.datasets = list(datasets or [])
         self.snapshot_rows = list(snapshot_rows or [])
@@ -216,14 +234,20 @@ class _FakeCoverageConn:
         if "FROM entities" in text:
             if _bound_address_classes(params):
                 return _FakeCoverageCursor([(self.address_entities,)])
+            if _bound_building_classes(params):
+                return _FakeCoverageCursor([(self.building_entities,)])
             return _FakeCoverageCursor([(self.admin_entities,)])
         if "FROM source_records sr" in text:
+            if "? 'building'" in text:
+                return _FakeCoverageCursor([(self.staged_building,)])
             return _FakeCoverageCursor([(self.staged_admin,)])
         if "FROM source_records" in text:
             return _FakeCoverageCursor([(self.staged,)])
         if "FROM search_documents" in text:
             if _bound_address_classes(params):
                 return _FakeCoverageCursor([(self.address_docs,)])
+            if _bound_building_classes(params):
+                return _FakeCoverageCursor([(self.building_docs,)])
             return _FakeCoverageCursor([(self.admin_docs,)])
         return _FakeCoverageCursor([])
 
@@ -237,6 +261,15 @@ def _bound_address_classes(params) -> bool:
     return bool(set(classes) & set(ADDRESS_ENTITY_CLASSES))
 
 
+def _bound_building_classes(params) -> bool:
+    if not params:
+        return False
+    classes = params[0]
+    if not isinstance(classes, (list, tuple)):
+        return False
+    return bool(set(classes) & set(BUILDING_ENTITY_CLASSES))
+
+
 class MeasuredCoverageEndpointTest(unittest.TestCase):
     def test_empty_coverage_keeps_address_unavailable_and_unknown_freshness(self):
         cov = coverage(_FakeCoverageConn())
@@ -244,6 +277,8 @@ class MeasuredCoverageEndpointTest(unittest.TestCase):
             cov["dimensions"]["streets_and_addresses"]["state"], "unavailable")
         self.assertEqual(
             cov["dimensions"]["administrative"]["state"], "unavailable")
+        self.assertEqual(
+            cov["dimensions"]["buildings"]["state"], "unavailable")
         self.assertEqual(cov["freshness"]["snapshots"]["status"], "unknown")
         self.assertEqual(cov["freshness"]["cadence"]["status"], "unknown")
         self.assertIn("probe was not performed",
@@ -263,13 +298,26 @@ class MeasuredCoverageEndpointTest(unittest.TestCase):
         self.assertEqual(
             cov["dimensions"]["streets_and_addresses"]["address_count"], 0)
 
+    def test_measured_unnamed_buildings_stay_published(self):
+        cov = coverage(_FakeCoverageConn(
+            building_entities=80, staged_building=80, building_docs=0,
+            search_rows=[("active", 20, "nl")],
+        ))
+        self.assertEqual(cov["dimensions"]["buildings"]["state"], "published")
+        self.assertEqual(cov["dimensions"]["buildings"]["entity_count"], 80)
+        self.assertEqual(cov["dimensions"]["buildings"]["search_doc_count"], 0)
+        self.assertTrue(any(
+            "unnamed" in gap for gap in cov["known_gaps"]))
+
     def test_admin_sql_includes_boundary_entity_class(self):
         conn = _FakeCoverageConn(admin_entities=342, admin_docs=342)
         coverage(conn)
         admin_calls = [
             (sql, params) for sql, params in zip(
                 conn.sqls, conn.params, strict=True)
-            if "FROM entities" in sql and not _bound_address_classes(params)
+            if "FROM entities" in sql
+            and not _bound_address_classes(params)
+            and not _bound_building_classes(params)
         ]
         self.assertTrue(admin_calls)
         self.assertIn("boundary", admin_calls[0][1][0])
@@ -278,6 +326,7 @@ class MeasuredCoverageEndpointTest(unittest.TestCase):
                 conn.sqls, conn.params, strict=True)
             if "FROM search_documents" in sql
             and not _bound_address_classes(params)
+            and not _bound_building_classes(params)
         ]
         self.assertTrue(search_calls)
         self.assertIn("boundary", search_calls[0][1][0])

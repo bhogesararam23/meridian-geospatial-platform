@@ -525,6 +525,8 @@ class SearchAndCoverageContract(unittest.TestCase):
         self.assertIn("cadence", CoverageFreshness.__annotations__)
         self.assertIn("snapshots", CoverageFreshness.__annotations__)
         self.assertIn("freshness", CoverageReport.__annotations__)
+        from meridian_client.types import CoverageDimensions
+        self.assertIn("buildings", CoverageDimensions.__annotations__)
         catalogue_src = (ROOT / "meridian/gateway/catalogue.py").read_text(
             encoding="utf-8")
         self.assertIn('"freshness"', catalogue_src)
