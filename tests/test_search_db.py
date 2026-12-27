@@ -183,6 +183,38 @@ class SearchLifecycleTest(unittest.TestCase):
             " WHERE generation_id=%s", (gid,)).fetchone()[0]
         self.assertEqual(names, s1["names"])
 
+    def test_resume_skips_complete_documents(self):
+        gid = self._gen()
+        first = self.search.build_generation(gid)
+        counted = {"docs": 0, "names": 0}
+        real = self.conn.execute
+
+        def wrapped(sql, params=None):
+            text = sql if isinstance(sql, str) else str(sql)
+            if "INSERT INTO search_documents" in text:
+                counted["docs"] += 1
+            if "INSERT INTO search_names" in text:
+                counted["names"] += 1
+            if params is None:
+                return real(sql)
+            return real(sql, params)
+
+        self.conn.execute = wrapped  # type: ignore[method-assign]
+        try:
+            second = self.search.build_generation(gid)
+        finally:
+            self.conn.execute = real  # type: ignore[method-assign]
+        self.assertEqual(counted["docs"], 0)
+        self.assertEqual(counted["names"], 0)
+        self.assertEqual(second["docs"], first["docs"])
+        self.assertEqual(second["names"], first["names"])
+        self.assertEqual(second["resumed"], first["docs"])
+        stored = self.conn.execute(
+            "SELECT doc_count, name_count FROM search_index_generations"
+            " WHERE generation_id=%s", (gid,)).fetchone()
+        self.assertEqual(stored[0], first["docs"])
+        self.assertEqual(stored[1], first["names"])
+
     def test_activate_requires_validation(self):
         gid = self._gen()
         self.search.build_generation(gid)

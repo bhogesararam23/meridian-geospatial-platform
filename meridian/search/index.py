@@ -175,6 +175,36 @@ def _entity_rows(conn, entity_ids: list[str]):
                 ext.get(eid, []), srcs.get(eid, [])
 
 
+def _named_entity_ids(conn, generation_id: str) -> set[str]:
+    """Entities already fully indexed in this generation.
+
+    A crashed build checkpoints every BATCH docs, so a resumed run can
+    skip those rows instead of replaying one name/source insert per
+    already-written document.
+    """
+    return {
+        str(r[0]) for r in conn.execute(
+            "SELECT d.entity_id FROM search_documents d"
+            " WHERE d.generation_id=%s AND EXISTS ("
+            "  SELECT 1 FROM search_names n"
+            "  WHERE n.generation_id=d.generation_id AND n.doc_id=d.doc_id)",
+            (generation_id,)).fetchall()
+    }
+
+
+def _generation_row_counts(conn, generation_id: str) -> tuple[int, int, int]:
+    docs = conn.execute(
+        "SELECT count(*) FROM search_documents WHERE generation_id=%s",
+        (generation_id,)).fetchone()[0]
+    names = conn.execute(
+        "SELECT count(*) FROM search_names WHERE generation_id=%s",
+        (generation_id,)).fetchone()[0]
+    prefixes = conn.execute(
+        "SELECT count(*) FROM search_name_prefixes WHERE generation_id=%s",
+        (generation_id,)).fetchone()[0]
+    return int(docs), int(names), int(prefixes)
+
+
 def _insert_doc(conn, generation_id: str, doc: dict) -> str | None:
     """Insert document row idempotently; returns doc_id or None when the
     entity was already indexed in this generation."""
@@ -283,9 +313,17 @@ def build_generation(conn, generation_id: str, actor: str) -> dict:
     if gen[2]:
         eids = _filter_by_country(conn, eids, list(gen[2]))
 
-    docs = names = prefixes = skipped = 0
+    complete = _named_entity_ids(conn, generation_id)
+    docs = names = prefixes = skipped = resumed = 0
+    processed = 0
     for _eid, ent, assertions, geom, ext, srcs in _entity_rows(
             conn, eids):
+        if str(_eid) in complete:
+            resumed += 1
+            processed += 1
+            if processed % BATCH == 0:
+                conn.commit()
+            continue
         if ent is None:
             skipped += 1
             continue
@@ -312,22 +350,27 @@ def build_generation(conn, generation_id: str, actor: str) -> dict:
         names += n
         prefixes += p
         docs += 1
-        if docs % BATCH == 0:
+        processed += 1
+        if processed % BATCH == 0:
             conn.commit()   # chunked checkpoint — resumable
+    tot_docs, tot_names, tot_prefixes = _generation_row_counts(
+        conn, generation_id)
     conn.execute(
         "UPDATE search_index_generations SET doc_count=%s,"
         " name_count=%s, prefix_count=%s, stats = stats || %s"
         " WHERE generation_id=%s",
-        (docs, names, prefixes,
+        (tot_docs, tot_names, tot_prefixes,
          json.dumps({"skipped_no_name_or_geom": skipped,
+                     "resumed_existing_docs": resumed,
                      "release_key": rkey,
                      "build_complete": True,
                      "geonames_admin_lookup": lookup_evidence,
                      "admin_names_filled": admin_names_filled}),
          generation_id))
     conn.commit()
-    return {"generation_id": generation_id, "docs": docs,
-            "names": names, "prefixes": prefixes, "skipped": skipped}
+    return {"generation_id": generation_id, "docs": tot_docs,
+            "names": tot_names, "prefixes": tot_prefixes,
+            "skipped": skipped, "resumed": resumed}
 
 
 def validate_generation(conn, generation_id: str) -> dict:
