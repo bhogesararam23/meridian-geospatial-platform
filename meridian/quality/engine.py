@@ -50,7 +50,28 @@ DEFAULT_PROFILES = {
     "city": {"required_attrs": ["name"], "geom_required": True},
     "road": {"required_attrs": [], "geom_required": True},
     "waterbody": {"required_attrs": [], "geom_required": True},
+    # Official building registers (BGT pand) carry identifiers, not names.
+    "building": {"required_attrs": [], "geom_required": True},
 }
+
+
+def resolve_profile(profile_name: str = "default",
+                    entity_class: str | None = None) -> dict:
+    """Select required-attribute and geometry rules for a quality run.
+
+    An explicit non-default ``profile_name`` wins. When the caller leaves
+    the default profile, a dedicated entity-class profile is applied so
+    unnamed classes such as buildings are not warned for a missing name.
+    """
+    named = DEFAULT_PROFILES.get(profile_name or "default",
+                                 DEFAULT_PROFILES["default"])
+    profile = dict(named)
+    if entity_class:
+        class_profile = DEFAULT_PROFILES.get(entity_class)
+        if class_profile and (not profile_name or profile_name == "default"):
+            profile = {**profile, **class_profile}
+        profile["entity_class"] = entity_class
+    return profile
 
 
 def _geom_stats(wkb: bytes):
@@ -207,11 +228,7 @@ class QualityEngine:
 
     def assess_run(self, run_id: str, profile_name: str = "default",
                    entity_class: str | None = None) -> dict:
-        profile = dict(DEFAULT_PROFILES.get(profile_name,
-                                             DEFAULT_PROFILES["default"]))
-        if entity_class:
-            profile["entity_class"] = entity_class
-            profile = {**DEFAULT_PROFILES.get(entity_class, {}), **profile}
+        profile = resolve_profile(profile_name, entity_class)
         rows = self.conn.execute(
             "SELECT source_record_id, dataset_id, source_native_id, attributes,"
             " geometry_wkb, geometry_format, source_crs, axis_order, licence_domain"
