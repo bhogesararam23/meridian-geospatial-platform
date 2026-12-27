@@ -17,6 +17,7 @@ import uuid
 from psycopg.types.json import Jsonb
 
 RULES_VERSION = "1.0"
+ASSESSMENT_BATCH = 500
 
 OUTCOMES = ("pass", "warning", "reject", "quarantine")
 
@@ -251,6 +252,21 @@ class QualityEngine:
                    "reject": "fail", "quarantine": "quarantined"}
         _SEV = {"pass": "info", "warning": "low",
                 "reject": "high", "quarantine": "critical"}
+        pending: list[tuple] = []
+
+        def _flush() -> None:
+            if not pending:
+                return
+            with self.conn.cursor() as cur:
+                cur.executemany(
+                    "INSERT INTO quality_assessments (assessment_id, subject_type,"
+                    " subject_id, dimension, score, rubric_version, assessor, method,"
+                    " evidence, feature_class, rule_id, result, severity, details)"
+                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
+                    " %s, %s, %s, %s)"
+                    " ON CONFLICT (assessment_id) DO NOTHING",
+                    pending)
+            pending.clear()
 
         def _record(subject_type, subject_id, dimension, outcome, evidence,
                     feature_class=None):
@@ -260,21 +276,17 @@ class QualityEngine:
                 uuid.NAMESPACE_URL,
                 f"meridian-qa|{subject_type}|{subject_id}|{dimension}|"
                 f"{RULES_VERSION}|{self.actor}")
-            self.conn.execute(
-                "INSERT INTO quality_assessments (assessment_id, subject_type,"
-                " subject_id, dimension, score, rubric_version, assessor, method,"
-                " evidence, feature_class, rule_id, result, severity, details)"
-                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s,"
-                " %s, %s, %s, %s)"
-                " ON CONFLICT (assessment_id) DO NOTHING",
-                (str(aid), subject_type, subject_id, dimension,
-                 1.0 if outcome == "pass" else (0.5 if outcome == "warning"
+            pending.append((
+                str(aid), subject_type, subject_id, dimension,
+                1.0 if outcome == "pass" else (0.5 if outcome == "warning"
                                               else 0.0),
-                 RULES_VERSION, self.actor, "deterministic",
-                 Jsonb({"outcome": outcome, "rule_version": RULES_VERSION,
-                        "evidence": evidence}),
-                 feature_class, dimension, _RESULT[outcome],
-                 _SEV[outcome], Jsonb(evidence)))
+                RULES_VERSION, self.actor, "deterministic",
+                Jsonb({"outcome": outcome, "rule_version": RULES_VERSION,
+                       "evidence": evidence}),
+                feature_class, dimension, _RESULT[outcome],
+                _SEV[outcome], Jsonb(evidence)))
+            if len(pending) >= ASSESSMENT_BATCH:
+                _flush()
             summary["outcomes"][outcome] += 1
             per_rule_stats[dimension][outcome] += 1
 
@@ -298,5 +310,6 @@ class QualityEngine:
                 _record("entity_class", profile["entity_class"], rid,
                         outcome, evidence, feature_class=profile["entity_class"])
 
+        _flush()
         summary["per_rule"] = per_rule_stats
         return summary

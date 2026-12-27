@@ -16,7 +16,7 @@
 | `observations` | Evidence attached to a method and a time. Separate from assertions. |
 | `provenance_links` | Directed links. Publication requires `relation = 'derived_from'` from a `source_record` to the entity. |
 | `source_records` | One extracted record. `licence_domain` is a single domain. |
-| `quality_assessments` | `result` is `pass`, `warning`, `fail`, or `quarantined` (migration `0005_workflow_releases.sql`). When `quality_profile` is `default`, `resolve_profile` applies a class profile if one exists. Buildings require geometry and do not require a name. |
+| `quality_assessments` | `result` is `pass`, `warning`, `fail`, or `quarantined` (migration `0005_workflow_releases.sql`). When `quality_profile` is `default`, `resolve_profile` applies a class profile if one exists. Buildings require geometry and do not require a name. Assessments are inserted in batches of 500; a replay keeps the same deterministic ids. |
 | `releases` | A publication. `manifest` is JSONB. Large manifests are compacted when they exceed `MERIDIAN_RELEASE_INLINE_MANIFEST_MAX`. |
 
 ADR-0001's decision, separating evidence from canonical claims, is what these tables implement. The ADR header still says the field-level companion document is proposed. The migration is the field list.
