@@ -7,7 +7,7 @@ Authoritative ledger of sources investigated, admitted, quarantined, or rejected
 | Dataset ID | Publisher | Region | Licence (Verified) | Redistribution | Acquisition Mechanism | Status | Evidence / Notes |
 |---|---|---|---|---|---|---|---|
 | `pdok-bestuurlijke-gebieden` | Kadaster (PDOK) | `NL` | `CC-BY-4.0` | Yes (with attribution) | OGC API Features (`CRS84` GeoJSON) | **accepted_with_restrictions** | Live `rel=license` checked 2026-12-21; EU HVD (`landgebied`, `provinciegebied`, `gemeentegebied`) |
-| `pdok-bgt` | Kadaster (PDOK) | `NL` | `CC0-1.0` | Yes | OGC API Features (`api_endpoint` added) | **accepted** | Live `rel=license` CC0 1.0 checked 2026-12-21 (`https://api.pdok.nl/kadaster/bgt/ogc/v1`) |
+| `pdok-bgt` | Kadaster (PDOK) | `NL` | `CC0-1.0` | Yes | OGC API Features (`api_endpoint` added) | **accepted** | Live `rel=license` CC0 1.0 checked 2026-12-21. Bounded `pand` bbox ingest 2026-12-27: 80 buildings. Nationwide BGT not ingested. |
 | `usdot-nad` | USDOT BTS | `US` (`DE`, `MD`, participating states) | Card SPDX `CC0-1.0`; 2026-12-27 licence pages conflicting / unverified | Not admitted | Portal bulk CSV/TXT | **candidate** | Rights remain unverified; no ingest. See `docs/research/MARYLAND_WAVE2_GEO0015.md` §9. |
 | `geonames` | GeoNames | `NL` country dump + admin code tables | `CC-BY-4.0` | Yes (attribution) | Direct dump | **accepted** | Live `NL.zip` plus `admin1CodesASCII.txt` / `admin2Codes.txt` acquired 2026-12-27; dumps not stored in Git |
 | `usgs-gnis` | USGS | `US-MD` Wave 2 | Card public domain; verification `unverified` | Not admitted | Direct download declared | **candidate** | Origin licence GET WAF 202 empty; no ingest |

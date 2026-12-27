@@ -155,3 +155,15 @@ Measured after restarting search on `meridian_nl_e2e`:
 - browser journey all PASS after rebuilding `renderer/dist`. Coverage text: provenance `incomplete`, `0 of 2 published datasets independently verified`; snapshot freshness `unknown`.
 
 The live search generation still records ranking_version `1.3` because ranking is applied at query time and the generation was not rebuilt. BGT/BAG/Maryland ingest remain blocked.
+
+## 2026-12-27 — Bounded BGT pand ingest and unnamed-building coverage
+
+OGC binding now allows a bulk zip outside `api_endpoint` without hiding the declared OGC endpoint (`6652675`). Enumerated collection URLs under `api_endpoint` stay fail-closed. `python -m unittest tests.test_ogc_features_acquire tests.test_pdok_mapping` → 20 OK.
+
+Live PDOK BGT `pand` acquire for bbox `4.710,52.668–4.712,52.670` pinned CRS84, returned 80 features on 1 page, snapshot sha256 `d38866f5d144779cd2a605c221219d1f93b4df752a9f92c21f7478f8c581e886`, 117993 bytes. A Bergen-scale envelope exceeded pagination caps and was not ingested. Nationwide BGT was not ingested.
+
+Governed ingest workflow `d944d2ff-1125-4b22-a39d-da447986de03` on `meridian_nl_e2e` completed acquire→extract→map→match→quality→propose→verify→decide. 80 building entities were accepted. All 80 lack a `name` assertion. Quality `schema_completeness` warned 80 times under the default name-required profile. `160e5e9` applies a building profile (`required_attrs=[]`, `geom_required=True`) when the caller leaves `quality_profile=default`. `python -m unittest tests.test_quality_profiles` → 6 OK. The already-promoted run was not re-assessed.
+
+Release `rel-nl-admin-places-bgt-20261227T000553Z` activated. Active tileset `rel-nl-admin-places-bgt-20261227T000553Z-webmerc`, 44 tiles, z0–8, pmtiles sha256 `07047272843706717f780095e02ac72df775e0f92dd230515b6bc0b807f2780f`. Live TileJSON layers: `boundary`, `building`, `country`, `first_order_admin`, `place`. Search generation `01a2b4d7-926d-766a-a9f1-fbe7cb762ebd` has 23341 docs, ranking_version `1.4`, `skipped_no_name_or_geom=80`. Region `nl` v5 package sha256 `9bd1a6d20e34075358dd3d005d5e3887574ef63608aa06bc74c5928599f3da2d`, deep verify ok. Canonical entities: country 1, first_order_admin 12, boundary 342, place 22986, building 80.
+
+`8205a4d` adds a measured `buildings` coverage dimension. Live `/v1/data/coverage`: buildings `published`, entity_count 80, search_doc_count 0; provenance incomplete, 0 of 3 published datasets independently verified. Browser journey all PASS after rebuilding `renderer/dist`. Independent NL eval unchanged: recall 1.0, hit@1 0.9692. Rank 2 remains for `Den Bosch` (Gelderland hamlet primary name) and `Friesland` (Gelderland hamlet ranks above GeoNames `Provincie Friesland`). PDOK `Fryslân` still has no `Friesland` alias. v2 recall stays 0.0 on the NL-only index. BAG remains unregistered/quarantined. Maryland remains unadmitted.

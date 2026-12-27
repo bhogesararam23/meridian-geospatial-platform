@@ -26,8 +26,13 @@ Status: `queued` | `active` | `done` | `blocked`.
 | C05-20 | Static quality | Repair ruff/bandit/mypy failures on coverage SQL and tile layer discovery | done | `4955fea` |
 | C05-21 | Admin names | Fill blank search admin names from GeoNames code tables | done | `441c655` |
 | C05-22 | NL zooms | Rebuild NL tiles through z0–8 after same-release zoom-set collision fix | done | `13c5e81`; live 44 tiles, `.mrregion` v4 |
-| C05-23 | BGT / BAG / Maryland ingest | BGT/BAG after CRS+licence; Maryland only after hashed admission | queued | blocked on evidence / owner admission |
+| C05-23 | BGT / BAG / Maryland ingest | Bounded BGT pand bbox ingested; nationwide BGT, BAG, Maryland still blocked | active | bounded 80 buildings on `meridian_nl_e2e`; BAG/Maryland not ingested |
 | C05-24 | Independent NL eval | Merge NL fixture; score live NL index; keep v1/v2 hashes LF-stable | done | `8be1f85`, `dbfbfe4`; live NL recall 1.0 hit@1 0.9692 |
 | C05-25 | Search rank | Ranking 1.4 comma admin/locality context | done | `1093f6c`; live Bergen/Noord-Holland and civic Den Haag queries |
-| C05-26 | Coverage UI | Rebuild renderer dist; live provenance/snapshot copy | done | browser journey PASS; 0 of 2 independently verified |
+| C05-26 | Coverage UI | Rebuild renderer dist; live provenance/snapshot copy | done | superseded by C05-31 live copy: 0 of 3 independently verified |
 | C05-27 | OGC CRS84 | Live BRK province acquire with pinned CRS84 URI | done | 12 features; BGT not ingested |
+| C05-28 | OGC binding | Bind BGT OGC URLs when the card also declares a bulk download | done | `6652675` |
+| C05-29 | Quality | Apply building profile for unnamed footprints | done | `160e5e9` |
+| C05-30 | BGT pipeline | Release, z0–8 tiles, search, `.mrregion` v5, live API and browser | done | 80 buildings; search skipped unnamed; journey PASS |
+| C05-31 | Coverage | Report unnamed published buildings honestly | done | `8205a4d`; live buildings published 80, search docs 0 |
+| C05-32 | Non-Latin eval | Ingest an accepted GeoNames country dump with non-Latin names on a separate e2e DB | queued | GR/JP declared; not started |
