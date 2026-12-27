@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-27 (GEO-0015 continuation).
 
-**Branch:** `main` @ `1093f6c0b3d2cf0a3a901849f0533fe84d4306e9` (ranking 1.4 comma admin context). Later docs commits may follow.
+**Branch:** `main` @ `8205a4df6344dc31358742455e2a28d56190a5da` (unnamed building coverage). Later docs commits may follow.
 
-**CI at HEAD:** `1e7de27` `canonical-quality` failed on CRLF fixture hashes; fix `dbfbfe4`. Re-check `1093f6c` after this docs push.
+**CI at HEAD:** `9e71dc2` workflows succeeded. Recheck `6652675`, `160e5e9`, and `8205a4d` after this docs push.
 
 **Working tree:** operator evidence under gitignored `data/local/geo0015-nl/`. Do not commit dumps, packages, or API keys.
 
@@ -83,7 +83,7 @@
 
 ## Active next (Campaign 05)
 
-1. Keep GEO-0015 open: NL tiles z0–8 are measured on `meridian_nl_e2e`; BGT/BAG only after CRS and licence verification; Maryland ingest only after hashed admission.
+1. Keep GEO-0015 open: bounded BGT pand ingest is measured on `meridian_nl_e2e`; nationwide BGT is a volume decision; BAG stays quarantined; Maryland ingest only after hashed admission. Non-Latin live eval needs a separate accepted GeoNames country ingest.
 2. Do not invent admin names for GeoNames `admin1=00` or missing codes.
 3. Independent eval stays separate from training and circular regression fixtures.
 4. Owner legal L1–L12 and independent review remain gated.

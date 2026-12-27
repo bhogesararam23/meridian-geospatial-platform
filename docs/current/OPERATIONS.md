@@ -9,7 +9,7 @@
 - Windows, PowerShell, Python 3.13.
 - Docker engine 29.8.0 when the daemon is running. The engine is not always up. Start Docker Desktop, then `docker start meridian-geospatial-platform-postgis-1`. Do not `docker compose down -v`.
 - Pilot: `127.0.0.1:55432`, database `meridian`, user `meridian`. Password is `POSTGRES_PASSWORD` inside the container. Do not write it into Git.
-- NL operator e2e (GEO-0015): `127.0.0.1:55435`, database `meridian_nl_e2e`, container `meridian-nl-test-pg`. Pytest uses `meridian_test` on the same port. Do not mix these with the pilot. On 2026-12-27 the active NL tileset was rebuilt through zoom 8 (`rel-nl-admin-places-20261226T230547Z-z0-8-webmerc`, 44 tiles) and packed as region `nl` v4. Search ranking 1.4 is query-time; comma queries such as `Bergen, Noord-Holland` now return the matching province.
+- NL operator e2e (GEO-0015): `127.0.0.1:55435`, database `meridian_nl_e2e`, container `meridian-nl-test-pg`. Pytest uses `meridian_test` on the same port. Do not mix these with the pilot. On 2026-12-27 the active NL tileset after bounded BGT ingest was `rel-nl-admin-places-bgt-20261227T000553Z-webmerc` (44 tiles, z0–8) and region `nl` v5. Search ranking 1.4 is query-time; comma queries such as `Bergen, Noord-Holland` return the matching province. Unnamed BGT buildings are tiled and omitted from search.
 - Deploy compose, when present, uses host port 55433 and must not be confused with the pilot.
 - `s3mock` from `docker-compose.yml` publishes `127.0.0.1:59000`.
 
