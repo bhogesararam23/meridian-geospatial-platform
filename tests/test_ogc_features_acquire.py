@@ -317,6 +317,25 @@ class OgcFeaturesAcquireTest(unittest.TestCase):
 
     def test_landgebied_url_is_declared_on_the_card(self):
         from meridian.acquire.ogc_features import endpoint_binding_status
+        mixed = {
+            "access": {
+                "api_endpoint": "https://api.pdok.nl/kadaster/bgt/ogc/v1",
+                "download_urls": [{
+                    "url": "https://api.pdok.nl/lv/bgt/latest/atom/downloads/DATA.zip",
+                    "format": "CityGML/XML zip",
+                }],
+            }
+        }
+        self.assertEqual(
+            endpoint_binding_status(
+                mixed,
+                "https://api.pdok.nl/kadaster/bgt/ogc/v1/collections/pand/items?f=json"),
+            "card_declared_api_endpoint")
+        self.assertIsNone(endpoint_binding_status(
+            mixed, "https://example.invalid/collections/pand/items"))
+        self.assertIsNone(endpoint_binding_status(
+            mixed,
+            "https://api.pdok.nl/lv/bgt/latest/atom/collections/pand/items"))
         url = (
             "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1/"
             "collections/landgebied/items?f=json&limit=100"
@@ -325,6 +344,10 @@ class OgcFeaturesAcquireTest(unittest.TestCase):
             endpoint_binding_status(self.pdok_card, url),
             "card_declared_download_url",
         )
+        self.assertIsNone(endpoint_binding_status(
+            self.pdok_card,
+            "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1/"
+            "collections/undeclared/items?f=json"))
 
     def test_cli_exposes_acquire_ogc(self):
         from meridian.cli import main

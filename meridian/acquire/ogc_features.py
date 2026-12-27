@@ -89,11 +89,14 @@ def endpoint_binding_status(card: dict, first_url: str) -> str | None:
     The fetched bytes inherit the card's licence identity, so the first page
     URL must be bound to the card's ``access`` block (review #195 / I4-1):
 
-    - If the card declares ``download_urls``, the URL's normalised
-      scheme/host/path must equal one of them (query ignored) — this binds
-      both endpoint and collection.
-    - Otherwise, if the card declares only ``access.api_endpoint``, the URL
-      must live under that endpoint (path-prefix on a boundary).
+    - If the card declares ``download_urls`` under ``api_endpoint``, the
+      URL's normalised scheme/host/path must equal one of them (query
+      ignored) — this binds both endpoint and collection.
+    - If ``download_urls`` are bulk files outside ``api_endpoint``, OGC
+      item URLs may still bind to the declared ``api_endpoint`` path
+      prefix. A bulk zip must not hide the OGC endpoint.
+    - If the card declares only ``access.api_endpoint``, the URL must
+      live under that endpoint (path-prefix on a boundary).
 
     Returns None when the URL is not bound to the card.
     """
@@ -104,26 +107,40 @@ def endpoint_binding_status(card: dict, first_url: str) -> str | None:
         ckey = _url_key(first_url)
     except ValueError:
         return None
+    endpoint = access.get("api_endpoint")
+    ekey = None
+    if isinstance(endpoint, str) and endpoint:
+        try:
+            ekey = _url_key(endpoint)
+        except ValueError:
+            ekey = None
+
+    def _under_endpoint(key) -> bool:
+        if ekey is None:
+            return False
+        return key[:2] == ekey[:2] and (
+            key[2] == ekey[2]
+            or key[2].startswith(ekey[2].rstrip("/") + "/"))
+
+    download_under_endpoint = False
     if declared_downloads:
         for d in declared_downloads:
             if not isinstance(d, str):
                 continue
             try:
-                if _url_key(d) == ckey:
-                    return "card_declared_download_url"
+                dkey = _url_key(d)
             except ValueError:
                 continue
-        return None
-    endpoint = access.get("api_endpoint")
-    if isinstance(endpoint, str) and endpoint:
-        try:
-            ekey = _url_key(endpoint)
-        except ValueError:
+            if dkey == ckey:
+                return "card_declared_download_url"
+            if _under_endpoint(dkey):
+                download_under_endpoint = True
+        # Enumerated OGC collection URLs stay fail-closed. A bulk file
+        # URL on another path does not enumerate collections.
+        if download_under_endpoint:
             return None
-        if ckey[:2] == ekey[:2] and (
-                ckey[2] == ekey[2]
-                or ckey[2].startswith(ekey[2].rstrip("/") + "/")):
-            return "card_declared_api_endpoint"
+    if _under_endpoint(ckey):
+        return "card_declared_api_endpoint"
     return None
 
 
