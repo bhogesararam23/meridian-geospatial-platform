@@ -18,7 +18,7 @@ import { polygonsToTriangles, linesToSegments, pointsToCoords,
 import { decodeTerrarium, hillshade, hillshadeKey,
          metersPerPixel } from "./hillshade.js";
 import { textProfile } from "./text.js";
-import { placeLabels, labelKey } from "./labels.js";
+import { placeLabels, labelKey, labelPriority } from "./labels.js";
 import { makeGlyphChecker } from "./fontcheck.js";
 import { TILE_CACHE_MAX_DEFAULT } from "./tile_cache.js";
 
@@ -767,9 +767,12 @@ export class Renderer {
       const color = parseColor(paint["text-color"] ?? "#000");
       const haloW = paint["text-halo-width"] ?? 0;
       const halo = parseColor(paint["text-halo-color"] ?? "#fff");
-      // higher text-priority wins a collision (e.g. ["get","population"])
+      // higher text-priority wins a collision. Population alone let
+      // ADM2 "Gemeente Amsterdam" suppress the PPLC city label.
       const pr = Number(layout["text-priority"]);
-      const priority = Number.isFinite(pr) ? pr : 0;
+      const population = Number.isFinite(pr) ? pr : 0;
+      const priority = labelPriority(feat.properties?.feature_code,
+                                     population);
       for (const [ux, uy] of pts) {
         labels.push({ ux, uy, text, sizePx, color, halo, haloW,
                       allowOverlap, order: layerIdx, priority });

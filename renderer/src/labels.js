@@ -13,6 +13,24 @@
 //
 // A label's identity for ordering never depends on its text width.
 
+/** Collision rank: settlements beat administrative units even when the
+ *  admin unit carries a larger population (live NL: Gemeente Amsterdam
+ *  941927 suppressed Amsterdam PPLC 741636). Population breaks ties
+ *  inside a rank. Unknown codes sit between settlements and ADM*. */
+export function labelPriority(featureCode, population) {
+  const pop = Number(population);
+  const safePop = Number.isFinite(pop) && pop > 0 ? pop : 0;
+  const code = typeof featureCode === "string"
+    ? featureCode.trim().toUpperCase() : "";
+  let rank = 3;
+  if (code === "PPLC") rank = 7;
+  else if (code.startsWith("PPLA")) rank = 6;
+  else if (code.startsWith("PPL")) rank = 5;
+  else if (code.startsWith("PCL")) rank = 2;
+  else if (code.startsWith("ADM")) rank = 1;
+  return rank * 1_000_000_000 + safePop;
+}
+
 export function orderLabels(labels) {
   return labels
     .map((l, i) => [l, i])
