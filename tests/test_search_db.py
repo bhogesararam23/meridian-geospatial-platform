@@ -143,6 +143,31 @@ class SearchLifecycleTest(unittest.TestCase):
         self.assertEqual(active["generation_id"], gid)
         self.assertEqual(active["doc_count"], stats["docs"])
 
+    def test_prefix_inserts_are_batched_per_name(self):
+        gid = self._gen()
+        counted = {"n": 0}
+        real = self.conn.execute
+
+        def wrapped(sql, params=None):
+            text = sql if isinstance(sql, str) else str(sql)
+            if "INSERT INTO search_name_prefixes" in text:
+                counted["n"] += 1
+            if params is None:
+                return real(sql)
+            return real(sql, params)
+
+        self.conn.execute = wrapped  # type: ignore[method-assign]
+        try:
+            stats = self.search.build_generation(gid)
+        finally:
+            self.conn.execute = real  # type: ignore[method-assign]
+        prefixes = self.conn.execute(
+            "SELECT count(*) FROM search_name_prefixes"
+            " WHERE generation_id=%s", (gid,)).fetchone()[0]
+        self.assertGreater(stats["names"], 0)
+        self.assertGreater(prefixes, stats["names"])
+        self.assertEqual(counted["n"], 0)
+
     def test_build_is_idempotent(self):
         gid = self._gen()
         s1 = self.search.build_generation(gid)

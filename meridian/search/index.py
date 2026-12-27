@@ -244,14 +244,21 @@ def _insert_names(conn, generation_id: str, doc_id: str, doc: dict):
             continue
         nid = str(row[0])
         n += 1
-        # prefix keys for autocomplete
-        for pre in nz.token_prefixes(nr["norm"]):
-            conn.execute(
-                "INSERT INTO search_name_prefixes"
-                " (generation_id, prefix, name_id)"
-                " VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
-                (generation_id, pre, nid))
-            p += 1
+        # prefix keys for autocomplete — one statement per name, not
+        # one round-trip per prefix. GeoNames alt-name rows otherwise
+        # dominate regional index builds.
+        prefix_rows = [
+            (generation_id, pre, nid)
+            for pre in nz.token_prefixes(nr["norm"])
+        ]
+        if prefix_rows:
+            with conn.cursor() as cur:
+                cur.executemany(
+                    "INSERT INTO search_name_prefixes"
+                    " (generation_id, prefix, name_id)"
+                    " VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
+                    prefix_rows)
+            p += len(prefix_rows)
     return n, p
 
 
