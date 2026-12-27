@@ -19,6 +19,8 @@ Country pruning uses alpha-2 codes. A name or an alpha-3 code does not prune gen
 
 `RANKING_VERSION` is `1.4`. Multi-token queries must cover distinctive tokens; reverse prefix matching is limited to single-token queries. A comma-separated qualifier such as `Bergen, Noord-Holland` is administrative context: retrieval uses the place text, and hits that do not match the qualifier are dropped. Cross-source province codes are not assumed equal; a shared municipality `admin2_code` already stored on the documents may keep both. A locality alias such as `Den Haag` resolves through indexed place names to that municipality code. Blank GeoNames `admin1_name` / `admin2_name` values may be filled at index-build time from acquired `admin1CodesASCII.txt` / `admin2Codes.txt` when `MERIDIAN_GEONAMES_ADMIN1_CODES` / `MERIDIAN_GEONAMES_ADMIN2_CODES` point at those files. Existing names are not overwritten. Code `00` stays blank. Unnamed entities, including BGT building footprints, are omitted from the search generation.
 
+Independent evaluation uses `meridian/search/independent_eval.py` and the frozen fixtures `fixtures/eval/independent_places_v1.json`, `independent_places_v2.json`, and `independent_places_nl.json`. `evaluate_search(..., regions=["GR"])` scores only those countries' positive and unavailable-coverage cases, and still scores every negative case. A region-filtered score is not a global accuracy claim. Source-derived golden sets remain regression fixtures.
+
 ### Measured on the local pilot
 
 Harness: `benchmarks/load_m9.py`. Database: `meridian` on port 55432, 51,246 entities. Duration 20 seconds. Levels 1, 4, and 8. Ports 8811, 8794, 8788. Zero request errors in both files.

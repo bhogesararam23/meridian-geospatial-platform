@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 from meridian.search.independent_eval import (  # noqa: E402
     DATASET_V2_PATH,
     DEFAULT_DATASET_PATH,
+    case_in_region_scope,
     evaluate_search,
     load_independent_dataset,
 )
@@ -197,6 +198,46 @@ class IndependentEvalV2Test(unittest.TestCase):
         finally:
             _CORPUS[:] = original
         self.assertLess(missing["recall"], report["recall"])
+
+    def test_region_filter_keeps_gr_cases_and_negatives(self):
+        ds = load_independent_dataset(DATASET_V2_PATH)
+        scoped = [c for c in ds["cases"] if case_in_region_scope(c, ["GR"])]
+        ids = {c["id"] for c in scoped}
+        self.assertIn("gr-athina-exact", ids)
+        self.assertIn("gr-saloniki-alias", ids)
+        self.assertIn("unavail-thessaloniki-street", ids)
+        self.assertIn("neg-greek-fiction", ids)
+        self.assertIn("neg-athina-wrong-country", ids)
+        self.assertNotIn("ru-moskva-exact", ids)
+        self.assertNotIn("jp-tokyo-kanji", ids)
+        self.assertNotIn("unavail-varanasi-street", ids)
+
+    def test_region_filter_does_not_score_absent_countries_as_misses(self):
+        full = evaluate_search(_corpus_search, DATASET_V2_PATH)
+        original = list(_CORPUS)
+        try:
+            _CORPUS[:] = [row for row in original if row["country_code"] == "GR"]
+            unfiltered = evaluate_search(_corpus_search, DATASET_V2_PATH)
+            filtered = evaluate_search(
+                _corpus_search, DATASET_V2_PATH, regions=["gr"])
+        finally:
+            _CORPUS[:] = original
+        self.assertEqual(filtered["regions"], ["GR"])
+        self.assertGreater(filtered["positives"], 0)
+        self.assertEqual(filtered["recall"], 1.0)
+        self.assertLess(unfiltered["recall"], full["recall"])
+        self.assertGreater(filtered["recall"], unfiltered["recall"])
+        self.assertIn("NEGATIVE", filtered["by_region"])
+        self.assertNotIn("RU", filtered["by_region"])
+        self.assertNotIn("JP", filtered["by_region"])
+
+    def test_region_filter_rejects_empty_or_unknown_regions(self):
+        with self.assertRaises(ValueError):
+            evaluate_search(_corpus_search, DATASET_V2_PATH, regions=[])
+        with self.assertRaises(ValueError):
+            evaluate_search(_corpus_search, DATASET_V2_PATH, regions=["NEGATIVE"])
+        with self.assertRaises(ValueError):
+            evaluate_search(_corpus_search, DATASET_V2_PATH, regions=["ZZ"])
 
 
 if __name__ == "__main__":

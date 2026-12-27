@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
 from .normalize import fold_text, script_of
 
@@ -98,20 +98,66 @@ def _result_matches_case(hit: dict, case: dict) -> bool:
     return True
 
 
+def _normalize_regions(regions: Iterable[str] | None) -> list[str] | None:
+    if regions is None:
+        return None
+    out: list[str] = []
+    seen: set[str] = set()
+    for raw in regions:
+        code = str(raw or "").strip().upper()
+        if not code:
+            raise ValueError("regions entries must be non-empty ISO country codes")
+        if code == "NEGATIVE":
+            raise ValueError("regions must not include NEGATIVE; negatives are kept automatically")
+        if code not in seen:
+            seen.add(code)
+            out.append(code)
+    if not out:
+        raise ValueError("regions must name at least one country code")
+    return out
+
+
+def case_in_region_scope(case: dict, regions: Iterable[str] | None) -> bool:
+    """Keep in-scope positives and unavailable probes, plus every negative.
+
+    A country-scoped live index cannot honestly score places that the index
+    does not cover. Negatives stay in scope because a regional index must
+    still return no hit for fictional names and wrong-country filters.
+    """
+    wanted = _normalize_regions(regions) if regions is not None else None
+    if wanted is None:
+        return True
+    region = str(case.get("region") or "").upper()
+    if region == "NEGATIVE":
+        return True
+    return region in set(wanted)
+
+
 def evaluate_search(
     search_fn: Callable[[str, str | None], list[dict]],
     dataset: dict | str | Path = DEFAULT_DATASET_PATH,
     *,
     min_score: float = 0.0,
+    regions: Iterable[str] | None = None,
 ) -> dict:
     """Run an independent evaluation against `search_fn(query, country_filter)`.
 
     Each returned hit dict should expose ``name`` and optionally ``alt_names``,
     ``country_code``, ``lon``, ``lat``, and ``score``.
+
+    ``regions`` limits positives and unavailable-coverage probes to those
+    country codes. Negative cases are always scored. Region-filtered results
+    are not a global accuracy claim.
     """
     ds = load_independent_dataset(dataset) if not isinstance(dataset, dict) else dataset
     if ds.get("dataset_kind") != "independent":
         raise ValueError("dataset_kind must be 'independent'")
+    wanted = _normalize_regions(regions)
+    cases = [c for c in ds["cases"] if case_in_region_scope(c, wanted)]
+    if wanted is not None and not any(
+            str(c.get("region") or "").upper() in set(wanted) for c in cases):
+        raise ValueError(
+            f"regions {wanted} matched no positive or coverage cases in {ds.get('dataset_id')}")
 
     positives = 0
     negatives = 0
@@ -127,7 +173,7 @@ def evaluate_search(
     by_script: dict[str, dict] = {}
     details: list[dict] = []
 
-    for case in ds["cases"]:
+    for case in cases:
         region = case.get("region") or "UNKNOWN"
         cat = case.get("category") or "unknown"
         script = _case_script(case)
@@ -185,6 +231,8 @@ def evaluate_search(
     return {
         "dataset_id": ds.get("dataset_id"),
         "dataset_kind": "independent",
+        "regions": wanted,
+        "cases_evaluated": len(cases),
         "positives": positives,
         "negatives": negatives,
         "precision": precision,
