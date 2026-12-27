@@ -35,4 +35,6 @@ Status: `queued` | `active` | `done` | `blocked`.
 | C05-29 | Quality | Apply building profile for unnamed footprints | done | `160e5e9` |
 | C05-30 | BGT pipeline | Release, z0–8 tiles, search, `.mrregion` v5, live API and browser | done | 80 buildings; search skipped unnamed; journey PASS |
 | C05-31 | Coverage | Report unnamed published buildings honestly | done | `8205a4d`; live buildings published 80, search docs 0 |
-| C05-32 | Non-Latin eval | Ingest an accepted GeoNames country dump with non-Latin names on a separate e2e DB | queued | GR/JP declared; not started |
+| C05-32 | Non-Latin eval | Ingest GeoNames `GR.zip` on `meridian_gr_e2e`; score v2 Greek cases | done | live GR recall 1.0 / hit@1 1.0 on 4 positives; not a global accuracy claim |
+| C05-33 | Freshness | Read OGC archive manifests and retry HEAD 404 with streamed GET-range | done | `2f8b3e5`, `d8aa400`; NL BGT snapshot check `current` without size headers |
+| C05-34 | Han/Arabic eval | Ingest declared GeoNames `JP.zip` / `EG.zip` on separate e2e DBs | queued | dumps HEAD 200 on 2026-12-27; not ingested yet |

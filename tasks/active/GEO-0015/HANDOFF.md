@@ -1,7 +1,7 @@
 # GEO-0015 Handoff
 
 **Updated:** 2026-12-27  
-**Branch:** `main` @ `8205a4df6344dc31358742455e2a28d56190a5da`  
+**Branch:** `main` @ `d8aa40043155006132e6156c6ac56d801ff5dc8d`  
 **Tracking issue:** [#144](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/144)  
 **Worktree:** `D:\meridian-geospatial-platform`
 
@@ -22,6 +22,9 @@ GEO-0015 is **in progress**. This handoff does not close the campaign or any Git
 - OGC acquire binds BGT item URLs when the card also declares a bulk zip (`6652675`).
 - Building quality profile no longer warns unnamed BGT footprints for a missing name (`160e5e9`).
 - Coverage reports unnamed published buildings without claiming they are searchable (`8205a4d`).
+- Independent eval can be scored by country without treating absent regions as misses (`4ee85f7`).
+- Live `matched_name` is typed as the ranked name object (`1bacf6e`).
+- Snapshot freshness reads OGC manifests (`2f8b3e5`) and retries HEAD 404 with a streamed GET-range (`d8aa400`).
 
 ## Live NL evidence (2026-12-27)
 
@@ -34,6 +37,21 @@ GEO-0015 is **in progress**. This handoff does not close the campaign or any Git
 - Independent eval is not global accuracy: v1 NL 11/11 hit@1; independent NL fixture recall 1.0 / hit@1 0.9692; DE/MD absent; v2 has no NL cases.
 - Live coverage copy: provenance incomplete; buildings published but unnamed and not searchable; snapshot freshness unknown.
 - Bounded BGT `pand` bbox ingest promoted 80 buildings. Nationwide BGT was not ingested. BAG stays unregistered.
+- NL snapshot checks on `meridian_nl_e2e`: GeoNames admin1/admin2 `current` with matching sizes; PDOK BGT items URL `current` after GET fallback. Upstream BGT response had no `Content-Length` or `Last-Modified`, so size equality was not proven. `NL.zip` and BRK manifests were not in the current NL archive folder and were not probed.
+
+## Live GR evidence (2026-12-27)
+
+Separate throwaway database `meridian_gr_e2e` on `127.0.0.1:55435`. Do not mix with `meridian_nl_e2e`.
+
+- GeoNames `GR.zip` sha256 `bcd0d9b5a0e566a2612c92795fb95f137c07679bb4d10d978c529b3e3cad168a`, 1740628 bytes, acquired `2026-12-27T00:30:15Z`, CC-BY-4.0.
+- Workflow `a23e9b9b-e87a-4d88-a947-670ed993bb9c` accepted 37074 place entities. 25537 current alt-name assertions.
+- Release `rel-gr-geonames-20261227T020131Z`. Search generation `01a2b53c-6199-7194-a5cd-3ec466a91941`, 37074 docs, scope `gr`, ranking 1.4. `admin_names_filled=0` because admin code tables were not set for this rebuild.
+- Tileset `rel-gr-geonames-20261227T020131Z-webmerc`, 72 tiles, z0–8.
+- Region `gr` v1 package sha256 `8e2b6c5935728aa7c783eec5f117f531a92849839e267b57852234d1f85ab483`, 14922014 bytes, deep verify ok.
+- Region-filtered independent v2: 4 positives / 8 negatives, precision 1.0, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0784 because other countries are absent. Neither score is global accuracy.
+- HTTP geocode on throwaway search `:8793`: `Αθήνα` → Athens with `matched_name` `Αθήνα` / `grek`; `Θεσσαλονίκη` → Thessaloníki with `matched_name` `Θεσσαλονίκη`. Display names stay the GeoNames primary Latin forms.
+- GR.zip snapshot HEAD: `current`, size 1740628.
+- GR gateway and browser journey were not run. Japan GSI remains L6-blocked as an expansion region; GeoNames `JP.zip` / `EG.zip` are declared gazetteer dumps and are not ingested yet.
 
 ## Remaining / Next Executable Actions
 
@@ -42,6 +60,7 @@ GEO-0015 is **in progress**. This handoff does not close the campaign or any Git
 3. Nationwide BGT remains a volume decision. A Bergen-scale envelope exceeded pagination caps. BAG stays quarantined (Public Domain Mark 1.0 plus unresolved address/privacy questions) and has no dataset card in this checkout.
 4. Independent human/legal review (#51, #47, L1–L12) remains owner-gated.
 5. Keep independent eval separate from training and circular regression fixtures.
-6. Non-Latin independent eval still needs a live index that actually contains those scripts. GeoNames `GR.zip` / `JP.zip` are declared on the accepted GeoNames card and are not yet ingested on this NL stack.
+6. Continue non-Latin eval with declared GeoNames `JP.zip` and `EG.zip` on separate e2e DBs. Do not ingest undeclared dumps.
+7. Addresses, routing, nationwide BGT, and BAG remain open.
 
 Do not touch pilot DB `meridian` on port `55432`. Do not pytest against `meridian_nl_e2e`.

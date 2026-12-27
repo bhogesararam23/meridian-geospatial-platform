@@ -2,11 +2,11 @@
 
 **Updated:** 2026-12-27 (GEO-0015 continuation).
 
-**Branch:** `main` @ `8205a4df6344dc31358742455e2a28d56190a5da` (unnamed building coverage). Later docs commits may follow.
+**Branch:** `main` @ `d8aa40043155006132e6156c6ac56d801ff5dc8d` (HEAD 404 snapshot probe fallback). Later docs commits may follow.
 
-**CI at HEAD:** `9e71dc2` workflows succeeded. Recheck `6652675`, `160e5e9`, and `8205a4d` after this docs push.
+**CI at HEAD:** `1bacf6e` workflows succeeded. Recheck `2f8b3e5` and `d8aa400` after this docs push.
 
-**Working tree:** operator evidence under gitignored `data/local/geo0015-nl/`. Do not commit dumps, packages, or API keys.
+**Working tree:** operator evidence under gitignored `data/local/geo0015-nl/` and `data/local/geo0015-gr/`. Do not commit dumps, packages, or API keys.
 
 **Active campaign:** **GEO-0015 / Campaign 05** — regional expansion, coverage maturity, trustworthy distribution. Packet: `tasks/active/GEO-0015/`. Campaign is **not** complete.
 
@@ -83,7 +83,7 @@
 
 ## Active next (Campaign 05)
 
-1. Keep GEO-0015 open: bounded BGT pand ingest is measured on `meridian_nl_e2e`; nationwide BGT is a volume decision; BAG stays quarantined; Maryland ingest only after hashed admission. Non-Latin live eval needs a separate accepted GeoNames country ingest.
+1. Keep GEO-0015 open: bounded BGT pand ingest is measured on `meridian_nl_e2e`; GeoNames `GR.zip` is measured on `meridian_gr_e2e`; nationwide BGT is a volume decision; BAG stays quarantined; Maryland ingest only after hashed admission. Continue non-Latin eval with declared `JP.zip` / `EG.zip` on separate e2e DBs.
 2. Do not invent admin names for GeoNames `admin1=00` or missing codes.
 3. Independent eval stays separate from training and circular regression fixtures.
 4. Owner legal L1–L12 and independent review remain gated.
