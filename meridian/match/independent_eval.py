@@ -54,11 +54,12 @@ def _seed(conn, svc, data: dict, snapshot: str) -> tuple[str, dict, dict]:
         snapshot, "independent-er-eval", "geojson", "1.0", "1.0")
     entity_ids: dict[str, str] = {}
     for ent in data["entities"]:
-        eid = str(uuid.uuid4())
+        eid_uuid = uuid.uuid4()
+        eid = str(eid_uuid)
         conn.execute(
             "INSERT INTO entities (entity_id, entity_class, public_id,"
             " licence_domains) VALUES (%s,'place',%s,'{open}')",
-            (eid, ids.public_id(eid)))
+            (eid, ids.public_id(eid_uuid)))
         svc.record_assertion("entity", eid, "name", value=ent["name"],
                              licence_domains=["open"])
         svc.add_geometry_version(

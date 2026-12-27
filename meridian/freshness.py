@@ -232,7 +232,8 @@ def _normalize_archive_manifest(raw: dict) -> dict | None:
     """
     dataset_id = raw.get("dataset_id")
     url = raw.get("requested_url") or raw.get("source_url")
-    blob = raw.get("blob") if isinstance(raw.get("blob"), dict) else {}
+    blob_raw = raw.get("blob")
+    blob = blob_raw if isinstance(blob_raw, dict) else {}
     sha = raw.get("blob_sha256") or blob.get("sha256")
     if not dataset_id or not url or not sha:
         return None
