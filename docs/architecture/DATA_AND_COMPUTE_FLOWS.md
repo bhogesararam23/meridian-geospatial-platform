@@ -22,7 +22,10 @@ pinned release GeoJSON artifact
   → optional TileSpool NDJSON (memory bound)
   → MVT encode (BUILD_VERSION 1.4 canonical property key order; tiles carry population and feature_code)
   → tile_assemble → PMTiles in object store (decoded MVT layer ids
-                    recorded in archive metadata and tileset manifest)
+                    recorded in archive metadata and tileset manifest).
+                    A same-release rebuild whose zoom set or
+                    BUILD_VERSION differs from the registered default
+                    key publishes under a distinct tileset_key.
   → tileset activate
   → tile service Range/ETag; TileJSON vector_layers come from the
     manifest, or from archive discovery when the stored layer list is empty
