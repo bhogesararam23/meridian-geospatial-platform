@@ -20,7 +20,7 @@ dataset card → acquire → immutable archive (sha256)
 pinned release GeoJSON artifact
   → tile_plan → partition children (MERPT1 parts in object store)
   → optional TileSpool NDJSON (memory bound)
-  → MVT encode (BUILD_VERSION 1.3 canonical property key order)
+  → MVT encode (BUILD_VERSION 1.4 canonical property key order; tiles carry population and feature_code)
   → tile_assemble → PMTiles in object store (decoded MVT layer ids
                     recorded in archive metadata and tileset manifest)
   → tileset activate
