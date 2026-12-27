@@ -2,9 +2,9 @@
 
 **Updated:** 2026-12-27 (GEO-0015 continuation).
 
-**Branch:** `main` @ `9dfd7aabb2dd5c05bbda87475daa1acbed48db56` (undeclared acquire URL overrides refused). Later docs commits may follow.
+**Branch:** `main` @ `2c835542baba1a42e48ef0d6442045a274598744` (packet records JP eval and NL 1.4 journey). Later docs commits may follow.
 
-**CI at HEAD:** `9dfd7aa` workflows succeeded, including `canonical-quality` run 52167910941. `3841b7e` `canonical-quality` was cancelled after the later push; the later HEAD covers that code.
+**CI at HEAD:** `2c83554` documentation-quality, python-static-quality, registry-quality, canonical-quality, and ci-gate succeeded.
 
 **Working tree:** operator evidence under gitignored `data/local/geo0015-nl/`, `data/local/geo0015-gr/`, `data/local/geo0015-jp/`, and `data/local/geo0015-eg/`. Do not commit dumps, packages, or API keys.
 
@@ -83,7 +83,7 @@
 
 ## Active next (Campaign 05)
 
-1. Keep GEO-0015 open: bounded BGT pand ingest is measured on `meridian_nl_e2e`; GeoNames `GR.zip` is measured on `meridian_gr_e2e`; GeoNames `JP.zip` is measured on `meridian_jp_e2e`; GeoNames `EG.zip` ingest on `meridian_eg_e2e` is in progress; nationwide BGT is a volume decision; BAG stays quarantined; Maryland ingest only after hashed admission. Do not invent kana aliases that the acquired GeoNames dumps do not contain.
+1. Keep GEO-0015 open: bounded BGT pand ingest is measured on `meridian_nl_e2e`; GeoNames `GR.zip` / `JP.zip` / `EG.zip` are measured on separate e2e DBs; declared `UA.zip` is the next Cyrillic eval dump; nationwide BGT is a volume decision; BAG stays quarantined; Maryland ingest only after hashed admission. Do not invent kana aliases that the acquired GeoNames dumps do not contain.
 2. Do not invent admin names for GeoNames `admin1=00` or missing codes.
 3. Independent eval stays separate from training and circular regression fixtures.
 4. Owner legal L1–L12 and independent review remain gated.

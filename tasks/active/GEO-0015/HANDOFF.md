@@ -1,7 +1,7 @@
 # GEO-0015 Handoff
 
 **Updated:** 2026-12-27  
-**Branch:** `main` @ `9dfd7aabb2dd5c05bbda87475daa1acbed48db56`  
+**Branch:** `main` @ `2c835542baba1a42e48ef0d6442045a274598744`  
 **Tracking issue:** [#144](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/144)  
 **Worktree:** `D:\meridian-geospatial-platform`
 
@@ -69,9 +69,19 @@ Separate throwaway database `meridian_jp_e2e` on `127.0.0.1:55435`. Japan GSI re
 - JP.zip snapshot check: size still 4960248, Last-Modified after acquisition, status `changed`. Content hash of a newer dump was not re-downloaded.
 - JP gateway and browser journey were not run.
 
-## EG ingest (in progress)
+## Live EG evidence (2026-12-27)
 
-GeoNames `EG.zip` ingest workflow `3189ab87-3b27-446e-8937-e17d255bbfaf` on `meridian_eg_e2e` reached `decide`. Do not claim EG release, search, tiles, or eval until those steps are measured.
+Separate throwaway database `meridian_eg_e2e` on `127.0.0.1:55435`.
+
+- GeoNames `EG.zip` sha256 `b1948192b00757bbd6adb5077390218c47a60142087d48fb1aeda084185616f6`, 1859303 bytes, acquired `2026-12-27T19:48:20Z`.
+- Workflow `3189ab87-3b27-446e-8937-e17d255bbfaf` accepted 35031 place entities.
+- Release `rel-eg-geonames-20261227T213814Z`. Search generation `01a2b971-0b8c-7e24-8125-d1f4784e2399`, 35031 docs, ranking 1.4, `admin_names_filled=34603`.
+- Tileset `rel-eg-geonames-20261227T213814Z-webmerc`, 131 tiles, z0–8, pmtiles sha256 `6e81e2fd604293691f895eabe5fe54d00d9dd71ce02f9af881cf07a30fff3cf3`.
+- Region `eg` v1 package sha256 `0f0c284b59fee5f20dbaaffa2f5d50a59a8ad30b47373b8cc1047797d73b19d1`, 14446975 bytes, deep verify ok.
+- Region-filtered independent v2: 2 positives / 7 negatives, precision 1.0, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0392 is not global accuracy.
+- HTTP `:8795`: `القاهرة` → Cairo with `matched_name` `القاهرة` / `arab`; `Cairo` → Cairo; `الإسكندرية` → Alexandria with `matched_name` `الإسكندرية`; `Alexandria` → Alexandria.
+- EG.zip snapshot check `current`, size 1859303.
+- EG gateway and browser journey were not run.
 
 ## Remaining / Next Executable Actions
 
@@ -80,7 +90,7 @@ GeoNames `EG.zip` ingest workflow `3189ab87-3b27-446e-8937-e17d255bbfaf` on `mer
 3. Nationwide BGT remains a volume decision. A Bergen-scale envelope exceeded pagination caps. BAG stays quarantined (Public Domain Mark 1.0 plus unresolved address/privacy questions) and has no dataset card in this checkout.
 4. Independent human/legal review (#51, #47, L1–L12) remains owner-gated.
 5. Keep independent eval separate from training and circular regression fixtures.
-6. Finish GeoNames `EG.zip` ingest, then release/search/tiles/`.mrregion`/eval on `meridian_eg_e2e`. Do not ingest undeclared dumps. Do not weaken the JP kana fixture.
+6. Continue non-Latin eval with declared GeoNames `UA.zip` on a separate e2e DB. Do not ingest undeclared dumps. Do not weaken the JP kana fixture.
 7. Addresses, routing, nationwide BGT, and BAG remain open.
 
 Do not touch pilot DB `meridian` on port `55432`. Do not pytest against `meridian_nl_e2e`.
