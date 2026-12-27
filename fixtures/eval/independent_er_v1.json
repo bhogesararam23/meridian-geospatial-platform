@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "meridian-independent-er-v1",
+  "dataset_kind": "independent",
+  "created_at": "2026-12-27",
+  "provenance": {
+    "authored_by": "Meridian GEO-0015 evaluation track (hand-authored from public geographic knowledge, NOT sampled from Meridian candidate_matches, source_records, or the GEO-0005 Springfield golden world)",
+    "source_independence": "Entity names and approximate coordinates were taken from public Wikipedia city infoboxes already cited by independent_places_v2.json. Records were written as an evaluation probe list, not extracted from a Meridian ingest.",
+    "not_sampled_from": ["candidate_matches", "source_records", "search_documents", "meridian/match/eval.py golden Springfield world"],
+    "coordinate_basis": "Approximate public city centroids from English Wikipedia infoboxes, observed 2026-12-27. These are not survey-grade points.",
+    "licence": "CC0-1.0 (Meridian evaluation fixture; public factual place names and approximate reference coordinates only)",
+    "circular_regression_warning": "The GEO-0005 golden matcher world in meridian/match/eval.py is a regression fixture ONLY and must never be reported as independent entity-resolution accuracy.",
+    "training_separation": "This set is an evaluation fixture only. It must not be used as training, gazetteer ingest, matcher-threshold tuning, or ranking-feature data."
+  },
+  "methodology": {
+    "positive_rule": "A positive record matches when the matcher writes at least one current candidate to the expected entity and no strong candidate to a different entity.",
+    "negative_rule": "A negative record expects no strong candidate. A possible candidate is recorded but is not scored as a strong false positive.",
+    "homonym_rule": "Same-name places in different countries must not strong-match the wrong city.",
+    "cross_script_rule": "Native-script records are scored honestly. A miss is a miss; thresholds are not lowered to manufacture a match.",
+    "metrics": ["precision", "recall", "strong_false_positives", "homonym_strong_false_positives"]
+  },
+  "known_biases": [
+    "Small hand-authored seed set; scores are not a global entity-resolution accuracy claim.",
+    "Canonical seed names are Latin or native forms listed here; GeoNames primary names may differ on a live stack.",
+    "Cross-script records depend on the matcher's current name signal. Failure is reported, not patched in this fixture.",
+    "Coordinates are Wikipedia infobox centroids with small evaluation offsets on positive records, not independent surveys."
+  ],
+  "entities": [
+    {"id": "athens", "name": "Athens", "lon": 23.72806, "lat": 37.98417, "country": "GR"},
+    {"id": "thessaloniki", "name": "Thessaloniki", "lon": 22.9356, "lat": 40.6403, "country": "GR"},
+    {"id": "tokyo", "name": "Tokyo", "lon": 139.69222, "lat": 35.68972, "country": "JP"},
+    {"id": "osaka", "name": "Osaka", "lon": 135.50222, "lat": 34.69389, "country": "JP"},
+    {"id": "cairo", "name": "Cairo", "lon": 31.23583, "lat": 30.04444, "country": "EG"},
+    {"id": "kyiv", "name": "Kyiv", "lon": 30.52333, "lat": 50.45, "country": "UA"},
+    {"id": "paris-fr", "name": "Paris", "lon": 2.3522, "lat": 48.8567, "country": "FR"},
+    {"id": "paris-us-tx", "name": "Paris", "lon": -95.54611, "lat": 33.63889, "country": "US"}
+  ],
+  "records": [
+    {"id": "athens-near-latin", "name": "Athens", "lon": 23.729, "lat": 37.985, "expected": "athens", "category": "near_duplicate"},
+    {"id": "athens-greek", "name": "Αθήνα", "lon": 23.7285, "lat": 37.9845, "expected": "athens", "category": "cross_script"},
+    {"id": "thessaloniki-near", "name": "Thessaloniki", "lon": 22.936, "lat": 40.641, "expected": "thessaloniki", "category": "near_duplicate"},
+    {"id": "tokyo-near-latin", "name": "Tokyo", "lon": 139.693, "lat": 35.690, "expected": "tokyo", "category": "near_duplicate"},
+    {"id": "tokyo-kanji", "name": "東京", "lon": 139.6925, "lat": 35.6899, "expected": "tokyo", "category": "cross_script"},
+    {"id": "osaka-near", "name": "Osaka", "lon": 135.503, "lat": 34.694, "expected": "osaka", "category": "near_duplicate"},
+    {"id": "cairo-near-latin", "name": "Cairo", "lon": 31.236, "lat": 30.045, "expected": "cairo", "category": "near_duplicate"},
+    {"id": "cairo-arabic", "name": "القاهرة", "lon": 31.2362, "lat": 30.0448, "expected": "cairo", "category": "cross_script"},
+    {"id": "kyiv-near", "name": "Kyiv", "lon": 30.524, "lat": 50.4505, "expected": "kyiv", "category": "near_duplicate"},
+    {"id": "kyiv-cyrillic", "name": "Київ", "lon": 30.5235, "lat": 50.4502, "expected": "kyiv", "category": "cross_script"},
+    {"id": "paris-fr-near", "name": "Paris", "lon": 2.353, "lat": 48.857, "expected": "paris-fr", "category": "homonym"},
+    {"id": "paris-tx-near", "name": "Paris", "lon": -95.546, "lat": 33.639, "expected": "paris-us-tx", "category": "homonym"},
+    {"id": "novel-mid-pacific", "name": "Independent Eval Reef", "lon": -150.0, "lat": 0.0, "expected": null, "category": "negative"},
+    {"id": "athens-name-in-tokyo", "name": "Athens", "lon": 139.69222, "lat": 35.68972, "expected": null, "category": "negative"}
+  ]
+}
