@@ -71,6 +71,9 @@ policy_decision (accept|reject|quarantine, reproducible checks_run)
   one per (proposal, verifier, version).
 - **Idempotent decide:** re-deciding a decided proposal returns the
   recorded decision without re-applying (verified: entity created once).
+- **Attribute apply:** accepted `entity_create` writes its attribute
+  assertions and `accepted_via` provenance links in batches. Each proposal
+  still commits independently.
 
 ## 3. Deterministic policy checks (policy/1.1, fixed order)
 

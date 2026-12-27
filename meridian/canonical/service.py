@@ -109,6 +109,39 @@ class CanonicalService:
         return oid
 
     _EVIDENCE_ASSERTION_STATUS = {"current", "disputed", "retracted"}
+    _ASSERTION_INSERT = (
+        "INSERT INTO assertions (assertion_id, subject_type, subject_id, predicate,"
+        " object_type, object_id, value, valid_from, valid_to, valid_from_precision,"
+        " valid_to_precision, confidence, method, status, origin_type, origin_id,"
+        " licence_domains, created_by)"
+        " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+    )
+
+    def _pack_assertion_insert(self, subject_type: str, subject_id: str, predicate: str,
+                       value: Any = None, object_type: str | None = None,
+                       object_id: str | None = None,
+                       valid_from: date | None = None, valid_to: date | None = None,
+                       valid_from_precision: str | None = None,
+                       valid_to_precision: str | None = None,
+                       confidence: float | None = None, method: str | None = None,
+                       origin_type: str = "process", origin_id: str | None = None,
+                       licence_domains: list[str] | None = None,
+                       status: str = "current",
+                       created_by: str | None = None) -> tuple:
+        if status == "superseded" and not self.trusted:
+            raise DomainError(
+                "status='superseded' is set only by accepted assertion_supersede "
+                "proposals — submit a proposal instead")
+        if valid_to is not None and valid_from is not None and valid_to <= valid_from:
+            raise DomainError("valid_to must be after valid_from ([) semantics)")
+        aid = str(ids.uuid7())
+        return (
+            aid, subject_type, subject_id, predicate, object_type, object_id,
+            Jsonb(value) if value is not None else None,
+            valid_from, valid_to, valid_from_precision, valid_to_precision,
+            confidence, method, status, origin_type, origin_id,
+            licence_domains or [], created_by or self.actor,
+        )
 
     def record_assertion(self, subject_type: str, subject_id: str, predicate: str,
                          value: Any = None, object_type: str | None = None,
@@ -121,26 +154,47 @@ class CanonicalService:
                          licence_domains: list[str] | None = None,
                          status: str = "current",
                          created_by: str | None = None) -> str:
-        if status == "superseded" and not self.trusted:
-            raise DomainError(
-                "status='superseded' is set only by accepted assertion_supersede "
-                "proposals — submit a proposal instead")
-        if valid_to is not None and valid_from is not None and valid_to <= valid_from:
-            raise DomainError("valid_to must be after valid_from ([) semantics)")
-        aid = str(ids.uuid7())
-        self.conn.execute(
-            "INSERT INTO assertions (assertion_id, subject_type, subject_id, predicate,"
-            " object_type, object_id, value, valid_from, valid_to, valid_from_precision,"
-            " valid_to_precision, confidence, method, status, origin_type, origin_id,"
-            " licence_domains, created_by)"
-            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-            (aid, subject_type, subject_id, predicate, object_type, object_id,
-             Jsonb(value) if value is not None else None,
-             valid_from, valid_to, valid_from_precision, valid_to_precision,
-             confidence, method, status, origin_type, origin_id,
-             licence_domains or [], created_by or self.actor),
-        )
-        return aid
+        row = self._pack_assertion_insert(
+            subject_type, subject_id, predicate, value=value,
+            object_type=object_type, object_id=object_id,
+            valid_from=valid_from, valid_to=valid_to,
+            valid_from_precision=valid_from_precision,
+            valid_to_precision=valid_to_precision,
+            confidence=confidence, method=method, origin_type=origin_type,
+            origin_id=origin_id, licence_domains=licence_domains,
+            status=status, created_by=created_by)
+        self.conn.execute(self._ASSERTION_INSERT, row)
+        return row[0]
+
+    def record_assertions(self, rows: list[dict[str, Any]]) -> list[str]:
+        """Insert many assertions in one round-trip. Same validation as
+        ``record_assertion``. Used by accepted ``entity_create`` apply."""
+        prepared = []
+        ids_out: list[str] = []
+        for row in rows:
+            packed = self._pack_assertion_insert(
+                row["subject_type"], row["subject_id"], row["predicate"],
+                value=row.get("value"),
+                object_type=row.get("object_type"),
+                object_id=row.get("object_id"),
+                valid_from=row.get("valid_from"),
+                valid_to=row.get("valid_to"),
+                valid_from_precision=row.get("valid_from_precision"),
+                valid_to_precision=row.get("valid_to_precision"),
+                confidence=row.get("confidence"),
+                method=row.get("method"),
+                origin_type=row.get("origin_type", "process"),
+                origin_id=row.get("origin_id"),
+                licence_domains=row.get("licence_domains"),
+                status=row.get("status", "current"),
+                created_by=row.get("created_by"))
+            prepared.append(packed)
+            ids_out.append(packed[0])
+        if not prepared:
+            return []
+        with self.conn.cursor() as cur:
+            cur.executemany(self._ASSERTION_INSERT, prepared)
+        return ids_out
 
     def record_relationship(self, rel_type: str, subject_id, object_id,
                             status: str = "candidate",

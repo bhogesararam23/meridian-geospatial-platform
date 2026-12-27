@@ -10,6 +10,8 @@ Evidence/staging writes (direct, non-canonical):
 - `record_observation(observer, method, method_version, ...)` → id
 - `record_assertion(subject_type, subject_id, predicate, value|object_*,
   valid_from/to(+precision), confidence, origin_*, licence_domains)` → id
+- `record_assertions(rows)` → ids; same validation as `record_assertion`,
+  one insert batch
 - `record_relationship(rel_type, subject_id, object_id, status='candidate',...)`
 - `map_external_id(namespace, external_id, entity_id|source_record_id, ...)`
 - `begin_extraction(...)` / `record_source_record(...)` / `finish_extraction(...)`

@@ -297,12 +297,22 @@ class ProposalService:
 
     def _prov(self, from_type, from_id, to_type, to_id, relation):
         """Write an immutable provenance link (INSERT OR IGNORE via unique key)."""
-        if not from_id or not to_id:
+        self._prov_many([(from_type, from_id, to_type, to_id, relation)])
+
+    def _prov_many(self, links) -> None:
+        rows = [
+            (from_type, str(from_id), to_type, str(to_id), relation)
+            for from_type, from_id, to_type, to_id, relation in links
+            if from_id and to_id
+        ]
+        if not rows:
             return
-        self.conn.execute(
-            "INSERT INTO provenance_links (from_type, from_id, to_type, to_id, relation)"
-            " VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
-            (from_type, str(from_id), to_type, str(to_id), relation))
+        with self.conn.cursor() as cur:
+            cur.executemany(
+                "INSERT INTO provenance_links"
+                " (from_type, from_id, to_type, to_id, relation)"
+                " VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+                rows)
 
     def _entity_domains(self, entity_id) -> set:
         r = self.conn.execute(
@@ -379,12 +389,24 @@ class ProposalService:
                 "entity_created", pid, [eid],
                 {"entity_id": eid, "entity_class": eclass}))
             # attribute assertions carry the unioned domains
-            for pred, val in (payload.get("attributes") or {}).items():
-                aid = self.svc.record_assertion(
-                    "entity", eid, pred, value=val,
-                    origin_type="process", origin_id=pid,
-                    licence_domains=final_domains, created_by=self.actor)
-                self._prov("proposal", pid, "assertion", aid, "accepted_via")
+            attr_rows = [
+                {
+                    "subject_type": "entity",
+                    "subject_id": eid,
+                    "predicate": pred,
+                    "value": val,
+                    "origin_type": "process",
+                    "origin_id": pid,
+                    "licence_domains": final_domains,
+                    "created_by": self.actor,
+                }
+                for pred, val in (payload.get("attributes") or {}).items()
+            ]
+            assertion_ids = self.svc.record_assertions(attr_rows)
+            self._prov_many([
+                ("proposal", pid, "assertion", aid, "accepted_via")
+                for aid in assertion_ids
+            ])
             # inline geometry (mapped source records) — same boundary as
             # geometry_add proposals
             g = payload.get("geometry")

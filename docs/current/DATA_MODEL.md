@@ -11,7 +11,7 @@
 | Table | Role |
 | --- | --- |
 | `entities` | One canonical thing. `entity_id` is a UUID. `public_id` is the external stable id. `licence_domains` is a text array. `lifecycle_status` includes `active`. |
-| `assertions` | A claim about a subject. `subject_id` is text, not uuid. Current claims have `status = 'current'` and `superseded_at IS NULL`. The value is JSON. |
+| `assertions` | A claim about a subject. `subject_id` is text, not uuid. Current claims have `status = 'current'` and `superseded_at IS NULL`. The value is JSON. Accepted `entity_create` apply writes the attribute assertions in one batch. |
 | `geometry_versions` | A geometry for an entity. `geom` is `geometry(Geometry, 4326)`. `validity` and `crs_status` can be `invalid_quarantined` or `quarantined`. |
 | `observations` | Evidence attached to a method and a time. Separate from assertions. |
 | `provenance_links` | Directed links. Publication requires `relation = 'derived_from'` from a `source_record` to the entity. |
