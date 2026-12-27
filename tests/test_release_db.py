@@ -148,6 +148,33 @@ class ReleaseTest(unittest.TestCase):
         ).fetchone()[0]
         self.assertEqual(n_active, 1)
 
+    def test_geojson_export_batches_geometry_reads(self):
+        _seed_entity(self.conn, self.svc, name="A", point=(1, 1))
+        _seed_entity(self.conn, self.svc, name="B", point=(2, 2))
+        _seed_entity(self.conn, self.svc, name="C", point=(3, 3))
+        counted = {"n": 0}
+        real = self.conn.execute
+
+        def wrapped(sql, params=None):
+            text = sql if isinstance(sql, str) else str(sql)
+            if "ST_AsGeoJSON" in text:
+                counted["n"] += 1
+            if params is None:
+                return real(sql)
+            return real(sql, params)
+
+        self.conn.execute = wrapped  # type: ignore[method-assign]
+        try:
+            res = self._rs().build({}, self.out / "batch", formats=["geojson"])
+        finally:
+            self.conn.execute = real  # type: ignore[method-assign]
+        self.assertEqual(res["feature_count"], 3)
+        self.assertEqual(counted["n"], 1)
+        art = [a for a in res["artifacts"] if a["kind"] == "geojson"][0]
+        from meridian.storage import read_ref
+        payload = read_ref(art["locator"])
+        self.assertEqual(payload.count(b'"type":"Point"'), 3)
+
     def test_reproducible_artifact_checksums(self):
         _seed_entity(self.conn, self.svc)
         rs = self._rs()

@@ -756,7 +756,35 @@ class ReleaseService:
     def _features(self, entities, state) -> list[dict]:
         return list(self._iter_features(entities, state))
 
+    def _choose_geometry(self, geometry_versions: list[dict]) -> dict | None:
+        today = date.today().isoformat()
+        # pick the valid geometry version covering 'now' (review 2,
+        # finding 6): valid_from <= today < valid_to, falling back to
+        # the newest 'valid' row when no window covers today
+        candidates = [g for g in geometry_versions
+                      if g["validity"] == "valid"]
+        chosen = None
+        for g in sorted(candidates, key=lambda x: x["valid_from"]
+                        or "", reverse=True):
+            vf, vt = g["valid_from"], g["valid_to"]
+            if (vf is None or vf <= today) and (vt is None or vt > today):
+                chosen = g
+                break
+        if chosen is None and candidates:
+            chosen = max(candidates, key=lambda x: x["valid_from"] or "")
+        return chosen
+
     def _iter_features(self, entities, state):
+        chosen_ids = []
+        chosen_by_entity: dict[str, str] = {}
+        for e in entities:
+            chosen = self._choose_geometry(
+                state[e["entity_id"]]["geometry_versions"])
+            if chosen is not None:
+                gvid = chosen["geometry_version_id"]
+                chosen_by_entity[e["entity_id"]] = gvid
+                chosen_ids.append(gvid)
+        geoms = self._geom_geojson_many(chosen_ids)
         for e in entities:
             eid = e["entity_id"]
             st = state[eid]
@@ -765,31 +793,22 @@ class ReleaseService:
                      "licence_domains": e["licence_domains"]}
             for a in st["assertions"]:
                 props[f"attr:{a['predicate']}"] = a["value"]
-            geom = None
-            today = date.today().isoformat()
-            # pick the valid geometry version covering 'now' (review 2,
-            # finding 6): valid_from <= today < valid_to, falling back to
-            # the newest 'valid' row when no window covers today
-            candidates = [g for g in st["geometry_versions"]
-                          if g["validity"] == "valid"]
-            chosen = None
-            for g in sorted(candidates, key=lambda x: x["valid_from"]
-                            or "", reverse=True):
-                vf, vt = g["valid_from"], g["valid_to"]
-                if (vf is None or vf <= today) and (vt is None or vt > today):
-                    chosen = g
-                    break
-            if chosen is None and candidates:
-                chosen = max(candidates, key=lambda x: x["valid_from"] or "")
-            if chosen is not None:
-                geom = self._geom_geojson(eid, chosen["geometry_version_id"])
+            gvid = chosen_by_entity.get(eid)
+            geom = geoms.get(gvid) if gvid else None
             yield {"type": "Feature", "geometry": geom, "properties": props}
 
+    def _geom_geojson_many(self, gvids: list[str]) -> dict:
+        if not gvids:
+            return {}
+        rows = self.conn.execute(
+            "SELECT geometry_version_id, ST_AsGeoJSON(geom)::json"
+            " FROM geometry_versions"
+            " WHERE geometry_version_id = ANY(%s::uuid[])",
+            (gvids,)).fetchall()
+        return {str(r[0]): r[1] for r in rows}
+
     def _geom_geojson(self, entity_id: str, gvid: str):
-        row = self.conn.execute(
-            "SELECT ST_AsGeoJSON(geom)::json FROM geometry_versions"
-            " WHERE geometry_version_id=%s", (gvid,)).fetchone()
-        return row[0] if row else None
+        return self._geom_geojson_many([gvid]).get(gvid)
 
     def _write_artifact(self, store: ObjectStore, rkey: str, kind: str,
                         ext: str, data: bytes, count: int) -> dict:
