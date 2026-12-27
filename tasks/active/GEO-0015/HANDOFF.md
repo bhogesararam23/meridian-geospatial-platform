@@ -1,7 +1,7 @@
 # GEO-0015 Handoff
 
 **Updated:** 2026-12-27  
-**Branch:** `main` @ `d8aa40043155006132e6156c6ac56d801ff5dc8d`  
+**Branch:** `main` @ `9dfd7aabb2dd5c05bbda87475daa1acbed48db56`  
 **Tracking issue:** [#144](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/144)  
 **Worktree:** `D:\meridian-geospatial-platform`
 
@@ -30,12 +30,13 @@ GEO-0015 is **in progress**. This handoff does not close the campaign or any Git
 
 - 23421 active entities: country 1, first_order_admin 12, boundary 342, place 22986, building 80.
 - Search 23341 docs, scope `nl`, generation `01a2b4d7-926d-766a-a9f1-fbe7cb762ebd`, ranking_version `1.4`. 80 unnamed buildings were skipped.
-- Active tileset `rel-nl-admin-places-bgt-20261227T000553Z-webmerc`, 44 tiles, z0–8, layers include `building` and `place`.
-- Region package v5 sha256 `9bd1a6d20e34075358dd3d005d5e3887574ef63608aa06bc74c5928599f3da2d`, deep verify ok.
+- Active tileset `rel-nl-admin-places-bgt-20261227T000553Z-b1.4-webmerc`, 44 tiles, z0–8, BUILD_VERSION 1.4, pmtiles sha256 `7e67455ee2fae976bc01b03ab84eb89dfc4e999efd75a3814a71190ec7e50211`. Previous default key `...-webmerc` is retired.
+- Region package v6 sha256 `37e02103e7de8702c0d21f7bc25a9c9c7e984089d68b7787c98405c277b65912`, 9703376 bytes, deep verify ok.
+- Live Playwright journey against gateway `:8800` and renderer `:8090` all PASS after `282b8a3` capped concurrent tile loads at 4 and raised search abort to 20s.
 - Addresses unavailable. Routing graph absent.
 - `independently_verified_datasets` = 0 of 3 published datasets.
 - Independent eval is not global accuracy: v1 NL 11/11 hit@1; independent NL fixture recall 1.0 / hit@1 0.9692; DE/MD absent; v2 has no NL cases.
-- Live coverage copy: provenance incomplete; buildings published but unnamed and not searchable; snapshot freshness unknown.
+- Live coverage copy: provenance incomplete; buildings published but unnamed and not searchable; snapshot checks recorded `current` for GeoNames and PDOK BGT.
 - Bounded BGT `pand` bbox ingest promoted 80 buildings. Nationwide BGT was not ingested. BAG stays unregistered.
 - NL snapshot checks on `meridian_nl_e2e`: GeoNames admin1/admin2 `current` with matching sizes; PDOK BGT items URL `current` after GET fallback. Upstream BGT response had no `Content-Length` or `Last-Modified`, so size equality was not proven. `NL.zip` and BRK manifests were not in the current NL archive folder and were not probed.
 
@@ -51,7 +52,26 @@ Separate throwaway database `meridian_gr_e2e` on `127.0.0.1:55435`. Do not mix w
 - Region-filtered independent v2: 4 positives / 8 negatives, precision 1.0, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0784 because other countries are absent. Neither score is global accuracy.
 - HTTP geocode on throwaway search `:8793`: `Αθήνα` → Athens with `matched_name` `Αθήνα` / `grek`; `Θεσσαλονίκη` → Thessaloníki with `matched_name` `Θεσσαλονίκη`. Display names stay the GeoNames primary Latin forms.
 - GR.zip snapshot HEAD: `current`, size 1740628.
-- GR gateway and browser journey were not run. Japan GSI remains L6-blocked as an expansion region; GeoNames `JP.zip` / `EG.zip` are declared gazetteer dumps and are not ingested yet.
+- GR gateway and browser journey were not run.
+
+## Live JP evidence (2026-12-27)
+
+Separate throwaway database `meridian_jp_e2e` on `127.0.0.1:55435`. Japan GSI remains L6-blocked as an expansion region; this is GeoNames gazetteer evaluation only.
+
+- GeoNames `JP.zip` sha256 `62b2734ba9b527ba2c075bcff1e98a28f8d61b764fadbbfed83aa560fba3f157`, 4960248 bytes, acquired `2026-12-27T02:44:21Z`.
+- Workflow `fa658227-85cf-46de-8046-4076ccc1e679` accepted 103771 place entities.
+- Release `rel-jp-geonames-20261227T172436Z`. Search generation `01a2b88a-17b2-7969-a679-f3785528abbb`, 103771 docs, ranking 1.4, `admin_names_filled=0`.
+- Tileset `rel-jp-geonames-20261227T172436Z-webmerc`, 223 tiles, z0–8, pmtiles sha256 `d118831a7dc5181e4c1c8928d82ca15a2ed5a60af46b008b86b35539c04e4786`.
+- Region `jp` v1 package sha256 `ec5eaf1053b68452a994734fa40f2bd7a672a25a83c7613fdb10bf12bed8970a`, 39817307 bytes, deep verify ok. Bounds `[30.96933, 1.25598, 153.98133, 45.55539]` are the GeoNames extent, including remote islands.
+- Region-filtered independent v2: 7 positives / 7 negatives, precision 0.8333, recall 0.7143, hit@1 0.5714, hit@5 0.7143, negative FP 0.0. Unmatched: `jp-tokyo-katakana`, `addr-osaka-city-hall`. `jp-tokyo-hiragana` rank 3. Unfiltered v2 recall 0.098 is not global accuracy.
+- HTTP `:8794`: `東京`→Tokyo, `大阪`→Osaka, `京都`→Kyoto, `Tokyo`→Tokyo. `とうきょう` ranked Tokyo Prefecture via `とうきょうと`. `トウキョウ` ranked Tōkyō Wan.
+- `alternateNamesV2.zip` acquired sha256 `7b41ecd967a0d46a5edd69c6e45e8c90e75f2fdd1f71b44b06ae035f67a78daf`, 205243476 bytes. The dump contains no `とうきょう` or `トウキョウ` rows. Tokyo city `1850147` has Japanese `東京` / `東京都` only. Do not invent those kana aliases. The dump was not merged into the JP index.
+- JP.zip snapshot check: size still 4960248, Last-Modified after acquisition, status `changed`. Content hash of a newer dump was not re-downloaded.
+- JP gateway and browser journey were not run.
+
+## EG ingest (in progress)
+
+GeoNames `EG.zip` ingest workflow `3189ab87-3b27-446e-8937-e17d255bbfaf` on `meridian_eg_e2e` reached `decide`. Do not claim EG release, search, tiles, or eval until those steps are measured.
 
 ## Remaining / Next Executable Actions
 
@@ -60,7 +80,7 @@ Separate throwaway database `meridian_gr_e2e` on `127.0.0.1:55435`. Do not mix w
 3. Nationwide BGT remains a volume decision. A Bergen-scale envelope exceeded pagination caps. BAG stays quarantined (Public Domain Mark 1.0 plus unresolved address/privacy questions) and has no dataset card in this checkout.
 4. Independent human/legal review (#51, #47, L1–L12) remains owner-gated.
 5. Keep independent eval separate from training and circular regression fixtures.
-6. Continue non-Latin eval with declared GeoNames `JP.zip` and `EG.zip` on separate e2e DBs. Do not ingest undeclared dumps.
+6. Finish GeoNames `EG.zip` ingest, then release/search/tiles/`.mrregion`/eval on `meridian_eg_e2e`. Do not ingest undeclared dumps. Do not weaken the JP kana fixture.
 7. Addresses, routing, nationwide BGT, and BAG remain open.
 
 Do not touch pilot DB `meridian` on port `55432`. Do not pytest against `meridian_nl_e2e`.

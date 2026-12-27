@@ -179,3 +179,17 @@ Live region-filtered v2: 4 positives / 8 negatives, recall 1.0, hit@1 1.0, negat
 OGC BGT manifests were invisible to `archived_snapshots` because they store `source_url` and `blob.sha256`. `2f8b3e5` normalizes that shape. PDOK items URLs then answered HEAD 404 and GET 200; `d8aa400` retries HEAD 404 with a streamed GET-range and does not read the body. Offline tests: `python -m unittest tests.test_freshness_ssrf tests.test_freshness_snapshots.ArchivedSnapshotsTest tests.test_freshness_snapshots.ClassifyTest` → 15 OK.
 
 Measured NL snapshot checks after those fixes: admin1CodesASCII.txt and admin2Codes.txt `current` with matching sizes; bounded BGT items URL `current` with snapshot size 118870 and no upstream `Content-Length` / `Last-Modified`. `NL.zip` and BRK manifests were not in the current NL archive folder and were not probed. GR.zip snapshot check `current`, size 1740628. JP.zip / EG.zip remain uningested.
+
+## 2026-12-27 — JP gazetteer eval, NL 1.4 tiles, quality batching, acquire URL bind
+
+GeoNames `JP.zip` was ingested on `meridian_jp_e2e`. Snapshot sha256 `62b2734ba9b527ba2c075bcff1e98a28f8d61b764fadbbfed83aa560fba3f157`, 4960248 bytes. Workflow `fa658227-85cf-46de-8046-4076ccc1e679` accepted 103771 places. Release `rel-jp-geonames-20261227T172436Z`, search generation `01a2b88a-17b2-7969-a679-f3785528abbb` (103771 docs, `admin_names_filled=0`), tileset 223 tiles z0–8, region `jp` v1 package sha256 `ec5eaf1053b68452a994734fa40f2bd7a672a25a83c7613fdb10bf12bed8970a`, deep verify ok.
+
+Live JP-filtered v2: 7 positives / 7 negatives, recall 0.7143, hit@1 0.5714, negative FP 0.0. Unmatched `jp-tokyo-katakana` and `addr-osaka-city-hall`. `jp-tokyo-hiragana` rank 3. HTTP `:8794` re-probed the same Han/Latin hits. This is not global accuracy.
+
+NL tiles were rebuilt at BUILD_VERSION 1.4 under `rel-nl-admin-places-bgt-20261227T000553Z-b1.4-webmerc` after same-release key collision (`e7d7531`). Region `nl` v6 package sha256 `37e02103e7de8702c0d21f7bc25a9c9c7e984089d68b7787c98405c277b65912`. `282b8a3` caps renderer tile loads at 4 and search abort at 20s. Playwright journey re-run this continuation: all checks PASS. Gateway Amsterdam geocode 200.
+
+`3841b7e` batches quality assessment inserts at 500. `python -m pytest tests/test_quality_batch.py tests/test_pipeline_e2e.py` on `meridian_test` → 3 passed. `9dfd7aa` refuses undeclared acquire `--url` overrides. `python -m unittest tests.test_pipeline.EngineTest` → 9 OK. `9dfd7aa` CI including `canonical-quality` succeeded.
+
+`alternateNamesV2.zip` acquired sha256 `7b41ecd967a0d46a5edd69c6e45e8c90e75f2fdd1f71b44b06ae035f67a78daf`, 205243476 bytes, acquired `2026-12-27T20:42:43Z`. Scan found zero `とうきょう` and zero `トウキョウ` rows. Tokyo city `1850147` Japanese names are `東京` and `東京都`. The dump was not merged. The fixture was not weakened.
+
+EG.zip ingest workflow `3189ab87-3b27-446e-8937-e17d255bbfaf` is still in `decide` on `meridian_eg_e2e`. Maryland remains unadmitted.
