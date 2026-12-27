@@ -88,6 +88,8 @@ python -m meridian archive verify [--root DIR]
 
 `--opener file` enables `file://` URLs (via `--url` override or card entries) for fully offline development; the default transport performs real pinned-IP fetches.
 
+`--url` may select a `download_urls` entry already declared on the card. An override that is not on the card is refused before any network call, so undeclared bytes cannot inherit the card's licence. Offline unit fixtures may still pass a `file://` override when `--opener file` / `allow_file=True` is set.
+
 `acquire-ogc` and `ingest_dataset` with `ogc_collection` paginate an OGC
 API Features collection declared on the dataset card. The collection id,
 endpoint binding, policy gate, SSRF checks, and immutable archive snapshot

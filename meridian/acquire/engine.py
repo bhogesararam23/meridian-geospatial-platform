@@ -39,6 +39,16 @@ def load_card(datasets_dir: str | Path, dataset_id: str) -> dict:
     return card
 
 
+def declared_download_urls(card: dict) -> set[str]:
+    """URLs the card lists as download artifacts, including non-http schemes."""
+    urls: set[str] = set()
+    for entry in (card.get("access") or {}).get("download_urls") or []:
+        url = entry.get("url") if isinstance(entry, dict) else entry
+        if url:
+            urls.add(str(url))
+    return urls
+
+
 def pick_download_url(card: dict, *, allow_file: bool = False) -> str | None:
     """First directly-fetchable artifact URL.
 
@@ -83,6 +93,13 @@ def acquire(dataset_id: str, archive: ArchiveStore, *,
         raise AcquisitionError(
             f"{dataset_id}: no directly-fetchable download_urls entry "
             f"(access_mechanism={card['access'].get('access_mechanism')!r} may need manual/API path)")
+    if url_override:
+        declared = declared_download_urls(card)
+        file_fixture = allow_file and str(url_override).startswith("file://")
+        if url_override not in declared and not file_fixture:
+            raise AcquisitionError(
+                f"{dataset_id}: url override is not declared in the "
+                "dataset card's download_urls")
 
     started = time.time()
     from . import go_worker

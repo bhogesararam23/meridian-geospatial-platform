@@ -18,7 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from meridian.acquire import downloader  # noqa: E402
-from meridian.acquire.engine import (AcquisitionError, acquire, load_card,  # noqa: E402
+from meridian.acquire.engine import (AcquisitionError, acquire,  # noqa: E402
+                                     declared_download_urls, load_card,
                                      pick_download_url)
 from meridian.acquire.policy import (PolicyDenied, check_eligibility,  # noqa: E402
                                      is_eligible)
@@ -597,6 +598,36 @@ class EngineTest(unittest.TestCase):
         with self.assertRaises(UrlSafetyError):
             acquire("ssrf-ds", self.store, datasets_dir=self.datasets,
                     opener=opener, resolver=PUBLIC_RESOLVER)
+        self.assertEqual(opener.calls, [])
+
+    def test_declared_url_override_is_accepted(self):
+        payload = GEOJSON
+        card = make_card(dataset_id="override-ok")
+        card["access"]["download_urls"] = [
+            {"url": "https://example.com/first.geojson", "format": "geojson",
+             "access": "direct"},
+            {"url": "https://example.com/second.geojson", "format": "geojson",
+             "access": "direct"},
+        ]
+        self._write_card(card)
+        opener = fake_opener(payload, headers={"Content-Type": "application/geo+json"})
+        result = acquire("override-ok", self.store, datasets_dir=self.datasets,
+                         opener=opener, resolver=PUBLIC_RESOLVER,
+                         url_override="https://example.com/second.geojson")
+        self.assertEqual(result["manifest"]["requested_url"],
+                         "https://example.com/second.geojson")
+        self.assertIn("https://example.com/second.geojson",
+                      declared_download_urls(card))
+
+    def test_undeclared_url_override_refused_before_network(self):
+        card = make_card(dataset_id="override-bad")
+        self._write_card(card)
+        opener = fake_opener(b"x")
+        with self.assertRaises(AcquisitionError) as cm:
+            acquire("override-bad", self.store, datasets_dir=self.datasets,
+                    opener=opener, resolver=PUBLIC_RESOLVER,
+                    url_override="https://evil.example/other.zip")
+        self.assertIn("not declared", str(cm.exception))
         self.assertEqual(opener.calls, [])
 
 
