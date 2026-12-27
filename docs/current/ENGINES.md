@@ -86,4 +86,4 @@ Evidence and migration status: `docs/engineering/LANGUAGE_MIGRATION_LEDGER.md`, 
 
 ## Renderer
 
-`renderer/src/main.js` is WebGL2. It loads PMTiles from the gateway. Search, saved places, and directions do not require a successful tile decode. Share URLs do not include an API key (`renderer/src/session.js`).
+`renderer/src/main.js` is WebGL2. It loads PMTiles from the gateway. Search, saved places, and directions do not require a successful tile decode. Share URLs do not include an API key (`renderer/src/session.js`). The renderer starts at most four tile loads at once (`TILE_LOAD_CONCURRENCY`) so a full viewport of range reads does not starve geocode. Geocode and autocomplete abort after 20 seconds.
