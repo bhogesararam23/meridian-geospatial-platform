@@ -257,39 +257,42 @@ def _insert_names(conn, generation_id: str, doc_id: str, doc: dict):
     name_rows = names_for_index(doc)
     if not name_rows:
         return 0, 0
-    n = p = 0
-    for nr in name_rows:
-        cur = conn.execute(
-            "INSERT INTO search_names (generation_id, doc_id, kind, name,"
-            " norm, fold, roman, lang, script, is_preferred, is_short,"
-            " is_colloquial)"
-            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
-            " ON CONFLICT (generation_id, doc_id, kind, norm, lang)"
-            " DO NOTHING RETURNING name_id",
-            (generation_id, doc_id, nr["kind"], nr["name"], nr["norm"],
-             nr["fold"], nr["roman"], nr["lang"], nr["script"],
-             nr["is_preferred"], nr["is_short"], nr["is_colloquial"]))
-        row = cur.fetchone()
-        if not row:
-            continue
-        nid = str(row[0])
-        n += 1
-        # prefix keys for autocomplete — one statement per name, not
-        # one round-trip per prefix. GeoNames alt-name rows otherwise
-        # dominate regional index builds.
-        prefix_rows = [
-            (generation_id, pre, nid)
-            for pre in nz.token_prefixes(nr["norm"])
-        ]
-        if prefix_rows:
-            with conn.cursor() as cur:
-                cur.executemany(
-                    "INSERT INTO search_name_prefixes"
-                    " (generation_id, prefix, name_id)"
-                    " VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
-                    prefix_rows)
-            p += len(prefix_rows)
-    return n, p
+    # One INSERT per document, not one round-trip per alt name.
+    # GeoNames dumps otherwise dominate regional index builds.
+    inserted = conn.execute(
+        "INSERT INTO search_names (generation_id, doc_id, kind, name,"
+        " norm, fold, roman, lang, script, is_preferred, is_short,"
+        " is_colloquial)"
+        " SELECT %s, %s, k, n, nm, f, r, lg, sc, pref, sh, col"
+        " FROM unnest(%s::text[], %s::text[], %s::text[], %s::text[],"
+        " %s::text[], %s::text[], %s::text[], %s::boolean[],"
+        " %s::boolean[], %s::boolean[])"
+        " AS t(k, n, nm, f, r, lg, sc, pref, sh, col)"
+        " ON CONFLICT (generation_id, doc_id, kind, norm, lang)"
+        " DO NOTHING RETURNING name_id, norm",
+        (generation_id, doc_id,
+         [nr["kind"] for nr in name_rows],
+         [nr["name"] for nr in name_rows],
+         [nr["norm"] for nr in name_rows],
+         [nr["fold"] for nr in name_rows],
+         [nr["roman"] for nr in name_rows],
+         [nr["lang"] for nr in name_rows],
+         [nr["script"] for nr in name_rows],
+         [nr["is_preferred"] for nr in name_rows],
+         [nr["is_short"] for nr in name_rows],
+         [nr["is_colloquial"] for nr in name_rows])).fetchall()
+    prefix_rows = []
+    for nid, norm in inserted:
+        for pre in nz.token_prefixes(norm):
+            prefix_rows.append((generation_id, pre, str(nid)))
+    if prefix_rows:
+        with conn.cursor() as cur:
+            cur.executemany(
+                "INSERT INTO search_name_prefixes"
+                " (generation_id, prefix, name_id)"
+                " VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
+                prefix_rows)
+    return len(inserted), len(prefix_rows)
 
 
 def build_generation(conn, generation_id: str, actor: str) -> dict:
