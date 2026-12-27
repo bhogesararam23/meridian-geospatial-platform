@@ -38,12 +38,15 @@ TILE_SCHEMA_VERSION = "meridian.tile/1.0"
 # tile_assemble (workflow) aggregates partition rejection stats into
 # tile_tilesets.manifest; partition artifacts are unchanged by that
 # accounting — BUILD_VERSION is not bumped for manifest-only fields.
-BUILD_VERSION = "1.3"
+# 1.4: tiles carry GeoNames `feature_code` so label collision can prefer
+# settlements (PPLC/PPLA/PPL) over administrative units whose population
+# is larger. Partition idempotency keys include BUILD_VERSION.
+BUILD_VERSION = "1.4"
 
 # properties allowed into tiles, per entity_class layer. Everything else
 # stays out — internal ids, licence internals, raw attrs.
 LAYER_PROPERTY_ALLOWLIST = {
-    "default": ["name", "name:*", "public_id", "population"],
+    "default": ["name", "name:*", "public_id", "population", "feature_code"],
 }
 # predicate -> tile property name (first match wins per feature)
 _NAME_PREDICATES = ("name", "name:en", "label", "title")
@@ -66,7 +69,25 @@ def _tile_properties(feat: dict, entity_class: str) -> dict:
     pop = _as_population(props.get("attr:population"))
     if pop is not None:
         out["population"] = pop
+    code = _as_feature_code(props.get("attr:feature_code"))
+    if code is not None:
+        out["feature_code"] = code
     return out
+
+
+def _as_feature_code(v):
+    """GeoNames-style feature code, or None. Rejects non-strings and
+    tokens that are not short ASCII identifiers."""
+    if not isinstance(v, str):
+        return None
+    code = v.strip().upper()
+    if not code or len(code) > 10:
+        return None
+    if not all(ch.isalnum() or ch == "." for ch in code):
+        return None
+    if not code.isascii():
+        return None
+    return code
 
 
 def _as_population(v):

@@ -63,6 +63,15 @@ class DynamicPropertyParityTest(unittest.TestCase):
         self.assertEqual(props, archive_tile_props(
             [("name", "Testville"), ("population", 12345)]))
 
+    def test_feature_code_emitted_like_archive(self):
+        attr_rows = [(EID, "name", "Amsterdam"),
+                     (EID, "feature_code", "PPLC")]
+        attrs = _assertion_attr_bag(attr_rows)
+        props, _ = _dynamic_tile_properties(
+            "place", PUB, EID, attrs[EID])
+        self.assertEqual(props["feature_code"], "PPLC")
+        self.assertEqual(props, archive_tile_props(attr_rows))
+
     def test_population_rejects_malformed_like_archive(self):
         for bad in ("abc", -5, 1.5, True, {"v": 1}):
             props, _ = _dynamic_tile_properties(

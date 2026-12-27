@@ -474,10 +474,10 @@ def _encode_dynamic_mvt(conn, rows) -> bytes:
 
     eids = sorted({str(r[2]) for r in rows})
     # Same assertion set the release export turns into tile properties:
-    # every name-ish predicate plus population. ORDER BY assertion_id
-    # matches the export's canonical ordering so first-name-match and
-    # last-wins-per-predicate selection are identical to archives.
-    preds = list(_NAME_PREDICATES) + ["population"]
+    # every name-ish predicate plus population and feature_code. ORDER BY
+    # assertion_id matches the export's canonical ordering so first-name
+    # match and last-wins-per-predicate selection are identical to archives.
+    preds = list(_NAME_PREDICATES) + ["population", "feature_code"]
     attr_rows = conn.execute(
         "SELECT subject_id, predicate, value FROM assertions"
         " WHERE subject_type='entity' AND subject_id = ANY(%s::text[])"

@@ -293,8 +293,17 @@ class TilePropertyTests(unittest.TestCase):
         for raw, want in ((8000000, 8000000), ("8000000", 8000000), (1200.0, 1200), (0, 0), (" 42 ", 42)):
             f["properties"]["attr:population"] = raw
             self.assertEqual(_tile_properties(f, "city")["population"], want, raw)
-        self.assertEqual(BUILD_VERSION, "1.3",
+        self.assertEqual(BUILD_VERSION, "1.4",
                          "changing tile geometry or properties must bump the build version (partition idempotency)")
+
+    def test_feature_code_is_carried_for_label_priority(self):
+        from meridian.tile.engine import _tile_properties
+        f = _feat({"type": "Point", "coordinates": [0, 0]}, cls="city")
+        f["properties"]["attr:feature_code"] = "pplc"
+        self.assertEqual(_tile_properties(f, "city")["feature_code"], "PPLC")
+        for bad in (True, 12, "", "PPLC!", "not a code", "x" * 11, "١٢٣"):
+            f["properties"]["attr:feature_code"] = bad
+            self.assertNotIn("feature_code", _tile_properties(f, "city"), repr(bad))
 
     def test_malformed_population_is_dropped_not_trusted(self):
         from meridian.tile.engine import _tile_properties

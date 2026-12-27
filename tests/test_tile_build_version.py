@@ -13,8 +13,8 @@ from meridian.tile.engine import BUILD_VERSION, _canonical_mvt_feature  # noqa: 
 
 
 class TileBuildVersionTest(unittest.TestCase):
-    def test_canonical_encode_era_is_1_3(self):
-        self.assertEqual(BUILD_VERSION, "1.3")
+    def test_canonical_encode_era_is_1_4(self):
+        self.assertEqual(BUILD_VERSION, "1.4")
 
     def test_canonical_feature_sorts_properties(self):
         f = {
