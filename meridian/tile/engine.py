@@ -562,6 +562,7 @@ class TileBuildService:
                 if field in r:
                     manifest_row[field] = r[field]
             manifest_row.update(build_result.get("build_meta") or {})
+            manifest_row.setdefault("build_version", BUILD_VERSION)
             cur = self.conn.execute(
                 "INSERT INTO tile_tilesets (tileset_id, tileset_key,"
                 " release_id, matrix_id, min_zoom, max_zoom, status,"

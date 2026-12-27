@@ -242,6 +242,48 @@ class TileJobsTest(unittest.TestCase):
         self.assertEqual(prior[0], f"{self.rel['release_key']}-webmerc")
         self.assertEqual(prior[1], "retired")
 
+    def test_rebuild_after_build_version_change_does_not_collide(self):
+        """A later BUILD_VERSION of the same release and zoom set must
+        publish under a distinct tileset_key instead of refusing the
+        existing archive sha."""
+        e1, e2 = self._engines(2)
+        store_spec = f"local://{Path(self.tmp.name)/'store'}"
+        inp = {"release_key": self.rel["release_key"],
+               "matrix_ids": ["webmerc"], "zooms": [0, 1],
+               "store_spec": store_spec}
+        s1 = e1.submit("tile_build", inp, idempotency_key="tb-bv-1")
+        e1.conn.commit()
+        self._run_workers([e1, e2], seconds=90)
+        self.assertEqual(self._workflow_status(s1["workflow_id"]),
+                         "completed")
+        default_key = f"{self.rel['release_key']}-webmerc"
+        first = self.conn.execute(
+            "SELECT tileset_key, pmtiles_sha256, manifest FROM tile_tilesets"
+            " WHERE tileset_key=%s", (default_key,)).fetchone()
+        self.assertEqual(first[0], default_key)
+        self.assertEqual((first[2] or {}).get("build_version"), "1.4")
+        # Simulate a tileset registered before build_version was recorded.
+        self.conn.execute(
+            "UPDATE tile_tilesets SET manifest = manifest - 'build_version'"
+            " WHERE tileset_key=%s", (default_key,))
+        self.conn.commit()
+        s2 = e1.submit("tile_build", inp, idempotency_key="tb-bv-2")
+        e1.conn.commit()
+        self._run_workers([e1, e2], seconds=90)
+        status = self._workflow_status(s2["workflow_id"])
+        self.assertEqual(status, "completed",
+                         f"rebuild workflow status={status}")
+        active = self.conn.execute(
+            "SELECT tileset_key, status, manifest FROM tile_tilesets"
+            " WHERE status='active'").fetchone()
+        self.assertEqual(
+            active[0], f"{self.rel['release_key']}-b1.4-webmerc")
+        self.assertEqual((active[2] or {}).get("build_version"), "1.4")
+        prior = self.conn.execute(
+            "SELECT status FROM tile_tilesets WHERE tileset_key=%s",
+            (default_key,)).fetchone()
+        self.assertEqual(prior[0], "retired")
+
 
 if __name__ == "__main__":
     unittest.main()

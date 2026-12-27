@@ -147,21 +147,10 @@ def tile_plan(ctx) -> dict:
 
     # Registration refuses a different archive sha under an existing
     # tileset_key. A later build of the same release with a different
-    # zoom range therefore needs a distinct base key unless the caller
-    # already supplied one.
-    tileset_key = inp.get("tileset_key")
-    if not tileset_key:
-        for m in matrix_ids:
-            default_key = f"{rel['release_key']}-{m}"
-            existing = ctx.conn.execute(
-                "SELECT min_zoom, max_zoom FROM tile_tilesets"
-                " WHERE tileset_key=%s", (default_key,)).fetchone()
-            if not existing:
-                continue
-            zmin, zmax = zoom_map[m][0], zoom_map[m][-1]
-            if (existing[0], existing[1]) != (zmin, zmax):
-                tileset_key = f"{rel['release_key']}-z{zmin}-{zmax}"
-                break
+    # zoom range or BUILD_VERSION therefore needs a distinct base key
+    # unless the caller already supplied one.
+    tileset_key = inp.get("tileset_key") or _distinct_tileset_base(
+        ctx.conn, rel["release_key"], matrix_ids, zoom_map, BUILD_VERSION)
 
     from .spatial import (INDEX_ZOOM, SPATIAL_SCHEME, SpatialIndexError,
                           index_features, iter_geojson_features, units_for)
@@ -251,6 +240,43 @@ def tile_plan(ctx) -> dict:
             "bins": len(indexed["bins"]),
             "spatial_scheme": SPATIAL_SCHEME,
             "excluded": indexed["excluded"]}
+
+
+def _recorded_build_version(manifest) -> str | None:
+    if not isinstance(manifest, dict):
+        return None
+    value = manifest.get("build_version")
+    if value is None or value == "":
+        return None
+    return str(value)
+
+
+def _distinct_tileset_base(conn, release_key: str, matrix_ids, zoom_map,
+                           build_version: str) -> str | None:
+    """Return a non-default tileset base when the default key is taken.
+
+    Identical rebuilds keep the default key so content-addressed archives
+    replay. A different zoom range or BUILD_VERSION must not reuse a key
+    whose registered archive sha would then refuse to change.
+    """
+    for matrix_id in matrix_ids:
+        default_key = f"{release_key}-{matrix_id}"
+        existing = conn.execute(
+            "SELECT min_zoom, max_zoom, manifest FROM tile_tilesets"
+            " WHERE tileset_key=%s", (default_key,)).fetchone()
+        if not existing:
+            continue
+        zmin, zmax = zoom_map[matrix_id][0], zoom_map[matrix_id][-1]
+        zoom_differs = (existing[0], existing[1]) != (zmin, zmax)
+        recorded = _recorded_build_version(existing[2])
+        build_differs = recorded != build_version
+        if zoom_differs and build_differs:
+            return f"{release_key}-z{zmin}-{zmax}-b{build_version}"
+        if zoom_differs:
+            return f"{release_key}-z{zmin}-{zmax}"
+        if build_differs:
+            return f"{release_key}-b{build_version}"
+    return None
 
 
 def _is_uuid(s: str) -> bool:
@@ -739,7 +765,8 @@ def _tile_assemble(ctx, tmp_paths: list) -> dict:
     build_result = {"release_id": release_id, "release_key": rkey,
                     "manifest_sha256": msha, "results": results,
                     "build_meta": {"build_workflow": ctx.workflow_id,
-                                   "build_key": plan.get("build_key")}}
+                                   "build_key": plan.get("build_key"),
+                                   "build_version": BUILD_VERSION}}
     tilesets = []
     # register_tileset commits; wrap per matrix for partial safety —
     # registration is keyed by unique tileset_key so replays dedup
@@ -749,8 +776,12 @@ def _tile_assemble(ctx, tmp_paths: list) -> dict:
                          "tile_count": r["tile_count"], "zooms": r["zooms"]})
     ctx.engine.conn.commit()
     # persist via register path but capture keys
-    registered = svc.register_tileset(
-        build_result, tileset_key=plan.get("tileset_key"))
+    from ..tile.engine import TileBuildError
+    try:
+        registered = svc.register_tileset(
+            build_result, tileset_key=plan.get("tileset_key"))
+    except TileBuildError as exc:
+        raise PermanentError(str(exc)) from exc
     return {"release_id": release_id, "release_key": rkey,
             "tilesets": registered["tilesets"],
             "archives": tilesets}
