@@ -419,6 +419,29 @@ class SearchAndCoverageContract(unittest.TestCase):
         typed: GeocodeHit = got
         self.assertEqual(typed["name"], "Utrecht")
 
+    def test_geocode_hits_preserve_matched_name_object(self):
+        from meridian_client import GeocodeHit
+        from meridian_client.types import MatchedName
+
+        matched: MatchedName = {
+            "name": "Αθήνα", "kind": "alt", "lang": "und", "script": "grek",
+        }
+        hit = {
+            "entity_id": "e-athens",
+            "public_id": "mer:entity/e-athens",
+            "name": "Athens",
+            "matched_name": matched,
+            "country_code": "GR",
+        }
+        payload = {"generation_id": "g1", "query": "Αθήνα", "results": [hit]}
+        f = Fake((200, {}, payload))
+        out = client(f).geocode_forward("Αθήνα", country="GR")
+        got = out["results"][0]
+        self.assertEqual(got["name"], "Athens")
+        self.assertEqual(got["matched_name"]["name"], "Αθήνα")
+        typed: GeocodeHit = got
+        self.assertEqual(typed["matched_name"]["name"], "Αθήνα")
+
     def test_autocomplete_preserves_entity_class_and_admin1(self):
         from meridian_client import AutocompleteSuggestion
 
@@ -553,6 +576,10 @@ class SearchAndCoverageContract(unittest.TestCase):
         self.assertIn("admin1", GeocodeHit.__annotations__)
         self.assertIn("admin2", GeocodeHit.__annotations__)
         self.assertIn("admin2", AutocompleteSuggestion.__annotations__)
+        rank_src = (ROOT / "meridian/search/rank.py").read_text(encoding="utf-8")
+        self.assertIn('"matched_name": ({"name": best_name["name"]', rank_src)
+        self.assertIn("MatchedName", (ROOT / "sdks/python/meridian_client/types.py")
+                      .read_text(encoding="utf-8"))
 
 
 class Parity(unittest.TestCase):

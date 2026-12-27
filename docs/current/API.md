@@ -38,7 +38,7 @@ Errors use a JSON body with a code such as `unauthorized`, `rate_limited`, or `u
 
 ## Search service
 
-See [ENGINES.md](ENGINES.md). Paths are under `/v1` on the search port, and the same paths are reachable through the gateway.
+See [ENGINES.md](ENGINES.md). Paths are under `/v1` on the search port, and the same paths are reachable through the gateway. Search and geocode hits include `matched_name` as an object `{name, kind, lang, script}` when a name claim matched, or `null`. The display `name` can differ from `matched_name.name` when the query hit an alternate name.
 
 ## Tile service
 

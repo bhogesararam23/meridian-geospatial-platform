@@ -407,6 +407,18 @@ test("geocode hits preserve entity_class and admin names", async () => {
   assert.equal(r.results[0].admin2, "Utrecht");
 });
 
+test("geocode hits preserve matched_name object", async () => {
+  const hit = {
+    entity_id: "e-athens", public_id: "mer:entity/e-athens",
+    name: "Athens", country_code: "GR",
+    matched_name: { name: "Αθήνα", kind: "alt", lang: "und", script: "grek" },
+  };
+  const f = makeFetch(() => jsonResponse(200, { results: [hit] }));
+  const r = await client(f).geocodeForward("Αθήνα", { country: "GR" });
+  assert.equal(r.results[0].name, "Athens");
+  assert.equal(r.results[0].matched_name.name, "Αθήνα");
+});
+
 test("autocomplete suggestions preserve entity_class and admin1", async () => {
   const f = makeFetch(() => jsonResponse(200, {
     suggestions: [{
@@ -471,7 +483,7 @@ test("public types declare live geocode, dataset, and coverage fields", async ()
                        "independently_verified", "dimensions",
                        "streets_and_addresses", "buildings", "AutocompleteResponse",
                        "CoverageFreshness", "independently_verified_datasets",
-                       "snapshots"]) {
+                       "snapshots", "MatchedName", "matched_name"]) {
     assert.ok(src.includes(field), field);
   }
 });

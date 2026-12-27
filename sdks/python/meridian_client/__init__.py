@@ -10,6 +10,7 @@ from .types import (
     DatasetCatalogue,
     DatasetInfo,
     GeocodeHit,
+    MatchedName,
     SearchResponse,
     transparency_view,
 )
@@ -28,6 +29,7 @@ __all__ = [
     "DatasetInfo",
     "DatasetCatalogue",
     "GeocodeHit",
+    "MatchedName",
     "SearchResponse",
     "AutocompleteSuggestion",
     "AutocompleteResponse",

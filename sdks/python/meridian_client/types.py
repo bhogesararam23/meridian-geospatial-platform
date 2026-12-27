@@ -151,16 +151,29 @@ class GeocodeBBox(TypedDict, total=False):
     max_lat: float
 
 
+class MatchedName(TypedDict, total=False):
+    """Name claim that actually matched the query.
+
+    Live ``_shape_result`` emits this object (or ``null``). Older stacks
+    may still send a bare string; callers should accept both.
+    """
+    name: str
+    kind: str | None
+    lang: str | None
+    script: str | None
+
+
 class GeocodeHit(TypedDict, total=False):
     """One search/geocode hit as shaped by ``_shape_result``.
 
     ``admin1`` / ``admin2`` are admin names, not codes. Codes live on
-    ``hierarchy`` when present.
+    ``hierarchy`` when present. ``matched_name`` is the ranked name
+    object from the search index, not necessarily the display ``name``.
     """
     entity_id: str
     public_id: str
     name: str
-    matched_name: str | None
+    matched_name: str | MatchedName | None
     feature_type: str
     entity_class: str | None
     admin1: str | None

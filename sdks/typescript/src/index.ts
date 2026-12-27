@@ -65,12 +65,21 @@ export interface GeocodeBBox {
   max_lat: number;
 }
 
+/** Name claim that actually matched the query. Live hits emit this
+ *  object (or ``null``). Older stacks may still send a bare string. */
+export interface MatchedName {
+  name: string;
+  kind?: string | null;
+  lang?: string | null;
+  script?: string | null;
+}
+
 /** One search/geocode hit as shaped by the search service. */
 export interface SearchResult {
   entity_id: string;
   public_id: string;
   name: string;
-  matched_name?: string | null;
+  matched_name?: string | MatchedName | null;
   feature_type?: string;
   /** Canonical class (for example ``boundary``). Distinguishes same-name admins. */
   entity_class?: string | null;
