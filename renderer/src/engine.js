@@ -23,6 +23,10 @@ import { makeGlyphChecker } from "./fontcheck.js";
 import { TILE_CACHE_MAX_DEFAULT } from "./tile_cache.js";
 
 const TILE_CACHE_MAX = TILE_CACHE_MAX_DEFAULT;
+// Leave browser connections and the gateway auth pool free for search.
+// Live NL at zoom 4 started 24 PMTiles loads at once; geocode then
+// aborted or returned 503 while the search process later returned 200.
+export const TILE_LOAD_CONCURRENCY = 4;
 
 const VS_SOLID = `#version 300 es
 precision highp float;
@@ -330,6 +334,7 @@ export class Renderer {
         const ck = `${sname}:${z}/${x}/${y}`;
         if (this.tiles.has(ck)) { this.tiles.get(ck).lastUsed = now(); continue; }
         if (this._inflight.has(ck)) continue;
+        if (this._inflight.size >= TILE_LOAD_CONCURRENCY) continue;
         this._inflight.add(ck);
         this._loadTile(rt, sname, z, x, y, ck).finally(() =>
           this._inflight.delete(ck));

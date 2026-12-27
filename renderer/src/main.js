@@ -30,6 +30,9 @@ const CFG = window.MERIDIAN_CONFIG || {};
 const API = (CFG.apiUrl ?? window.MERIDIAN_API_URL ?? "")
   .replace(/\/+$/, "") || "http://127.0.0.1:8800";
 const API_KEY = CFG.apiKey ?? window.MERIDIAN_API_KEY ?? "";
+// Measured live NL: an 8 s abort fired while gateway geocode was still
+// in flight; the search process later returned 200 for the same query.
+const SEARCH_TIMEOUT_MS = 20000;
 
 function apiHeaders(extra = {}) {
   const h = { ...extra };
@@ -466,7 +469,7 @@ async function init() {
     try {
       const r = await apiFetch(
         `${API}/v1/geocode/forward?q=${encodeURIComponent(q)}&limit=8`,
-        { signal: AbortSignal.timeout(8000) });
+        { signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) });
       if (!isCurrent(token, searchToken)) return;
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const body = await r.json();
@@ -565,7 +568,7 @@ async function init() {
     try {
       const r = await apiFetch(
         `${API}/v1/autocomplete?q=${encodeURIComponent(q)}&limit=6`,
-        { signal: AbortSignal.timeout(8000) });
+        { signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) });
       if (!isCurrent(token, suggestToken) || qInput.value.trim() !== q) return;
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const body = await r.json();
