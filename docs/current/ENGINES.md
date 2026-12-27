@@ -21,7 +21,7 @@ Country pruning uses alpha-2 codes. A name or an alpha-3 code does not prune gen
 
 Independent evaluation uses `meridian/search/independent_eval.py` and the frozen fixtures `fixtures/eval/independent_places_v1.json`, `independent_places_v2.json`, and `independent_places_nl.json`. `evaluate_search(..., regions=["GR"])` scores only those countries' positive and unavailable-coverage cases, and still scores every negative case. A region-filtered score is not a global accuracy claim. Source-derived golden sets remain regression fixtures.
 
-Snapshot freshness (`meridian/freshness.py`) reads both bulk manifests (`requested_url`, `blob_sha256`) and OGC API Features manifests (`source_url`, `blob.sha256`). OGC size comparison uses `raw_response_bytes` when that is the length of the probed page. Missing probes stay unknown.
+Snapshot freshness (`meridian/freshness.py`) reads both bulk manifests (`requested_url`, `blob_sha256`) and OGC API Features manifests (`source_url`, `blob.sha256`). OGC size comparison uses `raw_response_bytes` when that is the length of the probed page. Missing probes stay unknown. Probes send HEAD first. HEAD 404, 403, 405, or 501 falls back to a streamed GET `Range: bytes=0-0` without reading the body. A URL that is missing on both methods stays unavailable. PDOK BGT items URLs answered HEAD 404 and GET 200 on 2026-12-27.
 
 ### Measured on the local pilot
 

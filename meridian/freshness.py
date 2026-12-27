@@ -64,9 +64,12 @@ def _probe(url: str, timeout: float = 15.0, resolver=None) -> dict:
             cur = url
             for _ in range(MAX_PROBE_REDIRECTS + 1):
                 r = cl.head(cur)
-                if r.status_code in (405, 403, 501):
+                if r.status_code in (405, 403, 501, 404):
                     # stream and close WITHOUT reading: a server that
-                    # ignores Range would otherwise send the whole file
+                    # ignores Range would otherwise send the whole file.
+                    # PDOK OGC items answered HEAD 404 and GET 200, so a
+                    # HEAD 404 is retried once; a genuine missing URL
+                    # still returns 404 from GET.
                     with cl.stream("GET", cur,
                                    headers={"Range": "bytes=0-0"}) as resp:
                         r = resp

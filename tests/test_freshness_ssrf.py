@@ -140,6 +140,80 @@ class RangeFallbackStreamsTest(unittest.TestCase):
         self.assertEqual(r["content_length"], 422584291)
         self.assertFalse(state["read"])
 
+    def test_head_404_falls_back_to_streamed_get_range(self):
+        # Measured: PDOK BGT items URL answered HEAD 404 and GET 200.
+        state = {"read": False, "get_calls": 0}
+
+        class Body(_Resp):
+            @property
+            def content(self):
+                state["read"] = True
+                return b"x" * 10
+
+        class FakeClient:
+            def __init__(self, *a, **kw):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def head(self, url):
+                return _Resp(404, {"content-length": "43"}, url)
+
+            def get(self, *a, **kw):
+                raise AssertionError("non-streaming GET would read the body")
+
+            def stream(self, method, url, headers=None):
+                from contextlib import contextmanager
+                state["get_calls"] += 1
+                self.assert_range = headers
+
+                @contextmanager
+                def cm():
+                    yield Body(200, {"content-length": "118870",
+                                     "etag": '"ogc"'}, url)
+                return cm()
+
+        with mock.patch.object(freshness.httpx, "Client", FakeClient):
+            r = freshness._probe("https://pub.example/x", resolver=PUBLIC)
+        self.assertEqual(r["http_status"], 200)
+        self.assertEqual(r["content_length"], 118870)
+        self.assertEqual(state["get_calls"], 1)
+        self.assertFalse(state["read"])
+
+    def test_head_and_get_404_stay_unavailable(self):
+        class FakeClient:
+            def __init__(self, *a, **kw):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def head(self, url):
+                return _Resp(404, {"content-length": "9"}, url)
+
+            def get(self, *a, **kw):
+                raise AssertionError("non-streaming GET would read the body")
+
+            def stream(self, method, url, headers=None):
+                from contextlib import contextmanager
+
+                @contextmanager
+                def cm():
+                    yield _Resp(404, {"content-length": "9"}, url)
+                return cm()
+
+        with mock.patch.object(freshness.httpx, "Client", FakeClient):
+            r = freshness._probe("https://pub.example/missing",
+                                 resolver=PUBLIC)
+        self.assertEqual(r["http_status"], 404)
+
 
 if __name__ == "__main__":
     unittest.main()
