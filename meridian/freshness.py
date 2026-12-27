@@ -219,6 +219,37 @@ def _summary(rows: list[dict]) -> dict:
 # for sources whose landing URL carries no version headers.
 # ----------------------------------------------------------------------
 
+def _normalize_archive_manifest(raw: dict) -> dict | None:
+    """Map bulk and OGC acquisition manifests onto one snapshot shape.
+
+    Direct downloads record ``requested_url`` and ``blob_sha256``.
+    OGC API Features archives record ``source_url`` and ``blob.sha256``.
+    Missing identity fields stay missing; this function does not invent
+    a URL or checksum.
+    """
+    dataset_id = raw.get("dataset_id")
+    url = raw.get("requested_url") or raw.get("source_url")
+    blob = raw.get("blob") if isinstance(raw.get("blob"), dict) else {}
+    sha = raw.get("blob_sha256") or blob.get("sha256")
+    if not dataset_id or not url or not sha:
+        return None
+    size = raw.get("size_bytes")
+    if size is None:
+        size = blob.get("size_bytes")
+    # OGC archives store the fetched page length separately from the
+    # extracted GeoJSON blob. Probe the source URL against that length.
+    if (not raw.get("requested_url") and raw.get("source_url")
+            and raw.get("raw_response_bytes") is not None):
+        size = raw.get("raw_response_bytes")
+    out = dict(raw)
+    out["dataset_id"] = dataset_id
+    out["requested_url"] = url
+    out["blob_sha256"] = sha
+    if size is not None:
+        out["size_bytes"] = size
+    return out
+
+
 def archived_snapshots(archive_root: str) -> list[dict]:
     """Latest acquisition manifest per (dataset_id, requested_url) from
     the immutable archive (read-only)."""
@@ -229,12 +260,13 @@ def archived_snapshots(archive_root: str) -> list[dict]:
         return []
     for p in sorted(mdir.glob("*.json")):
         try:
-            m = json.loads(p.read_text(encoding="utf-8"))
+            raw = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        key = (m.get("dataset_id"), m.get("requested_url"))
-        if not all(key) or not m.get("blob_sha256"):
+        m = _normalize_archive_manifest(raw) if isinstance(raw, dict) else None
+        if m is None:
             continue
+        key = (m["dataset_id"], m["requested_url"])
         cur = latest.get(key)
         if cur is None or (m.get("acquired_at") or "") >= \
                 (cur.get("acquired_at") or ""):

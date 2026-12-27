@@ -70,6 +70,30 @@ class ArchivedSnapshotsTest(unittest.TestCase):
             self.assertEqual(got[0]["blob_sha256"], "a" * 64)
             self.assertEqual(freshness.archived_snapshots(d + "/nope"), [])
 
+    def test_ogc_manifest_blob_and_source_url_are_visible(self):
+        with tempfile.TemporaryDirectory() as d:
+            md = Path(d) / "manifests"
+            md.mkdir()
+            ogc = {
+                "dataset_id": "pdok-bgt",
+                "source_url": "https://api.pdok.nl/kadaster/bgt/ogc/v1/collections/pand/items?f=json",
+                "acquired_at": "2026-12-27T00:02:37Z",
+                "blob": {"sha256": "c" * 64, "size_bytes": 117993},
+                "raw_response_bytes": 118870,
+            }
+            (md / "ogc.json").write_text(json.dumps(ogc), encoding="utf-8")
+            (md / "incomplete.json").write_text(json.dumps({
+                "dataset_id": "pdok-bgt",
+                "source_url": "https://api.pdok.nl/kadaster/bgt/ogc/v1",
+            }), encoding="utf-8")
+            got = freshness.archived_snapshots(d)
+            self.assertEqual(len(got), 1)
+            self.assertEqual(got[0]["dataset_id"], "pdok-bgt")
+            self.assertEqual(got[0]["blob_sha256"], "c" * 64)
+            self.assertEqual(got[0]["size_bytes"], 118870)
+            self.assertTrue(got[0]["requested_url"].startswith(
+                "https://api.pdok.nl/kadaster/bgt/ogc/v1/collections/pand/items"))
+
 
 @requires_pg
 class CheckAndPlanTest(unittest.TestCase):

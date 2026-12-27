@@ -21,6 +21,8 @@ Country pruning uses alpha-2 codes. A name or an alpha-3 code does not prune gen
 
 Independent evaluation uses `meridian/search/independent_eval.py` and the frozen fixtures `fixtures/eval/independent_places_v1.json`, `independent_places_v2.json`, and `independent_places_nl.json`. `evaluate_search(..., regions=["GR"])` scores only those countries' positive and unavailable-coverage cases, and still scores every negative case. A region-filtered score is not a global accuracy claim. Source-derived golden sets remain regression fixtures.
 
+Snapshot freshness (`meridian/freshness.py`) reads both bulk manifests (`requested_url`, `blob_sha256`) and OGC API Features manifests (`source_url`, `blob.sha256`). OGC size comparison uses `raw_response_bytes` when that is the length of the probed page. Missing probes stay unknown.
+
 ### Measured on the local pilot
 
 Harness: `benchmarks/load_m9.py`. Database: `meridian` on port 55432, 51,246 entities. Duration 20 seconds. Levels 1, 4, and 8. Ports 8811, 8794, 8788. Zero request errors in both files.
