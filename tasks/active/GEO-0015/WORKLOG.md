@@ -262,4 +262,6 @@ TH decide is still running on `meridian_th_e2e` with the older code: 231237 of 2
 
 An early reading of the frame-cost comparison was wrong: the old engine still had 4 tiles pending after 20 s, so the two JP zoom 5 pictures differed. Repeated after both had settled, they were identical.
 
-The TH index was at 185500 of 264777 documents at 07:55 UTC.
+`da7ea42`: `canonical-quality` was cancelled by the next push; every other listed run succeeded, including `integration-stack`.
+
+The TH release, index, tiles, and package finished at 08:17 UTC and were scored and probed. The map journey then ran for GR, UA, SA, KR, IL, TW, and TH. Identifiers are in `HANDOFF.md`.

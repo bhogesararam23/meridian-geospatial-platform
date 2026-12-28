@@ -52,7 +52,7 @@ Separate throwaway database `meridian_gr_e2e` on `127.0.0.1:55435`. Do not mix w
 - Region-filtered independent v2: 4 positives / 8 negatives, precision 1.0, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0784 because other countries are absent. Neither score is global accuracy.
 - HTTP geocode on throwaway search `:8793`: `Αθήνα` → Athens with `matched_name` `Αθήνα` / `grek`; `Θεσσαλονίκη` → Thessaloníki with `matched_name` `Θεσσαλονίκη`. Display names stay the GeoNames primary Latin forms.
 - GR.zip snapshot HEAD: `current`, size 1740628.
-- GR gateway and browser journey were not run.
+- GR gateway and browser journey ran on 2026-12-28 on `da7ea42`; see "Map and suggestion changes".
 
 ## Live JP evidence (2026-12-27)
 
@@ -95,7 +95,7 @@ Separate throwaway database `meridian_ua_e2e` on `127.0.0.1:55435`.
 - Region-filtered independent v2: 2 positives / 7 negatives, precision 1.0, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0392 is not global accuracy.
 - HTTP `:8796`: `Київ` → Kyiv with `matched_name` `Київ` / `cyrl`; `Kyiv` → Kyiv; `Kiev` → Kyiv with `matched_name` `Kiev`. Display names stay the GeoNames primary Latin forms.
 - UA.zip snapshot check `current`, size 2397786.
-- UA gateway and browser journey were not run.
+- UA gateway and browser journey ran on 2026-12-28 on `da7ea42`; see "Map and suggestion changes".
 - `36ff27f` batches accepted `entity_create` attribute assertions. The UA ingest process had already started on the previous code.
 
 ## Live SA evidence (2026-12-28)
@@ -110,7 +110,7 @@ Separate throwaway database `meridian_sa_e2e` on `127.0.0.1:55435`.
 - Region-filtered independent v2: 1 positive / 7 negatives, precision 1.0, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0196 is not global accuracy.
 - HTTP `:8797`: `الرياض` → Riyadh with `matched_name` `الرياض` / `arab`; `Riyadh` → Riyadh; `Riyad` → Riyadh with `matched_name` `Riyad`. Display names stay the GeoNames primary Latin form.
 - SA.zip snapshot check `current`, size 1233147.
-- SA gateway and browser journey were not run.
+- SA gateway and browser journey ran on 2026-12-28 on `da7ea42`; see "Map and suggestion changes".
 
 ## Live KR evidence (2026-12-28)
 
@@ -125,7 +125,7 @@ Separate throwaway database `meridian_kr_e2e` on `127.0.0.1:55435`.
 - Region-filtered independent v2: 3 positives / 7 negatives, precision 1.0, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0517 is not global accuracy.
 - HTTP `:8798`: `서울` → Seoul with `matched_name` `서울` / `hang`; `부산` → Busan with `matched_name` `부산` / `hang`; `Seoul` → Seoul; `Busan` → Busan. Display names stay the GeoNames primary Latin forms.
 - KR.zip snapshot check `changed`: size 5413605 → 5413644, Last-Modified `Mon, 28 Dec 2026 02:50:23 GMT` after acquisition. The scored index is the acquired snapshot, not the later upstream file.
-- KR gateway and browser journey were not run.
+- KR gateway and browser journey ran on 2026-12-28 on `da7ea42`; see "Map and suggestion changes".
 
 ## Live IL evidence (2026-12-28)
 
@@ -139,7 +139,7 @@ Separate throwaway database `meridian_il_e2e` on `127.0.0.1:55435`. `IL` names t
 - Region-filtered independent v2: 2 positives / 7 negatives, precision 1.0, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0317 is not global accuracy.
 - HTTP `:8801`: `ירושלים` → Jerusalem with `matched_name` script `hebr`; `Jerusalem` → Jerusalem; `Yerushalayim` → Jerusalem.
 - IL.zip snapshot check `current` at `2026-12-28T05:41:04Z`.
-- IL gateway and browser journey were not run.
+- IL gateway and browser journey ran on 2026-12-28 on `da7ea42`; see "Map and suggestion changes".
 
 ## Live TW evidence (2026-12-28)
 
@@ -153,7 +153,7 @@ Separate throwaway database `meridian_tw_e2e` on `127.0.0.1:55435`. `TW` names t
 - Region-filtered independent v2: 3 positives / 7 negatives, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0476 is not global accuracy.
 - HTTP `:8802`: `臺北市`, `台北市`, and `Taipei` → Taipei; `高雄市` → Kaohsiung.
 - TW.zip snapshot check `current` at `2026-12-28T06:15:23Z`.
-- TW gateway and browser journey were not run.
+- TW gateway and browser journey ran on 2026-12-28 on `da7ea42`; see "Map and suggestion changes".
 
 ## Live VN evidence (2026-12-28)
 
@@ -168,6 +168,20 @@ Separate throwaway database `meridian_vn_e2e` on `127.0.0.1:55435`.
 - HTTP `:8803` under ranking 1.5: `Hà Nội`, `Hanoi`, and `Ha Noi` → Hanoi; `Thành phố Hồ Chí Minh` → Ho Chi Minh City.
 - VN.zip snapshot check `current` at `2026-12-28T06:32:57Z`.
 - VN gateway and browser journey ran on 2026-12-28 after `45d4a09`; see "Map and suggestion changes".
+
+## Live TH evidence (2026-12-28)
+
+Separate throwaway database `meridian_th_e2e` on `127.0.0.1:55435`.
+
+- GeoNames `TH.zip` sha256 `c945dc95df602a5845f3c39564b4d261c32877bd78b05f708185b43a1cf7b9b7`, 9811231 bytes. Workflow `bd3024e9-dc9e-49f0-a808-206397fff540` accepted 264777 places, 0 rejected, 0 quarantined.
+- Release `rel-th-geonames-20261228T072417Z`, manifest sha256 `9c27bf3d1d91b65fb38da2284972daa14655d38bb4ea0cd7e51039760802d735`. Search generation `01a2bb8d-1834-73f7-bad3-0163ee544b08`, 264777 docs, ranking 1.5, 263716 with admin names filled.
+- Tileset for that release has 97 tiles, z0–8, pmtiles sha256 `367f08bf69dd426b37a3230c761f83a23eb68cc35316a91ea52c94fa3db88de2`.
+- Region `th` v1 package sha256 `427d60c6e9ee612ec2e8fdbe5b29e3033ecdb2fc5343554dbffccda3f0735f60`, 98930419 bytes, deep verify ok. Bounds `[95.0, 4.15, 105.63374, 20.45114]`.
+- Release, index, tiles, and package took 3210.2 s on a host that was also running browser tests.
+- Region-filtered independent v2: 2 positives / 7 negatives, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0317 is not global accuracy.
+- HTTP `:8799`: `กรุงเทพมหานคร`, `กรุงเทพฯ`, `Bangkok`, and `Krung Thep` → Bangkok.
+- TH.zip snapshot check `current` at `2026-12-28T08:18:43Z`.
+- TH gateway and browser journey ran on `da7ea42` with no page errors.
 
 ## Write-path, ranking, and evaluation changes (2026-12-28)
 
@@ -203,8 +217,9 @@ Separate throwaway database `meridian_vn_e2e` on `127.0.0.1:55435`.
 
 - The JP opening view finished loading its tiles in 7.5 s, against 42.2 s before.
 - Browser journeys for JP, EG, VN, and NL at `52ba3fd`: search, suggestions, place card, and labels worked, with no page errors and no dead label textures. The only failed request was `503 /v1/raster/tilesets`, because no raster service runs in these stacks. EG was also checked at 390×844.
-- All nine search servers were restarted on `52ba3fd` and return the city as the first suggestion for its native name.
-- Open: tiles carry every place at every zoom. Thinning low zooms would change map content and needs a decision.
+- The same journey then ran for GR, UA, SA, KR, IL, TW, and TH on `da7ea42`. Each map opened on its own data, each native city name was the first suggestion and opened the right place, and there were no page errors or dead label textures. The raster request again returned 503.
+- All nine search servers then running were restarted on `52ba3fd` and return the city as the first suggestion for its native name.
+- Open: tiles carry every place at every zoom, which also makes packages large (TH is 98.9 MB for 264777 places). Thinning low zooms would change map content and needs a decision.
 
 ## Remaining / Next Executable Actions
 
@@ -213,8 +228,7 @@ Separate throwaway database `meridian_vn_e2e` on `127.0.0.1:55435`.
 3. Nationwide BGT remains a volume decision. A Bergen-scale envelope exceeded pagination caps. BAG stays quarantined (Public Domain Mark 1.0 plus unresolved address/privacy questions) and has no dataset card in this checkout.
 4. Independent human/legal review (#51, #47, L1–L12) remains owner-gated.
 5. Keep independent eval separate from training and circular regression fixtures.
-6. Finish the TH build on `meridian_th_e2e`: 264777 places accepted, 0 rejected; release `rel-th-geonames-20261228T072417Z` is active and its search index was building when this was written. Then score and probe it. Do not ingest undeclared dumps. Do not weaken the JP kana fixture. The ingested `KR.zip` snapshot later checked `changed`; do not silently replace it.
-7. Browser journeys for GR, UA, SA, KR, IL, and TW.
-8. Addresses, routing, nationwide BGT, and BAG remain open.
+6. Decide whether tiles should thin places at low zooms (C05-57). Do not ingest undeclared dumps. Do not weaken the JP kana fixture. The ingested `KR.zip` snapshot later checked `changed`; do not silently replace it.
+7. Addresses, routing, nationwide BGT, and BAG remain open.
 
 Do not touch pilot DB `meridian` on port `55432`. Do not pytest against `meridian_nl_e2e`.

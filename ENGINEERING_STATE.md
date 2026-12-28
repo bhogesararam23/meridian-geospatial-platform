@@ -4,7 +4,7 @@
 
 **Branch:** `main` @ `da7ea42cba7f5671f2e11bae1bdd796142cc80ef` (map start without raster). Later docs commits may follow.
 
-**CI:** every listed run on `6a667f1` succeeded, including `canonical-quality`, `renderer-quality`, and `ci-gate`. Runs on `408f86d` and `da7ea42` had not finished when this was written.
+**CI:** every listed run on `6a667f1` succeeded, including `canonical-quality`, `renderer-quality`, and `ci-gate`. On `da7ea42` every listed run succeeded except `canonical-quality`, which the next push cancelled.
 
 **Working tree:** operator evidence under gitignored `data/local/geo0015-nl/`, `data/local/geo0015-gr/`, `data/local/geo0015-jp/`, `data/local/geo0015-eg/`, `data/local/geo0015-ua/`, `data/local/geo0015-sa/`, `data/local/geo0015-kr/`, and the matching `il`, `th`, `tw`, and `vn` folders. Do not commit dumps, packages, or API keys.
 
@@ -83,7 +83,7 @@
 
 ## Active next (Campaign 05)
 
-1. Keep GEO-0015 open: bounded BGT pand ingest is measured on `meridian_nl_e2e`; GeoNames `GR.zip` / `JP.zip` / `EG.zip` / `UA.zip` / `SA.zip` / `KR.zip` / `IL.zip` / `TW.zip` / `VN.zip` are measured on separate e2e DBs; independent v2 now includes Hangul, Thai, Hebrew, Taipei, and Hanoi cases; the `TH.zip` ingest finished (264,777 places) and its index is building, so it is unscored; nationwide BGT is a volume decision; BAG stays quarantined; Maryland ingest only after hashed admission. Do not invent kana aliases that the acquired GeoNames dumps do not contain.
+1. Keep GEO-0015 open: bounded BGT pand ingest is measured on `meridian_nl_e2e`; GeoNames `GR.zip` / `JP.zip` / `EG.zip` / `UA.zip` / `SA.zip` / `KR.zip` / `IL.zip` / `TW.zip` / `VN.zip` are measured on separate e2e DBs; independent v2 now includes Hangul, Thai, Hebrew, Taipei, and Hanoi cases; `TH.zip` (264,777 places) is measured on `meridian_th_e2e`; whether tiles should thin places at low zooms is undecided; nationwide BGT is a volume decision; BAG stays quarantined; Maryland ingest only after hashed admission. Do not invent kana aliases that the acquired GeoNames dumps do not contain.
 2. Do not invent admin names for GeoNames `admin1=00` or missing codes.
 3. Independent eval stays separate from training and circular regression fixtures.
 4. Owner legal L1–L12 and independent review remain gated.
