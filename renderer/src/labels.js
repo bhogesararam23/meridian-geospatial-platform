@@ -44,18 +44,19 @@ export function orderLabels(labels) {
 
 /**
  * @param labels  [{ux,uy,text,sizePx,order,priority?,allowOverlap?}] (unit coords)
- * @param measure (text,sizePx) -> {w,h} in CSS px
+ * @param measure (text,sizePx,label) -> {w,h} in CSS px
  * @param cam     {center:[ux,uy], zoom, viewCssW, viewCssH}
+ * @param sorted  true when `labels` is already in orderLabels order
  * @returns [{label, box:[x0,y0,x1,y1], sx, sy}] placed labels, in placement order
  */
-export function placeLabels(labels, measure, cam) {
+export function placeLabels(labels, measure, cam, sorted = false) {
   const ppuCss = 256 * 2 ** cam.zoom;
   const placed = [];
   const out = [];
-  for (const lb of orderLabels(labels)) {
+  for (const lb of sorted ? labels : orderLabels(labels)) {
     const sx = (lb.ux - cam.center[0]) * ppuCss + cam.viewCssW / 2;
     const sy = (lb.uy - cam.center[1]) * ppuCss + cam.viewCssH / 2;
-    const m = measure(lb.text, lb.sizePx);
+    const m = measure(lb.text, lb.sizePx, lb);
     const box = [sx - m.w / 2, sy - m.h / 2, sx + m.w / 2, sy + m.h / 2];
     if (!lb.allowOverlap) {
       let hit = false;

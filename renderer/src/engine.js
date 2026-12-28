@@ -577,7 +577,9 @@ export class Renderer {
 
     // resolve label collisions in screen space, emit survivors
     const textVerts = [];
-    this._emitLabels(this._labelsOf(withLabels).concat(overlayLabels),
+    // overlay labels rank after every layer, so the joined list stays sorted
+    this._emitLabels(this._labelsOf(withLabels)
+                       .concat(orderLabels(overlayLabels)),
                      textVerts, ppu);
 
     gl.useProgram(this.progText);
@@ -613,12 +615,17 @@ export class Renderer {
 
   // ---- built geometry ----
   // Vertices are in world units, so panning reuses them. Line widths and
-  // circle radii are in pixels, so a chunk is valid for one scale only.
+  // circle radii are in pixels and styles read the zoom, so a chunk is valid
+  // for one zoom and pixel density. Their product alone is not enough: half
+  // the density one zoom closer gives the same pixels per unit.
 
   _chunkFor(tile, layer, layerIdx, ppu) {
     const own = tile.chunks ??= new Map();
     let chunk = own.get(layerIdx);
-    if (chunk && chunk.ppu !== ppu) { this._dropChunk(chunk); chunk = null; }
+    const zoom = this.zoom, dpr = this._dpr || 1;
+    if (chunk && (chunk.zoom !== zoom || chunk.dpr !== dpr)) {
+      this._dropChunk(chunk); chunk = null;
+    }
     if (!chunk) {
       const verts = [], labels = [];
       // a stroke must sit between its own fill and the next point's, so
@@ -637,7 +644,7 @@ export class Renderer {
                             toUnit, ppu, verts, labels, layerIdx, dots);
         }
       }
-      chunk = { id: ++this._chunkSeq, key: layerIdx, ppu, vao: null,
+      chunk = { id: ++this._chunkSeq, key: layerIdx, zoom, dpr, vao: null,
                 buf: null, dots, count: verts.length / (dots ? 7 : 6),
                 labels: orderLabels(labels) };
       if (verts.length) {
@@ -1114,9 +1121,9 @@ export class Renderer {
     const [w, h] = this.view;
     const dpr = this._dpr || 1;
     const placed = placeLabels(
-      labels, (t, s) => this._measureLabel(t, s),
+      labels, (t, s, lb) => (lb.size ??= this._measureLabel(t, s)),
       { center: this.center, zoom: this.zoom,
-        viewCssW: w / dpr, viewCssH: h / dpr });
+        viewCssW: w / dpr, viewCssH: h / dpr }, true);
     // introspection for tests/diagnostics (small: one entry per candidate)
     this._lastPlacedLabels = placed.map(p => ({ text: p.label.text,
                                                 box: p.box }));

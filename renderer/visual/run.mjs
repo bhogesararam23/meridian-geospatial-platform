@@ -260,7 +260,7 @@ async function open(view, labels, extra = "") {
     out.zoom = step(() => r.setZoom(zoom0 + 0.25));
     const zoomed = pixels();
     out.zoomPixels = differ(zoomed, fresh());
-    out.staleChunks = [...r._chunks.keys()].filter(k => k.ppu !== 256 * 2 ** r.zoom * (r._dpr || 1)).length;
+    out.staleChunks = [...r._chunks.keys()].filter(k => k.zoom !== r.zoom || k.dpr !== r._dpr).length;
     out.hide = step(() => r.setLayerVisible("roads", false));
     out.show = step(() => r.setLayerVisible("roads", true));
     let id; out.overlay = step(() => { id = r.addOverlay({ kind: "symbol", coordinate: [lon0, lat0], text: "Here", paint: { sizePx: 12 } }); });
@@ -268,6 +268,11 @@ async function open(view, labels, extra = "") {
     const before = pixels();
     out.resize = step(() => r.resize(c.width, c.height, 1));
     out.resizePixels = differ(before, pixels());
+    // half the pixel density and one zoom closer: the same pixels per unit
+    const z = r.zoom;
+    r.resize(c.width, c.height, 2); r.renderIfNeeded();
+    out.density = step(() => { r.resize(c.width, c.height, 1); r.setZoom(z + 1); });
+    out.densityPixels = differ(pixels(), fresh());
     const bufs = [...r._chunks.keys()].filter(k => k.buf).map(k => k.buf);
     for (const ck of [...r.tiles.keys()]) r._dropTile(ck);
     out.buffers = bufs.length; out.leaked = bufs.filter(b => gl.isBuffer(b)).length + r._chunks.size;
@@ -283,6 +288,8 @@ async function open(view, labels, extra = "") {
   check("reuse: layer and overlay changes are drawn",
         [got.hide, got.show, got.overlay, got.unoverlay].every(v => v[0] === 1), JSON.stringify([got.hide, got.show, got.overlay, got.unoverlay]));
   check("reuse: a resize to the same size redraws the cleared canvas", got.resize[0] === 1 && got.resizePixels === 0, `${got.resizePixels} values differ`);
+  check("reuse: a new pixel density rebuilds even at the same pixels per unit",
+        is(got.density, 1, true) && got.densityPixels === 0, `${JSON.stringify(got.density)}, ${got.densityPixels} values differ`);
   check("reuse: dropping the tiles frees their buffers", got.buffers > 0 && got.leaked === 0 && got.glError === 0, `${got.buffers} buffers, ${got.leaked} leaked`);
   check("reuse: no console/page errors", errs.length === 0, errs.slice(0, 2).join(" | "));
   await page.close();
