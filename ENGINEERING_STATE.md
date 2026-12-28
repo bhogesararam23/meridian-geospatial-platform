@@ -1,12 +1,12 @@
 # Engineering state
 
-**Updated:** 2026-12-27 (GEO-0015 continuation).
+**Updated:** 2026-12-28 (GEO-0015 continuation).
 
-**Branch:** `main` @ `2c835542baba1a42e48ef0d6442045a274598744` (packet records JP eval and NL 1.4 journey). Later docs commits may follow.
+**Branch:** `main` @ `36ff27f1109755856d587b749628b4880d73f404` (batch `entity_create` assertion inserts). Later docs commits may follow.
 
-**CI at HEAD:** `2c83554` documentation-quality, python-static-quality, registry-quality, canonical-quality, and ci-gate succeeded.
+**CI at HEAD:** `36ff27f` documentation-quality, python-static-quality, registry-quality, canonical-quality, governance-quality, and ci-gate succeeded.
 
-**Working tree:** operator evidence under gitignored `data/local/geo0015-nl/`, `data/local/geo0015-gr/`, `data/local/geo0015-jp/`, and `data/local/geo0015-eg/`. Do not commit dumps, packages, or API keys.
+**Working tree:** operator evidence under gitignored `data/local/geo0015-nl/`, `data/local/geo0015-gr/`, `data/local/geo0015-jp/`, `data/local/geo0015-eg/`, and `data/local/geo0015-ua/`. Do not commit dumps, packages, or API keys.
 
 **Active campaign:** **GEO-0015 / Campaign 05** — regional expansion, coverage maturity, trustworthy distribution. Packet: `tasks/active/GEO-0015/`. Campaign is **not** complete.
 
@@ -83,7 +83,7 @@
 
 ## Active next (Campaign 05)
 
-1. Keep GEO-0015 open: bounded BGT pand ingest is measured on `meridian_nl_e2e`; GeoNames `GR.zip` / `JP.zip` / `EG.zip` are measured on separate e2e DBs; declared `UA.zip` is the next Cyrillic eval dump; nationwide BGT is a volume decision; BAG stays quarantined; Maryland ingest only after hashed admission. Do not invent kana aliases that the acquired GeoNames dumps do not contain.
+1. Keep GEO-0015 open: bounded BGT pand ingest is measured on `meridian_nl_e2e`; GeoNames `GR.zip` / `JP.zip` / `EG.zip` / `UA.zip` are measured on separate e2e DBs; declared `SA.zip` is the next Arabic eval dump with existing v2 cases; nationwide BGT is a volume decision; BAG stays quarantined; Maryland ingest only after hashed admission. Do not invent kana aliases that the acquired GeoNames dumps do not contain.
 2. Do not invent admin names for GeoNames `admin1=00` or missing codes.
 3. Independent eval stays separate from training and circular regression fixtures.
 4. Owner legal L1–L12 and independent review remain gated.
