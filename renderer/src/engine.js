@@ -18,11 +18,12 @@ import { polygonsToTriangles, linesToSegments, pointsToCoords,
 import { decodeTerrarium, hillshade, hillshadeKey,
          metersPerPixel } from "./hillshade.js";
 import { textProfile } from "./text.js";
-import { placeLabels, labelKey, labelPriority, LabelCache } from "./labels.js";
+import { placeLabels, orderLabels, labelKey, labelPriority, LabelCache } from "./labels.js";
 import { makeGlyphChecker } from "./fontcheck.js";
 import { TILE_CACHE_MAX_DEFAULT } from "./tile_cache.js";
 
 const TILE_CACHE_MAX = TILE_CACHE_MAX_DEFAULT;
+const MEASURE_CACHE_MAX = 250_000;
 // Leave browser connections and the gateway auth pool free for search.
 // Live NL at zoom 4 started 24 PMTiles loads at once; geocode then
 // aborted or returned 503 while the search process later returned 200.
@@ -169,13 +170,21 @@ export class Renderer {
     this.bufSolid = gl.createBuffer();
     this.bufText = gl.createBuffer();
     this.bufTex = gl.createBuffer();
-    this.vaoSolid = gl.createVertexArray();
     this.vaoText = gl.createVertexArray();
     this.vaoTex = gl.createVertexArray();
     this._setupVAOs();
 
     // tile cache: key -> {decoded, bounds, lastUsed, status}
     this.tiles = new Map();
+    // built geometry: chunk -> the Map on its tile that holds it
+    this._chunks = new Map();
+    this._chunkSeq = 0;
+    this._frameNo = 0;
+    this._measured = new Map();   // label sizes by font size and text
+    // what the last frame drew; see renderIfNeeded
+    this._tileRev = 0;
+    this._overlayRev = 0;
+    this._drawnKey = null;
     this._inflight = new Set();
     this._diag = { decodeMs: 0, decodeCount: 0, lastFrameMs: 0 };
 
@@ -198,11 +207,12 @@ export class Renderer {
   addOverlay(spec) {
     const id = spec.id || `ov-${++this._overlaySeq}`;
     this.overlays.set(id, { ...spec });
+    this._overlayRev++;
     return id;
   }
 
-  removeOverlay(id) { return this.overlays.delete(id); }
-  clearOverlays() { this.overlays.clear(); }
+  removeOverlay(id) { this._overlayRev++; return this.overlays.delete(id); }
+  clearOverlays() { this._overlayRev++; this.overlays.clear(); }
 
   // layer visibility management (style order preserved)
   setLayerVisible(id, visible) {
@@ -243,16 +253,7 @@ export class Renderer {
 
   _setupVAOs() {
     const gl = this.gl;
-    // solid: pos(2f) + color(4f) = 6 floats
-    gl.bindVertexArray(this.vaoSolid);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufSolid);
-    const pS = this.progSolid;
-    const aPos = gl.getAttribLocation(pS, "a_pos");
-    const aCol = gl.getAttribLocation(pS, "a_color");
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 24, 0);
-    gl.enableVertexAttribArray(aCol);
-    gl.vertexAttribPointer(aCol, 4, gl.FLOAT, false, 24, 8);
+    this.vaoSolid = this._solidVAO(this.bufSolid);
     // text: pos(2) + uv(2) + color(4) = 8 floats
     gl.bindVertexArray(this.vaoText);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.bufText);
@@ -279,6 +280,22 @@ export class Renderer {
     gl.bindVertexArray(null);
   }
 
+  // solid: pos(2f) + color(4f) = 6 floats
+  _solidVAO(buf) {
+    const gl = this.gl;
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    const aPos = gl.getAttribLocation(this.progSolid, "a_pos");
+    const aCol = gl.getAttribLocation(this.progSolid, "a_color");
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(aCol);
+    gl.vertexAttribPointer(aCol, 4, gl.FLOAT, false, 24, 8);
+    gl.bindVertexArray(null);
+    return vao;
+  }
+
   // ---------------- camera ----------------
 
   setCenter(lon, lat) {
@@ -298,6 +315,7 @@ export class Renderer {
     this.canvas.width = Math.round(cssW * dpr);
     this.canvas.height = Math.round(cssH * dpr);
     this.view = [this.canvas.width, this.canvas.height];
+    this._drawnKey = null;   // setting the size clears the canvas
     this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
   }
 
@@ -352,6 +370,11 @@ export class Renderer {
       this._dropTile(k);
   }
 
+  _putTile(ck, tile) {
+    this.tiles.set(ck, tile);
+    this._tileRev++;
+  }
+
   // remove a tile entry and release any GL resources it holds
   _dropTile(ck) {
     const t = this.tiles.get(ck);
@@ -360,7 +383,9 @@ export class Renderer {
     if (t.hill) for (const h of Object.values(t.hill))
       this.gl.deleteTexture(h.tex);
     if (t.image && typeof t.image.close === "function") t.image.close();
+    for (const chunk of t.chunks?.values() ?? []) this._dropChunk(chunk);
     this.tiles.delete(ck);
+    this._tileRev++;
   }
 
   async _loadTile(rt, sname, z, x, y, ck) {
@@ -379,7 +404,7 @@ export class Renderer {
         const tpl = rt.spec.tiles[0]
           .replace("{z}", z).replace("{x}", x).replace("{y}", y);
         const res = await (this.opts.fetchImpl || fetch)(tpl);
-        if (!res.ok) { this.tiles.set(ck, { status: "empty" }); return; }
+        if (!res.ok) { this._putTile(ck, { status: "empty" }); return; }
         const bmp = await createImageBitmap(await res.blob());
         if (rt.spec.type === "dem") {
           // extract elevation once (terrarium PNG -> Float32 metres);
@@ -391,13 +416,13 @@ export class Renderer {
           cx.drawImage(bmp, 0, 0);
           bmp.close();
           const img = cx.getImageData(0, 0, cv.width, cv.height);
-          this.tiles.set(ck, {
+          this._putTile(ck, {
             status: "ready", kind: "dem",
             elev: decodeTerrarium(img.data, img.width, img.height),
             demW: img.width, demH: img.height,
             bounds: tileUnitBounds(z, x, y), lastUsed: now() });
         } else {
-          this.tiles.set(ck, { status: "ready", image: bmp,
+          this._putTile(ck, { status: "ready", image: bmp,
                                kind: "raster",
                                bounds: tileUnitBounds(z, x, y),
                                lastUsed: now() });
@@ -411,10 +436,10 @@ export class Renderer {
         const res = await (this.opts.fetchImpl || fetch)(tpl);
         if (res.ok) data = new Uint8Array(await res.arrayBuffer());
       }
-      if (!data) { this.tiles.set(ck, { status: "empty" }); return; }
+      if (!data) { this._putTile(ck, { status: "empty" }); return; }
       const decoded = decodeTile(data);
       const bounds = tileUnitBounds(z, x, y);
-      this.tiles.set(ck, { status: "ready", decoded, bounds,
+      this._putTile(ck, { status: "ready", decoded, bounds,
                            lastUsed: now() });
       this._diag.decodeMs += performance.now() - t0;
       this._diag.decodeCount++;
@@ -429,10 +454,28 @@ export class Renderer {
 
   // ---------------- frame ----------------
 
+  /** Everything a frame depends on. A direct edit to `style` or to an
+   *  overlay object is not seen here; call render() after one. */
+  _frameKey() {
+    return [this.center[0], this.center[1], this.zoom, this._dpr || 1,
+            this.canvas.width, this.canvas.height, this._tileRev,
+            this._overlayRev,
+            this.style.layers.map(l => (l._hidden ? 1 : 0)).join("")].join();
+  }
+
+  /** Draw only when the camera, tiles, overlays, or layers changed. */
+  renderIfNeeded() {
+    this._ensureTiles();
+    this._diag.tilesPending = this._inflight.size;
+    return this._frameKey() === this._drawnKey ? this._diag : this.render();
+  }
+
   render() {
     const gl = this.gl;
     const t0 = performance.now();
     this._ensureTiles();
+    this._drawnKey = this._frameKey();
+    this._frameNo++;
 
     const bg = parseColor(this.style.background || "#ffffff");
     gl.clearColor(bg[0], bg[1], bg[2], bg[3]);
@@ -444,66 +487,45 @@ export class Renderer {
     const dpr = this._dpr || 1;
     const ppu = 256 * 2 ** this.zoom * dpr;   // canvas px per unit
     const zoom = this.zoom;
+    const rect = this._visibleUnitRect();
+    const withLabels = [];   // chunks that carry labels, in paint order
 
-    const solidVerts = [];
-    const textVerts = [];
-    const labels = [];   // {ax,ay(unit), text, sizePx, color, halo, order}
-    const imagery = [];  // ordered raster/hillshade passes w/ solid marks
-
-    // iterate style layers bottom->top for correct paint order
-    let layerIdx = 0;
-    for (const layer of this.style.layers) {
-      if (layer._hidden) continue;
+    // draw style layers bottom->top; text always last
+    this.style.layers.forEach((layer, layerIdx) => {
+      if (layer._hidden) return;
       const zMin = layer["minzoom"] ?? 0, zMax = layer["maxzoom"] ?? 14;
-      if (zoom < zMin || zoom > zMax) { layerIdx++; continue; }
+      if (zoom < zMin || zoom > zMax) return;
       const rt = this.sources.get(layer.source);
-      if (!rt) { layerIdx++; continue; }
+      if (!rt) return;
       const tz = this._tileZoomFor(rt.spec);
-      const rect = this._visibleUnitRect();
       if (layer.type === "raster" || layer.type === "hillshade") {
-        imagery.push({ layer, rt, tz, rect,
-                       solidMark: solidVerts.length });
-        layerIdx++;
-        continue;
+        this._drawImageryLayer({ layer, tz, rect }, ppu, w, h);
+        return;
       }
-      outer:
       for (const [z, x, y] of coveringTiles(tz, rect[0], rect[1],
                                             rect[2], rect[3])) {
-        const ck = `${layer.source}:${z}/${x}/${y}`;
-        const tile = this.tiles.get(ck);
+        const tile = this.tiles.get(`${layer.source}:${z}/${x}/${y}`);
         if (!tile || tile.status !== "ready") continue;
-        const mvtLayer = (tile.decoded.layers || [])
-          .find(l => l.name === (layer["source-layer"] || l.name));
-        if (!mvtLayer) continue;
-        const toUnit = extentToUnitFn(tile.bounds, mvtLayer.extent);
-        for (const feat of mvtLayer.features) {
-          const props = feat.properties || {};
-          if (!evalFilter(layer.filter, props, zoom)) continue;
-          const paint = resolvePaint(layer, props, zoom);
-          const layout = resolveLayout(layer, props, zoom);
-          this._emitFeature(layer, layer.type, paint, layout, feat,
-                            toUnit, ppu, solidVerts, textVerts, labels,
-                            layerIdx);
-        }
+        const chunk = this._chunkFor(tile, layer, layerIdx, ppu);
+        this._drawSolid(chunk.vao, chunk.count, ppu, w, h);
+        if (chunk.labels.length) withLabels.push(chunk);
       }
-      layerIdx++;
-    }
+    });
 
     // client overlays draw above every tile layer
-    this._emitOverlays(solidVerts, labels, ppu);
+    const solidVerts = [], overlayLabels = [];
+    this._emitOverlays(solidVerts, overlayLabels, ppu);
+    if (solidVerts.length) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.bufSolid);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(solidVerts),
+                    gl.DYNAMIC_DRAW);
+      this._drawSolid(this.vaoSolid, solidVerts.length / 6, ppu, w, h);
+    }
 
     // resolve label collisions in screen space, emit survivors
-    this._emitLabels(labels, textVerts, ppu);
-
-    // upload + draw in style order: vector segments interleaved with
-    // imagery passes at their recorded positions; text always last
-    let prev = 0;
-    for (const im of imagery) {
-      this._drawSolidRange(solidVerts, prev, im.solidMark, ppu, w, h);
-      this._drawImageryLayer(im, ppu, w, h);
-      prev = im.solidMark;
-    }
-    this._drawSolidRange(solidVerts, prev, solidVerts.length, ppu, w, h);
+    const textVerts = [];
+    this._emitLabels(this._labelsOf(withLabels).concat(overlayLabels),
+                     textVerts, ppu);
 
     gl.useProgram(this.progText);
     this._setCamUniforms(this.progText, w, h, ppu);
@@ -525,12 +547,74 @@ export class Renderer {
     }
     this._labelCache?.trim();
     gl.bindVertexArray(null);
+    // geometry the frame did not use: other zooms and tiles out of view
+    for (const chunk of this._chunks.keys())
+      if (chunk.frameNo !== this._frameNo) this._dropChunk(chunk);
 
     this._diag.lastFrameMs = performance.now() - t0;
     this._diag.tilesReady = [...this.tiles.values()]
       .filter(t => t.status === "ready").length;
     this._diag.tilesPending = this._inflight.size;
     return this._diag;
+  }
+
+  // ---- built geometry ----
+  // Vertices are in world units, so panning reuses them. Line widths and
+  // circle radii are in pixels, so a chunk is valid for one scale only.
+
+  _chunkFor(tile, layer, layerIdx, ppu) {
+    const own = tile.chunks ??= new Map();
+    let chunk = own.get(layerIdx);
+    if (chunk && chunk.ppu !== ppu) { this._dropChunk(chunk); chunk = null; }
+    if (!chunk) {
+      const verts = [], labels = [];
+      const src = (tile.decoded.layers || [])
+        .find(l => l.name === (layer["source-layer"] || l.name));
+      if (src) {
+        const toUnit = extentToUnitFn(tile.bounds, src.extent);
+        for (const feat of src.features) {
+          const props = feat.properties || {};
+          if (!evalFilter(layer.filter, props, this.zoom)) continue;
+          this._emitFeature(layer.type, resolvePaint(layer, props, this.zoom),
+                            resolveLayout(layer, props, this.zoom), feat,
+                            toUnit, ppu, verts, labels, layerIdx);
+        }
+      }
+      chunk = { id: ++this._chunkSeq, key: layerIdx, ppu, vao: null,
+                buf: null, count: verts.length / 6,
+                labels: orderLabels(labels) };
+      if (verts.length) {
+        const gl = this.gl;
+        chunk.buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, chunk.buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts),
+                      gl.STATIC_DRAW);
+        chunk.vao = this._solidVAO(chunk.buf);
+      }
+      own.set(layerIdx, chunk);
+      this._chunks.set(chunk, own);
+    }
+    chunk.frameNo = this._frameNo;
+    return chunk;
+  }
+
+  _dropChunk(chunk) {
+    if (chunk.buf) {
+      this.gl.deleteVertexArray(chunk.vao);
+      this.gl.deleteBuffer(chunk.buf);
+    }
+    this._chunks.get(chunk)?.delete(chunk.key);
+    this._chunks.delete(chunk);
+  }
+
+  /** Labels of the visible chunks in collision order. The sort is stable, so
+   *  sorting sorted chunks gives the same order as sorting every label. */
+  _labelsOf(chunks) {
+    const key = chunks.map(c => c.id).join();
+    if (this._labelSet?.key !== key)
+      this._labelSet = { key,
+        labels: orderLabels(chunks.flatMap(c => c.labels)) };
+    return this._labelSet.labels;
   }
 
   _setCamUniforms(prog, w, h, ppu) {
@@ -541,16 +625,14 @@ export class Renderer {
     gl.uniform2f(gl.getUniformLocation(prog, "u_view"), w, h);
   }
 
-  _drawSolidRange(solidVerts, from, to, ppu, w, h) {
-    if (to <= from) return;
+  _drawSolid(vao, count, ppu, w, h) {
+    if (!count) return;
     const gl = this.gl;
     gl.useProgram(this.progSolid);
     this._setCamUniforms(this.progSolid, w, h, ppu);
-    gl.bindVertexArray(this.vaoSolid);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufSolid);
-    const solid = new Float32Array(solidVerts.slice(from, to));
-    gl.bufferData(gl.ARRAY_BUFFER, solid, gl.DYNAMIC_DRAW);
-    gl.drawArrays(gl.TRIANGLES, 0, solid.length / 6);
+    gl.bindVertexArray(vao);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
+    gl.bindVertexArray(null);
   }
 
   // ---------------- raster / terrain (style v2) ----------------
@@ -665,8 +747,8 @@ export class Renderer {
     gl.bindVertexArray(null);
   }
 
-  _emitFeature(layer, type, paint, layout, feat, toUnit, ppu,
-                solidVerts, textVerts, labels, layerIdx) {
+  _emitFeature(type, paint, layout, feat, toUnit, ppu,
+               solidVerts, labels, layerIdx) {
     const geom = feat.geometry;
     // geometry-type guard: a layer must only consume matching geometry.
     // Without this, a line layer fed polygons silently draws ring
@@ -883,13 +965,19 @@ export class Renderer {
 
   _measureLabel(text, sizePx) {
     const dpr = this._dpr || 1;
-    const ctx = this._labelCtx2d();
     const { fpx, font } = this._labelFont(sizePx);
+    const key = `${fpx}/${dpr}/${text}`;
+    const known = this._measured.get(key);
+    if (known) return known;
+    const ctx = this._labelCtx2d();
     ctx.font = font;
     const m = ctx.measureText(text);
     const asc = m.actualBoundingBoxAscent ?? fpx * 0.8;
     const desc = m.actualBoundingBoxDescent ?? fpx * 0.2;
-    return { w: m.width / dpr, h: (asc + desc) / dpr };
+    const size = { w: m.width / dpr, h: (asc + desc) / dpr };
+    if (this._measured.size >= MEASURE_CACHE_MAX) this._measured.clear();
+    this._measured.set(key, size);
+    return size;
   }
 
   _labelBitmap(text, sizePx, color, halo, haloW) {
@@ -903,6 +991,13 @@ export class Renderer {
       256, (b) => gl.deleteTexture(b.tex));
     const hit = cache.get(key);
     if (hit) return hit;
+    // coverage disclosure: a script counts as rendered only if its glyphs
+    // exist in the host fonts — tofu boxes are reported separately
+    const gm = this._glyphs().check(text);
+    for (const s of textProfile(text).scripts) {
+      if (gm.scripts.includes(s)) (this._missingScripts ??= new Set()).add(s);
+      else (this._seenScripts ??= new Set()).add(s);
+    }
     const ctx = this._labelCtx2d();
     ctx.font = font;
     const m = ctx.measureText(text);
@@ -941,7 +1036,8 @@ export class Renderer {
 
   _emitLabels(labels, textVerts, ppu) {
     this._labelRuns = [];
-    if (!labels.length) return;
+    this._labelInput = labels;
+    if (!labels.length) { this._lastPlacedLabels = []; return; }
     const [w, h] = this.view;
     const dpr = this._dpr || 1;
     const placed = placeLabels(
@@ -951,16 +1047,7 @@ export class Renderer {
     // introspection for tests/diagnostics (small: one entry per candidate)
     this._lastPlacedLabels = placed.map(p => ({ text: p.label.text,
                                                 box: p.box }));
-    this._lastCandidates = labels.map(l => ({ text: l.text, ux: l.ux, uy: l.uy,
-      sizePx: l.sizePx, priority: l.priority ?? 0, order: l.order }));
     for (const { label: lb } of placed) {
-      // coverage disclosure: a script counts as rendered only if its glyphs
-      // exist in the host fonts — tofu boxes are reported separately
-      const gm = this._glyphs().check(lb.text);
-      for (const s of textProfile(lb.text).scripts) {
-        if (gm.scripts.includes(s)) (this._missingScripts ??= new Set()).add(s);
-        else (this._seenScripts ??= new Set()).add(s);
-      }
       // one textured quad per label, centered on the anchor; halo and
       // color are baked into the rasterized bitmap
       const bmp = this._labelBitmap(lb.text, lb.sizePx, lb.color,
@@ -975,6 +1062,13 @@ export class Renderer {
         x0, y0, 0, 0, ...c,  x1, y1, 1, 1, ...c,  x0, y1, 0, 1, ...c);
       this._labelRuns.push({ tex: bmp.tex, start, count: 6 });
     }
+  }
+
+  /** Every label the last frame considered (tests and diagnostics). */
+  get _lastCandidates() {
+    return (this._labelInput ?? []).map(l => ({ text: l.text, ux: l.ux,
+      uy: l.uy, sizePx: l.sizePx, priority: l.priority ?? 0,
+      order: l.order }));
   }
 
   _glyphs() {

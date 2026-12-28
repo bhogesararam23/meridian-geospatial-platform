@@ -1036,7 +1036,7 @@ async function init() {
 
   // render loop
   function frame() {
-    const d = renderer.render();
+    const d = renderer.renderIfNeeded();
     el("diag").textContent =
       `zoom ${renderer.zoom.toFixed(2)} tiles ${d.tilesReady}+${d.tilesPending} ` +
       `decode ${d.decodeCount} (${d.decodeMs.toFixed(0)}ms) ` +

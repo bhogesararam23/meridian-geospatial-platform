@@ -233,6 +233,61 @@ async function open(view, labels, extra = "") {
   await page.close();
 }
 
+// ---------------- built geometry is reused, and idle frames are skipped ----------------
+{
+  const { page, errs } = await open("alps", true);
+  const got = await page.evaluate(() => {
+    const r = window.__meridian.renderer, gl = r.gl, c = document.getElementById("map");
+    let draws = 0, built = 0;
+    const render = r.render.bind(r), emit = r._emitFeature.bind(r);
+    r.render = () => { draws++; return render(); };
+    r._emitFeature = (...a) => { built++; return emit(...a); };
+    const pixels = () => { const o = document.createElement("canvas"); o.width = c.width; o.height = c.height;
+      const x = o.getContext("2d"); x.drawImage(c, 0, 0); return x.getImageData(0, 0, o.width, o.height).data; };
+    const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; return n; };
+    const step = (act) => { draws = built = 0; act?.(); r.renderIfNeeded(); return [draws, built > 0]; };
+    // the same view drawn from nothing: every chunk rebuilt
+    const fresh = () => { for (const k of [...r._chunks.keys()]) r._dropChunk(k); render(); return pixels(); };
+    const [lon0, lat0] = [r.center[0] * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * r.center[1]))) * 180 / Math.PI];
+    const zoom0 = r.zoom, out = {};
+    step();
+    const first = pixels();
+    out.idle = step();
+    out.idlePixels = differ(first, pixels());
+    out.pan = step(() => r.setCenter(lon0 + 0.02, lat0));
+    const panned = pixels();
+    out.panPixels = differ(panned, fresh());
+    out.zoom = step(() => r.setZoom(zoom0 + 0.25));
+    const zoomed = pixels();
+    out.zoomPixels = differ(zoomed, fresh());
+    out.staleChunks = [...r._chunks.keys()].filter(k => k.ppu !== 256 * 2 ** r.zoom * (r._dpr || 1)).length;
+    out.hide = step(() => r.setLayerVisible("roads", false));
+    out.show = step(() => r.setLayerVisible("roads", true));
+    let id; out.overlay = step(() => { id = r.addOverlay({ kind: "symbol", coordinate: [lon0, lat0], text: "Here", paint: { sizePx: 12 } }); });
+    out.unoverlay = step(() => r.removeOverlay(id));
+    const before = pixels();
+    out.resize = step(() => r.resize(c.width, c.height, 1));
+    out.resizePixels = differ(before, pixels());
+    const bufs = [...r._chunks.keys()].filter(k => k.buf).map(k => k.buf);
+    for (const ck of [...r.tiles.keys()]) r._dropTile(ck);
+    out.buffers = bufs.length; out.leaked = bufs.filter(b => gl.isBuffer(b)).length + r._chunks.size;
+    out.glError = gl.getError();
+    return out;
+  });
+  const is = (v, draws, built) => v[0] === draws && v[1] === built;
+  check("reuse: an unchanged view is not drawn again", is(got.idle, 0, false) && got.idlePixels === 0, JSON.stringify(got.idle));
+  check("reuse: a small pan draws without rebuilding, and matches a full rebuild",
+        is(got.pan, 1, false) && got.panPixels === 0, `${JSON.stringify(got.pan)}, ${got.panPixels} values differ`);
+  check("reuse: a zoom rebuilds, matches a full rebuild, and frees the old scale",
+        is(got.zoom, 1, true) && got.zoomPixels === 0 && got.staleChunks === 0, `${JSON.stringify(got.zoom)}, ${got.zoomPixels} differ, ${got.staleChunks} stale`);
+  check("reuse: layer and overlay changes are drawn",
+        [got.hide, got.show, got.overlay, got.unoverlay].every(v => v[0] === 1), JSON.stringify([got.hide, got.show, got.overlay, got.unoverlay]));
+  check("reuse: a resize to the same size redraws the cleared canvas", got.resize[0] === 1 && got.resizePixels === 0, `${got.resizePixels} values differ`);
+  check("reuse: dropping the tiles frees their buffers", got.buffers > 0 && got.leaked === 0 && got.glError === 0, `${got.buffers} buffers, ${got.leaked} leaked`);
+  check("reuse: no console/page errors", errs.length === 0, errs.slice(0, 2).join(" | "));
+  await page.close();
+}
+
 // ---------------- world view: multi-script label coverage ----------------
 {
   const { page, errs } = await open("world", true, "&overlap=1");
