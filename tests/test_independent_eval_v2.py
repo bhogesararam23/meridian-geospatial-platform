@@ -20,7 +20,7 @@ from meridian.search.independent_eval import (  # noqa: E402
 )
 from meridian.search.normalize import fold_text, script_of  # noqa: E402
 
-_NON_LATIN_SCRIPTS = {"grek", "cyrl", "arab", "hani", "deva"}
+_NON_LATIN_SCRIPTS = {"grek", "cyrl", "arab", "hani", "deva", "hang", "thai", "hebr"}
 
 # In-test corpus only — not the live Meridian index and not sampled from it.
 _CORPUS = [
@@ -44,6 +44,10 @@ _CORPUS = [
     {"name": "वाराणसी", "alt_names": ["वराणसी", "Varanasi", "Benares", "Banaras", "Kashi", "काशी", "बनारस"], "country_code": "IN", "lon": 83.01278, "lat": 25.31889},
     {"name": "हैदराबाद", "alt_names": ["Hyderabad", "Haidarābād"], "country_code": "IN", "lon": 78.47472, "lat": 17.36167},
     {"name": "Hyderabad", "alt_names": ["Hyderabad, Sindh"], "country_code": "PK", "lon": 68.36833, "lat": 25.37917},
+    {"name": "서울", "alt_names": ["서울특별시", "Seoul"], "country_code": "KR", "lon": 126.99000, "lat": 37.56000},
+    {"name": "부산", "alt_names": ["부산광역시", "Busan", "Pusan"], "country_code": "KR", "lon": 129.07500, "lat": 35.18000},
+    {"name": "กรุงเทพมหานคร", "alt_names": ["กรุงเทพฯ", "กรุงเทพ", "บางกอก", "Bangkok", "Krung Thep Maha Nakhon"], "country_code": "TH", "lon": 100.49417, "lat": 13.75250},
+    {"name": "ירושלים", "alt_names": ["יְרוּשָׁלַיִם", "Jerusalem", "القُدس", "القدس"], "country_code": "IL", "lon": 35.22556, "lat": 31.77889},
     {"name": "Paris", "alt_names": [], "country_code": "FR", "lon": 2.3522, "lat": 48.8567},
     {"name": "Paris", "alt_names": ["Paris, Texas"], "country_code": "US", "lon": -95.54611, "lat": 33.63889},
     {"name": "London", "alt_names": [], "country_code": "GB", "lon": -0.1275, "lat": 51.50722},
