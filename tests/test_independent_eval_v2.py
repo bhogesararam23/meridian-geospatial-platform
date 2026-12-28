@@ -48,6 +48,8 @@ _CORPUS = [
     {"name": "부산", "alt_names": ["부산광역시", "Busan", "Pusan"], "country_code": "KR", "lon": 129.07500, "lat": 35.18000},
     {"name": "กรุงเทพมหานคร", "alt_names": ["กรุงเทพฯ", "กรุงเทพ", "บางกอก", "Bangkok", "Krung Thep Maha Nakhon"], "country_code": "TH", "lon": 100.49417, "lat": 13.75250},
     {"name": "ירושלים", "alt_names": ["יְרוּשָׁלַיִם", "Jerusalem", "القُدس", "القدس"], "country_code": "IL", "lon": 35.22556, "lat": 31.77889},
+    {"name": "臺北市", "alt_names": ["台北市", "臺北", "Taipei", "Taipei City"], "country_code": "TW", "lon": 121.56250, "lat": 25.03750},
+    {"name": "Hà Nội", "alt_names": ["Hanoi", "Thành phố Hà Nội"], "country_code": "VN", "lon": 105.85333, "lat": 21.02833},
     {"name": "Paris", "alt_names": [], "country_code": "FR", "lon": 2.3522, "lat": 48.8567},
     {"name": "Paris", "alt_names": ["Paris, Texas"], "country_code": "US", "lon": -95.54611, "lat": 33.63889},
     {"name": "London", "alt_names": [], "country_code": "GB", "lon": -0.1275, "lat": 51.50722},

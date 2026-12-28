@@ -24,7 +24,7 @@ from meridian.search.normalize import fold_text  # noqa: E402
 # Frozen LF hashes of the unchanged v1/v2 fixtures. Windows checkouts may
 # store CRLF; hash the newline-normalized bytes so CI and local agree.
 _V1_SHA256 = "86961f7628aa830ae7b73ea79c4323eb2a85c02161397ba383e97522c9e17d56"
-_V2_SHA256 = "13ad277424d9b2ed2d9507ad7b11e95fd43f6199c4c07f4046402efb081bee15"
+_V2_SHA256 = "04b23097c063b5ee16c364399092c9cb16fddd6e7c9baccf8e2cfbbc2a80e4b7"
 
 _REQUIRED_CATEGORIES = {
     "exact",

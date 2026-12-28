@@ -38,6 +38,8 @@
     "Busan English Wikipedia infobox (35.18000, 129.07500) and Hangul 부산 / 부산광역시 are used. Korean Wikipedia redirects 부산 to 부산광역시. English Wikipedia also lists the romanization Pusan.",
     "Bangkok English Wikipedia infobox (13.75250, 100.49417) and Thai กรุงเทพมหานคร / กรุงเทพฯ / กรุงเทพ / บางกอก are used.",
     "Jerusalem English Wikipedia infobox (31.77889, 35.22556) lists Hebrew יְרוּשָׁלַיִם and Arabic القُدس. Hebrew Wikipedia titles the city ירושלים. English Wikipedia records Administered by Israel and Claimed by Israel and Palestine. The IL region and country filter score the declared GeoNames IL dump; they are not a sovereignty finding.",
+    "Taipei English and Chinese Wikipedia infoboxes agree on 25.03750, 121.56250 and list 臺北市 and 台北市. The TW region and country filter score the declared GeoNames TW dump; they are not a sovereignty finding.",
+    "Hanoi uses the Vietnamese Wikipedia infobox (21.028333, 105.853333) because the English infobox is coarse (21.00, 105.85). Vietnamese is Latin script with diacritics, so these cases do not add non-Latin coverage.",
     "This fixture does not evaluate live index ranking, typo tolerance beyond the listed cases, or address interpolation."
   ],
   "cases": [
@@ -828,6 +830,74 @@
       "ref_point": [35.22556, 31.77889],
       "max_distance_km": 25.0,
       "notes": "English Wikipedia records Administered by Israel and Claimed by Israel and Palestine. IL is the declared GeoNames dump country filter, not a sovereignty finding."
+    },
+    {
+      "id": "tw-taipei-traditional",
+      "region": "TW",
+      "category": "exact",
+      "script": "hani",
+      "query": "臺北市",
+      "country_filter": "TW",
+      "expected_positive": true,
+      "accepted_names": ["臺北市", "台北市", "臺北", "Taipei", "Taipei City"],
+      "expected_country": "TW",
+      "ref_point": [121.56250, 25.03750],
+      "max_distance_km": 25.0,
+      "notes": "TW is the declared GeoNames dump country filter, not a sovereignty finding."
+    },
+    {
+      "id": "tw-taipei-variant-tai",
+      "region": "TW",
+      "category": "multilingual_alias",
+      "script": "hani",
+      "query": "台北市",
+      "country_filter": "TW",
+      "expected_positive": true,
+      "accepted_names": ["臺北市", "台北市", "臺北", "Taipei", "Taipei City"],
+      "expected_country": "TW",
+      "ref_point": [121.56250, 25.03750],
+      "max_distance_km": 25.0,
+      "notes": "TW is the declared GeoNames dump country filter, not a sovereignty finding."
+    },
+    {
+      "id": "tw-taipei-latin-alias",
+      "region": "TW",
+      "category": "multilingual_alias",
+      "script": "latn",
+      "query": "Taipei",
+      "country_filter": "TW",
+      "expected_positive": true,
+      "accepted_names": ["臺北市", "台北市", "臺北", "Taipei", "Taipei City"],
+      "expected_country": "TW",
+      "ref_point": [121.56250, 25.03750],
+      "max_distance_km": 25.0,
+      "notes": "TW is the declared GeoNames dump country filter, not a sovereignty finding."
+    },
+    {
+      "id": "vn-hanoi-vietnamese",
+      "region": "VN",
+      "category": "exact",
+      "script": "latn",
+      "query": "Hà Nội",
+      "country_filter": "VN",
+      "expected_positive": true,
+      "accepted_names": ["Hà Nội", "Hanoi", "Thành phố Hà Nội"],
+      "expected_country": "VN",
+      "ref_point": [105.85333, 21.02833],
+      "max_distance_km": 25.0
+    },
+    {
+      "id": "vn-hanoi-latin-alias",
+      "region": "VN",
+      "category": "multilingual_alias",
+      "script": "latn",
+      "query": "Hanoi",
+      "country_filter": "VN",
+      "expected_positive": true,
+      "accepted_names": ["Hà Nội", "Hanoi", "Thành phố Hà Nội"],
+      "expected_country": "VN",
+      "ref_point": [105.85333, 21.02833],
+      "max_distance_km": 25.0
     },
     {
       "id": "neg-greek-fiction",
