@@ -40,6 +40,7 @@
     "Jerusalem English Wikipedia infobox (31.77889, 35.22556) lists Hebrew יְרוּשָׁלַיִם and Arabic القُدس. Hebrew Wikipedia titles the city ירושלים. English Wikipedia records Administered by Israel and Claimed by Israel and Palestine. The IL region and country filter score the declared GeoNames IL dump; they are not a sovereignty finding.",
     "Taipei English and Chinese Wikipedia infoboxes agree on 25.03750, 121.56250 and list 臺北市 and 台北市. The TW region and country filter score the declared GeoNames TW dump; they are not a sovereignty finding.",
     "Hanoi uses the Vietnamese Wikipedia infobox (21.028333, 105.853333) because the English infobox is coarse (21.00, 105.85). Vietnamese is Latin script with diacritics, so these cases do not add non-Latin coverage.",
+    "The miss on vn-hanoi-vietnamese under ranking 1.4 prompted the ranking 1.5 homonym rule. That case is not independent evidence for ranking 1.5 or later.",
     "This fixture does not evaluate live index ranking, typo tolerance beyond the listed cases, or address interpolation."
   ],
   "cases": [

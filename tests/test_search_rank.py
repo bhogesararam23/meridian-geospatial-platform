@@ -59,6 +59,75 @@ class FeaturePriorTest(unittest.TestCase):
         self.assertEqual(self._top(cands, "Same"), "Grossstadt")
 
 
+class UnpopulatedHomonymTest(unittest.TestCase):
+    """Ranking 1.5. Names here are invented; no evaluation case is reused."""
+
+    def _rank(self, *cands, **kw):
+        docs = {str(i): c for i, c in enumerate(cands)}
+        return rank.rank_candidates(docs, "Oldname", **kw)
+
+    def _city(self, pop=900_000, country="CH"):
+        c = _cand("Granville", "locality", pop, matched="Oldname")
+        c["doc"]["country_code"] = country
+        return c
+
+    def test_city_alias_beats_unpopulated_place_and_poi(self):
+        for ftype in ("locality", "neighbourhood", "poi"):
+            for pop in (None, 0):
+                hits = self._rank(_cand("Oldname", ftype, pop, kind="primary"),
+                                  self._city())
+                self.assertEqual(hits[0]["doc"]["display_name"], "Granville")
+                # 20 = primary over alt; 5 = the populated-place prior
+                self.assertEqual(
+                    hits[1]["signals"]["unpopulated_homonym"],
+                    -20.0 if ftype == "poi" else -25.0)
+                self.assertAlmostEqual(
+                    hits[1]["score"], sum(hits[1]["signals"].values()))
+
+    def test_recorded_population_keeps_the_primary_first(self):
+        hits = self._rank(_cand("Oldname", "locality", 40, kind="primary"),
+                          self._city())
+        self.assertEqual(hits[0]["doc"]["display_name"], "Oldname")
+        self.assertNotIn("unpopulated_homonym", hits[0]["signals"])
+
+    def test_small_or_foreign_alias_does_not_demote(self):
+        home = _cand("Oldname", "locality", None, kind="primary")
+        for city in (self._city(pop=99_999), self._city(country="FR"),
+                     self._city(country=None)):
+            hits = self._rank(home, city)
+            self.assertEqual(hits[0]["doc"]["display_name"], "Oldname")
+
+    def test_natural_and_admin_features_keep_their_name(self):
+        for ftype in ("natural", "water", "region", "country"):
+            hits = self._rank(_cand("Oldname", ftype, None, kind="primary"),
+                              self._city())
+            self.assertEqual(hits[0]["doc"]["display_name"], "Oldname")
+
+    def test_order_stands_when_another_unpopulated_feature_would_win(self):
+        hits = self._rank(_cand("Oldname", "locality", None, kind="primary"),
+                          _cand("Oldname", "natural", None, kind="primary"),
+                          self._city())
+        self.assertEqual(hits[0]["doc"]["feature_type"], "locality")
+        self.assertNotIn("unpopulated_homonym", hits[0]["signals"])
+
+    def test_unpopulated_alias_does_not_outrank_a_populous_region(self):
+        region = _cand("Oldname Province", "region", 1_200_000,
+                       matched="Oldname")
+        hits = self._rank(
+            _cand("Oldname", "locality", None, kind="primary"),
+            _cand("Oldname Three", "locality", None, matched="Oldname"),
+            region)
+        self.assertEqual(hits[0]["doc"]["display_name"], "Oldname Province")
+
+    def test_nearby_homonym_still_wins_with_proximity(self):
+        home = _cand("Oldname", "locality", None, kind="primary")
+        home["doc"]["point"] = (8.0, 47.0)
+        city = self._city()
+        city["doc"]["point"] = (8.0, 41.0)
+        hits = self._rank(home, city, proximity=(8.0, 47.0))
+        self.assertEqual(hits[0]["doc"]["display_name"], "Oldname")
+
+
 if __name__ == "__main__":
     unittest.main()
 

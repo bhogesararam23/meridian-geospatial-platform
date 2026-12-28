@@ -18,6 +18,11 @@ Design rules (from the task):
 - ranking 1.4: a comma-separated qualifier is administrative context,
   not extra name tokens. Candidates that do not match that context
   are dropped.
+- ranking 1.5: which of its names a source prints as the primary label
+  says nothing about which place a query means. A place with no recorded
+  population gives up its primary-label advantage when the same name is
+  an exact alias of a place in the same country whose source records a
+  large population ("Hà Nội" the hamlet vs. the alias of Hanoi).
 """
 from __future__ import annotations
 
@@ -62,6 +67,10 @@ _PRECISION_BY_TYPE = {
 
 # feature types that receive the exact-match prior
 _PLACE_PRIOR_TYPES = frozenset({"locality", "neighbourhood", "country"})
+
+# ranking 1.5 — see demote_unpopulated_homonyms
+PROMINENT_ALIAS_POPULATION = 100_000
+_HOMONYM_TYPES = frozenset({"locality", "neighbourhood", "poi"})
 
 # minimum score for the top result to be reported as a confident match
 CONFIDENT_SCORE = 55.0
@@ -129,6 +138,49 @@ def multi_token_candidate_relevant(
         return True
     fold_toks = set(qfold.split()) if qfold else set()
     return bool(fold_toks) and fold_toks <= name_toks
+
+
+def demote_unpopulated_homonyms(scored: list[dict]) -> None:
+    """Ranking 1.5: apply the ``unpopulated_homonym`` signal in place.
+
+    An exact match with no recorded population drops to parity with a
+    plain alias match: it loses the primary-over-alt advantage and the
+    populated-place prior. Population, proximity and country then decide.
+    Places with any recorded population, natural features and
+    administrative areas keep their scores.
+
+    The change is applied only if a place with a recorded population comes
+    out first. Otherwise it would merely promote a different candidate
+    that is no better supported, so the 1.4 order stands."""
+    exact_alt = WEIGHTS["exact_alt"]
+    prominent = {
+        r["doc"].get("country_code") for r in scored
+        if r["signals"].get("exact_name") == exact_alt
+        and (r["doc"].get("population") or 0) >= PROMINENT_ALIAS_POPULATION}
+    prominent.discard(None)
+    if not prominent:
+        return
+    penalties: dict[int, float] = {}
+    for i, r in enumerate(scored):
+        doc, signals = r["doc"], r["signals"]
+        exact = signals.get("exact_name", 0.0)
+        if (exact >= exact_alt and not doc.get("population")
+                and doc.get("feature_type") in _HOMONYM_TYPES
+                and doc.get("country_code") in prominent):
+            penalty = exact - exact_alt + signals.get("feature_prior", 0.0)
+            if penalty:
+                penalties[i] = penalty
+    if not penalties:
+        return
+    first = min(
+        range(len(scored)),
+        key=lambda i: (-(scored[i]["score"] - penalties.get(i, 0.0)),
+                       scored[i]["doc"]["public_id"]))
+    if not scored[first]["doc"].get("population"):
+        return
+    for i, penalty in penalties.items():
+        scored[i]["signals"]["unpopulated_homonym"] = -penalty
+        scored[i]["score"] = round(scored[i]["score"] - penalty, 3)
 
 
 def _sim(a: str, b: str) -> float:
@@ -345,5 +397,6 @@ def rank_candidates(candidates: dict, query: str, *,
                            "medium" if total >= 30 else "low"),
             "precision": precision_for(doc["feature_type"]),
         })
+    demote_unpopulated_homonyms(scored)
     scored.sort(key=lambda r: (-r["score"], r["doc"]["public_id"]))
     return scored[:limit]

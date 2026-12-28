@@ -39,6 +39,7 @@
     "Waadhoeke English Wikipedia infobox had no coordinates on 2026-12-27; the Waadhoeke municipality case uses the Franeker town centroid as a labelled stand-in and a wide max_distance_km.",
     "Address-like positives use only publicly documented civic locations (Paleis op de Dam; Vredespaleis; Binnenhof in Den Haag) without invented house numbers. Street-level BAG coverage is not claimed.",
     "Royal Palace of Amsterdam English Wikipedia infobox prints Location as 'Nieuwezijds Voorburg 147', which may be a truncated street form; the case queries the civic name Paleis op de Dam and does not treat that printed number as a verified house address.",
+    "The rank-2 results for the Den Bosch and Friesland aliases under ranking 1.4 informed the ranking 1.5 homonym rule. Those cases are not independent evidence for ranking 1.5 or later.",
     "This fixture does not evaluate live index ranking, typo tolerance beyond the listed ASCII-fold cases, or address interpolation."
   ],
   "cases": [
