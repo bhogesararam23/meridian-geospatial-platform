@@ -120,6 +120,32 @@ class ProposalService:
                 "for this proposal — verdicts are immutable")
         return row[0]
 
+    def record_verdicts(self, verdicts: list[dict], *, verifier_id: str,
+                        verifier_version: str) -> int:
+        """Record many verdicts from one verifier in a single statement.
+
+        Verdicts are immutable: a proposal this verifier version already
+        judged keeps its first verdict. Returns how many were new. Each
+        item has ``proposal_id``, ``verdict``, ``findings`` and
+        ``evidence_refs``."""
+        if not verdicts:
+            return 0
+        cur = self.conn.execute(
+            "INSERT INTO proposal_verdicts (verdict_id, proposal_id, verifier_id,"
+            " verifier_version, verdict, findings, evidence_refs)"
+            " SELECT t.vid, t.pid, %s, %s, t.verdict, t.findings::jsonb,"
+            " t.refs::jsonb"
+            " FROM unnest(%s::uuid[], %s::uuid[], %s::text[], %s::text[],"
+            " %s::text[]) AS t(vid, pid, verdict, findings, refs)"
+            " ON CONFLICT (proposal_id, verifier_id, verifier_version) DO NOTHING",
+            (verifier_id, verifier_version,
+             [str(ids.uuid7()) for _ in verdicts],
+             [str(v["proposal_id"]) for v in verdicts],
+             [v["verdict"] for v in verdicts],
+             [json.dumps(v.get("findings") or []) for v in verdicts],
+             [json.dumps(v.get("evidence_refs") or []) for v in verdicts]))
+        return cur.rowcount
+
     def verdicts_for(self, proposal_id: str) -> list[dict]:
         rows = self.conn.execute(
             "SELECT verdict_id, verifier_id, verifier_version, verdict, findings,"

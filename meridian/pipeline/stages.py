@@ -604,6 +604,7 @@ def submit_proposals(ctx) -> dict:
 
 VERIFIER_ID = "deterministic-verifier"
 VERIFIER_VERSION = "1.0"
+VERDICT_BATCH = 500
 
 
 def verify_proposals(ctx) -> dict:
@@ -619,29 +620,45 @@ def verify_proposals(ctx) -> dict:
     from ..canonical.proposals import ProposalService
     from ..canonical.policy import evaluate, POLICY_VERSION
     ps = ProposalService(ctx.conn)
-    passed = failed = 0
-    warnings = []
+    passed = failed = recorded = 0
+    pending: list[dict] = []
+
+    def flush() -> int:
+        # A refused write must fail the stage: committing an aborted
+        # transaction rolls back silently and would lose every verdict.
+        try:
+            new = ps.record_verdicts(pending, verifier_id=VERIFIER_ID,
+                                     verifier_version=VERIFIER_VERSION)
+        except Exception as exc:
+            raise RetryableError(f"verdict write failed: {exc}") from exc
+        pending.clear()
+        return new
+
     for pid, ptype, payload, domains, subjects in rows:
         prop = {"proposal_id": str(pid), "proposal_type": ptype,
                 "payload": payload, "licence_domains": list(domains or []),
                 "subject_refs": subjects or [], "agent_id": agent_id}
         decision = evaluate(ctx.conn, prop)
         ok = decision.decision == "accept"
-        try:
-            ps.record_verdict(
-                str(pid), VERIFIER_ID, VERIFIER_VERSION,
-                "pass" if ok else "fail",
-                findings=[{"decision": decision.decision,
-                           "reasons": decision.reasons[:5]}],
-                evidence_refs=[{"type": "policy_decision",
-                                "policy_version": POLICY_VERSION}])
-        except Exception as exc:  # verdict already recorded — replay ok
-            warnings.append(f"verdict {pid}: {exc}")
+        pending.append({
+            "proposal_id": str(pid), "verdict": "pass" if ok else "fail",
+            "findings": [{"decision": decision.decision,
+                          "reasons": decision.reasons[:5]}],
+            "evidence_refs": [{"type": "policy_decision",
+                               "policy_version": POLICY_VERSION}]})
         passed += 1 if ok else 0
         failed += 0 if ok else 1
+        if len(pending) >= VERDICT_BATCH:
+            recorded += flush()
+    recorded += flush()
     ctx.engine.conn.commit()
+    replayed = len(rows) - recorded
+    warnings = ([f"{replayed} proposals already had a verdict from "
+                 f"{VERIFIER_ID}@{VERIFIER_VERSION}; the first verdict stands"]
+                if replayed else [])
     return {"agent_id": agent_id, "verdicts_pass": passed,
-            "verdicts_fail": failed, "warnings": warnings[:20]}
+            "verdicts_fail": failed, "verdicts_replayed": replayed,
+            "warnings": warnings}
 
 
 # ---------------- stage: decide ----------------
