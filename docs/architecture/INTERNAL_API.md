@@ -40,7 +40,12 @@ Registry anchors: `upsert_source/dataset/release/asset`.
   findings, evidence_refs)` — immutable, unique per verifier
 - `verdicts_for(proposal_id)`
 - `decide(proposal_id)` → policy evaluation + verdict gate + atomic apply;
-  idempotent on decided proposals
+  idempotent on decided proposals. Each decision commits on its own. An
+  `entity_create` apply sends its inserts through a libpq pipeline and
+  synchronises before the apply step ends, so a database error still rolls
+  back the whole apply and records `failed`. Other proposal types are not
+  pipelined. `benchmarks/bench_decide.py` measures this path on a scratch
+  database
 - `get_proposal(proposal_id)`
 
 ## Errors

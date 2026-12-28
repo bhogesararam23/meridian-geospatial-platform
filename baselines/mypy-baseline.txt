@@ -109,7 +109,6 @@ meridian/tile/jobs.py:0: error: Incompatible types in assignment (expression has
 meridian/pipeline/stages.py:0: error: Unsupported target for indexed assignment ("object")  [index]
 meridian/pipeline/stages.py:0: error: "object" has no attribute "get"  [attr-defined]
 meridian/pipeline/stages.py:0: error: "object" has no attribute "setdefault"  [attr-defined]
-meridian/pipeline/stages.py:0: error: Value of type "dict[Any, Any] | None" is not indexable  [index]
 meridian/ingest/refresh.py:0: error: Argument "feature_snapshot" to "reconcile" has incompatible type "Any | None"; expected "str"  [arg-type]
 meridian/cli.py:0: error: Module has no attribute "summarize"  [attr-defined]
 meridian/cli.py:0: error: Module has no attribute "explain_workflow"  [attr-defined]

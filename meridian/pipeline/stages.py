@@ -663,9 +663,11 @@ def decide_proposals(ctx) -> dict:
             counts["already_decided"] += 1
             continue
         try:
-            ps.decide(str(pid), decided_by=f"pipeline/{ctx.workflow_id}")
-            prop = ps.get_proposal(str(pid))
-            st = prop["status"]
+            res = ps.decide(str(pid), decided_by=f"pipeline/{ctx.workflow_id}")
+            # an idempotent replay reports no proposal_status — read it back
+            st = res.get("proposal_status")
+            if st is None:
+                st = (ps.get_proposal(str(pid)) or {})["status"]
             counts[st] = counts.get(st, 0) + 1
         except (DomainError, Conflict) as exc:
             # deterministic per-proposal failure — record and continue;

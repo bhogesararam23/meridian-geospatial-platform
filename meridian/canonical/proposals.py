@@ -7,6 +7,7 @@ Everything runs inside one transaction per decision.
 from __future__ import annotations
 
 import json
+from contextlib import nullcontext
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -229,7 +230,8 @@ class ProposalService:
                 change_events = []
                 if decision.decision == "accept":
                     try:
-                        change_events = self._apply(self.conn, fresh)
+                        with self._apply_pipeline(prop["proposal_type"]):
+                            change_events = self._apply(self.conn, fresh)
                     except Exception as exc:  # noqa: BLE001
                         apply_error = exc
                         raise _ApplyFailed(str(exc)) from exc
@@ -294,6 +296,17 @@ class ProposalService:
         }
 
     # ---------------- internals ----------------
+
+    def _apply_pipeline(self, proposal_type: str):
+        """Pipeline the independent INSERTs of an ``entity_create`` apply.
+
+        Leaving the block synchronises, so any database error is raised
+        inside the caller's apply ``try`` and is recorded as
+        ``apply_failed``. Other proposal types read ``rowcount`` or
+        ``RETURNING`` rows between statements and stay unpipelined."""
+        if proposal_type == "entity_create" and psycopg.Pipeline.is_supported():
+            return self.conn.pipeline()
+        return nullcontext()
 
     def _prov(self, from_type, from_id, to_type, to_id, relation):
         """Write an immutable provenance link (INSERT OR IGNORE via unique key)."""

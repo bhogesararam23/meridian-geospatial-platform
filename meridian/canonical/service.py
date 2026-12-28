@@ -526,13 +526,14 @@ class CanonicalService:
         if norm.geom_wkb and norm.validity == "valid":
             from .geometry import geometry_meta
             geom_meta = geometry_meta(norm.geom_wkb)
-        cur = self.conn.execute(
+        # The id is generated here, so no RETURNING: reading a row back would
+        # force a round trip inside a pipelined apply.
+        self.conn.execute(
             "INSERT INTO geometry_versions (geometry_version_id, entity_id,"
             " parent_version_id, geom, geom_type, source_geometry_wkb, source_crs,"
             " axis_order, crs_status, transform, validity, valid_from, valid_to,"
             " licence_domains, created_by)"
-            " VALUES (%s,%s,%s,ST_GeomFromWKB(%s,4326),%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
-            " RETURNING geometry_version_id",
+            " VALUES (%s,%s,%s,ST_GeomFromWKB(%s,4326),%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (gvid, str(entity_id) if entity_id else None, parent_version_id,
              psycopg.Binary(norm.geom_wkb) if norm.geom_wkb and norm.validity == "valid" else None,
              geom_meta.get("type"),
@@ -545,8 +546,7 @@ class CanonicalService:
              norm.validity, valid_from, valid_to,
              licence_domains or [], created_by or self.actor),
         )
-        row = cur.fetchone()
-        return {"geometry_version_id": str(row[0]) if row else gvid,
+        return {"geometry_version_id": gvid,
                 "validity": norm.validity, "crs_status": norm.crs_status,
                 "warnings": norm.warnings, "notes": norm.notes,
                 "derivation": norm.derivation}
