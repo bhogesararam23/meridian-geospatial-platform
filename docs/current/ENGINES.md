@@ -93,3 +93,7 @@ Evidence and migration status: `docs/engineering/LANGUAGE_MIGRATION_LEDGER.md`, 
 ## Renderer
 
 `renderer/src/main.js` is WebGL2. It loads PMTiles from the gateway. Search, saved places, and directions do not require a successful tile decode. Share URLs do not include an API key (`renderer/src/session.js`). The renderer starts at most four tile loads at once (`TILE_LOAD_CONCURRENCY`) so a full viewport of range reads does not starve geocode. Geocode and autocomplete abort after 20 seconds.
+
+Tile geometry is built once per tile, style layer and scale, and freed when a frame does not use it. Panning reuses it; a zoom change rebuilds it. Points without a stroke are drawn as instances of one circle. `renderIfNeeded()` skips the draw when the camera, tiles, overlays and layer visibility are unchanged; call `render()` after editing `style` directly.
+
+Tiles carry every place at every zoom, so a country view at low zoom still considers every label. On the Japan opening view (103,767 labels, software rendering) a pan took about 85 ms and a zoom step about 0.5 s. Thinning places at low zooms would change map content and has not been decided.

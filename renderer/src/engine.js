@@ -4,8 +4,9 @@
 // layers per the Meridian Style Spec v1.
 //
 // Coordinate flow: MVT extent units -> world-unit [0,1] (y down)
-// -> screen px via camera uniforms. All geometry is emitted per frame
-// in unit coords; precision is adequate to ~z16 (documented limit).
+// -> screen px via camera uniforms. Tile geometry is built once per
+// tile, layer and scale in unit coords; precision is adequate to ~z16
+// (documented limit).
 
 import { decodeTile } from "./mvt.js";
 import { PMTilesReader, httpSource } from "./pmtiles.js";
@@ -39,6 +40,26 @@ in vec4 a_color;
 out vec4 v_color;
 void main() {
   vec2 px = (a_pos - u_center) * u_ppu + u_view * 0.5;
+  v_color = a_color;
+  gl_Position = vec4(px.x / (u_view.x * 0.5) - 1.0,
+                     1.0 - px.y / (u_view.y * 0.5), 0.0, 1.0);
+}`;
+
+// One circle outline drawn once per point. A country's worth of points as
+// separate triangles took 36 full vertices each.
+const DOT_SIDES = 12;
+const VS_DOT = `#version 300 es
+precision highp float;
+uniform vec2 u_center;
+uniform float u_ppu;
+uniform vec2 u_view;
+in vec2 a_corner;        // unit circle
+in vec2 a_pos;           // world unit
+in float a_radius;       // canvas px
+in vec4 a_color;
+out vec4 v_color;
+void main() {
+  vec2 px = (a_pos - u_center) * u_ppu + a_corner * a_radius + u_view * 0.5;
   v_color = a_color;
   gl_Position = vec4(px.x / (u_view.x * 0.5) - 1.0,
                      1.0 - px.y / (u_view.y * 0.5), 0.0, 1.0);
@@ -165,6 +186,7 @@ export class Renderer {
     // programs + buffers
     const gl = this.gl;
     this.progSolid = program(gl, VS_SOLID, FS_SOLID);
+    this.progDot = program(gl, VS_DOT, FS_SOLID);
     this.progText = program(gl, VS_TEXT, FS_TEXT);
     this.progTex = program(gl, VS_TEX, FS_TEX);
     this.bufSolid = gl.createBuffer();
@@ -254,6 +276,15 @@ export class Renderer {
   _setupVAOs() {
     const gl = this.gl;
     this.vaoSolid = this._solidVAO(this.bufSolid);
+    const fan = [];
+    for (let i = 0; i < DOT_SIDES; i++)
+      for (const k of [null, i, (i + 1) % DOT_SIDES]) {
+        const a = k / DOT_SIDES * Math.PI * 2;
+        fan.push(k === null ? 0 : Math.cos(a), k === null ? 0 : Math.sin(a));
+      }
+    this.bufCorner = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufCorner);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(fan), gl.STATIC_DRAW);
     // text: pos(2) + uv(2) + color(4) = 8 floats
     gl.bindVertexArray(this.vaoText);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.bufText);
@@ -292,6 +323,27 @@ export class Renderer {
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 24, 0);
     gl.enableVertexAttribArray(aCol);
     gl.vertexAttribPointer(aCol, 4, gl.FLOAT, false, 24, 8);
+    gl.bindVertexArray(null);
+    return vao;
+  }
+
+  // dots: pos(2f) + radius(1f) + color(4f) = 7 floats per point
+  _dotVAO(buf) {
+    const gl = this.gl;
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const attr = (name, size, stride, offset, divisor) => {
+      const loc = gl.getAttribLocation(this.progDot, name);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset);
+      gl.vertexAttribDivisor(loc, divisor);
+    };
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bufCorner);
+    attr("a_corner", 2, 0, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    attr("a_pos", 2, 28, 0, 1);
+    attr("a_radius", 1, 28, 8, 1);
+    attr("a_color", 4, 28, 12, 1);
     gl.bindVertexArray(null);
     return vao;
   }
@@ -507,7 +559,8 @@ export class Renderer {
         const tile = this.tiles.get(`${layer.source}:${z}/${x}/${y}`);
         if (!tile || tile.status !== "ready") continue;
         const chunk = this._chunkFor(tile, layer, layerIdx, ppu);
-        this._drawSolid(chunk.vao, chunk.count, ppu, w, h);
+        if (chunk.dots) this._drawDots(chunk.vao, chunk.count, ppu, w, h);
+        else this._drawSolid(chunk.vao, chunk.count, ppu, w, h);
         if (chunk.labels.length) withLabels.push(chunk);
       }
     });
@@ -568,6 +621,10 @@ export class Renderer {
     if (chunk && chunk.ppu !== ppu) { this._dropChunk(chunk); chunk = null; }
     if (!chunk) {
       const verts = [], labels = [];
+      // a stroke must sit between its own fill and the next point's, so
+      // stroked circles stay ordinary triangles
+      const dots = layer.type === "circle"
+        && layer.paint?.["circle-stroke-width"] === undefined;
       const src = (tile.decoded.layers || [])
         .find(l => l.name === (layer["source-layer"] || l.name));
       if (src) {
@@ -577,11 +634,11 @@ export class Renderer {
           if (!evalFilter(layer.filter, props, this.zoom)) continue;
           this._emitFeature(layer.type, resolvePaint(layer, props, this.zoom),
                             resolveLayout(layer, props, this.zoom), feat,
-                            toUnit, ppu, verts, labels, layerIdx);
+                            toUnit, ppu, verts, labels, layerIdx, dots);
         }
       }
       chunk = { id: ++this._chunkSeq, key: layerIdx, ppu, vao: null,
-                buf: null, count: verts.length / 6,
+                buf: null, dots, count: verts.length / (dots ? 7 : 6),
                 labels: orderLabels(labels) };
       if (verts.length) {
         const gl = this.gl;
@@ -589,7 +646,8 @@ export class Renderer {
         gl.bindBuffer(gl.ARRAY_BUFFER, chunk.buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts),
                       gl.STATIC_DRAW);
-        chunk.vao = this._solidVAO(chunk.buf);
+        chunk.vao = dots ? this._dotVAO(chunk.buf)
+                         : this._solidVAO(chunk.buf);
       }
       own.set(layerIdx, chunk);
       this._chunks.set(chunk, own);
@@ -632,6 +690,16 @@ export class Renderer {
     this._setCamUniforms(this.progSolid, w, h, ppu);
     gl.bindVertexArray(vao);
     gl.drawArrays(gl.TRIANGLES, 0, count);
+    gl.bindVertexArray(null);
+  }
+
+  _drawDots(vao, count, ppu, w, h) {
+    if (!count) return;
+    const gl = this.gl;
+    gl.useProgram(this.progDot);
+    this._setCamUniforms(this.progDot, w, h, ppu);
+    gl.bindVertexArray(vao);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, DOT_SIDES * 3, count);
     gl.bindVertexArray(null);
   }
 
@@ -748,7 +816,7 @@ export class Renderer {
   }
 
   _emitFeature(type, paint, layout, feat, toUnit, ppu,
-               solidVerts, labels, layerIdx) {
+               solidVerts, labels, layerIdx, dots = false) {
     const geom = feat.geometry;
     // geometry-type guard: a layer must only consume matching geometry.
     // Without this, a line layer fed polygons silently draws ring
@@ -807,10 +875,15 @@ export class Renderer {
       const rPx = paint["circle-radius"] ?? 3;
       const rUnit = rPx / ppu;
       const fill = col(paint["circle-color"], paint["circle-opacity"] ?? 1);
+      if (dots) {
+        for (const [x, y] of pts)
+          solidVerts.push(x, y, rPx, fill[0], fill[1], fill[2], fill[3]);
+        return;
+      }
       const strokeW = paint["circle-stroke-width"] ?? 0;
       const stroke = col(paint["circle-stroke-color"] ?? "#000",
                          paint["circle-stroke-opacity"] ?? 1);
-      const N = 12;
+      const N = DOT_SIDES;
       for (const [cx, cy] of pts) {
         const ring = [];
         for (let i = 0; i < N; i++) {
