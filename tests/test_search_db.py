@@ -12,6 +12,7 @@ import tempfile
 import unittest
 import uuid
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -166,7 +167,38 @@ class SearchLifecycleTest(unittest.TestCase):
             " WHERE generation_id=%s", (gid,)).fetchone()[0]
         self.assertGreater(stats["names"], 0)
         self.assertGreater(prefixes, stats["names"])
-        self.assertEqual(counted["n"], 0)
+        # the whole build fits one checkpoint, so exactly one statement
+        self.assertEqual(counted["n"], 1)
+
+    def test_checkpoint_never_commits_a_doc_without_sources_or_prefixes(self):
+        from meridian.search import index as search_index
+        gid = self._gen()
+        real_commit = self.conn.commit
+        checkpoints = []
+
+        def commit():
+            checkpoints.append(self.conn.execute(
+                "SELECT count(DISTINCT d.doc_id),"
+                " count(DISTINCT s.doc_id), count(DISTINCT p.doc_id)"
+                " FROM search_documents d"
+                " JOIN search_names n ON n.doc_id=d.doc_id"
+                " LEFT JOIN search_document_sources s ON s.doc_id=d.doc_id"
+                " LEFT JOIN (SELECT n2.doc_id FROM search_name_prefixes sp"
+                "  JOIN search_names n2 ON n2.name_id=sp.name_id) p"
+                "  ON p.doc_id=d.doc_id"
+                " WHERE d.generation_id=%s", (gid,)).fetchone())
+            real_commit()
+
+        self.conn.commit = commit  # type: ignore[method-assign]
+        try:
+            with patch.object(search_index, "BATCH", 2):
+                stats = self.search.build_generation(gid)
+        finally:
+            self.conn.commit = real_commit  # type: ignore[method-assign]
+        self.assertGreaterEqual(len(checkpoints), 2)
+        for named, sourced, prefixed in checkpoints:
+            self.assertEqual((sourced, prefixed), (named, named))
+        self.assertEqual(checkpoints[-1][0], stats["docs"])
 
     def test_name_inserts_are_batched_per_doc(self):
         gid = self._gen()

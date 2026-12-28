@@ -253,10 +253,13 @@ def _insert_doc(conn, generation_id: str, doc: dict) -> str | None:
     return str(row[0]) if row else None
 
 
-def _insert_names(conn, generation_id: str, doc_id: str, doc: dict):
+def _insert_names(conn, generation_id: str, doc_id: str, doc: dict
+                  ) -> list[tuple[str, str]]:
+    """Insert a document's names; returns its (prefix, name_id) rows for
+    the caller to write with ``_flush_pending``."""
     name_rows = names_for_index(doc)
     if not name_rows:
-        return 0, 0
+        return []
     # One INSERT per document, not one round-trip per alt name.
     # GeoNames dumps otherwise dominate regional index builds.
     inserted = conn.execute(
@@ -281,18 +284,35 @@ def _insert_names(conn, generation_id: str, doc_id: str, doc: dict):
          [nr["is_preferred"] for nr in name_rows],
          [nr["is_short"] for nr in name_rows],
          [nr["is_colloquial"] for nr in name_rows])).fetchall()
-    prefix_rows = []
-    for nid, norm in inserted:
-        for pre in nz.token_prefixes(norm):
-            prefix_rows.append((generation_id, pre, str(nid)))
-    if prefix_rows:
-        with conn.cursor() as cur:
-            cur.executemany(
-                "INSERT INTO search_name_prefixes"
-                " (generation_id, prefix, name_id)"
-                " VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
-                prefix_rows)
-    return len(inserted), len(prefix_rows)
+    return [(pre, str(nid)) for nid, norm in inserted
+            for pre in nz.token_prefixes(norm)]
+
+
+def _flush_pending(conn, generation_id: str,
+                   sources: list[tuple[str, str, str]],
+                   prefixes: list[tuple[str, str]]) -> None:
+    """Write buffered source and prefix rows, one statement per table.
+
+    Must run before every checkpoint commit: a resumed build skips any
+    document that already has names, so names committed without their
+    sources and prefixes would never be completed."""
+    if sources:
+        conn.execute(
+            "INSERT INTO search_document_sources"
+            " (doc_id, source_record_id, dataset_id, role)"
+            " SELECT d, s, ds, 'primary'"
+            " FROM unnest(%s::uuid[], %s::uuid[], %s::text[]) AS t(d, s, ds)"
+            " ON CONFLICT DO NOTHING",
+            tuple(list(col) for col in zip(*sources, strict=True)))
+        sources.clear()
+    if prefixes:
+        conn.execute(
+            "INSERT INTO search_name_prefixes"
+            " (generation_id, prefix, name_id)"
+            " SELECT %s, p, n FROM unnest(%s::text[], %s::uuid[]) AS t(p, n)"
+            " ON CONFLICT DO NOTHING",
+            (generation_id, *(list(col) for col in zip(*prefixes, strict=True))))
+        prefixes.clear()
 
 
 def build_generation(conn, generation_id: str, actor: str) -> dict:
@@ -317,14 +337,16 @@ def build_generation(conn, generation_id: str, actor: str) -> dict:
         eids = _filter_by_country(conn, eids, list(gen[2]))
 
     complete = _named_entity_ids(conn, generation_id)
-    docs = names = prefixes = skipped = resumed = 0
-    processed = 0
+    skipped = resumed = processed = 0
+    sources: list[tuple[str, str, str]] = []
+    prefixes: list[tuple[str, str]] = []
     for _eid, ent, assertions, geom, ext, srcs in _entity_rows(
             conn, eids):
         if str(_eid) in complete:
             resumed += 1
             processed += 1
             if processed % BATCH == 0:
+                _flush_pending(conn, generation_id, sources, prefixes)
                 conn.commit()
             continue
         if ent is None:
@@ -342,20 +364,14 @@ def build_generation(conn, generation_id: str, actor: str) -> dict:
         doc_id = _insert_doc(conn, generation_id, doc)
         if doc_id is None:
             continue
-        # provenance rows (idempotent)
-        for s in srcs:
-            conn.execute(
-                "INSERT INTO search_document_sources"
-                " (doc_id, source_record_id, dataset_id, role)"
-                " VALUES (%s,%s,%s,'primary') ON CONFLICT DO NOTHING",
-                (doc_id, s["source_record_id"], s["dataset_id"]))
-        n, p = _insert_names(conn, generation_id, doc_id, doc)
-        names += n
-        prefixes += p
-        docs += 1
+        sources.extend((doc_id, s["source_record_id"], s["dataset_id"])
+                       for s in srcs)
+        prefixes.extend(_insert_names(conn, generation_id, doc_id, doc))
         processed += 1
         if processed % BATCH == 0:
+            _flush_pending(conn, generation_id, sources, prefixes)
             conn.commit()   # chunked checkpoint — resumable
+    _flush_pending(conn, generation_id, sources, prefixes)
     tot_docs, tot_names, tot_prefixes = _generation_row_counts(
         conn, generation_id)
     conn.execute(
