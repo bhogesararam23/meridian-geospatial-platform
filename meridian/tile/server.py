@@ -27,7 +27,7 @@ from fastapi.responses import Response, FileResponse
 from ..db import connect
 from ..storage import open_store_from_locator, read_ref
 from .matrix import MATRICES
-from .view import opening_view, tile_sizes
+from .view import data_view, tile_sizes
 
 _log = logging.getLogger(__name__)
 
@@ -96,8 +96,7 @@ def tilejson(tileset_key: str):
     _, key, release_id, matrix_id, zmin, zmax, status, loc, sha, count, man = row
     matrix = MATRICES[matrix_id]
     bounds = _recorded_bounds(matrix, man) or _matrix_lonlat_bounds(matrix)
-    center = (_archive_center(loc, sha) if matrix_id == "webmerc"
-              else None)
+    view = _archive_view(loc, sha) if matrix_id == "webmerc" else None
     return {
         "tilejson": "3.0.0",
         "tileset_id": key,
@@ -105,13 +104,14 @@ def tilejson(tileset_key: str):
         "matrix": matrix_id,
         "crs": matrix.crs,
         "bounds": bounds,
-        **({"center": list(center)} if center else {}),
+        **({"center": view[0]} if view else {}),
         "minzoom": zmin, "maxzoom": zmax,
         "format": "pbf",
         "tilejson_metadata": {
             "pmtiles": f"/tiles/{key}/archive.pmtiles",
             "pmtiles_sha256": sha,
             "tile_count": count,
+            **({"data_extent": view[1]} if view else {}),
             "meridian": man,
         },
         "attribution": (man or {}).get("licence_domains") and
@@ -146,22 +146,22 @@ def _recorded_bounds(matrix, man) -> list[float] | None:
 
 
 @lru_cache(maxsize=256)
-def _archive_center(locator: str, sha256: str) -> tuple[float, ...] | None:
-    """Opening view of one immutable archive, or None when unreadable."""
+def _archive_view(locator: str, sha256: str
+                  ) -> tuple[list[float], list[float]] | None:
+    """Opening view and main extent of one immutable archive, or None when
+    it cannot be read."""
     from ..region.subset import open_pmtiles_bytes
     from ..storage import _local_path
     try:
         if locator.startswith("s3://"):
             from pmtiles.reader import MemorySource
-            view = opening_view(tile_sizes(MemorySource(read_ref(locator))))
-        else:
-            with open(_local_path(locator), "rb") as fh, \
-                    open_pmtiles_bytes(fh) as get_bytes:
-                view = opening_view(tile_sizes(get_bytes))
+            return data_view(tile_sizes(MemorySource(read_ref(locator))))
+        with open(_local_path(locator), "rb") as fh, \
+                open_pmtiles_bytes(fh) as get_bytes:
+            return data_view(tile_sizes(get_bytes))
     except Exception as exc:
         _log.warning("no opening view for archive %s: %s", sha256[:12], exc)
         return None
-    return tuple(view) if view else None
 
 
 def _discover_archive_layers(locator: str) -> list[str]:

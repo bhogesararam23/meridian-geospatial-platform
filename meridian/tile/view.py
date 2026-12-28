@@ -1,4 +1,4 @@
-"""Opening view of a tileset, derived from its archive index.
+"""Opening view and main extent of a tileset, derived from its archive index.
 
 The recorded extent of a tileset includes every tile, so one misplaced
 source record can stretch it across an ocean. The opening view weights
@@ -49,9 +49,21 @@ def _body(weighted: dict[int, int]) -> tuple[int, int]:
     return ends[0], ends[1]
 
 
-def opening_view(tiles: Iterable[tuple[int, int, int, int]]
-                 ) -> list[float] | None:
-    """TileJSON ``center`` ``[lon, lat, zoom]`` for WebMercator tiles."""
+def _lonlat(x: float, y: float, n: int) -> tuple[float, float]:
+    """Corner of tile column ``x``, row ``y`` in a grid ``n`` tiles wide."""
+    lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / n))))
+    return round((x / n) % 1.0 * 360 - 180, 5), round(lat, 5)
+
+
+def data_view(tiles: Iterable[tuple[int, int, int, int]]
+              ) -> tuple[list[float], list[float]] | None:
+    """``(center, extent)`` for WebMercator tiles, or None without tiles.
+
+    ``center`` is the TileJSON ``[lon, lat, zoom]``. ``extent`` is
+    ``[west, south, east, north]`` of the tiles between the 5th and 95th
+    percentile on each axis; west is greater than east when it crosses
+    the antimeridian.
+    """
     by_zoom: dict[int, list[tuple[int, int, int]]] = {}
     for z, x, y, size in tiles:
         by_zoom.setdefault(z, []).append((x, y, size))
@@ -76,10 +88,14 @@ def opening_view(tiles: Iterable[tuple[int, int, int, int]]
         lo, hi = _body(cols)
         spans.append((ref + lo, ref + hi))
     x0, x1 = min(spans, key=lambda s: s[1] - s[0])
-    cx = ((x0 + x1 + 1) / 2 / n) % 1.0
-    cy = (y0 + y1 + 1) / 2 / n
     zoom = math.floor(min(math.log2(_FIT_X * n / (x1 - x0 + 1)),
                           math.log2(_FIT_Y * n / (y1 - y0 + 1))))
-    lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * cy))))
-    return [round(cx * 360 - 180, 5), round(lat, 5),
-            max(min(by_zoom), min(top, zoom))]
+    center = [*_lonlat((x0 + x1 + 1) / 2, (y0 + y1 + 1) / 2, n),
+              max(min(by_zoom), min(top, zoom))]
+    west, north = _lonlat(x0, y0, n)
+    east, south = _lonlat(x1 + 1, y1 + 1, n)
+    if x1 + 1 - x0 >= n:
+        west, east = -180.0, 180.0
+    elif east == -180.0:
+        east = 180.0
+    return center, [west, south, east, north]

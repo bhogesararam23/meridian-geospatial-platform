@@ -96,6 +96,16 @@ test("coverage copy refuses to claim a world map", () => {
   assert.match(some.headline, /not complete world coverage/);
   assert.match(some.lines[0], /45\.0° to 48\.0°/);
 
+  // a misplaced record stretches the full extent; the data is elsewhere
+  const jp = { vector_tiles: [{ tileset_key: "jp", min_zoom: 0, max_zoom: 8, tile_count: 223,
+    bounds: { west: 30.9, south: 0, east: 154.7, north: 46.1 } }] };
+  const line = describeCoverage(jp, { jp: [129.4, 31.4, 143.4, 43.1] }).lines[0];
+  assert.match(line, /Most of its data lies within about 31\.4° to 43\.1° latitude, 129\.4° to 143\.4° longitude\./);
+  assert.match(line, /outermost tiles reach 0\.0° to 46\.1° latitude, 30\.9° to 154\.7° longitude\.$/);
+  for (const other of [{}, { other: [1, 2, 3, 4] }, { jp: [1, 2] }, { jp: null }]) {
+    assert.match(describeCoverage(jp, other).lines[0], /223 tiles, about 0\.0° to 46\.1°/);
+  }
+
   const multi = describeCoverage({
     vector_tiles: [], routing: null, search: { documents: 12, scope: "nl" },
     raster_tiles: [],

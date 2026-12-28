@@ -58,6 +58,8 @@ const state = {
   routeOverlayIds: [],
   selected: null,
   alternatives: [],
+  coverage: null,
+  dataExtents: {},
 };
 
 // Debug/E2E handle — read-only-ish access to app state for tests and
@@ -182,6 +184,9 @@ async function init() {
     return;
   }
   const tj = await api(`/v1/tiles/${pick}/tilejson.json`);
+  // whichever of the two arrives last paints the final coverage text
+  state.dataExtents = { [pick]: tj.tilejson_metadata?.data_extent };
+  state.paintCoverage?.();
   // MVT layer names come from the tileset manifest's entity classes,
   // surfaced as vector_layers ids (already sanitized).
   const layerParam = params.get("layers");
@@ -870,6 +875,19 @@ async function init() {
     paintRecent();
   };
 
+  function paintCoverage() {
+    const box = el("coverage");
+    if (!box || !state.coverage) return;
+    const view = describeCoverage(state.coverage, state.dataExtents);
+    box.replaceChildren();
+    for (const line of [view.headline, ...view.lines]) {
+      const p = document.createElement("p");
+      p.textContent = line;
+      box.appendChild(p);
+    }
+  }
+  state.paintCoverage = paintCoverage;
+
   async function loadCoverage() {
     const box = el("coverage");
     if (!box) return;
@@ -877,16 +895,8 @@ async function init() {
       const r = await apiFetch(`${API}/v1/data/coverage`,
         { signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const view = describeCoverage(await r.json());
-      box.replaceChildren();
-      const h = document.createElement("p");
-      h.textContent = view.headline;
-      box.appendChild(h);
-      for (const line of view.lines) {
-        const p = document.createElement("p");
-        p.textContent = line;
-        box.appendChild(p);
-      }
+      state.coverage = await r.json();
+      paintCoverage();
     } catch {
       box.textContent = "Coverage could not be loaded. The map may still draw if tiles are already open.";
     }

@@ -79,7 +79,8 @@ function kindText(hit) {
   return cls === "place" ? firstText(type, cls) : firstText(cls, type);
 }
 
-export function describeCoverage(cov) {
+/** `extents` maps a tileset key to TileJSON `data_extent`, when known. */
+export function describeCoverage(cov, extents = {}) {
   if (!cov || typeof cov !== "object") {
     return {
       headline: "Coverage could not be loaded.",
@@ -92,7 +93,7 @@ export function describeCoverage(cov) {
     lines.push("No map tiles are published. The map cannot draw places until a tileset is active.");
   } else {
     for (const t of tiles) {
-      lines.push(tileLine(t));
+      lines.push(tileLine(t, extents[t.tileset_key]));
     }
   }
   if (!cov.routing) {
@@ -258,18 +259,29 @@ function describeProvenance(prov) {
   return "";
 }
 
-function tileLine(t) {
+function extentText(west, south, east, north) {
+  if (![west, south, east, north].every(n => Number.isFinite(n))) return "";
+  return `${south.toFixed(1)}° to ${north.toFixed(1)}° latitude, ` +
+    `${west.toFixed(1)}° to ${east.toFixed(1)}° longitude`;
+}
+
+function tileLine(t, main) {
   const zoom = (t.min_zoom != null && t.max_zoom != null)
     ? `zoom ${t.min_zoom}–${t.max_zoom}` : "zoom range not recorded";
   const count = Number.isFinite(t.tile_count)
     ? `${t.tile_count.toLocaleString("en-US")} tiles` : "tile count not recorded";
   const b = t.bounds;
-  let where = "geographic extent was not recorded for this tileset";
-  if (b && [b.west, b.south, b.east, b.north].every(n => Number.isFinite(n))) {
-    where = `about ${b.south.toFixed(1)}° to ${b.north.toFixed(1)}° latitude, ` +
-      `${b.west.toFixed(1)}° to ${b.east.toFixed(1)}° longitude`;
+  const head = `Map “${t.tileset_key || "tileset"}”: ${zoom}, ${count}`;
+  const full = b ? extentText(b.west, b.south, b.east, b.north) : "";
+  const most = Array.isArray(main) ? extentText(...main) : "";
+  // a few misplaced source records can stretch the full extent across an
+  // ocean, so say where the data is before saying how far it reaches
+  if (most && most !== full) {
+    return `${head}. Most of its data lies within about ${most}.` +
+      (full ? ` Its outermost tiles reach ${full}.` : "");
   }
-  return `Map “${t.tileset_key || "tileset"}”: ${zoom}, ${count}, ${where}.`;
+  return `${head}, ${full ? `about ${full}`
+    : "geographic extent was not recorded for this tileset"}.`;
 }
 
 function humanType(t) {
