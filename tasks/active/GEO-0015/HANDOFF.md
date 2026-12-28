@@ -1,7 +1,7 @@
 # GEO-0015 Handoff
 
 **Updated:** 2026-12-28  
-**Branch:** `main` @ `0ce35b81ef60201c4d1b1f24164f1ba09c0559e9`  
+**Branch:** `main` @ `e3da63f7fd1372f3038a68e56a05a5be64d37f90`  
 **Tracking issue:** [#144](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/144)  
 **Worktree:** `D:\meridian-geospatial-platform`
 
@@ -112,6 +112,21 @@ Separate throwaway database `meridian_sa_e2e` on `127.0.0.1:55435`.
 - SA.zip snapshot check `current`, size 1233147.
 - SA gateway and browser journey were not run.
 
+## Live KR evidence (2026-12-28)
+
+Separate throwaway database `meridian_kr_e2e` on `127.0.0.1:55435`.
+
+- Independent v2 Hangul/Thai/Hebrew cases landed in `e3da63f` from 2026-12-28 Wikipedia infobox observations. Fixture LF sha256 `13ad277424d9b2ed2d9507ad7b11e95fd43f6199c4c07f4046402efb081bee15`.
+- GeoNames `KR.zip` sha256 `03dcbeb04646f1cdddbba6659d14391b01f96c9ac4aa69828c61407dc1483995`, 5413605 bytes, acquired `2026-12-28T00:46:53Z`.
+- Workflow `849162b8-9543-430f-b4e3-9f056bf06eaf` accepted 144847 place entities. 138612 current alt-name assertions. First-load `candidate_matches=0`.
+- Release `rel-kr-geonames-20261228T030300Z`. Search generation `01a2ba9a-e614-7ca2-9601-b21083b0e02d`, 144847 docs, ranking 1.4, `admin_names_filled=144535`.
+- Tileset `rel-kr-geonames-20261228T030300Z-webmerc`, 43 tiles, z0–8, pmtiles sha256 `273d55748834ad0bb78f654ca450056a363239203e25add55fd6be2b603ab355`.
+- Region `kr` v1 package sha256 `cce3cf9672b5d5df04f68f77a8ef3c17247245f6c91aade5e787f95058c059f3`, 53503228 bytes, deep verify ok. Bounds `[124.61222, 33.11666, 131.8671, 40.52414]` are the GeoNames extent.
+- Region-filtered independent v2: 3 positives / 7 negatives, precision 1.0, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0517 is not global accuracy.
+- HTTP `:8798`: `서울` → Seoul with `matched_name` `서울` / `hang`; `부산` → Busan with `matched_name` `부산` / `hang`; `Seoul` → Seoul; `Busan` → Busan. Display names stay the GeoNames primary Latin forms.
+- KR.zip snapshot check `changed`: size 5413605 → 5413644, Last-Modified `Mon, 28 Dec 2026 02:50:23 GMT` after acquisition. The scored index is the acquired snapshot, not the later upstream file.
+- KR gateway and browser journey were not run.
+
 ## Remaining / Next Executable Actions
 
 1. GeoNames places with admin1 `00` or null stay blank; do not invent province names.
@@ -119,7 +134,7 @@ Separate throwaway database `meridian_sa_e2e` on `127.0.0.1:55435`.
 3. Nationwide BGT remains a volume decision. A Bergen-scale envelope exceeded pagination caps. BAG stays quarantined (Public Domain Mark 1.0 plus unresolved address/privacy questions) and has no dataset card in this checkout.
 4. Independent human/legal review (#51, #47, L1–L12) remains owner-gated.
 5. Keep independent eval separate from training and circular regression fixtures.
-6. Add independently authored Hangul, Thai, and Hebrew cases to independent v2 from the 2026-12-28 Wikipedia infobox observations, then ingest declared GeoNames `KR.zip`, `TH.zip`, and `IL.zip` on separate e2e DBs. Do not ingest undeclared dumps. Do not weaken the JP kana fixture.
+6. Ingest declared GeoNames `TH.zip` and `IL.zip` on separate e2e DBs and score the independent Thai and Hebrew cases. Do not ingest undeclared dumps. Do not weaken the JP kana fixture. The ingested `KR.zip` snapshot later checked `changed`; do not silently replace it.
 7. Addresses, routing, nationwide BGT, and BAG remain open.
 
 Do not touch pilot DB `meridian` on port `55432`. Do not pytest against `meridian_nl_e2e`.
