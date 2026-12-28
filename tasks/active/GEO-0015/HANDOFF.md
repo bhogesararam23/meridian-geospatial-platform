@@ -1,7 +1,7 @@
 # GEO-0015 Handoff
 
 **Updated:** 2026-12-28  
-**Branch:** `main` @ `e3da63f7fd1372f3038a68e56a05a5be64d37f90`  
+**Branch:** `main` @ `6d7becc5de09bd59c75ed4a3fb80e134392fc6f2`  
 **Tracking issue:** [#144](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/144)  
 **Worktree:** `D:\meridian-geospatial-platform`
 
@@ -127,6 +127,27 @@ Separate throwaway database `meridian_kr_e2e` on `127.0.0.1:55435`.
 - KR.zip snapshot check `changed`: size 5413605 → 5413644, Last-Modified `Mon, 28 Dec 2026 02:50:23 GMT` after acquisition. The scored index is the acquired snapshot, not the later upstream file.
 - KR gateway and browser journey were not run.
 
+## Live IL evidence (2026-12-28)
+
+Separate throwaway database `meridian_il_e2e` on `127.0.0.1:55435`. `IL` names the GeoNames dump. Scoring that dump is not a sovereignty finding.
+
+- GeoNames `IL.zip` sha256 `abb02c49d63ec5b17ddd7994df47af44deacf7ebd36702a8f58a770e92e2e006`, 585755 bytes, acquired `2026-12-28T05:25:01Z`.
+- Workflow `9208d87d-ff77-41d9-9dff-0c7cc5851069` accepted 10332 place entities. 9630 current alt-name assertions. First-load `candidate_matches=0`.
+- Release `rel-il-geonames-20261228T053508Z`. Search generation `01a2bb25-4863-7f2f-b6a1-6d93b08fac64`, 10332 docs, ranking 1.4, `admin_names_filled=10127`.
+- Tileset `rel-il-geonames-20261228T053508Z-webmerc`, 20 tiles, z0–8, pmtiles sha256 `192f73216dcbab3c727969baf20838f37a14f10c8554cf66e5d4b792f086f59f`.
+- Region `il` v1 package sha256 `8ed0494e541548057742bf746702dd563fe0bb6c0d2bfc77b72ef142d8b57a7a`, 4249537 bytes, deep verify ok. Bounds `[34.28333, 29.49164, 35.88097, 33.33028]` are the GeoNames extent.
+- Region-filtered independent v2: 2 positives / 7 negatives, precision 1.0, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0317 is not global accuracy.
+- HTTP `:8801`: `ירושלים` → Jerusalem with `matched_name` script `hebr`; `Jerusalem` → Jerusalem; `Yerushalayim` → Jerusalem.
+- IL.zip snapshot check `current` at `2026-12-28T05:41:04Z`.
+- IL gateway and browser journey were not run.
+
+## Write-path and evaluation changes (2026-12-28)
+
+- `13c6912` pipelines the `entity_create` apply statements. Each proposal still commits on its own. `benchmarks/bench_decide.py` (synthetic, n=500): 33.3–38.1 ms → 19.4–21.6 ms per proposal.
+- `f8e5774` writes search sources and prefixes once per checkpoint, before the checkpoint commits. Synthetic 2500-doc build: 5.07–5.51 → 2.82–2.96 ms per doc.
+- `6d7becc` stages extraction records in batches of 500. It also fixes a defect: a value only Postgres can refuse, such as U+0000 in `jsonb`, used to fail the whole run and now rejects that one record. Synthetic staging: 0.877 → 0.048 ms per record.
+- `2420feb` adds five independent Taipei and Hanoi v2 cases, written before any TW or VN acquisition. Fixture LF sha256 is now `04b23097c063b5ee16c364399092c9cb16fddd6e7c9baccf8e2cfbbc2a80e4b7`.
+
 ## Remaining / Next Executable Actions
 
 1. GeoNames places with admin1 `00` or null stay blank; do not invent province names.
@@ -134,7 +155,7 @@ Separate throwaway database `meridian_kr_e2e` on `127.0.0.1:55435`.
 3. Nationwide BGT remains a volume decision. A Bergen-scale envelope exceeded pagination caps. BAG stays quarantined (Public Domain Mark 1.0 plus unresolved address/privacy questions) and has no dataset card in this checkout.
 4. Independent human/legal review (#51, #47, L1–L12) remains owner-gated.
 5. Keep independent eval separate from training and circular regression fixtures.
-6. Ingest declared GeoNames `TH.zip` and `IL.zip` on separate e2e DBs and score the independent Thai and Hebrew cases. Do not ingest undeclared dumps. Do not weaken the JP kana fixture. The ingested `KR.zip` snapshot later checked `changed`; do not silently replace it.
+6. Finish the `TH.zip` ingest on `meridian_th_e2e` (decide running) and the `TW.zip` ingest on `meridian_tw_e2e`, then ingest `VN.zip` on `meridian_vn_e2e`; rebuild and score each. Do not ingest undeclared dumps. Do not weaken the JP kana fixture. The ingested `KR.zip` snapshot later checked `changed`; do not silently replace it.
 7. Addresses, routing, nationwide BGT, and BAG remain open.
 
 Do not touch pilot DB `meridian` on port `55432`. Do not pytest against `meridian_nl_e2e`.

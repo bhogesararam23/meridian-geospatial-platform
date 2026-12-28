@@ -211,3 +211,20 @@ GeoNames `SA.zip` was ingested on `meridian_sa_e2e`. Snapshot sha256 `39c5f55ef3
 `e3da63f` added independent Hangul, Thai, and Hebrew v2 cases from 2026-12-28 Wikipedia infobox observations. `python -m unittest tests.test_independent_eval_v2 tests.test_independent_eval_nl.IndependentEvalNlTest.test_v2_fixture_unchanged` → 10 OK. `e3da63f` CI including `ci-gate` succeeded.
 
 GeoNames `KR.zip` was ingested on `meridian_kr_e2e`. Snapshot sha256 `03dcbeb04646f1cdddbba6659d14391b01f96c9ac4aa69828c61407dc1483995`, 5413605 bytes, acquired `2026-12-28T00:46:53Z`. Workflow `849162b8-9543-430f-b4e3-9f056bf06eaf` accepted 144847 places. Release `rel-kr-geonames-20261228T030300Z`, search generation `01a2ba9a-e614-7ca2-9601-b21083b0e02d` (144847 docs, `admin_names_filled=144535`), tileset 43 tiles z0–8, region `kr` v1 package sha256 `cce3cf9672b5d5df04f68f77a8ef3c17247245f6c91aade5e787f95058c059f3`, deep verify ok. Live KR-filtered v2: 3 positives / 7 negatives, recall 1.0, hit@1 1.0. HTTP `:8798` resolved `서울`, `부산`, `Seoul`, and `Busan`. KR.zip snapshot check `changed` after acquisition (5413605 → 5413644). This is not global accuracy. KR gateway and browser journey were not run. `TH.zip` and `IL.zip` remain declared and uningested.
+
+## 2026-12-28 — IL Hebrew eval, write-path pipelining and batching
+
+GeoNames `IL.zip` was ingested on `meridian_il_e2e`: 585755 bytes, workflow `9208d87d-ff77-41d9-9dff-0c7cc5851069`, 10332 places accepted, 0 rejected. Release `rel-il-geonames-20261228T053508Z`, region `il` v1, deep verify ok. Live IL-filtered v2: 2 positives / 7 negatives, recall 1.0, hit@1 1.0. HTTP `:8801` resolved `ירושלים`, `Jerusalem`, and `Yerushalayim`. Full identifiers are in `HANDOFF.md`. This is not global accuracy, and scoring the dump is not a sovereignty finding. IL gateway and browser journey were not run.
+
+| SHA | Scope | Validation | Push |
+|---|---|---|---|
+| `13c6912` | Pipeline `entity_create` apply | write-path suites 65 passed on `meridian_test`; `canonical-quality` cancelled on this SHA, succeeded on `2420feb` | remote verified |
+| `2420feb` | Taipei and Hanoi v2 cases, fixture sha256 `04b23097c063…` | eval suites 16 OK; CI including `ci-gate` succeeded | remote verified |
+| `f8e5774` | Search source and prefix writes per checkpoint | search, region, server, release and coverage suites 115 passed; CI including `ci-gate` succeeded | remote verified |
+| `6d7becc` | Extraction staging batches, per-record isolation | 9 extraction and pipeline test files, 92 passed on `meridian_test`; mypy ratchet 0 new; CI not yet observed | remote verified |
+
+`6d7becc` began as a throughput change. A new test showed that a server-side refusal (U+0000 in `jsonb`) left the transaction aborted, so every later record failed and the run was recorded `failed`. It failed before the change with `InFailedSqlTransaction` and passes after it.
+
+Benchmarks above are synthetic and ran on a host that was also ingesting; they show relative cost only.
+
+TH decide is running on `meridian_th_e2e` with the code from before `13c6912`: 132643 of 264777 accepted at the last poll. TW ingest is running on `meridian_tw_e2e` with 45572 records extracted and 0 entities promoted at the last poll. Neither has a release or a score yet.
