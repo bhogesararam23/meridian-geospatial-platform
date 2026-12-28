@@ -84,7 +84,6 @@ meridian/ingest/geonames_bulk.py:0: error: Value of type "dict[Any, Any] | None"
 meridian/ingest/geonames_bulk.py:0: error: Value of type "dict[Any, Any] | None" is not indexable  [index]
 meridian/ingest/geonames_bulk.py:0: error: Value of type "dict[Any, Any] | None" is not indexable  [index]
 meridian/extract/runner.py:0: error: Argument 4 to "begin_extraction" of "CanonicalService" has incompatible type "object"; expected "str"  [arg-type]
-meridian/extract/runner.py:0: error: Argument 6 to "record_source_record" of "CanonicalService" has incompatible type "object"; expected "str"  [arg-type]
 meridian/canonical/proposals.py:0: error: Value of type "tuple[Any, ...] | None" is not indexable  [index]
 meridian/canonical/proposals.py:0: error: Value of type "tuple[Any, ...] | None" is not indexable  [index]
 meridian/canonical/proposals.py:0: error: Value of type "tuple[Any, ...] | None" is not indexable  [index]

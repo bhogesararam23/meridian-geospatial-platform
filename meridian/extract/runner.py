@@ -4,8 +4,12 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+import psycopg
+
 from ..canonical.service import CanonicalService
 from . import adapters
+
+STAGE_BATCH = 500
 
 
 def run_extraction(conn, data: bytes, *, dataset_id: str, adapter: str = "geojson",
@@ -46,23 +50,18 @@ def run_extraction(conn, data: bytes, *, dataset_id: str, adapter: str = "geojso
             records, w = _dispatch(adapter, data, adapter_kwargs)
             warnings.extend(w)
             seen = len(records)
-            for rec in records:
-                try:
-                    srid, inserted = svc.record_source_record(
-                        run_id, dataset_id, snap, rec.source_native_id,
-                        adapter, meta["version"], rec.attributes, licence_domain,
-                        release_id=release_id, asset_id=asset_id,
-                        record_locator=rec.record_locator,
-                        geometry_wkb=_geom_wkb(rec),
-                        geometry_format="geojson" if rec.geometry else None,
-                        source_crs=(rec.geometry or {}).get("source_crs"),
-                        axis_order=(rec.geometry or {}).get("axis_order"))
-                    if inserted:
-                        accepted += 1
-                    warnings.extend(rec.warnings)
-                except Exception as exc:  # one bad record must not kill run
-                    rejected += 1
-                    warnings.append(f"record {rec.source_native_id}: {exc}")
+            common = {
+                "run_id": run_id, "dataset_id": dataset_id,
+                "snapshot_sha256": snap, "adapter": adapter,
+                "adapter_version": meta["version"],
+                "licence_domain": licence_domain,
+                "release_id": release_id, "asset_id": asset_id}
+            for i in range(0, len(records), STAGE_BATCH):
+                a, r, w = _stage_batch(
+                    conn, svc, records[i:i + STAGE_BATCH], common)
+                accepted += a
+                rejected += r
+                warnings.extend(w)
             svc.finish_extraction(run_id, "completed", seen, accepted,
                                   rejected, warnings=warnings)
         incr("extraction.records_accepted", accepted)
@@ -77,6 +76,48 @@ def run_extraction(conn, data: bytes, *, dataset_id: str, adapter: str = "geojso
             "adapter_version": meta["version"], "records_seen": seen,
             "records_accepted": accepted, "records_rejected": rejected,
             "warnings": warnings}
+
+
+def _stage_batch(conn, svc: CanonicalService, records: list,
+                 common: dict) -> tuple[int, int, list[str]]:
+    """Stage one batch; returns (inserted, rejected, warnings).
+
+    One statement covers the batch. If the database refuses it, the batch
+    is replayed one record at a time, each in its own savepoint, so a value
+    only the server can reject costs that record and not the run."""
+    try:
+        with conn.transaction():
+            inserted = svc.record_source_records(
+                [_staging_row(rec) for rec in records], **common)
+        return inserted, 0, [w for rec in records for w in rec.warnings]
+    except Exception:  # noqa: BLE001 — isolate the offending record below
+        inserted = rejected = 0
+        warnings: list[str] = []
+        for rec in records:
+            try:
+                with conn.transaction():
+                    inserted += svc.record_source_records(
+                        [_staging_row(rec)], **common)
+                warnings.extend(rec.warnings)
+            except psycopg.OperationalError:
+                raise  # connection-level: not this record's fault
+            except Exception as exc:  # noqa: BLE001 — one bad record
+                rejected += 1
+                warnings.append(f"record {rec.source_native_id}: {exc}")
+        return inserted, rejected, warnings
+
+
+def _staging_row(rec) -> dict:
+    geometry = rec.geometry or {}
+    return {
+        "source_native_id": rec.source_native_id,
+        "record_locator": rec.record_locator,
+        "attributes": rec.attributes,
+        "geometry_wkb": _geom_wkb(rec),
+        "geometry_format": "geojson" if rec.geometry else None,
+        "source_crs": geometry.get("source_crs"),
+        "axis_order": geometry.get("axis_order"),
+    }
 
 
 def _dispatch(adapter: str, data: bytes, kwargs: dict):

@@ -305,6 +305,42 @@ class CanonicalService:
         ).fetchone()
         return (existing[0], False) if existing else (_raise_no_row(), False)
 
+    def record_source_records(self, rows: list[dict[str, Any]], *, run_id: str,
+                              dataset_id: str, snapshot_sha256: str,
+                              adapter: str, adapter_version: str,
+                              licence_domain: str,
+                              release_id: str | None = None,
+                              asset_id: str | None = None) -> int:
+        """Stage many records from one snapshot in a single statement.
+
+        Same idempotency rule as ``record_source_record``; returns how many
+        rows were new. All-or-nothing: the caller isolates bad records."""
+        if not rows:
+            return 0
+        cur = self.conn.execute(
+            "INSERT INTO source_records (source_record_id, run_id, dataset_id,"
+            " release_id, asset_id, snapshot_sha256, source_native_id,"
+            " record_locator, attributes, geometry_wkb, geometry_format,"
+            " source_crs, axis_order, licence_domain, adapter, adapter_version)"
+            " SELECT t.srid, %s, %s, %s, %s, %s, t.native_id, t.locator,"
+            " t.attrs::jsonb, t.wkb, t.fmt, t.crs, t.axis, %s, %s, %s"
+            " FROM unnest(%s::uuid[], %s::text[], %s::text[], %s::text[],"
+            " %s::bytea[], %s::text[], %s::text[], %s::text[])"
+            " AS t(srid, native_id, locator, attrs, wkb, fmt, crs, axis)"
+            " ON CONFLICT (dataset_id, snapshot_sha256, source_native_id, adapter,"
+            " adapter_version) WHERE adapter IS NOT NULL DO NOTHING",
+            (run_id, dataset_id, release_id, asset_id, snapshot_sha256,
+             licence_domain, adapter, adapter_version,
+             [str(ids.uuid7()) for _ in rows],
+             [r["source_native_id"] for r in rows],
+             [r.get("record_locator") for r in rows],
+             [json.dumps(r["attributes"]) for r in rows],
+             [r.get("geometry_wkb") for r in rows],
+             [r.get("geometry_format") for r in rows],
+             [r.get("source_crs") for r in rows],
+             [r.get("axis_order") for r in rows]))
+        return cur.rowcount
+
     def finish_extraction(self, run_id: str, status: str = "completed",
                           records_seen: int = 0, records_accepted: int = 0,
                           records_rejected: int = 0, warnings: list | None = None,

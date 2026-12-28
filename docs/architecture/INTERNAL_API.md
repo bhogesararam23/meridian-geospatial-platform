@@ -15,6 +15,10 @@ Evidence/staging writes (direct, non-canonical):
 - `record_relationship(rel_type, subject_id, object_id, status='candidate',...)`
 - `map_external_id(namespace, external_id, entity_id|source_record_id, ...)`
 - `begin_extraction(...)` / `record_source_record(...)` / `finish_extraction(...)`
+- `record_source_records(rows, ...)` → count of new rows; one statement,
+  all-or-nothing. `run_extraction` stages in batches of `STAGE_BATCH` and
+  replays a refused batch record by record under savepoints, so a value the
+  database rejects is counted in `records_rejected` and the run completes
 - `add_geometry_version(entity_id, GeometryInput, ...)` → normalized,
   validity-checked, quarantines invalid/unknown-CRS verbatim
 
