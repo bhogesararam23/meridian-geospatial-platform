@@ -246,3 +246,20 @@ Process note: `c95fca5` was pushed straight after a pytest call that reported 46
 Correction: earlier records said the JP bounds include remote islands. The western and southern edges come from misplaced GeoNames records. The EG, SA, and VN extents are stretched the same way. The coordinates are kept as published.
 
 TH decide is still running on `meridian_th_e2e` with the older code: 231237 of 264777 at 06:55 UTC. It has no release or score yet.
+
+## 2026-12-28 — Map journeys for JP, EG, and VN, and the defects they exposed
+
+| SHA | Scope | Validation | Push |
+|---|---|---|---|
+| `c6c72b7` | TW and VN evidence docs | `check_docs.py` 0 errors | remote verified |
+| `45d4a09` | Opening view from tile data; matched name in results | tile and gateway suites 206 passed; listed CI runs succeeded | remote verified |
+| `c2056dc` | Label textures survive the frame that uses them | renderer 93 passed, visual 25/25; listed CI runs succeeded | remote verified |
+| `247104f` | Whole-name city suggestions | search, eval, gateway, and SDK suites 301 passed; listed CI runs succeeded | remote verified |
+| `6a667f1` | Reuse tile geometry; skip unchanged frames | renderer 93 passed, visual 32/32; pixel-identical on live EG and JP; listed CI runs succeeded | remote verified |
+| `52ba3fd` | Points as instances of one circle | renderer 93 passed, visual 32/32; pixel-identical on live EG, JP, and VN; CI still running when written | remote verified |
+| `408f86d` | Key cached geometry by zoom and density | the new check failed before the fix; renderer 93 passed, visual 33/33; pixel-identical on live EG, JP, and VN | remote verified |
+| `da7ea42` | Map start without a raster service | the new check failed on the old page; mocked journey 11/11; live EG started in 8.3 s with the raster request hung, and not within 20 s before | remote verified |
+
+An early reading of the frame-cost comparison was wrong: the old engine still had 4 tiles pending after 20 s, so the two JP zoom 5 pictures differed. Repeated after both had settled, they were identical.
+
+The TH index was at 185500 of 264777 documents at 07:55 UTC.

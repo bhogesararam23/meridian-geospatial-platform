@@ -96,4 +96,4 @@ Evidence and migration status: `docs/engineering/LANGUAGE_MIGRATION_LEDGER.md`, 
 
 Tile geometry is built once per tile, style layer and scale, and freed when a frame does not use it. Panning reuses it; a zoom change rebuilds it. Points without a stroke are drawn as instances of one circle. `renderIfNeeded()` skips the draw when the camera, tiles, overlays and layer visibility are unchanged; call `render()` after editing `style` directly.
 
-Tiles carry every place at every zoom, so a country view at low zoom still considers every label. On the Japan opening view (103,767 labels, software rendering) a pan took about 85 ms and a zoom step about 0.5 s. Thinning places at low zooms would change map content and has not been decided.
+Tiles carry every place at every zoom, so a country view at low zoom still considers every label. On the Japan opening view (103,767 labels, software rendering) a pan took about 20 ms and a zoom step about 0.35 s. Thinning places at low zooms would change map content and has not been decided.

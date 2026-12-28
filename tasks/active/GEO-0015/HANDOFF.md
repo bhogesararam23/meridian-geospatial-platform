@@ -1,7 +1,7 @@
 # GEO-0015 Handoff
 
 **Updated:** 2026-12-28  
-**Branch:** `main` @ `c3088ca1d86aeb4af130d381e8941887a9bd267e`  
+**Branch:** `main` @ `da7ea42cba7f5671f2e11bae1bdd796142cc80ef`  
 **Tracking issue:** [#144](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/144)  
 **Worktree:** `D:\meridian-geospatial-platform`
 
@@ -67,7 +67,7 @@ Separate throwaway database `meridian_jp_e2e` on `127.0.0.1:55435`. Japan GSI re
 - HTTP `:8794`: `東京`→Tokyo, `大阪`→Osaka, `京都`→Kyoto, `Tokyo`→Tokyo. `とうきょう` ranked Tokyo Prefecture via `とうきょうと`. `トウキョウ` ranked Tōkyō Wan.
 - `alternateNamesV2.zip` acquired sha256 `7b41ecd967a0d46a5edd69c6e45e8c90e75f2fdd1f71b44b06ae035f67a78daf`, 205243476 bytes. The dump contains no `とうきょう` or `トウキョウ` rows. Tokyo city `1850147` has Japanese `東京` / `東京都` only. Do not invent those kana aliases. The dump was not merged into the JP index.
 - JP.zip snapshot check: size still 4960248, Last-Modified after acquisition, status `changed`. Content hash of a newer dump was not re-downloaded.
-- JP gateway and browser journey were not run.
+- JP gateway and browser journey ran on 2026-12-28 after `45d4a09`; see "Map and suggestion changes".
 
 ## Live EG evidence (2026-12-27)
 
@@ -81,7 +81,7 @@ Separate throwaway database `meridian_eg_e2e` on `127.0.0.1:55435`.
 - Region-filtered independent v2: 2 positives / 7 negatives, precision 1.0, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0392 is not global accuracy.
 - HTTP `:8795`: `القاهرة` → Cairo with `matched_name` `القاهرة` / `arab`; `Cairo` → Cairo; `الإسكندرية` → Alexandria with `matched_name` `الإسكندرية`; `Alexandria` → Alexandria.
 - EG.zip snapshot check `current`, size 1859303.
-- EG gateway and browser journey were not run.
+- EG gateway and browser journey ran on 2026-12-28 after `45d4a09`; see "Map and suggestion changes".
 
 ## Live UA evidence (2026-12-28)
 
@@ -167,7 +167,7 @@ Separate throwaway database `meridian_vn_e2e` on `127.0.0.1:55435`.
 - Region-filtered independent v2: 2 positives / 7 negatives, recall 1.0, negative FP 0.0. hit@1 was 0.5 under ranking 1.4, where `Hà Nội` returned a small homonym first and Hanoi second. It is 1.0 under ranking 1.5. That case prompted the change, so the 1.0 is not independent evidence for it. Unfiltered v2 recall 0.0317 is not global accuracy.
 - HTTP `:8803` under ranking 1.5: `Hà Nội`, `Hanoi`, and `Ha Noi` → Hanoi; `Thành phố Hồ Chí Minh` → Ho Chi Minh City.
 - VN.zip snapshot check `current` at `2026-12-28T06:32:57Z`.
-- VN gateway and browser journey were not run.
+- VN gateway and browser journey ran on 2026-12-28 after `45d4a09`; see "Map and suggestion changes".
 
 ## Write-path, ranking, and evaluation changes (2026-12-28)
 
@@ -180,9 +180,31 @@ Separate throwaway database `meridian_vn_e2e` on `127.0.0.1:55435`.
 - `c95fca5` is ranking 1.5. A place with at least 100,000 recorded residents that holds an exact alias now ranks above same-country homonyms with no recorded population. Ten indexes were rescored with no regression. NL through the gateway went from hit@1 0.9692 to 1.0 on 65 positives, two of which prompted the rule. JP stayed at recall 0.7143, hit@1 0.5714. Across the indexes the first result changed for 273 of 674 collision names and 0 of 1500 sampled names. Known costs: `Leidschenveen` → Gemeente Den Haag, `Fukase` → Matsumoto, `Anazawa` → Inazawa, `Hollandia` → The Netherlands.
 - Both v2 and the NL fixture now carry a `known_biases` note naming the cases that prompted ranking 1.5. v2 LF sha256 is now `0e44889cf095148440fc4061ab787698df938e5887c11f0088d28d53f1db53d8`; the cases themselves did not change.
 - `c3088ca` adds the warning-only `spatial_outlier` quality rule (`RULES_VERSION` 1.1). A read-only run over eleven dumps flagged 14 records: JP 4, EG 4, NL 2, SA 2, VN 2, and none in GR, UA, KR, IL, TW, or TH. Some may be legitimate remote places. Existing ingests were not re-assessed and no coordinate was changed.
-- GR and JP search were rebuilt with the GeoNames admin tables. GR generation `01a2bb4b-5709-7fd9-96ce-214ea6e77fd4` filled 36348 of 37074 docs; JP generation `01a2bb4d-f3ba-74b0-8444-1dd6f89589e9` filled 98881 of 103771. Scores did not change. The GR and JP region packages still record the earlier generations.
+- GR and JP search were rebuilt with the GeoNames admin tables. GR generation `01a2bb4b-5709-7fd9-96ce-214ea6e77fd4` filled 36348 of 37074 docs; JP generation `01a2bb4d-f3ba-74b0-8444-1dd6f89589e9` filled 98881 of 103771. Scores did not change. The region packages were then rebuilt as v2 and deep verify is ok: `gr` sha256 `892092a26f69215dfd1f5428713e46fbabcb82771d8c8c3684d2fb492bf81333`, 14922016 bytes; `jp` sha256 `e5a1d3f8f5baa0c8058c0761fc033d66e9ab21704d6ceb17b6cd3487be2acf35`, 39817311 bytes.
 - The JP, EG, UA, SA, KR, IL, TW, and VN search servers were restarted on ranking 1.5 and re-probed. Every probe returned HTTP 200, and the only first result that changed was `Hà Nội`.
 - On the same loaded host, decide ran at 41.8 proposals/s for TW and 39.4 for VN on the pipelined code, against about 22.4 for TH on the older code.
+
+## Map and suggestion changes (2026-12-28)
+
+- `45d4a09`: the JP, EG, and VN maps opened on empty ocean at 0°, 0° because their published bounds are stretched by misplaced source records. TileJSON `center` now follows where the tile data is, read from the PMTiles directory. `bounds` stays the recorded extent, so the coverage text still shows the stretched numbers. Search results now show which name matched.
+- `c2056dc`: once more than 256 labels were visible, a frame drew with textures it had already deleted, and most labels showed the wrong place name. EG was the clearest case. Evicting label textures now waits until the frame is drawn.
+- `247104f`: typing a city's whole name lists that city first in 407 of 414 cases across ten live indexes, up from 269. Typing the first three letters is unchanged at 309 of 328. The cases are derived from the same source data, so this is regression evidence and not independent evaluation.
+- `6a667f1` and `52ba3fd`: the map rebuilt all geometry and measured every label on every frame, even when idle. Geometry is now reused, an unchanged view is not redrawn, and points are instances of one circle. Pixels are identical to `247104f` on live EG, VN, and JP at zoom 8, checked again on the code of `408f86d`. JP at zoom 5 was compared at `6a667f1` only and was identical.
+- `408f86d`: the first version keyed cached geometry by pixels per world unit, which is the same at half the pixel density one zoom closer. Geometry styled for another zoom could then be reused after moving a window between screens. It is now keyed by zoom and density. Label sizes stay on the label, and the sorted list is not sorted again each frame.
+- `da7ea42`: the optional raster request had no time limit, so a raster service that never answered kept the map from starting. It now runs alongside the first request and gives up after 8 seconds. `e2e/mock_journey.mjs` read a removed import map and could not start; it runs again, 11 of 11, and covers this case. It is not part of CI.
+- One measurement run found the JP map not started after 20 s. Seven later starts worked, and the cause was not established.
+- Measured with software rendering while the TH build shared the host (before at `247104f`, after at `408f86d`; readings varied by about a factor of two with host load):
+
+| View | Frame before | Pan after | Zoom step after |
+| --- | --- | --- | --- |
+| EG zoom 8 | 383.9 ms | 23.1 ms | 339.8 ms |
+| JP zoom 8 | 597.2 ms | 49.3 ms | 559.1 ms |
+| JP zoom 5 (opening view) | 2225.3 ms | 19.2 ms | 341.6 ms |
+
+- The JP opening view finished loading its tiles in 7.5 s, against 42.2 s before.
+- Browser journeys for JP, EG, VN, and NL at `52ba3fd`: search, suggestions, place card, and labels worked, with no page errors and no dead label textures. The only failed request was `503 /v1/raster/tilesets`, because no raster service runs in these stacks. EG was also checked at 390×844.
+- All nine search servers were restarted on `52ba3fd` and return the city as the first suggestion for its native name.
+- Open: tiles carry every place at every zoom. Thinning low zooms would change map content and needs a decision.
 
 ## Remaining / Next Executable Actions
 
@@ -191,7 +213,8 @@ Separate throwaway database `meridian_vn_e2e` on `127.0.0.1:55435`.
 3. Nationwide BGT remains a volume decision. A Bergen-scale envelope exceeded pagination caps. BAG stays quarantined (Public Domain Mark 1.0 plus unresolved address/privacy questions) and has no dataset card in this checkout.
 4. Independent human/legal review (#51, #47, L1–L12) remains owner-gated.
 5. Keep independent eval separate from training and circular regression fixtures.
-6. Finish the `TH.zip` ingest on `meridian_th_e2e` (decide running), then rebuild and score it. Do not ingest undeclared dumps. Do not weaken the JP kana fixture. The ingested `KR.zip` snapshot later checked `changed`; do not silently replace it.
-7. Addresses, routing, nationwide BGT, and BAG remain open.
+6. Finish the TH build on `meridian_th_e2e`: 264777 places accepted, 0 rejected; release `rel-th-geonames-20261228T072417Z` is active and its search index was building when this was written. Then score and probe it. Do not ingest undeclared dumps. Do not weaken the JP kana fixture. The ingested `KR.zip` snapshot later checked `changed`; do not silently replace it.
+7. Browser journeys for GR, UA, SA, KR, IL, and TW.
+8. Addresses, routing, nationwide BGT, and BAG remain open.
 
 Do not touch pilot DB `meridian` on port `55432`. Do not pytest against `meridian_nl_e2e`.
