@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 from meridian.tile.jobs import (PART_MAGIC, PART_VERSION,  # noqa: E402
                                 _iter_part_tiles, _decode_part,
                                 _merged_part_tiles, _kway_merge_parts)
-from meridian.workflow.errors import PermanentError  # noqa: E402
+from meridian.workflow.errors import PermanentError, RetryableError  # noqa: E402
 
 
 def _pack_part(entries):
@@ -248,6 +248,40 @@ class EncodeEpochTest(unittest.TestCase):
         src = inspect.getsource(tile_plan)
         self.assertIn("ENCODE_EPOCH", src)
         self.assertEqual(ENCODE_EPOCH, "disk-spool-1")
+
+
+class ChildWaitTest(unittest.TestCase):
+    """tile_assemble waits only for partitions another worker is encoding."""
+
+    CHILDREN = [{"idempotency_key": "part-a"}, {"idempotency_key": "part-b"}]
+
+    def _run(self, leased):
+        """leased: answers to successive 'is a child leased?' queries."""
+        from types import SimpleNamespace
+        from unittest import mock
+        from meridian.tile import jobs
+        answers = iter(leased)
+
+        class Conn:
+            def execute(self, sql, params=None):
+                row = ((next(answers),) if "SELECT EXISTS" in sql
+                       else ("pending", "pending", None, None))
+                return SimpleNamespace(fetchone=lambda: row)
+
+        ctx = SimpleNamespace(conn=Conn(), workflow_id="w", input={},
+                              prior_outputs={"tile_plan": {
+                                  "children": self.CHILDREN,
+                                  "release_id": "r"}})
+        with mock.patch.object(jobs.time, "sleep") as sleep:
+            with self.assertRaisesRegex(RetryableError, "waiting on 2"):
+                jobs.tile_assemble(ctx)
+        return sleep.call_count
+
+    def test_lone_worker_reschedules_without_waiting(self):
+        self.assertEqual(self._run([False]), 0)
+
+    def test_waits_while_another_worker_holds_a_child(self):
+        self.assertEqual(self._run([True, True, False]), 2)
 
 
 class SkipActivateTest(unittest.TestCase):

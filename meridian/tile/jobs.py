@@ -575,6 +575,17 @@ def _child_outputs(ctx, children: list[dict]) -> tuple[list[dict], int, int]:
     return done, pending, failed
 
 
+def _child_in_progress(ctx, children: list[dict]) -> bool:
+    """True while some worker holds a live lease on a child partition."""
+    return ctx.conn.execute(
+        "SELECT EXISTS (SELECT 1 FROM workflows w"
+        " JOIN workflow_stages ws ON ws.workflow_id=w.workflow_id"
+        "  AND ws.stage='encode'"
+        " WHERE w.idempotency_key = ANY(%s) AND ws.status='claimed'"
+        "  AND ws.lease_expires_at > clock_timestamp())",
+        ([ch["idempotency_key"] for ch in children],)).fetchone()[0]
+
+
 def tile_assemble(ctx) -> dict:
     """Collect partition artifacts and build the PMTiles archives.
 
@@ -612,9 +623,13 @@ def _tile_assemble(ctx, tmp_paths: list) -> dict:
             f"{failed} partition workflow(s) failed — inspect stage "
             "attempts; completed partitions are reusable")
     if pending:
-        # bounded in-stage wait, then reschedule via retryable failure
+        # Bounded in-stage wait, then reschedule via retryable failure.
+        # Wait only while another worker is encoding: when no child is
+        # leased, this worker may be the only one able to run them, and
+        # waiting here would hold it idle for the whole window.
         deadline = time.monotonic() + CHILD_WAIT_S
-        while time.monotonic() < deadline:
+        while (time.monotonic() < deadline
+               and _child_in_progress(ctx, children)):
             time.sleep(CHILD_POLL_S)
             done, pending, failed = _child_outputs(ctx, children)
             if failed:
