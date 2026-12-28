@@ -5,7 +5,8 @@ from __future__ import annotations
 import os
 
 from ..observability import get_logger, incr
-from . import geocode, index
+from . import geocode, index, rank
+from . import normalize as nz
 
 log = get_logger("meridian.search")
 
@@ -98,10 +99,8 @@ class SearchService:
         warnings.discard("top match is low-confidence")
         if kind == "autocomplete":
             sugg = [x for p_ in parts for x in p_.get("suggestions", [])]
-            q = (args[0] or "").lower().strip()
-            sugg.sort(key=lambda x: (
-                0 if x["name"].lower().startswith(q) else 1,
-                -(x.get("population") or 0), x["name"].lower()))
+            q = nz.normalize_text(args[0])
+            sugg.sort(key=lambda x: rank.suggestion_order(q, x))
             out = dict(parts[0], suggestions=sugg[:limit])
         else:
             rs = [x for p_ in parts for x in p_.get("results", [])]

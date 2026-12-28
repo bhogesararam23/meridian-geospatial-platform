@@ -400,3 +400,25 @@ def rank_candidates(candidates: dict, query: str, *,
     demote_unpopulated_homonyms(scored)
     scored.sort(key=lambda r: (-r["score"], r["doc"]["public_id"]))
     return scored[:limit]
+
+
+def suggestion_order(query_norm: str, suggestion: dict) -> tuple:
+    """Sort key for one autocomplete suggestion (lowest first).
+
+    Names that start with the typed text come before names where a later
+    word does. Inside each group the order is log10 of the population,
+    plus 1 when the typed text is the whole name and 1 more when that name
+    belongs to a settlement. "Cairo" then lists the city above the
+    governorate and Greater Cairo, while "Osa" still lists Osaka above a
+    hamlet called Osa. An alias of up to three ASCII letters gets no such
+    credit: it is usually a transport code, and the text is probably still
+    being typed."""
+    norm = nz.normalize_text(suggestion["name"])
+    score = math.log10((suggestion.get("population") or 0) + 1)
+    short_alias = (len(norm) <= 3 and norm.isascii()
+                   and suggestion.get("matched_on") == "alt")
+    if norm == query_norm and not short_alias:
+        score += 1.0
+        if suggestion.get("feature_type") in _PLACE_PRIOR_TYPES:
+            score += 1.0
+    return (not norm.startswith(query_norm), -score, norm)

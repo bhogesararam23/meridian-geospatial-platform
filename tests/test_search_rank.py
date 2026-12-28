@@ -59,6 +59,54 @@ class FeaturePriorTest(unittest.TestCase):
         self.assertEqual(self._top(cands, "Same"), "Grossstadt")
 
 
+class SuggestionOrderTest(unittest.TestCase):
+    """Order of the autocomplete list (no database)."""
+
+    def _order(self, typed, *rows):
+        from meridian.search.normalize import normalize_text
+        from meridian.search.rank import suggestion_order
+        q = normalize_text(typed)
+        return [r[0] for r in sorted(
+            rows, key=lambda r: suggestion_order(q, {
+                "name": r[1], "feature_type": r[2], "population": r[3],
+                "matched_on": r[4] if len(r) > 4 else "primary"}))]
+
+    def test_city_leads_when_its_whole_name_is_typed(self):
+        self.assertEqual(self._order(
+            "القاهرة",
+            ("metro", "القاهرة الكبرى", "natural", 20000000),
+            ("governorate", "القاهرة", "region", 10203693),
+            ("city", "القاهرة", "locality", 9606916)),
+            ["city", "governorate", "metro"])
+
+    def test_hamlet_does_not_beat_the_city_being_typed(self):
+        self.assertEqual(self._order(
+            "Osa", ("hamlet", "Osa", "locality", None),
+            ("village", "Osa", "locality", 900),
+            ("city", "Osaka", "locality", 2753862))[0], "city")
+
+    def test_three_letter_alias_is_not_a_whole_name(self):
+        rows = (("coded", "SEN", "locality", 200000, "alt"),
+                ("city", "Sendai", "locality", 1000000))
+        self.assertEqual(self._order("sen", *rows)[0], "city")
+        # a short name in another script is a real name
+        self.assertEqual(self._order(
+            "東京", ("ward", "東京都中央区", "region", 20000000, "alt"),
+            ("city", "東京", "locality", 9733276, "alt"))[0], "city")
+
+    def test_large_area_beats_a_village_with_its_name(self):
+        self.assertEqual(self._order(
+            "Zeeland", ("village", "Zeeland", "locality", 3000),
+            ("province", "Zeeland", "region", 383000))[0], "province")
+
+    def test_name_start_beats_a_later_word_and_forms_are_normalised(self):
+        import unicodedata
+        typed = unicodedata.normalize("NFD", "Hà N")
+        self.assertEqual(self._order(
+            typed, ("later", "Bắc Hà Nội", "locality", 9000000),
+            ("start", "Hà Nội", "locality", 10)), ["start", "later"])
+
+
 class UnpopulatedHomonymTest(unittest.TestCase):
     """Ranking 1.5. Names here are invented; no evaluation case is reused."""
 

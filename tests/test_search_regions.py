@@ -248,6 +248,24 @@ class AutocompleteCandidateSelectionTest(unittest.TestCase):
         got = self._names("shi", limit=3)
         self.assertEqual(got[:2], ["Shimizu", "Shibuya"])
 
+    def test_whole_name_survives_the_candidate_cut(self):
+        # 430 more populous "Shia..." names share the typed text
+        _seed_rich_entity(
+            self.conn, self.csvc, name="Shia", cls="city",
+            point=(139.9, 35.9), extra_asserts={
+                "country_code": "JP", "feature_class": "P",
+                "feature_code": "PPL", "population": 5})
+        self.conn.commit()
+        rel = _build_release(self.conn, self.tmp.name)
+        self.conn.commit()
+        gid = self.s.start_generation(rel["release_id"], scope="jp",
+                                      countries=["JP"])
+        self.conn.commit()
+        self.s.build_generation(gid)
+        self.s.validate_generation(gid)
+        self.s.activate_generation(gid)
+        self.assertEqual(self._names("Shia")[0], "Shia")
+
     def test_token_start_matches_are_still_found(self):
         from meridian.search.service import SearchService  # noqa: F401
         # multi-token names: a later token may start with the prefix

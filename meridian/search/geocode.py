@@ -494,9 +494,9 @@ def autocomplete(conn, query: str, *, generation_id=None, lang=None,
         " JOIN search_documents d ON d.doc_id=n.doc_id"
         " WHERE p.generation_id=%s AND p.prefix=%s"
         "   AND (n.norm LIKE %s OR n.norm LIKE %s)" + cfilter +
-        " ORDER BY (n.norm LIKE %s) DESC,"
+        " ORDER BY (n.norm = %s) DESC, (n.norm LIKE %s) DESC,"
         "          d.population DESC NULLS LAST, n.norm LIMIT %s",
-        (gid, pre, like + "%", "% " + like + "%", *cparams, like + "%",
+        (gid, pre, like + "%", "% " + like + "%", *cparams, q, like + "%",
          AUTOCOMPLETE_CANDIDATE_LIMIT)).fetchall()
     # group by doc, keep best (primary > alt) name per doc
     by_doc: dict[str, dict] = {}
@@ -541,10 +541,6 @@ def autocomplete(conn, query: str, *, generation_id=None, lang=None,
             "coordinate": ({"lon": d[10], "lat": d[11]}
                            if d[10] is not None and d[11] is not None
                            else None)})
-    # rank: exact-prefix first, then population desc, then name
-    def _key(s):
-        starts = 0 if s["name"].lower().startswith(q) else 1
-        return (starts, -(s["population"] or 0), s["name"].lower())
-    sugg.sort(key=_key)
+    sugg.sort(key=lambda s: rank.suggestion_order(q, s))
     return {"generation_id": gid, "query": query,
             "suggestions": sugg[:limit]}
