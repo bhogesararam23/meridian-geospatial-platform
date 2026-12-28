@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { orderLabels, placeLabels, labelKey, collisionReport, labelPriority } from "../src/labels.js";
+import { orderLabels, placeLabels, labelKey, collisionReport, labelPriority,
+  LabelCache } from "../src/labels.js";
 
 const measure = (text, size) => ({ w: text.length * size * 0.6, h: size });
 const cam = { center: [0.5, 0.5], zoom: 3, viewCssW: 800, viewCssH: 600 };
@@ -80,6 +81,24 @@ test("label cache keys cannot collide across different (text, size) pairs", () =
   assert.notEqual(labelKey("X", 11, "c", "h", 1), labelKey("X1", 1, "c", "h", 1));
   assert.notEqual(labelKey("a", 1, "1c", "h", 0), labelKey("a1", 1, "c", "h", 0));
   assert.equal(labelKey("Zürich", 12, "c", "h", 2), labelKey("Zürich", 12, "c", "h", 2));
+});
+
+test("label cache never disposes a label the current frame still draws", () => {
+  const gone = [];
+  const cache = new LabelCache(4, v => gone.push(v));
+  const frame = (keys) => {
+    for (const k of keys) if (!cache.get(k)) cache.set(k, k);
+    assert.deepEqual(gone.filter(v => keys.includes(v)), [], "disposed before the draw");
+    cache.trim();
+  };
+  const dense = Array.from({ length: 10 }, (_, i) => `d${i}`);
+  frame(dense);
+  assert.equal(cache.size, 10);          // a dense frame may exceed the limit
+  assert.deepEqual(gone, []);
+  frame(["d0", "x"]);                    // d0 is the oldest entry and is reused
+  assert.equal(cache.size, 4);
+  assert.deepEqual(gone, ["d1", "d2", "d3", "d4", "d5", "d6", "d7"]);
+  assert.equal(cache.get("d0"), "d0");
 });
 
 test("settlement feature codes outrank larger administrative populations", () => {

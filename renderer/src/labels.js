@@ -80,6 +80,50 @@ export function labelKey(text, fpx, fg, hg, hw) {
 }
 
 /**
+ * Rasterised labels, least recently used first.
+ *
+ * Eviction happens only in trim(), which the engine calls after drawing. A
+ * frame records its textures before it draws them, so evicting while the
+ * frame is assembled deleted textures it still needed: WebGL then drew the
+ * last bound label in their place, and the map showed wrong names wherever
+ * more labels were visible than the cache held.
+ */
+export class LabelCache {
+  constructor(limit, dispose) {
+    this.limit = limit;
+    this.dispose = dispose;
+    this.entries = new Map();
+    this.used = new Set();
+  }
+
+  get size() { return this.entries.size; }
+
+  get(key) {
+    const value = this.entries.get(key);
+    if (value === undefined) return undefined;
+    this.entries.delete(key);
+    this.entries.set(key, value);
+    this.used.add(key);
+    return value;
+  }
+
+  set(key, value) {
+    this.entries.set(key, value);
+    this.used.add(key);
+  }
+
+  /** Drop the least recently used labels the finished frame did not use. */
+  trim() {
+    for (const [key, value] of this.entries) {
+      if (this.entries.size <= this.limit || this.used.has(key)) break;
+      this.entries.delete(key);
+      this.dispose(value);
+    }
+    this.used.clear();
+  }
+}
+
+/**
  * CPU collision report for a placeLabels run (no canvas/GPU).
  * Counts placed vs suppressed candidates for regression benches.
  */

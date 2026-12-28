@@ -205,6 +205,34 @@ async function open(view, labels, extra = "") {
   await page.close();
 }
 
+// ---------------- dense view: more labels than the cache holds ----------------
+{
+  const { page, errs } = await open("alps", false);
+  const dense = await page.evaluate(() => {
+    const r = window.__meridian.renderer, gl = r.gl, c = document.getElementById("map");
+    const shot = () => { r.render(); const o = document.createElement("canvas"); o.width = 90; o.height = 30;
+      const x = o.getContext("2d"); x.drawImage(c, 0, 0, 90, 30, 0, 0, 90, 30); return x.getImageData(0, 0, 90, 30).data; };
+    const ppu = 256 * 2 ** r.zoom;
+    const at = (sx, sy) => { const ux = (sx - 500) / ppu + r.center[0], uy = (sy - 300) / ppu + r.center[1];
+      return [ux * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * uy))) * 180 / Math.PI]; };
+    const put = (sx, sy, text) => r.addOverlay({ kind: "symbol", coordinate: at(sx, sy), text, paint: { sizePx: 12 } });
+    put(45, 15, "Zermatt");
+    const alone = shot();
+    for (let i = 0; i < 400; i++) put(30 + (i % 25) * 39, 60 + Math.floor(i / 25) * 33, `p${i}`);
+    while (gl.getError()) { /* clear */ }
+    const crowded = shot();
+    let changed = 0;
+    for (let i = 0; i < alone.length; i++) if (alone[i] !== crowded[i]) changed++;
+    return { changed, glError: gl.getError(), runs: r._labelRuns.length,
+             dead: r._labelRuns.filter(l => !gl.isTexture(l.tex)).length };
+  });
+  check("dense: 401 labels are drawn, each with its own live texture",
+        dense.runs === 401 && dense.dead === 0 && dense.glError === 0, JSON.stringify(dense));
+  check("dense: the first label looks the same as when it is alone", dense.changed === 0, `${dense.changed} channel values changed`);
+  check("dense: no console/page errors", errs.length === 0, errs.slice(0, 2).join(" | "));
+  await page.close();
+}
+
 // ---------------- world view: multi-script label coverage ----------------
 {
   const { page, errs } = await open("world", true, "&overlap=1");

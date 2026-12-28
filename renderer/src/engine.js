@@ -18,7 +18,7 @@ import { polygonsToTriangles, linesToSegments, pointsToCoords,
 import { decodeTerrarium, hillshade, hillshadeKey,
          metersPerPixel } from "./hillshade.js";
 import { textProfile } from "./text.js";
-import { placeLabels, labelKey, labelPriority } from "./labels.js";
+import { placeLabels, labelKey, labelPriority, LabelCache } from "./labels.js";
 import { makeGlyphChecker } from "./fontcheck.js";
 import { TILE_CACHE_MAX_DEFAULT } from "./tile_cache.js";
 
@@ -523,6 +523,7 @@ export class Renderer {
         gl.drawArrays(gl.TRIANGLES, run.start, run.count);
       }
     }
+    this._labelCache?.trim();
     gl.bindVertexArray(null);
 
     this._diag.lastFrameMs = performance.now() - t0;
@@ -898,7 +899,8 @@ export class Renderer {
     const fg = _cssColor(color), hg = _cssColor(halo);
     const hw = haloW ?? 0;
     const key = labelKey(text, fpx, fg, hg, hw);
-    const cache = this._labelCache || (this._labelCache = new Map());
+    const cache = this._labelCache ??= new LabelCache(
+      256, (b) => gl.deleteTexture(b.tex));
     const hit = cache.get(key);
     if (hit) return hit;
     const ctx = this._labelCtx2d();
@@ -934,11 +936,6 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const bmp = { tex, w, h };
     cache.set(key, bmp);
-    if (cache.size > 256) {           // bounded LRU-ish eviction
-      const oldest = cache.keys().next().value;
-      gl.deleteTexture(cache.get(oldest).tex);
-      cache.delete(oldest);
-    }
     return bmp;
   }
 
