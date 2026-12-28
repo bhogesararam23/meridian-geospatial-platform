@@ -228,3 +228,21 @@ GeoNames `IL.zip` was ingested on `meridian_il_e2e`: 585755 bytes, workflow `920
 Benchmarks above are synthetic and ran on a host that was also ingesting; they show relative cost only.
 
 TH decide is running on `meridian_th_e2e` with the code from before `13c6912`: 132643 of 264777 accepted at the last poll. TW ingest is running on `meridian_tw_e2e` with 45572 records extracted and 0 entities promoted at the last poll. Neither has a release or a score yet.
+
+## 2026-12-28 — TW and VN evals, ranking 1.5, pipeline defects, outlier rule
+
+GeoNames `TW.zip` (45572 places) and `VN.zip` (67173 places) were ingested, released, tiled, indexed, packaged, scored, and probed on separate e2e databases. Full identifiers are in `HANDOFF.md`. TW and VN gateway and browser journeys were not run.
+
+| SHA | Scope | Validation | Push |
+|---|---|---|---|
+| `92edc23` | IL evidence and write-path docs | `check_docs.py` 0 errors | remote verified |
+| `bd8592c` | Verify fails when Postgres refuses a verdict; verdict batching | verify and write-path suites 68 passed on `meridian_test`; listed CI runs succeeded | remote verified |
+| `a1eba93` | Lone tile worker no longer waits on itself | tile suites 118 passed; listed CI runs succeeded | remote verified |
+| `c95fca5` | Ranking 1.5 | search suites 399 passed; ten live indexes rescored; listed CI runs succeeded | remote verified |
+| `c3088ca` | `spatial_outlier` warning rule | quality, pipeline, and release suites 141 passed; mypy ratchet 0 new; `canonical-quality` still running when written | remote verified |
+
+Process note: `c95fca5` was pushed straight after a pytest call that reported 46 errors. The shell still pointed at `meridian_nl_e2e` and the test guard refused it. The affected 71 tests were then run on `meridian_test` and passed.
+
+Correction: earlier records said the JP bounds include remote islands. The western and southern edges come from misplaced GeoNames records. The EG, SA, and VN extents are stretched the same way. The coordinates are kept as published.
+
+TH decide is still running on `meridian_th_e2e` with the older code: 231237 of 264777 at 06:55 UTC. It has no release or score yet.

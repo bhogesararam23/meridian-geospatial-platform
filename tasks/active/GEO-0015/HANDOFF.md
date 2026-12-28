@@ -1,7 +1,7 @@
 # GEO-0015 Handoff
 
 **Updated:** 2026-12-28  
-**Branch:** `main` @ `6d7becc5de09bd59c75ed4a3fb80e134392fc6f2`  
+**Branch:** `main` @ `c3088ca1d86aeb4af130d381e8941887a9bd267e`  
 **Tracking issue:** [#144](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/144)  
 **Worktree:** `D:\meridian-geospatial-platform`
 
@@ -35,7 +35,7 @@ GEO-0015 is **in progress**. This handoff does not close the campaign or any Git
 - Live Playwright journey against gateway `:8800` and renderer `:8090` all PASS after `282b8a3` capped concurrent tile loads at 4 and raised search abort to 20s.
 - Addresses unavailable. Routing graph absent.
 - `independently_verified_datasets` = 0 of 3 published datasets.
-- Independent eval is not global accuracy: v1 NL 11/11 hit@1; independent NL fixture recall 1.0 / hit@1 0.9692; DE/MD absent; v2 has no NL cases.
+- Independent eval is not global accuracy: v1 NL 11/11 hit@1; independent NL fixture recall 1.0 / hit@1 0.9692 under ranking 1.4 and 1.0 under 1.5 (see the ranking note below); DE/MD absent; v2 has no NL cases.
 - Live coverage copy: provenance incomplete; buildings published but unnamed and not searchable; snapshot checks recorded `current` for GeoNames and PDOK BGT.
 - Bounded BGT `pand` bbox ingest promoted 80 buildings. Nationwide BGT was not ingested. BAG stays unregistered.
 - NL snapshot checks on `meridian_nl_e2e`: GeoNames admin1/admin2 `current` with matching sizes; PDOK BGT items URL `current` after GET fallback. Upstream BGT response had no `Content-Length` or `Last-Modified`, so size equality was not proven. `NL.zip` and BRK manifests were not in the current NL archive folder and were not probed.
@@ -62,7 +62,7 @@ Separate throwaway database `meridian_jp_e2e` on `127.0.0.1:55435`. Japan GSI re
 - Workflow `fa658227-85cf-46de-8046-4076ccc1e679` accepted 103771 place entities.
 - Release `rel-jp-geonames-20261227T172436Z`. Search generation `01a2b88a-17b2-7969-a679-f3785528abbb`, 103771 docs, ranking 1.4, `admin_names_filled=0`.
 - Tileset `rel-jp-geonames-20261227T172436Z-webmerc`, 223 tiles, z0–8, pmtiles sha256 `d118831a7dc5181e4c1c8928d82ca15a2ed5a60af46b008b86b35539c04e4786`.
-- Region `jp` v1 package sha256 `ec5eaf1053b68452a994734fa40f2bd7a672a25a83c7613fdb10bf12bed8970a`, 39817307 bytes, deep verify ok. Bounds `[30.96933, 1.25598, 153.98133, 45.55539]` are the GeoNames extent, including remote islands.
+- Region `jp` v1 package sha256 `ec5eaf1053b68452a994734fa40f2bd7a672a25a83c7613fdb10bf12bed8970a`, 39817307 bytes, deep verify ok. Bounds `[30.96933, 1.25598, 153.98133, 45.55539]` are the raw extent of the dump. The western and southern edges come from misplaced source records (`Inarizako` at 30.969, 31.362 and `Ō Taki` at 130.814, 1.256), so they do not describe Japan.
 - Region-filtered independent v2: 7 positives / 7 negatives, precision 0.8333, recall 0.7143, hit@1 0.5714, hit@5 0.7143, negative FP 0.0. Unmatched: `jp-tokyo-katakana`, `addr-osaka-city-hall`. `jp-tokyo-hiragana` rank 3. Unfiltered v2 recall 0.098 is not global accuracy.
 - HTTP `:8794`: `東京`→Tokyo, `大阪`→Osaka, `京都`→Kyoto, `Tokyo`→Tokyo. `とうきょう` ranked Tokyo Prefecture via `とうきょうと`. `トウキョウ` ranked Tōkyō Wan.
 - `alternateNamesV2.zip` acquired sha256 `7b41ecd967a0d46a5edd69c6e45e8c90e75f2fdd1f71b44b06ae035f67a78daf`, 205243476 bytes. The dump contains no `とうきょう` or `トウキョウ` rows. Tokyo city `1850147` has Japanese `東京` / `東京都` only. Do not invent those kana aliases. The dump was not merged into the JP index.
@@ -141,12 +141,48 @@ Separate throwaway database `meridian_il_e2e` on `127.0.0.1:55435`. `IL` names t
 - IL.zip snapshot check `current` at `2026-12-28T05:41:04Z`.
 - IL gateway and browser journey were not run.
 
-## Write-path and evaluation changes (2026-12-28)
+## Live TW evidence (2026-12-28)
+
+Separate throwaway database `meridian_tw_e2e` on `127.0.0.1:55435`. `TW` names the GeoNames dump. Scoring that dump is not a sovereignty finding.
+
+- GeoNames `TW.zip` sha256 `7aad9a71da38226f5e4a537fd47afddfe7c54d45c314dc1862d1f852f0ae1928`, 2299839 bytes, acquired `2026-12-28T05:41:40Z`.
+- Workflow `8350b541-781b-4a7a-b31d-02af19a96049` accepted 45572 place entities, 0 rejected, quarantined, or failed. 44557 alt-name assertions. First-load `candidate_matches=0`.
+- Release `rel-tw-geonames-20261228T060614Z`. Search generation `01a2bb42-23f8-7153-8d80-ac062fdc7de5`, 45572 docs, built at ranking 1.4, `admin_names_filled=45554`.
+- Tileset `rel-tw-geonames-20261228T060614Z-webmerc`, 36 tiles, z0–8, pmtiles sha256 `247976ec7b85f02848b2a5ea6b13fddd3be56530d98edb26d4c083c80a1ca894`.
+- Region `tw` v1 package sha256 `239804939369ba4144598e3579b76d6456aa19794febeaf37db41ae06f6d7041`, 16765939 bytes, deep verify ok. Bounds `[116.7125, 20.66667, 125.0, 29.0]` are the GeoNames extent.
+- Region-filtered independent v2: 3 positives / 7 negatives, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0476 is not global accuracy.
+- HTTP `:8802`: `臺北市`, `台北市`, and `Taipei` → Taipei; `高雄市` → Kaohsiung.
+- TW.zip snapshot check `current` at `2026-12-28T06:15:23Z`.
+- TW gateway and browser journey were not run.
+
+## Live VN evidence (2026-12-28)
+
+Separate throwaway database `meridian_vn_e2e` on `127.0.0.1:55435`.
+
+- GeoNames `VN.zip` sha256 `07e718cf6c8e1919b15433f83fcdcd8704f418e6edfff6c7e38a44676c4b2b95`, 1969237 bytes, acquired `2026-12-28T05:46:32Z`.
+- Workflow `80038733-fbdf-4705-846a-f50874dd7ac3` accepted 67173 place entities, 0 rejected, quarantined, or failed. 43853 alt-name assertions. First-load `candidate_matches=0`.
+- Release `rel-vn-geonames-20261228T062304Z`. Search generation `01a2bb51-e669-7769-bc34-ed5d6e5032b4`, 67173 docs, built at ranking 1.4, `admin_names_filled=65746`.
+- Tileset for that release has 104 tiles, z0–8, pmtiles sha256 `645fa8aa1f38544fd3dcc11a019c1342480bf64b5240f719f6b8322e028bf56c`.
+- Region `vn` v1 package sha256 `35fcadfda00638ae1970a80fdcf1214616290084fe53a905bff5488c109d693f`, 25575964 bytes, deep verify ok. Bounds `[-104.96942, 7.89184, 115.80273, 23.36667]`. The western edge comes from one source record, `Cuixmala`, which the dump codes `VN` at −104.969, 19.408.
+- Region-filtered independent v2: 2 positives / 7 negatives, recall 1.0, negative FP 0.0. hit@1 was 0.5 under ranking 1.4, where `Hà Nội` returned a small homonym first and Hanoi second. It is 1.0 under ranking 1.5. That case prompted the change, so the 1.0 is not independent evidence for it. Unfiltered v2 recall 0.0317 is not global accuracy.
+- HTTP `:8803` under ranking 1.5: `Hà Nội`, `Hanoi`, and `Ha Noi` → Hanoi; `Thành phố Hồ Chí Minh` → Ho Chi Minh City.
+- VN.zip snapshot check `current` at `2026-12-28T06:32:57Z`.
+- VN gateway and browser journey were not run.
+
+## Write-path, ranking, and evaluation changes (2026-12-28)
 
 - `13c6912` pipelines the `entity_create` apply statements. Each proposal still commits on its own. `benchmarks/bench_decide.py` (synthetic, n=500): 33.3–38.1 ms → 19.4–21.6 ms per proposal.
 - `f8e5774` writes search sources and prefixes once per checkpoint, before the checkpoint commits. Synthetic 2500-doc build: 5.07–5.51 → 2.82–2.96 ms per doc.
 - `6d7becc` stages extraction records in batches of 500. It also fixes a defect: a value only Postgres can refuse, such as U+0000 in `jsonb`, used to fail the whole run and now rejects that one record. Synthetic staging: 0.877 → 0.048 ms per record.
-- `2420feb` adds five independent Taipei and Hanoi v2 cases, written before any TW or VN acquisition. Fixture LF sha256 is now `04b23097c063b5ee16c364399092c9cb16fddd6e7c9baccf8e2cfbbc2a80e4b7`.
+- `2420feb` adds five independent Taipei and Hanoi v2 cases, written before any TW or VN acquisition. Fixture LF sha256 at that commit was `04b23097c063b5ee16c364399092c9cb16fddd6e7c9baccf8e2cfbbc2a80e4b7`.
+- `bd8592c` writes proposal verdicts in batches of 500 and fixes a defect: when Postgres refused the last verdict, the stage rolled back and still reported passes. It now raises a retryable error.
+- `a1eba93` fixes tile assembly for a single worker. The stage waited in place for partitions that only that worker could run; it now waits only while another worker holds a live lease. On IL about 92 of 119 s of assembly had been idle waiting.
+- `c95fca5` is ranking 1.5. A place with at least 100,000 recorded residents that holds an exact alias now ranks above same-country homonyms with no recorded population. Ten indexes were rescored with no regression. NL through the gateway went from hit@1 0.9692 to 1.0 on 65 positives, two of which prompted the rule. JP stayed at recall 0.7143, hit@1 0.5714. Across the indexes the first result changed for 273 of 674 collision names and 0 of 1500 sampled names. Known costs: `Leidschenveen` → Gemeente Den Haag, `Fukase` → Matsumoto, `Anazawa` → Inazawa, `Hollandia` → The Netherlands.
+- Both v2 and the NL fixture now carry a `known_biases` note naming the cases that prompted ranking 1.5. v2 LF sha256 is now `0e44889cf095148440fc4061ab787698df938e5887c11f0088d28d53f1db53d8`; the cases themselves did not change.
+- `c3088ca` adds the warning-only `spatial_outlier` quality rule (`RULES_VERSION` 1.1). A read-only run over eleven dumps flagged 14 records: JP 4, EG 4, NL 2, SA 2, VN 2, and none in GR, UA, KR, IL, TW, or TH. Some may be legitimate remote places. Existing ingests were not re-assessed and no coordinate was changed.
+- GR and JP search were rebuilt with the GeoNames admin tables. GR generation `01a2bb4b-5709-7fd9-96ce-214ea6e77fd4` filled 36348 of 37074 docs; JP generation `01a2bb4d-f3ba-74b0-8444-1dd6f89589e9` filled 98881 of 103771. Scores did not change. The GR and JP region packages still record the earlier generations.
+- The JP, EG, UA, SA, KR, IL, TW, and VN search servers were restarted on ranking 1.5 and re-probed. Every probe returned HTTP 200, and the only first result that changed was `Hà Nội`.
+- On the same loaded host, decide ran at 41.8 proposals/s for TW and 39.4 for VN on the pipelined code, against about 22.4 for TH on the older code.
 
 ## Remaining / Next Executable Actions
 
@@ -155,7 +191,7 @@ Separate throwaway database `meridian_il_e2e` on `127.0.0.1:55435`. `IL` names t
 3. Nationwide BGT remains a volume decision. A Bergen-scale envelope exceeded pagination caps. BAG stays quarantined (Public Domain Mark 1.0 plus unresolved address/privacy questions) and has no dataset card in this checkout.
 4. Independent human/legal review (#51, #47, L1–L12) remains owner-gated.
 5. Keep independent eval separate from training and circular regression fixtures.
-6. Finish the `TH.zip` ingest on `meridian_th_e2e` (decide running) and the `TW.zip` ingest on `meridian_tw_e2e`, then ingest `VN.zip` on `meridian_vn_e2e`; rebuild and score each. Do not ingest undeclared dumps. Do not weaken the JP kana fixture. The ingested `KR.zip` snapshot later checked `changed`; do not silently replace it.
+6. Finish the `TH.zip` ingest on `meridian_th_e2e` (decide running), then rebuild and score it. Do not ingest undeclared dumps. Do not weaken the JP kana fixture. The ingested `KR.zip` snapshot later checked `changed`; do not silently replace it.
 7. Addresses, routing, nationwide BGT, and BAG remain open.
 
 Do not touch pilot DB `meridian` on port `55432`. Do not pytest against `meridian_nl_e2e`.

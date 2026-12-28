@@ -47,8 +47,12 @@ Status: `queued` | `active` | `done` | `blocked`.
 | C05-44 | Write path | Pipeline apply, batch search checkpoint writes, batch extraction staging | done | `13c6912`, `f8e5774`, `6d7becc` |
 | C05-45 | Taipei/Hanoi cases | Add independent v2 cases before acquiring either dump | done | `2420feb` |
 | C05-46 | Thai eval | Ingest declared GeoNames `TH.zip` on `meridian_th_e2e`; score v2 TH cases | in progress | decide running |
-| C05-47 | Traditional Han eval | Ingest declared GeoNames `TW.zip` on `meridian_tw_e2e`; score v2 TW cases | in progress | ingest running |
-| C05-48 | Vietnamese eval | Ingest declared GeoNames `VN.zip` on `meridian_vn_e2e`; score v2 VN cases | queued | database created |
+| C05-47 | Traditional Han eval | Ingest declared GeoNames `TW.zip` on `meridian_tw_e2e`; score v2 TW cases | done | live TW recall 1.0 / hit@1 1.0 on 3 positives; not a global accuracy claim |
+| C05-48 | Vietnamese eval | Ingest declared GeoNames `VN.zip` on `meridian_vn_e2e`; score v2 VN cases | done | live VN recall 1.0 on 2 positives; hit@1 0.5 at ranking 1.4, 1.0 at 1.5; not a global accuracy claim |
+| C05-49 | Pipeline defects | Fail verify on a refused verdict; stop a lone tile worker waiting on itself | done | `bd8592c`, `a1eba93` |
+| C05-50 | Search rank | Ranking 1.5 populous alias holders above unpopulated homonyms | done | `c95fca5`; ten indexes rescored, no regression |
+| C05-51 | Quality | Warning-only `spatial_outlier` rule | done | `c3088ca`; 14 records flagged across eleven dumps |
+| C05-52 | Admin names | Rebuild GR and JP search with GeoNames admin tables | done | GR 36348 and JP 98881 docs filled; region packages not rebuilt |
 | C05-35 | Quality writes | Batch quality assessment inserts | done | `3841b7e` |
 | C05-36 | Acquire bind | Refuse undeclared `--url` overrides before network | done | `9dfd7aa` |
 | C05-37 | NL 1.4 tiles | Rebuild NL tiles at BUILD_VERSION 1.4; Playwright journey | done | tileset `...-b1.4-webmerc`; region `nl` v6; journey PASS |
