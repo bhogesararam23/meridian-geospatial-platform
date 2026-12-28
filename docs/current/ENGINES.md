@@ -38,6 +38,10 @@ Direct search, which does not send the API key, was faster than the gateway in b
 
 Windows has no `/proc`. Postgres proportional-set size in those JSON files is 0. Host CPU counters are null.
 
+## Data quality
+
+`meridian/quality/engine.py` runs deterministic rules over each extraction run and stores the outcome of each one. `RULES_VERSION` is `1.1`, which adds `spatial_outlier`: a warning that lists records lying more than one full body-width (at least 5 degrees) beyond the 1st to 99th percentile of the run on either axis. Runs with fewer than 100 located records are not checked. The rule never rejects, moves, or drops a record, because a distant coordinate can be real remote territory as well as a source error. Published bounds therefore still include such records. Runs assessed under `1.0` are not re-assessed.
+
 ## Routing
 
 `meridian/routing/engine.py` `RoutingGraph` loads one generation and runs A*. Alternatives are in `meridian/routing/alternatives.py`. Direction `oneway = 'unknown'` is routed both ways. The code does not invent one-way restrictions.

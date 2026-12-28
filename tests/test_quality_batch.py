@@ -72,7 +72,7 @@ class QualityBatchOfflineTest(unittest.TestCase):
         conn = _StubConn(records)
         summary = QualityEngine(conn, actor="test/quality-batch").assess_run(
             "run-1", entity_class="place")
-        expected = 90 * 6 + 2
+        expected = 90 * 6 + 3
         self.assertEqual(summary["records"], 90)
         self.assertEqual(conn.inserts, expected)
         self.assertEqual(conn.single_inserts, 0)
@@ -120,7 +120,7 @@ class QualityBatchDbTest(unittest.TestCase):
         n1 = self.conn.execute(
             "SELECT count(*) FROM quality_assessments").fetchone()[0]
         self.assertEqual(first["records"], 3)
-        self.assertEqual(n1, 3 * 6 + 2)
+        self.assertEqual(n1, 3 * 6 + 3)
         engine.assess_run(self.run_id, entity_class="place")
         self.conn.commit()
         n2 = self.conn.execute(

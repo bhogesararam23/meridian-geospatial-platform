@@ -16,7 +16,7 @@ import uuid
 
 from psycopg.types.json import Jsonb
 
-RULES_VERSION = "1.0"
+RULES_VERSION = "1.1"  # 1.1 adds spatial_outlier
 ASSESSMENT_BATCH = 500
 
 OUTCOMES = ("pass", "warning", "reject", "quarantine")
@@ -73,6 +73,36 @@ def resolve_profile(profile_name: str = "default",
             profile = {**profile, **class_profile}
         profile["entity_class"] = entity_class
     return profile
+
+
+# spatial_outlier: below this many located records a run has no reliable
+# "main body", and the margin never shrinks under this many degrees.
+OUTLIER_MIN_RECORDS = 100
+OUTLIER_MIN_MARGIN_DEG = 5.0
+
+
+def spatial_outliers(points: list[tuple[str, float, float]]) -> list[str]:
+    """Ids of points far outside the main body of one extraction run.
+
+    ``points`` is ``(id, lon, lat)``. The main body is the 1st to 99th
+    percentile on each axis; a point is an outlier when it lies more than
+    one full body-width (at least OUTLIER_MIN_MARGIN_DEG) beyond it.
+    Longitudes are measured from the median, so a country that straddles
+    the antimeridian stays in one piece."""
+    if len(points) < OUTLIER_MIN_RECORDS:
+        return []
+    mid = sorted(p[1] for p in points)[len(points) // 2]
+    axes = [[(p[1] - mid + 180.0) % 360.0 - 180.0 for p in points],
+            [p[2] for p in points]]
+    out: set[int] = set()
+    for values in axes:
+        ordered = sorted(values)
+        low = ordered[len(ordered) // 100]
+        high = ordered[-1 - len(ordered) // 100]
+        margin = max(high - low, OUTLIER_MIN_MARGIN_DEG)
+        out.update(i for i, v in enumerate(values)
+                   if v < low - margin or v > high + margin)
+    return [points[i][0] for i in sorted(out)]
 
 
 def _geom_stats(wkb: bytes):
@@ -197,6 +227,30 @@ class QualityEngine:
                                "examples": dups[:5]}
         return "pass", {"records_checked": len(records)}
 
+    def _r_spatial_outliers(self, records):
+        """Records located far from the rest of the run.
+
+        A warning only: the source may be right (remote territory) or
+        wrong (sign error, wrong country code). The coordinate is kept
+        as published either way."""
+        points = []
+        for rec in records:
+            crs = rec.get("source_crs") or ""
+            if rec.get("geometry_wkb") is None or not (
+                    crs in _KNOWN_CRS or crs.upper().startswith("EPSG:4326")):
+                continue
+            _, _, bbox = _geom_stats(rec["geometry_wkb"])
+            if bbox is not None:
+                points.append((rec["source_native_id"],
+                               (bbox[0] + bbox[2]) / 2,
+                               (bbox[1] + bbox[3]) / 2))
+        found = spatial_outliers(points)
+        if found:
+            return "warning", {"outliers": len(found),
+                               "records_checked": len(points),
+                               "examples": found[:20]}
+        return "pass", {"records_checked": len(points)}
+
     def _r_conflicts(self, entity_class):
         """Canonical entities of this class with >1 current value for the
         same predicate — conflicting source assertions."""
@@ -224,6 +278,7 @@ class QualityEngine:
         ("licence_domain", "_r_licence", "per_record"),
         ("class_geometry_compat", "_r_class_geom", "per_record"),
         ("duplicate_detection", "_r_duplicates", "per_run"),
+        ("spatial_outlier", "_r_spatial_outliers", "per_run"),
         ("conflicting_assertions", "_r_conflicts", "per_class"),
     ]
 
@@ -300,9 +355,9 @@ class QualityEngine:
                         feature_class=profile.get("entity_class"))
 
         # per-run / per-class rules
-        for rid, _meth, scope in self._RULES:
-            if scope == "per_run" and rid == "duplicate_detection":
-                outcome, evidence = self._r_duplicates(records)
+        for rid, meth, scope in self._RULES:
+            if scope == "per_run":
+                outcome, evidence = getattr(self, meth)(records)
                 _record("extraction_run", run_id, rid, outcome, evidence)
             if scope == "per_class" and rid == "conflicting_assertions" \
                     and profile.get("entity_class"):
