@@ -1,7 +1,7 @@
 # GEO-0015 Handoff
 
 **Updated:** 2026-12-28  
-**Branch:** `main` @ `36ff27f1109755856d587b749628b4880d73f404`  
+**Branch:** `main` @ `0ce35b81ef60201c4d1b1f24164f1ba09c0559e9`  
 **Tracking issue:** [#144](https://github.com/bhogesararam23/meridian-geospatial-platform/issues/144)  
 **Worktree:** `D:\meridian-geospatial-platform`
 
@@ -98,6 +98,20 @@ Separate throwaway database `meridian_ua_e2e` on `127.0.0.1:55435`.
 - UA gateway and browser journey were not run.
 - `36ff27f` batches accepted `entity_create` attribute assertions. The UA ingest process had already started on the previous code.
 
+## Live SA evidence (2026-12-28)
+
+Separate throwaway database `meridian_sa_e2e` on `127.0.0.1:55435`.
+
+- GeoNames `SA.zip` sha256 `39c5f55ef3191aa02a03ee36c8edc5fe59c67490cd8ef467513151b439138293`, 1233147 bytes, acquired `2026-12-28T00:08:02Z`.
+- Workflow `9f5da09f-261a-4dab-8852-0e14d73dc421` accepted 27732 place entities. 27069 current alt-name assertions. First-load `candidate_matches=0`.
+- Release `rel-sa-geonames-20261228T003601Z`. Search generation `01a2ba13-a6f9-7192-a5ce-ce621610bfd2`, 27732 docs, ranking 1.4, `admin_names_filled=23670`.
+- Tileset `rel-sa-geonames-20261228T003601Z-webmerc`, 216 tiles, z0–8, pmtiles sha256 `0342c97a28a045fc7d9f7e9e6bb6e6bbd4182c937aa43c8db2e8dd72785b6a2f`.
+- Region `sa` v1 package sha256 `49bd1dd57ac6de181f4b282b0ff0edc54b8aca84cf11e73646620c335d899fa0`, 11550413 bytes, deep verify ok. Bounds `[19.29725, 16.36667, 55.51184, 50.27682]` are the GeoNames extent.
+- Region-filtered independent v2: 1 positive / 7 negatives, precision 1.0, recall 1.0, hit@1 1.0, negative FP 0.0. Unfiltered v2 recall 0.0196 is not global accuracy.
+- HTTP `:8797`: `الرياض` → Riyadh with `matched_name` `الرياض` / `arab`; `Riyadh` → Riyadh; `Riyad` → Riyadh with `matched_name` `Riyad`. Display names stay the GeoNames primary Latin form.
+- SA.zip snapshot check `current`, size 1233147.
+- SA gateway and browser journey were not run.
+
 ## Remaining / Next Executable Actions
 
 1. GeoNames places with admin1 `00` or null stay blank; do not invent province names.
@@ -105,7 +119,7 @@ Separate throwaway database `meridian_ua_e2e` on `127.0.0.1:55435`.
 3. Nationwide BGT remains a volume decision. A Bergen-scale envelope exceeded pagination caps. BAG stays quarantined (Public Domain Mark 1.0 plus unresolved address/privacy questions) and has no dataset card in this checkout.
 4. Independent human/legal review (#51, #47, L1–L12) remains owner-gated.
 5. Keep independent eval separate from training and circular regression fixtures.
-6. Continue non-Latin eval with declared GeoNames `SA.zip` on a separate e2e DB. Hangul, Thai, and Hebrew cases are not yet in independent v2. Do not ingest undeclared dumps. Do not weaken the JP kana fixture.
+6. Add independently authored Hangul, Thai, and Hebrew cases to independent v2 from the 2026-12-28 Wikipedia infobox observations, then ingest declared GeoNames `KR.zip`, `TH.zip`, and `IL.zip` on separate e2e DBs. Do not ingest undeclared dumps. Do not weaken the JP kana fixture.
 7. Addresses, routing, nationwide BGT, and BAG remain open.
 
 Do not touch pilot DB `meridian` on port `55432`. Do not pytest against `meridian_nl_e2e`.

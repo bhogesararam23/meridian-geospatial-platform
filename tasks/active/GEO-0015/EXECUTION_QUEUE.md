@@ -40,6 +40,7 @@ Status: `queued` | `active` | `done` | `blocked`.
 | C05-34 | Han/Arabic eval | Ingest declared GeoNames `JP.zip` / `EG.zip` on separate e2e DBs | done | JP recall 0.7143 / hit@1 0.5714; EG recall 1.0 / hit@1 1.0; neither is global accuracy |
 | C05-38 | Cyrillic eval | Ingest declared GeoNames `UA.zip` on `meridian_ua_e2e`; score v2 UA cases | done | live UA recall 1.0 / hit@1 1.0 on 2 positives; not a global accuracy claim |
 | C05-39 | Canonical writes | Batch accepted `entity_create` assertion inserts | done | `36ff27f` |
+| C05-40 | Arabic eval | Ingest declared GeoNames `SA.zip` on `meridian_sa_e2e`; score v2 SA cases | done | live SA recall 1.0 / hit@1 1.0 on 1 positive; not a global accuracy claim |
 | C05-35 | Quality writes | Batch quality assessment inserts | done | `3841b7e` |
 | C05-36 | Acquire bind | Refuse undeclared `--url` overrides before network | done | `9dfd7aa` |
 | C05-37 | NL 1.4 tiles | Rebuild NL tiles at BUILD_VERSION 1.4; Playwright journey | done | tileset `...-b1.4-webmerc`; region `nl` v6; journey PASS |
