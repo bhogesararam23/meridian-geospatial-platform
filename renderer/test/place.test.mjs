@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   formatPlace, formatSearchHit, suggestionText, describeCoverage, rememberSearch,
-  summarizeCells,
+  summarizeCells, matchedName, openingView,
 } from "../src/place.js";
 
 test("place panel uses only properties that exist", () => {
@@ -44,6 +44,37 @@ test("suggestion text joins only present context", () => {
     { title: "Utrecht", detail: "boundary · Utrecht · NL" });
   assert.deepEqual(suggestionText({ display_name: "東京" }),
     { title: "東京", detail: "" });
+});
+
+test("a hit found by another name says which name matched", () => {
+  const cairo = { name: "Cairo", entity_class: "place", feature_type: "locality",
+    admin1: "Cairo", country_code: "EG", matched_name: { name: "القاهرة" } };
+  assert.deepEqual(suggestionText(cairo),
+    { title: "Cairo", detail: "locality · Cairo · EG", matched: "القاهرة" });
+  assert.equal(formatSearchHit(cairo).facts
+    .find(f => f.label === "Matched name").value, "القاهرة");
+  // suggestions put the matched name in `name`
+  const hanoi = { name: "Hà Nội", display_name: "Hanoi" };
+  assert.equal(matchedName(hanoi), "Hà Nội");
+  assert.equal(formatSearchHit(hanoi).name, "Hanoi");
+  // same name, whatever its case or Unicode form
+  assert.equal(matchedName({ name: "Hà Nội", matched_name: { name: "HÀ NỘI".normalize("NFD") } }), "");
+  assert.equal(matchedName({ name: "Bern", matched_name: null }), "");
+});
+
+test("a city and the province sharing its name are told apart", () => {
+  const kinds = ["locality", "region"].map(feature_type =>
+    suggestionText({ name: "Hanoi", entity_class: "place", feature_type }).detail);
+  assert.deepEqual(kinds, ["locality", "region"]);
+});
+
+test("the map opens at the service centre, else the extent centre", () => {
+  assert.deepEqual(openingView({ center: [138, 36, 5], bounds: [30, 0, 155, 46], maxzoom: 8 }),
+    { lon: 138, lat: 36, zoom: 5 });
+  assert.deepEqual(openingView({ bounds: [4, 50, 8, 54], maxzoom: 3 }),
+    { lon: 6, lat: 52, zoom: 3 });
+  assert.deepEqual(openingView({ center: [null, 1, 2], bounds: [0, 0, 2, 2] }),
+    { lon: 1, lat: 1, zoom: 4 });
 });
 
 test("coverage copy refuses to claim a world map", () => {

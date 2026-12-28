@@ -19,7 +19,7 @@ import { validateStyle } from "./style.js";
 import { lonLatToUnit, unitToLonLat } from "./mercator.js";
 import {
   formatPlace, formatSearchHit, suggestionText, describeCoverage, rememberSearch,
-  summarizeCells,
+  summarizeCells, openingView,
 } from "./place.js";
 import {
   loadStore, savePlace, saveRoute, removePlace, removeRoute, clearKind,
@@ -200,10 +200,9 @@ async function init() {
   renderer = new Renderer(canvas, style, { fetchImpl: apiFetch });
   renderer.resize(canvas.clientWidth, canvas.clientHeight,
                   window.devicePixelRatio || 1);
-  // center on tileset bounds
-  const b = tj.bounds || [-180, -85, 180, 85];
-  renderer.setCenter((b[0] + b[2]) / 2, (b[1] + b[3]) / 2);
-  renderer.setZoom(Math.min(4, tj.maxzoom ?? 14));
+  const open = openingView(tj);
+  renderer.setCenter(open.lon, open.lat);
+  renderer.setZoom(open.zoom);
   const shared = state.pendingShare;
   if (shared?.center) renderer.setCenter(shared.center.lon, shared.center.lat);
   if (shared?.zoom != null) renderer.setZoom(shared.zoom);
@@ -404,25 +403,32 @@ async function init() {
     box.appendChild(label);
     for (const q of items) {
       const row = document.createElement("div");
-      row.textContent = q;
+      row.append(bdi(q));
       row.onclick = () => { qInput.value = q; searchGo(); };
       box.appendChild(row);
     }
   }
   paintRecent();
 
+  // Names keep their own direction inside an English line.
+  function bdi(text) {
+    const node = document.createElement("bdi");
+    node.textContent = text;
+    return node;
+  }
+
   function renderPlace(view) {
     const card = el("place");
     if (!card) return;
     card.hidden = false;
-    el("placename").textContent = view.name;
+    el("placename").replaceChildren(bdi(view.name));
     const dl = el("placefacts");
     dl.replaceChildren();
     for (const fact of view.facts) {
       const dt = document.createElement("dt");
       dt.textContent = fact.label;
       const dd = document.createElement("dd");
-      dd.textContent = fact.value;
+      dd.append(bdi(fact.value));
       dl.append(dt, dd);
     }
     if (!view.facts.length) {
@@ -489,9 +495,11 @@ async function init() {
           admin1: h.admin1 || h.hierarchy?.admin1_name,
           admin2: h.admin2 || h.hierarchy?.admin2_name,
           hierarchy: h.hierarchy,
-          country_code: h.country_code,
+          country_code: h.country_code, matched_name: h.matched_name,
         });
-        row.textContent = label.detail ? `${label.title} — ${label.detail}` : label.title;
+        row.append(bdi(label.title));
+        if (label.matched) row.append(" (matched ", bdi(label.matched), ")");
+        if (label.detail) row.append(` — ${label.detail}`);
         row.onclick = () => useHit(h);
         resultsBox.appendChild(row);
       }
@@ -530,7 +538,8 @@ async function init() {
       btn.setAttribute("role", "option");
       btn.setAttribute("aria-selected", i === suggestIndex ? "true" : "false");
       const text = suggestionText(s);
-      btn.append(text.title);
+      btn.append(bdi(text.title));
+      if (text.matched) btn.append(" (matched ", bdi(text.matched), ")");
       if (text.detail) {
         const d = document.createElement("span");
         d.className = "detail";

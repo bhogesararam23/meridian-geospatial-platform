@@ -16,8 +16,8 @@ export function formatPlace(hit) {
 
 export function formatSearchHit(hit) {
   const facts = [];
-  pushFact(facts, "Kind", firstText(humanType(hit?.entity_class),
-                                    humanType(hit?.feature_type)));
+  pushFact(facts, "Kind", kindText(hit));
+  pushFact(facts, "Matched name", matchedName(hit));
   pushFact(facts, "Region", firstText(hit?.admin1, hit?.hierarchy?.admin1_name));
   pushFact(facts, "Municipality", firstText(hit?.admin2,
                                             hit?.hierarchy?.admin2_name));
@@ -31,7 +31,7 @@ export function formatSearchHit(hit) {
   }
   if (hit?.confidence) pushFact(facts, "Match", hit.confidence);
   return {
-    name: firstText(hit?.name, hit?.display_name) || "Unnamed place",
+    name: firstText(hit?.display_name, hit?.name) || "Unnamed place",
     facts,
     raw: hit || {},
   };
@@ -39,12 +39,44 @@ export function formatSearchHit(hit) {
 
 export function suggestionText(s) {
   const title = firstText(s?.display_name, s?.name) || "";
-  const kind = firstText(humanType(s?.entity_class), humanType(s?.feature_type));
+  const kind = kindText(s);
   const region = firstText(s?.admin1, s?.hierarchy?.admin1_name, s?.admin2,
                            s?.hierarchy?.admin2_name);
   const detail = [kind, region, s?.country_code]
     .filter(v => typeof v === "string" && v.trim()).join(" · ");
-  return { title, detail };
+  const matched = matchedName(s);
+  return matched ? { title, detail, matched } : { title, detail };
+}
+
+/** The name that matched the query, when it differs from the shown name.
+ *  Geocode hits carry `matched_name`; suggestions carry the matched name in
+ *  `name` beside `display_name`. */
+export function matchedName(hit) {
+  const shown = firstText(hit?.display_name, hit?.name);
+  const matched = firstText(hit?.matched_name?.name,
+                            hit?.display_name ? hit?.name : "");
+  const key = v => v.normalize("NFC").toLowerCase();
+  return matched && key(matched) !== key(shown) ? matched : "";
+}
+
+/** Where the map opens: the service's `center`, else the extent centre. */
+export function openingView(tj) {
+  const maxzoom = Number.isFinite(tj?.maxzoom) ? tj.maxzoom : 14;
+  const c = tj?.center;
+  if (Array.isArray(c) && c.length >= 2 && c.every(Number.isFinite)) {
+    return { lon: c[0], lat: c[1], zoom: Math.min(c[2] ?? 4, maxzoom) };
+  }
+  const b = tj?.bounds || [-180, -85, 180, 85];
+  return { lon: (b[0] + b[2]) / 2, lat: (b[1] + b[3]) / 2,
+           zoom: Math.min(4, maxzoom) };
+}
+
+// "place" is the class of every gazetteer entry; the feature type tells a
+// city from the province that shares its name.
+function kindText(hit) {
+  const cls = humanType(hit?.entity_class);
+  const type = humanType(hit?.feature_type);
+  return cls === "place" ? firstText(type, cls) : firstText(cls, type);
 }
 
 export function describeCoverage(cov) {

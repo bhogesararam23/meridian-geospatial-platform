@@ -76,6 +76,9 @@ class TileServerTest(unittest.TestCase):
         self.assertEqual(j["release_id"], self.release_id)
         self.assertEqual(j["minzoom"], 0)
         self.assertEqual(j["maxzoom"], 5)
+        # unreadable archive and no recorded extent: matrix bounds, no guess
+        self.assertEqual(j["bounds"][0], -180.0)
+        self.assertNotIn("center", j)
 
     def test_missing_tileset_404(self):
         self.assertEqual(self.client.get(

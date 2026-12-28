@@ -16,7 +16,9 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 from datetime import date
+from functools import lru_cache
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -25,6 +27,7 @@ from fastapi.responses import Response, FileResponse
 from ..db import connect
 from ..storage import open_store_from_locator, read_ref
 from .matrix import MATRICES
+from .view import opening_view, tile_sizes
 
 _log = logging.getLogger(__name__)
 
@@ -92,7 +95,9 @@ def tilejson(tileset_key: str):
         raise HTTPException(404, "tileset not found")
     _, key, release_id, matrix_id, zmin, zmax, status, loc, sha, count, man = row
     matrix = MATRICES[matrix_id]
-    bounds = _matrix_lonlat_bounds(matrix)
+    bounds = _recorded_bounds(matrix, man) or _matrix_lonlat_bounds(matrix)
+    center = (_archive_center(loc, sha) if matrix_id == "webmerc"
+              else None)
     return {
         "tilejson": "3.0.0",
         "tileset_id": key,
@@ -100,6 +105,7 @@ def tilejson(tileset_key: str):
         "matrix": matrix_id,
         "crs": matrix.crs,
         "bounds": bounds,
+        **({"center": list(center)} if center else {}),
         "minzoom": zmin, "maxzoom": zmax,
         "format": "pbf",
         "tilejson_metadata": {
@@ -123,6 +129,39 @@ def _matrix_lonlat_bounds(matrix) -> list[float]:
     if matrix.matrix_id == "arctic":
         return [-180.0, 60.0, 180.0, 90.0]
     return [-180.0, -90.0, 180.0, -60.0]
+
+
+def _recorded_bounds(matrix, man) -> list[float] | None:
+    """Extent stored in the tileset manifest at build time, if usable."""
+    b = (man or {}).get("bounds")
+    if matrix.matrix_id != "webmerc" or not isinstance(b, dict):
+        return None
+    try:
+        w, s, e, n = (float(b[k]) for k in ("west", "south", "east", "north"))
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not all(math.isfinite(v) for v in (w, s, e, n)) or w >= e or s >= n:
+        return None
+    return [w, s, e, n]
+
+
+@lru_cache(maxsize=256)
+def _archive_center(locator: str, sha256: str) -> tuple[float, ...] | None:
+    """Opening view of one immutable archive, or None when unreadable."""
+    from ..region.subset import open_pmtiles_bytes
+    from ..storage import _local_path
+    try:
+        if locator.startswith("s3://"):
+            from pmtiles.reader import MemorySource
+            view = opening_view(tile_sizes(MemorySource(read_ref(locator))))
+        else:
+            with open(_local_path(locator), "rb") as fh, \
+                    open_pmtiles_bytes(fh) as get_bytes:
+                view = opening_view(tile_sizes(get_bytes))
+    except Exception as exc:
+        _log.warning("no opening view for archive %s: %s", sha256[:12], exc)
+        return None
+    return tuple(view) if view else None
 
 
 def _discover_archive_layers(locator: str) -> list[str]:

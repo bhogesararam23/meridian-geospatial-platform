@@ -49,6 +49,8 @@ See [ENGINES.md](ENGINES.md). Paths are under `/v1` on the search port, and the 
 | GET, HEAD | `/tiles/{tileset_key}/archive.pmtiles` |
 | GET | `/dynamic/{release_key}/{layer}/{z}/{x}/{y}.mvt` |
 
+TileJSON `bounds` is the extent recorded when the tileset was built, or the whole matrix when none was recorded. `center` is `[lon, lat, zoom]` for WebMercator tilesets. It is computed from the archive index, weighted by stored tile size over the 5th to 95th percentile, so a misplaced source record can widen `bounds` without moving `center`. It is omitted when the archive cannot be read.
+
 A tileset key is served whether its status is `built` or `active`. The renderer picks `?tileset=` or else the active row.
 
 ## Routing service
