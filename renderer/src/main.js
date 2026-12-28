@@ -166,6 +166,10 @@ async function init() {
   let renderer = null;
   try {
   bindUi();
+  // raster basemap layers are optional: ask early, and never let a raster
+  // service that does not answer keep the map from starting
+  const rasterReply = api("/v1/raster/tilesets?status=active")
+    .then(r => r.tilesets || [], () => []);
   let tilesets = await api("/v1/tiles");
   tilesets = tilesets.tilesets || [];
   const active = tilesets.filter(t => t.status === "active");
@@ -187,14 +191,7 @@ async function init() {
       : ["country"]);
   const meta = { minzoom: tj.minzoom, maxzoom: tj.maxzoom,
                  vector_layers: classes.map(c => ({ id: c })) };
-  // raster basemap layers (optional — raster API may be down)
-  let rasterTilesets = [];
-  try {
-    const rr = await apiFetch(`${API}/v1/raster/tilesets` +
-                           `?status=active`);
-    if (rr.ok) rasterTilesets = (await rr.json()).tilesets || [];
-  } catch { /* raster API optional */ }
-  const style = validateStyle(buildStyle(pick, meta, rasterTilesets));
+  const style = validateStyle(buildStyle(pick, meta, await rasterReply));
 
   const canvas = el("map");
   renderer = new Renderer(canvas, style, { fetchImpl: apiFetch });

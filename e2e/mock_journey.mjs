@@ -5,11 +5,11 @@ import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 
 const E2E = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(E2E, "..", "renderer");
-// The shell uses site-root absolute paths (/app.css, /importmap.json,
+// The shell uses site-root absolute paths (/app.css,
 // /vendor/earcut.js), so serve a dist-shaped tree — same layout as
 // renderer/scripts/build.mjs — not the renderer source root.
 const SITE = join(E2E, ".mocksite");
@@ -20,18 +20,6 @@ for (const d of ["src", "vendor"]) {
 }
 for (const f of readdirSync(join(ROOT, "public"))) {
   cpSync(join(ROOT, "public", f), join(SITE, f), { recursive: true });
-}
-// Chromium does not apply the external importmap (/importmap.json) in
-// this harness — same reason renderer/visual/scene.html inlines its
-// map. Inline it into the served copy so "earcut" resolves.
-{
-  const mapPath = join(SITE, "importmap.json");
-  const map = JSON.parse(readFileSync(mapPath, "utf8"));
-  const idxPath = join(SITE, "index.html");
-  const html = readFileSync(idxPath, "utf8").replace(
-    /<script type="importmap" src="\/importmap\.json"><\/script>/,
-    `<script type="importmap">${JSON.stringify(map)}</script>`);
-  writeFileSync(idxPath, html);
 }
 // config.js is generated (gitignored) in real deploys; the mock serves a
 // fixed one carrying a dummy key so the share-link check below proves the
@@ -61,6 +49,7 @@ const zurich = {
   coordinate: { lon: 8.54, lat: 47.37 },
 };
 let tilesMode = "ok";
+let rasterHangs = false;
 
 function fulfill(route, status, body) {
   return route.fulfill({
@@ -134,6 +123,7 @@ try {
         }],
       });
     }
+    if (url.pathname.startsWith("/v1/raster") && rasterHangs) return undefined;
     if (url.pathname.startsWith("/v1/raster")) return fulfill(route, 200, { tilesets: [] });
     return fulfill(route, 404, { detail: "not mocked" });
   });
@@ -201,6 +191,15 @@ try {
   const overflow = await page.evaluate(() =>
     document.documentElement.scrollWidth <= window.innerWidth + 1);
   check("narrow layout does not overflow sideways", overflow);
+
+  // the raster request is optional: with no answer at all, the map used to
+  // wait for it forever
+  rasterHangs = true;
+  await page.goto(APP);
+  const started = await page.waitForFunction(
+    () => !!window.__meridian?.renderer, null, { timeout: 15000 })
+    .then(() => true, () => false);
+  check("the map starts when the raster service never answers", started);
 } catch (err) {
   check("mock journey", false, String(err));
 } finally {
