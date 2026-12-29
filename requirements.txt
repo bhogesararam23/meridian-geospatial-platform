@@ -3,7 +3,7 @@
 jsonschema==4.26.0
 psycopg[binary]==3.3.10
 shapely==2.2.0
-pyarrow==24.0.0
+pyarrow==27.0.0
 pyshp==2.3.1
 pyproj==3.8.0
 mapbox-vector-tile==2.3.0
